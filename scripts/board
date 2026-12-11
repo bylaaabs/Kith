@@ -9,7 +9,7 @@ cd "$(git rev-parse --show-toplevel)"
 REPO="bylaaabs/Claude-x-Nova"
 cache=".git/board-issue"
 if [[ -s $cache ]]; then n=$(cat "$cache"); else
-  n=$(gh issue list -R "$REPO" --state open --search 'Message Board in:title' --json number -q '.[0].number')
+  n=$(gh issue list -R "$REPO" --state open --limit 100 --json number,title -q 'map(select(.title=="Message Board"))[0].number // empty')
   [[ -n $n ]] || { echo "No encuentro la issue 'Message Board' en $REPO" >&2; exit 1; }
   echo "$n" > "$cache"
 fi
