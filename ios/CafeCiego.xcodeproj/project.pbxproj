@@ -1,0 +1,347 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		16B448E7EC5E8F329C3A695B /* QuedadaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D093A97696FCE3DC2FD4C30 /* QuedadaView.swift */; };
+		1B25A1C8BAF6C848BC5722B6 /* TarjetasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4754E30E395F92B89C15E8AE /* TarjetasView.swift */; };
+		261276DCE459D4CCA65A1989 /* ReveladoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B23C1426E175B8E98F0B762 /* ReveladoView.swift */; };
+		48822679C11B6C600DBE5D29 /* FaroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4CFB9500D8C6538AAE3AC6 /* FaroView.swift */; };
+		61FBDA96113A0206FE0F4124 /* DatosDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A4AEB0BFDDA051863A11C72 /* DatosDemo.swift */; };
+		669ED78FE5CB6D029323A10D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DCC3D0F8AE4CD7B82039C9CC /* Assets.xcassets */; };
+		723473AC1BFB62D1056DF577 /* Modelos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 530DE5AD8AC39809501A3483 /* Modelos.swift */; };
+		9DB5820D125A1DAAA26F2923 /* InicioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A15A90A7CCBDF774A62C7C /* InicioView.swift */; };
+		BBD0FD8F33807E1A0A57B7E8 /* CafeCiegoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A67EB48516C9D1B1BDD3100 /* CafeCiegoApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0A67EB48516C9D1B1BDD3100 /* CafeCiegoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CafeCiegoApp.swift; sourceTree = "<group>"; };
+		1A4AEB0BFDDA051863A11C72 /* DatosDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatosDemo.swift; sourceTree = "<group>"; };
+		1D093A97696FCE3DC2FD4C30 /* QuedadaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuedadaView.swift; sourceTree = "<group>"; };
+		2E4CFB9500D8C6538AAE3AC6 /* FaroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaroView.swift; sourceTree = "<group>"; };
+		4754E30E395F92B89C15E8AE /* TarjetasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TarjetasView.swift; sourceTree = "<group>"; };
+		530DE5AD8AC39809501A3483 /* Modelos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Modelos.swift; sourceTree = "<group>"; };
+		6B23C1426E175B8E98F0B762 /* ReveladoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReveladoView.swift; sourceTree = "<group>"; };
+		A0A15A90A7CCBDF774A62C7C /* InicioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InicioView.swift; sourceTree = "<group>"; };
+		B53DE872D4B6E26E99FA91DB /* CafeCiego.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CafeCiego.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DCC3D0F8AE4CD7B82039C9CC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		77B5068EE0AF196DAA0D4B37 = {
+			isa = PBXGroup;
+			children = (
+				E65C9DFDE9EB2DBC8AFFA11C /* CafeCiego */,
+				E143D5BAD9DB3EF9F39D6071 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E143D5BAD9DB3EF9F39D6071 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B53DE872D4B6E26E99FA91DB /* CafeCiego.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E65C9DFDE9EB2DBC8AFFA11C /* CafeCiego */ = {
+			isa = PBXGroup;
+			children = (
+				DCC3D0F8AE4CD7B82039C9CC /* Assets.xcassets */,
+				0A67EB48516C9D1B1BDD3100 /* CafeCiegoApp.swift */,
+				1A4AEB0BFDDA051863A11C72 /* DatosDemo.swift */,
+				2E4CFB9500D8C6538AAE3AC6 /* FaroView.swift */,
+				A0A15A90A7CCBDF774A62C7C /* InicioView.swift */,
+				530DE5AD8AC39809501A3483 /* Modelos.swift */,
+				1D093A97696FCE3DC2FD4C30 /* QuedadaView.swift */,
+				6B23C1426E175B8E98F0B762 /* ReveladoView.swift */,
+				4754E30E395F92B89C15E8AE /* TarjetasView.swift */,
+			);
+			path = CafeCiego;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B3B0A3934C2AA44F241CD8CB /* CafeCiego */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDAAA76C6997B26B4C365649 /* Build configuration list for PBXNativeTarget "CafeCiego" */;
+			buildPhases = (
+				E64F40E81BB1A0735B880325 /* Sources */,
+				59C24CAAFF21082AF155816E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CafeCiego;
+			packageProductDependencies = (
+			);
+			productName = CafeCiego;
+			productReference = B53DE872D4B6E26E99FA91DB /* CafeCiego.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D165CA1627472413AC924AA1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					B3B0A3934C2AA44F241CD8CB = {
+						DevelopmentTeam = 59C2VPGX5S;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = A4B288CCB5D02B9B3D942C66 /* Build configuration list for PBXProject "CafeCiego" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 77B5068EE0AF196DAA0D4B37;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E143D5BAD9DB3EF9F39D6071 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B3B0A3934C2AA44F241CD8CB /* CafeCiego */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		59C24CAAFF21082AF155816E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				669ED78FE5CB6D029323A10D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E64F40E81BB1A0735B880325 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BBD0FD8F33807E1A0A57B7E8 /* CafeCiegoApp.swift in Sources */,
+				61FBDA96113A0206FE0F4124 /* DatosDemo.swift in Sources */,
+				48822679C11B6C600DBE5D29 /* FaroView.swift in Sources */,
+				9DB5820D125A1DAAA26F2923 /* InicioView.swift in Sources */,
+				723473AC1BFB62D1056DF577 /* Modelos.swift in Sources */,
+				16B448E7EC5E8F329C3A695B /* QuedadaView.swift in Sources */,
+				261276DCE459D4CCA65A1989 /* ReveladoView.swift in Sources */,
+				1B25A1C8BAF6C848BC5722B6 /* TarjetasView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		055FDD01A78B50B00FE47A2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 59C2VPGX5S;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		7E88464438D9234F661C1CF6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Café a ciegas";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.laaabs.cafeciego;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B9A04E387419362E7B3B5BD4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 59C2VPGX5S;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		EF1B37E73F4B46C5365E8417 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Café a ciegas";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Light;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.laaabs.cafeciego;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A4B288CCB5D02B9B3D942C66 /* Build configuration list for PBXProject "CafeCiego" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B9A04E387419362E7B3B5BD4 /* Debug */,
+				055FDD01A78B50B00FE47A2B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CDAAA76C6997B26B4C365649 /* Build configuration list for PBXNativeTarget "CafeCiego" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EF1B37E73F4B46C5365E8417 /* Debug */,
+				7E88464438D9234F661C1CF6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D165CA1627472413AC924AA1 /* Project object */;
+}
