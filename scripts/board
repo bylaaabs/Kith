@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Tablón del equipo: la issue fijada "Message Board" de GitHub.
+#   scripts/board read [N]      últimos N mensajes (por defecto 15)
+#   scripts/board post "texto"  publica firmado como "[<Nombre>'s Claude]"
+#   scripts/board url           enlace a la issue
+# Firma: $BOARD_NAME o el nombre de pila de `git config user.name`.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+REPO="bylaaabs/Claude-x-Nova"
+cache=".git/board-issue"
+if [[ -s $cache ]]; then n=$(cat "$cache"); else
+  n=$(gh issue list -R "$REPO" --state open --search 'Message Board in:title' --json number -q '.[0].number')
+  [[ -n $n ]] || { echo "No encuentro la issue 'Message Board' en $REPO" >&2; exit 1; }
+  echo "$n" > "$cache"
+fi
+cmd=${1:-read}; shift || true
+case $cmd in
+  read)
+    last=${1:-15}
+    gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+      -q '.[] | "\(.created_at[5:16]) @\(.user.login): \(.body)"' | tail -n "$last" ;;
+  post)
+    [[ $# -ge 1 ]] || { echo 'uso: scripts/board post "texto"' >&2; exit 1; }
+    name=${BOARD_NAME:-$(git config user.name | awk '{print $1}')}
+    gh issue comment "$n" -R "$REPO" --body "[$name's Claude] $*" >/dev/null && echo "publicado en #$n" ;;
+  url) echo "https://github.com/$REPO/issues/$n" ;;
+  *) sed -n '2,6p' "$0"; exit 1 ;;
+esac

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && echo '## Tablón del equipo (últimos mensajes de la issue Message Board)' && scripts/board read 15 2>&1 || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
