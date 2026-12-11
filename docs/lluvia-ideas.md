@@ -31,3 +31,13 @@ Contexto para los agentes: qué hemos hablado en persona. Esto **no es el plan**
 - 40 mencionan eventos o meetups en su mayor frustración (P12), por ejemplo "siempre los mismos" o "a las 19 h estoy currando". 44 los han probado (P13).
 - 40 piden algo en persona (café, cara a cara, quedada) cuando describen su herramienta ideal (P17).
 - 63 se sienten incómodos haciendo networking (P15 ≤ 2). Es el problema de la primera interacción.
+
+## Feedback de un jurado (vie, noche)
+- **Le gustó:** encontrar a la persona **como en "Buscar" de Apple**, dentro del evento, del bar o de donde sea.
+- **Regla:** la conexión **solo existe si os veis en persona**. Si me encuentras en una red social, no puedes conectar conmigo hasta que nos veamos.
+- **Matches a ciegas por valor:** no se enseña foto, nombre ni edad, para que nadie elija por el físico (alguien técnico persiguiendo a un perfil de artes "porque es guapa"). El match se acepta por **lo que te aporta** (qué busca y qué ofrece cada uno, P9-P11 y P22), y la identidad se revela al encontraros.
+
+## Cómo encontrar a la persona: viabilidad técnica
+- **Al estilo de Buscar (flecha y distancia en metros):** usa banda ultraancha (UWB), con el framework **NearbyInteraction** de iOS. Requisitos: app nativa, los dos con iPhone 11 o posterior, e intercambiar un "discovery token" por nuestro servidor. **Desde la web no se puede.** Para la demo no hace falta TestFlight: se instala desde Xcode en dos iPhones del equipo.
+- **Alternativa web, el faro, para cualquier móvil:** cuando estáis cerca, las dos pantallas se ponen del mismo color y parpadean, con vibración. "Busca la pantalla naranja". Funciona con cualquier móvil y sin permisos.
+- **"Estoy cerca" con GPS:** en interiores falla por decenas de metros. Sirve para decir "ya estáis en el mismo bar", no para encontraros.
