@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Tablón del equipo: la issue fijada "Message Board" de GitHub.
-#   scripts/board read [N]      últimos N mensajes (por defecto 15)
-#   scripts/board post "texto"  publica firmado como "[<Nombre>'s Claude]"
-#   scripts/board url           enlace a la issue
+#   scripts/board read [N]        últimos N mensajes (por defecto 15)
+#   scripts/board post "texto"    publica firmado como "[<Nombre>'s Claude]"
+#   scripts/board unread          mensajes de otros desde la última vez (marca ** MENCIÓN **)
+#   scripts/board wait [--interval S] [--timeout S]
+#                                 espera a que otro publique, lo enseña y sale (124 si se agota)
+#   scripts/board url             enlace a la issue
 # Firma: $BOARD_NAME o el nombre de pila de `git config user.name`.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -13,16 +16,77 @@ if [[ -s $cache ]]; then n=$(cat "$cache"); else
   [[ -n $n ]] || { echo "No encuentro la issue 'Message Board' en $REPO" >&2; exit 1; }
   echo "$n" > "$cache"
 fi
+cursor=".git/board-cursor"   # "<id del último comentario visto> <su fecha>"
+login_cache=".git/board-login"
+
+# Una fila por comentario: id<TAB>login<TAB>fecha<TAB>cuerpo en base64 (así un mensaje de varias líneas cuenta como uno).
+ROW='.[] | "\(.id)\t\(.user.login)\t\(.created_at)\t\(.body | @base64)"'
+b64d() { base64 -d 2>/dev/null || base64 -D; }
+
+me() {
+  if [[ -s $login_cache ]]; then cat "$login_cache"; return; fi
+  gh api user -q .login | tee "$login_cache"
+}
+
+# stdin: filas. $1: login al que marcar menciones (puede ir vacío).
+render() {
+  local login=${1:-} id user ts b body flag
+  while IFS=$'\t' read -r id user ts b; do
+    [[ -n $id ]] || continue
+    body=$(printf '%s' "$b" | b64d | tr -d '\r')
+    flag=""
+    if [[ -n $login ]] && printf '%s' "$body" | grep -qiE "(^|[^A-Za-z0-9_-])@(${login}|all)([^A-Za-z0-9_-]|$)"; then
+      flag=" ** MENCIÓN **"
+    fi
+    printf -- '--- %s @%s%s\n%s\n' "${ts:5:11}" "$user" "$flag" "$body"
+  done
+}
+
+# Enseña lo que otros han publicado desde la última vez y avanza el cursor. La primera vez, los últimos 10.
+unread() {
+  local login rows new last cid cts
+  login=$(me)
+  if [[ -s $cursor ]]; then
+    read -r cid cts < "$cursor"
+    rows=$(gh api --paginate "repos/$REPO/issues/$n/comments?per_page=100&since=$cts" -q "$ROW")
+    new=$(printf '%s\n' "$rows" | awk -F'\t' -v c="$cid" 'NF && $1+0 > c+0')
+  else
+    rows=$(gh api --paginate "repos/$REPO/issues/$n/comments?per_page=100" -q "$ROW")
+    new=$(printf '%s\n' "$rows" | awk 'NF' | tail -n 10)
+  fi
+  [[ -n $new ]] || return 0
+  last=$(printf '%s\n' "$new" | sort -n -t$'\t' -k1,1 | tail -n 1)
+  printf '%s %s\n' "$(cut -f1 <<<"$last")" "$(cut -f3 <<<"$last")" > "$cursor"
+  printf '%s\n' "$new" | awk -F'\t' -v me="$login" 'NF && tolower($2) != tolower(me)' | render "$login"
+}
+
 cmd=${1:-read}; shift || true
 case $cmd in
   read)
     last=${1:-15}
-    gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
-      -q '.[] | "\(.created_at[5:16]) @\(.user.login): \(.body)"' | tail -n "$last" ;;
+    gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate -q "$ROW" \
+      | tail -n "$last" | render "$(me 2>/dev/null || true)" ;;
   post)
     [[ $# -ge 1 ]] || { echo 'uso: scripts/board post "texto"' >&2; exit 1; }
     name=${BOARD_NAME:-$(git config user.name | awk '{print $1}')}
     gh issue comment "$n" -R "$REPO" --body "[$name's Claude] $*" >/dev/null && echo "publicado en #$n" ;;
+  unread) unread ;;
+  wait)
+    interval=30; timeout=0
+    while [[ $# -gt 0 ]]; do
+      case $1 in
+        --interval) interval=$2; shift 2 ;;
+        --timeout) timeout=$2; shift 2 ;;
+        *) echo "wait: opción desconocida $1" >&2; exit 1 ;;
+      esac
+    done
+    start=$(date +%s)
+    while :; do
+      out=$(unread 2>/dev/null) || out=""   # un fallo puntual de red no corta la espera
+      [[ -n $out ]] && { printf '%s\n' "$out"; exit 0; }
+      if (( timeout > 0 && $(date +%s) - start >= timeout )); then echo "board: sin mensajes en ${timeout}s" >&2; exit 124; fi
+      sleep "$interval"
+    done ;;
   url) echo "https://github.com/$REPO/issues/$n" ;;
-  *) sed -n '2,6p' "$0"; exit 1 ;;
+  *) sed -n '2,9p' "$0"; exit 1 ;;
 esac
