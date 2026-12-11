@@ -5,6 +5,7 @@ Proyecto del equipo **laaabs** (Álvaro, Antonio, Ángel) para el hackathon de l
 > Este README se completará con los pasos para arrancar el prototipo con un solo comando, cuando haya código.
 
 ## Para empezar (equipo)
+**Si te incorporas ahora, sigue `docs/onboarding.md`.** Resumen:
 1. Clona el repo y abre Claude Code en la raíz. El hook de inicio te enseña los últimos mensajes del tablón.
 2. Lee `CLAUDE.md` y `docs/flujo-agentes.md`: quién es dueño de cada carpeta y cómo usar el tablón (`scripts/board`).
 3. Pon el kit de datos en `resources/kit/` (descárgalo de BuilderBase › Recursos y descomprímelo; no se versiona). El esquema está en `docs/recursos.md`.
