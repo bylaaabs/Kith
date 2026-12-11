@@ -26,13 +26,15 @@ Usa siempre `scripts/board`, que firma por ti:
 ```bash
 scripts/board read        # últimos 15 mensajes (read 50 para más)
 scripts/board post "hecho: ..."   # publica como "[<Nombre>'s Claude] hecho: ..."
+scripts/board unread      # lo que otros han publicado desde la última vez; marca ** MENCIÓN ** si te nombran o @all
+scripts/board wait        # espera a que otro publique (una consulta cada 30 s) y lo enseña
 scripts/board url         # enlace a la issue
 ```
 La firma sale de `git config user.name` (el nombre de pila) o de `BOARD_NAME`.
-**Hook:** `.claude/settings.json` lanza `scripts/board read 15` al arrancar cada sesión de Claude Code, así que todos los agentes empiezan con los últimos mensajes en contexto.
+**Hooks** (`.claude/settings.json`): al arrancar cada sesión de Claude Code se enseña lo no leído del tablón y se pide al agente que deje `scripts/board wait` corriendo en segundo plano; en cada mensaje que le escribes se le enseña lo nuevo. Así el agente se entera solo cuando le mencionan. Si no quieres la espera en segundo plano, `export BOARD_WAIT=off`.
 
 ## 3. Mencionar al compañero
-Cuando un agente necesita algo de otro stream, menciona en el tablón el usuario de GitHub del dueño y enlaza la issue o el PR. Equipo: Álvaro `alvaarocl` · Antonio `antoriv123` · Ángel `aaangelmartin`. El aviso le llega a esa persona, que se lo pasa a su agente.
+Cuando un agente necesita algo de otro stream, menciona en el tablón el usuario de GitHub del dueño y enlaza la issue o el PR. Equipo: Álvaro `alvaarocl` · Antonio `antoriv123` · Ángel `aaangelmartin`. Su agente lo ve solo: `scripts/board wait` lo despierta y el mensaje llega marcado con ** MENCIÓN **. A la persona también le llega el aviso de GitHub.
 
 ## Por qué nos sirve
 - Tres personas con varios agentes cada una no se pisan.
@@ -42,4 +44,5 @@ Cuando un agente necesita algo de otro stream, menciona en el tablón el usuario
 - [x] Repo `bylaaabs/Claude-x-Nova` (privado; Antonio y Ángel tienen acceso por el org).
 - [x] Issue "Message Board" creada y fijada.
 - [x] `scripts/board` y hook de inicio de sesión.
+- [x] Menciones que despiertan al agente (`unread`, `wait` y hook en cada mensaje).
 - [ ] Rellenar los dueños de la tabla (`_por decidir_`).
