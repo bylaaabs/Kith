@@ -7,6 +7,7 @@ struct EventView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     /// El evento vive aquí: el número de gente se actualiza con el check-in y con la sala.
     @State private var evento: Evento
 
@@ -141,8 +142,14 @@ struct EventView: View {
         .task(id: match?.propuesta?.id) {
             guard let qid = match?.propuesta?.quedadaId else { return }
             try? await Task.sleep(for: .milliseconds(1200))
-            guard !Task.isCancelled, quedadaEncuentro == nil, !meeting, !abriendo else { return }
+            guard !Task.isCancelled,
+                  EncuentroVisto.abrirSolo(quedadaId: qid, ocupado: quedadaEncuentro != nil || meeting || abriendo) else { return }
             await abrirEncuentro(quedada: qid)
+        }
+        // El evento solo se abre desde Home: al ir a otra pestaña (p. ej. "Ver en Tus kith") se cierra.
+        .onChange(of: app.selectedTab) { _, tab in
+            guard tab != .propuestas else { return }
+            dismiss()
         }
         .fullScreenCover(item: $quedadaEncuentro, onDismiss: alVolver) { q in
             EncounterFlowView(mode: .quedada(q), encounter: encounter)
@@ -552,6 +559,7 @@ extension EventView {
         defer { abriendo = false }
         if let q = await app.intentar({ try await $0.quedada(id: qid) }) {
             shake.stop()
+            EncuentroVisto.marcar(qid)
             quedadaEncuentro = q
         }
     }
