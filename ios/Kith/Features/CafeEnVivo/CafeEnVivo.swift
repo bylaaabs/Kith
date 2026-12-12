@@ -55,13 +55,17 @@ final class CafeEnVivo {
 
     /// Pone la isla al día con el estado de las quedadas. Se llama desde Recordatorios.sincronizar,
     /// así sigue cada cambio de la quedada sin tocar las pantallas.
-    func sincronizar(_ quedadas: [Quedada]) async {
+    /// Con `completa` en false (el detalle de una sola quedada), no se cierran las islas de las demás.
+    func sincronizar(_ quedadas: [Quedada], completa: Bool = true) async {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let t = ahora()
         let demo = Self.demo
-        var empezadas = Activity<CafeAtributos>.activities.count
+        // Solo las vivas: una que ya terminó ("Disfrutad del café" en la pantalla de bloqueo) no se vuelve a
+        // terminar, que alargaría su despedida en cada refresco.
+        let vivas = Activity<CafeAtributos>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+        var empezadas = vivas.count
         for q in quedadas {
-            let actividad = Activity<CafeAtributos>.activities.first { $0.attributes.quedadaId == q.id }
+            let actividad = vivas.first { $0.attributes.quedadaId == q.id }
             let nuevo = Self.contenido(para: q, ahora: t, demo: demo)
             guard let actividad else {
                 // Solo una isla a la vez: en la demo, la primera quedada que toque.
@@ -72,8 +76,18 @@ final class CafeEnVivo {
             await actualizar(actividad, con: nuevo)
         }
         // Quedadas que ya no vienen en la lista (borradas o de otra sesión): se cierran.
+        guard completa else { return }
         let ids = Set(quedadas.map(\.id))
-        for a in Activity<CafeAtributos>.activities where !ids.contains(a.attributes.quedadaId) {
+        for a in vivas where !ids.contains(a.attributes.quedadaId) {
+            enviado[a.attributes.quedadaId] = nil
+            await Self.aplicar(.terminar(nil, inmediata: true), a: a.attributes.quedadaId)
+        }
+    }
+
+    /// Cierra todas las islas al momento. Al cambiar la isla de demo, la hora fingida va en los atributos
+    /// (no se pueden cambiar), así que se empieza de cero.
+    func terminarTodas() async {
+        for a in Activity<CafeAtributos>.activities {
             enviado[a.attributes.quedadaId] = nil
             await Self.aplicar(.terminar(nil, inmediata: true), a: a.attributes.quedadaId)
         }

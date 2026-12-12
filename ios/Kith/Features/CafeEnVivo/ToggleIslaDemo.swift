@@ -13,6 +13,7 @@ struct ToggleIslaDemo: View {
             .onChange(of: activa) {
                 Task {
                     guard let quedadas = await app.intentar(silencioso: true, { try await $0.quedadas() }) else { return }
+                    await CafeEnVivo.shared.terminarTodas()
                     await Recordatorios.shared.sincronizar(quedadas)
                 }
             }

@@ -60,9 +60,10 @@ final class Recordatorios {
     }
 
     /// Pone al día los avisos con el estado de las quedadas. El permiso se pide aquí, con la primera quedada confirmada.
-    func sincronizar(_ quedadas: [Quedada]) async {
+    /// `completa`: la lista trae todas tus quedadas (la de Quedadas), no solo la que tienes abierta.
+    func sincronizar(_ quedadas: [Quedada], completa: Bool = true) async {
         // La isla primero: va aunque los avisos estén denegados (el return de abajo no la salta).
-        if self === Self.shared { await CafeEnVivo.shared.sincronizar(quedadas) }
+        if self === Self.shared { await CafeEnVivo.shared.sincronizar(quedadas, completa: completa) }
         let t = ahora()
         var quitar: [String] = []
         var programar: [AvisoQuedada] = []
@@ -77,7 +78,7 @@ final class Recordatorios {
         for a in programar { await centro.programar(a) }
     }
 
-    func sincronizar(_ q: Quedada) async { await sincronizar([q]) }
+    func sincronizar(_ q: Quedada) async { await sincronizar([q], completa: false) }
 }
 
 /// El centro de notificaciones de verdad.
