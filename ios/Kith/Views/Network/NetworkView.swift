@@ -79,7 +79,7 @@ struct NetworkView: View {
             }
             .foregroundStyle(.white)
             .kithFondo(.red)
-            .toolbar(.hidden, for: .navigationBar)
+            .barraKith()
             .overlay(alignment: .topTrailing) {
                 Button { Task { await abrirEncuentro() } } label: {
                     Image(systemName: "plus")
