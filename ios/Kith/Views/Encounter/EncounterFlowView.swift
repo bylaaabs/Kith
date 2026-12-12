@@ -237,7 +237,8 @@ struct EncounterFlowView: View {
         encounter.start(
             myId: u?.id ?? "yo",
             grupo: qid,
-            peerTokenFromServer: quedada?.otroNiToken)
+            peerTokenFromServer: quedada?.otroNiToken,
+            simulate: app.encuentroSimulado)
     }
 
     /// Consulta la quedada cada 2 s: llegada del otro, su token de NearbyInteraction, si ya ha pulsado,

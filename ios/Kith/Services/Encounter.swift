@@ -1,14 +1,18 @@
 import Foundation
 
 /// Un encuentro en persona: Multipeer para descubrir al otro y pasar datos, NearbyInteraction para
-/// distancia y dirección, y la detección del tap. Nunca inventa la distancia: sin medida real, la vista
-/// enseña el estado honesto ("Cerca" con el par conectado, si no "—") y los botones «Ya nos vemos» / «Estamos juntos».
+/// distancia y dirección, y la detección del tap. Con un servidor real nunca inventa la distancia: sin medida real,
+/// la vista enseña el estado honesto ("Cerca" con el par conectado, si no "—") y «Ya nos vemos» / «Estamos juntos».
+/// Solo en la demo (servidor DEMO=1) y sin otro iPhone, simula la flecha acercándose, como en la build 135.
 @Observable
 final class Encounter {
     let finder = NearbyFinder()
     let link = PeerLink()
 
     private(set) var tapped = false
+    private(set) var simulated = false
+    private(set) var simulatedDistance: Float?
+    private(set) var simulatedAngle: Double?
     /// Cuándo empezó a buscar: la vista da una pista si a los pocos segundos no hay nadie.
     private(set) var empezo: Date?
 
@@ -19,11 +23,14 @@ final class Encounter {
 
     @ObservationIgnored private var detector = TapDetector()
     @ObservationIgnored private var hello: PeerHello?
+    @ObservationIgnored private var simulation: Task<Void, Never>?
 
     var peer: PeerHello? { link.connectedPeer }
 
-    var distance: Float? { finder.distance }
-    var angle: Double? { finder.angle }
+    /// La simulada solo vale si no hay ni par conectado ni distancia real (dos iPhone reales no la mezclan).
+    private var useSimulation: Bool { simulated && finder.distance == nil && !link.isConnected }
+    var distance: Float? { useSimulation ? simulatedDistance : finder.distance }
+    var angle: Double? { useSimulation ? simulatedAngle : finder.angle }
 
     /// Sin UWB (simulador o iPhone sin chip U1/U2): solo distancia aproximada por Multipeer.
     var noUWB: Bool { !finder.supportsUWB }
@@ -32,7 +39,8 @@ final class Encounter {
     var hasPreciseRanging: Bool { finder.running && finder.distance != nil }
 
     /// - Parameter grupo: id de la quedada; con él Multipeer solo conecta con el iPhone de esa quedada.
-    func start(myId: String, grupo: String?, peerTokenFromServer: String?) {
+    func start(myId: String, grupo: String?, peerTokenFromServer: String?, simulate: Bool = false) {
+        simulation?.cancel()
         link.stop()
         empezo = .now
         tapped = false
@@ -52,6 +60,8 @@ final class Encounter {
         link.start(hello: hello, grupo: grupo)
         if let token = hello.niToken { onMyToken?(token) }
         if let peerTokenFromServer { finder.run(peerTokenBase64: peerTokenFromServer, fromPeer: false) }
+        simulated = simulate
+        if simulate { startSimulation() }
     }
 
     /// Token del otro leído del servidor (la quedada). Solo se usa si no ha llegado uno por Multipeer.
@@ -68,6 +78,10 @@ final class Encounter {
     }
 
     func stop() {
+        simulation?.cancel()
+        simulation = nil
+        simulatedDistance = nil
+        simulatedAngle = nil
         link.stop()
         finder.stop()
         empezo = nil
@@ -75,7 +89,7 @@ final class Encounter {
 
     /// "Estamos juntos". `allowed`: hay quedada (el servidor sabe con quién) o par conectado.
     func confirmTogether(allowed: Bool) {
-        guard !tapped, TapDetector.manualTap(peerConnected: allowed || link.isConnected, confirmed: true) else { return }
+        guard !tapped, TapDetector.manualTap(peerConnected: allowed || link.isConnected || simulated, confirmed: true) else { return }
         fire(remote: false)
     }
 
@@ -107,5 +121,20 @@ final class Encounter {
         tapped = true
         if !remote { link.sendTap() }
         onTap?(peer?.id)
+    }
+
+    private func startSimulation() {
+        simulatedDistance = 18
+        simulatedAngle = 1.1
+        simulation = Task { [weak self] in
+            var t = 0.0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self else { return }
+                t += 0.5
+                self.simulatedDistance = max(0.4, (self.simulatedDistance ?? 18) * 0.93)
+                self.simulatedAngle = 1.1 * exp(-t / 6) + 0.15 * sin(t)
+            }
+        }
     }
 }

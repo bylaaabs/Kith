@@ -67,7 +67,7 @@ struct NetworkView: View {
                         TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
-                    if let pendiente = gracias?.pendiente {
+                    if Funciones.gracias, let pendiente = gracias?.pendiente {
                         GraciasRecibidaCard(gracias: pendiente) { await reaccionar($0) }
                             .id(pendiente.id)
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -276,7 +276,7 @@ struct NetworkView: View {
     }
 
     private func cargarGracias() async {
-        guard let g = await app.cargarGracias(), g != gracias else { return }
+        guard Funciones.gracias, let g = await app.cargarGracias(), g != gracias else { return }
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2)) { gracias = g }
     }
 
@@ -538,7 +538,7 @@ private struct ConnectionRow: View {
                 }
                 .buttonStyle(.softPlain)
                 .accessibilityLabel("Valorar el café con \(conexion.otra.nombre)")
-            case true? where enviada == nil:
+            case true? where enviada == nil && Funciones.gracias:
                 Button(action: onGracias) {
                     Text("Dar las gracias")
                         .font(.kithTexto(15, .semibold))
