@@ -5,6 +5,11 @@ import type { AddressInfo } from "node:net";
 import { crearApp, type Opciones } from "./app.ts";
 import { dataset } from "./kit.ts";
 import { crearMotorStub } from "./motor-stub.ts";
+import { abrirDB } from "./db.ts";
+import { comunidadesDe, compartenComunidad, esComunidad } from "./comunidades.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 async function arrancar(o: Opciones = {}) {
   const app = await crearApp({ demo: true, retrasoKitMs: 20, esperaAgitarMs: 300, kitAgita: false, ...o });
@@ -111,8 +116,11 @@ test("registro: pide nombre y correo válidos, guarda uno por correo y /api/stat
     const fila = app.db.prepare("SELECT * FROM registros WHERE email = 'ana@ejemplo.com'").get() as any;
     assert.equal(fila.nombre, "Ana R.");
     assert.equal(fila.usuario, "R007");
-    assert.equal(fila.comunidad, "nova");
-    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 2, por_comunidad: { nova: 1, "claude-community-madrid": 1 } } });
+    assert.equal(fila.comunidad, "claude-community-madrid"); // R007 es de las dos: manda la comunidad de la sala
+    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 2, por_comunidad: { "claude-community-madrid": 2 } } });
+    assert.equal((await llamar("POST", "/api/registro", demo.token, { nombre: "Eva", email: "eva@ejemplo.com", comunidad: "inventada" })).status, 400);
+    await llamar("POST", "/api/registro", demo.token, { nombre: "Eva", email: "eva@ejemplo.com", comunidad: "nova" });
+    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 3, por_comunidad: { "claude-community-madrid": 2, nova: 1 } } });
   } finally {
     await app.cerrar();
   }
@@ -176,6 +184,102 @@ test("agitar: dos que agitan sin ninguna comunidad en común no se emparejan", a
     ]);
     assert.deepEqual(ra.json, {});
     assert.deepEqual(rb.json, {});
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("el stub no cuela a otra comunidad aunque la suya quede al final de la lista (en las dos direcciones)", async () => {
+  const n = dataset.personas.length;
+  const ccmAlFinal = dataset.personas.map((p, i) => ({ ...p, comunidades: i >= n - 60 ? ["claude-community-madrid"] : ["nova"] }));
+  const motor = crearMotorStub({ personas: () => ccmAlFinal as any, relaciones: dataset.relaciones });
+  const ccm = new Set(ccmAlFinal.filter((p) => p.comunidades[0] === "claude-community-madrid").map((p) => p.id));
+  const delFinal = await motor.proponerPara(ccmAlFinal[n - 1].id);
+  assert.ok(delFinal.length > 0);
+  for (const p of delFinal) assert.ok(ccm.has(p.b), `${p.b} no es de claude-community-madrid`);
+  const delPrincipio = await motor.proponerPara(ccmAlFinal[0].id);
+  assert.ok(delPrincipio.length > 0);
+  for (const p of delPrincipio) assert.ok(!ccm.has(p.b), `${p.b} es de otra comunidad`);
+});
+
+test("propuestas: una persona de nova no recibe a alguien solo de claude-community-madrid", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const nova = (await llamar("POST", "/api/alta", undefined, { apple_user: "ap-dir", nombre: "Nova", comunidad: "nova" })).json;
+    app.db.prepare("INSERT INTO usuarios (id, nombre, comunidades) VALUES ('U-CCM', 'Solo CCM', ?)").run(JSON.stringify(["claude-community-madrid"]));
+    const pm = (b: string) => ({
+      a: nova.usuario.id, b, puntuacion: 1, puntuacion_a: 1, puntuacion_b: 1, porque_para_a: "x", porque_para_b: "y",
+      pregunta: "¿?", citas: [], verificada: true,
+    });
+    app.motor.proponerPara = async () => [pm("U-CCM"), pm(SOLO_NOVA)];
+    await llamar("GET", "/api/propuestas", nova.token);
+    assert.deepEqual((app.db.prepare("SELECT b FROM propuestas WHERE a = ?").all(nova.usuario.id) as any[]).map((f) => f.b), [SOLO_NOVA]);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("sala: el filtro de comunidad va antes del tope, así los de fuera no gastan los huecos", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const { token, usuario } = await altaSoloCcm(llamar, "tope");
+    const pm = (b: string) => ({
+      a: usuario.id, b, puntuacion: 1, puntuacion_a: 1, puntuacion_b: 1, porque_para_a: "x", porque_para_b: "y",
+      pregunta: "¿?", citas: [], verificada: true,
+    });
+    const soloNova = [dataset.personas[101].id, dataset.personas[102].id, dataset.personas[103].id];
+    app.motor.proponerSemana = async () => new Map([[usuario.id, [...soloNova.map(pm), pm(DEL_EVENTO)]]]);
+    const { json } = await llamar("GET", "/api/eventos/E001/sala", token);
+    assert.equal(json.propuestas.length, 1);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("agitar: con el kit activado solo se empareja con alguien del kit de su comunidad", async () => {
+  const { app, llamar } = await arrancar({ kitAgita: true });
+  try {
+    const { token, usuario } = await altaSoloCcm(llamar, "kit");
+    // En la sala solo hay una persona del kit y es solo de nova: no puede salir.
+    app.db.prepare("DELETE FROM checkins WHERE evento = 'E001'").run();
+    app.db.prepare("INSERT INTO checkins VALUES ('E001', ?, 0)").run(SOLO_NOVA);
+    const r = await llamar("POST", "/api/eventos/E001/agitar", token, { en: new Date().toISOString() });
+    assert.deepEqual(r.json, {});
+    assert.equal(app.db.prepare("SELECT 1 FROM propuestas WHERE a = ? OR b = ?").get(usuario.id, usuario.id), undefined);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("migración: los usuarios reales de antes pasan a claude-community-madrid y el kit sigue en nova", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kith-migra-"));
+  const ruta = join(dir, "kith.db");
+  try {
+    const viejo = abrirDB(ruta);
+    viejo.prepare("INSERT INTO usuarios (id, nombre, kit) VALUES ('U-VIEJO', 'Real de antes', 0)").run();
+    viejo.exec("ALTER TABLE usuarios DROP COLUMN comunidades"); // BD de antes de las comunidades
+    viejo.close();
+    const db = abrirDB(ruta);
+    assert.deepEqual(comunidadesDe(db, "U-VIEJO"), ["claude-community-madrid"]);
+    db.prepare("INSERT INTO usuarios (id, nombre, comunidades) VALUES ('U-NUEVO', 'Real nuevo', ?)").run(JSON.stringify(["claude-community-madrid"]));
+    assert.equal(compartenComunidad(db, "U-VIEJO", "U-NUEVO"), true);
+    assert.ok(comunidadesDe(db, dataset.personas[100].id).includes("nova"));
+    // Reabrir no vuelve a tocar nada.
+    db.prepare("UPDATE usuarios SET comunidades = ? WHERE id = 'U-VIEJO'").run(JSON.stringify(["nova"]));
+    db.close();
+    assert.deepEqual(comunidadesDe(abrirDB(ruta), "U-VIEJO"), ["nova"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("alta: ids heredados del prototipo (constructor, __proto__) no son comunidades", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    for (const comunidad of ["constructor", "toString", "__proto__"]) {
+      assert.equal((await llamar("POST", "/api/alta", undefined, { apple_user: `ap-${comunidad}`, nombre: "X", comunidad })).status, 400, comunidad);
+    }
+    assert.equal(esComunidad("constructor"), false);
   } finally {
     await app.cerrar();
   }
