@@ -140,4 +140,26 @@ nonisolated struct APIClient: KithService {
         struct In: Encodable { let a: String; let b: String; let match: Bool }
         return try await post("/api/demo/pareja", In(a: a, b: b, match: match))
     }
+
+    func presentaciones() async throws -> [Presentacion] { try await get("/api/presentaciones") }
+
+    func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion {
+        struct In: Encodable { let conCafe: Bool }
+        return try await post("/api/presentaciones/\(esc(id))/presentar", In(conCafe: conCafe))
+    }
+
+    func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion {
+        struct In: Encodable { let acepta: Bool }
+        return try await post("/api/presentaciones/\(esc(id))/responder", In(acepta: acepta))
+    }
+
+    func adelantar(conexion id: String?) async throws {
+        struct In: Encodable { let conexionId: String? }
+        _ = try await post("/api/demo/adelantar", In(conexionId: id), as: OK.self)
+    }
+
+    func registro(nombre: String, email: String) async throws {
+        struct In: Encodable { let nombre: String; let email: String }
+        _ = try await post("/api/registro", In(nombre: nombre, email: email), as: OK.self)
+    }
 }
