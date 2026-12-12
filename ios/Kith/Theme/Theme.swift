@@ -4,11 +4,11 @@ import SwiftUI
 enum Theme {
     static let appName = "kith"
 
-    // Marca Kith (#57 y #67): azul Nova sobre noche; la otra persona en blanco y cielo.
-    static let background = Color(hex: 0x03192E)   // noche del kit (tokens.css): más azul que #050B14
-    static let surface = Color(hex: 0x0A2A47)
-    static let surface2 = Color(hex: 0x123C60)
-    static let line = Color(hex: 0x1F4D78)
+    // Marca Kith (#57 y #67): azul Nova sobre azul profundo; la otra persona en blanco y cielo.
+    static let background = azul700
+    static let surface = Color(hex: 0x065CA5)
+    static let surface2 = Color(hex: 0x075493)
+    static let line = Color(hex: 0x75BEFF)
     static let accent = Color(hex: 0x1193FF)       // azul Nova: tú y la acción. 6,2:1 sobre noche
     static let onAccent = Color(hex: 0x03192E)     // texto sobre azul: 5,6:1 (el blanco no pasa AA)
     /// Segundo lado del encaje ("lo que gana la otra persona"): cielo.
@@ -30,12 +30,12 @@ enum Theme {
         accent, Color(hex: 0x5FB4FF), cielo, Color(hex: 0x0B6FC4), Color(hex: 0x2E9BFF), Color(hex: 0x7FC4FF), accentDeep,
     ]
     static let textPrimary = Color.white
-    static let textSecondary = Color(hex: 0xB4C6D9)   // bruma: 10:1 sobre noche
+    static let textSecondary = Color(hex: 0xF6F8FB)
     /// Texto terciario: solo sobre noche o surface, nunca sobre surface2 (baja de contraste).
-    static let textTertiary = Color(hex: 0x7F93AB)
+    static let textTertiary = Color(hex: 0xE4F0FB)
     /// Fondo suave del azul (chips "Te aporta") y su texto.
-    static let accentSoft = Color(hex: 0x0B3358)
-    static let onAccentSoft = Color(hex: 0x7FC4FF)
+    static let accentSoft = Color(hex: 0xE4F0FB)
+    static let onAccentSoft = noche
     /// Línea decorativa sobre superficies claras (cartas, sobre).
     static let lineaClara = Color(hex: 0xD3E3F3)
     /// Error sobre fondo claro (6,57:1 sobre blanco).
@@ -64,7 +64,7 @@ enum KithFondo: String {
 struct FondoKith: View {
     let fondo: KithFondo
     /// Desenfoque de todos los fondos: el texto y las tarjetas van delante, nítidos.
-    static let desenfoque: CGFloat = 10
+    static let desenfoque: CGFloat = 2
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.scenePhase) private var escena
     @Environment(\.colorSchemeContrast) private var contraste
@@ -81,7 +81,7 @@ struct FondoKith: View {
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
                     let seconds = tick.date.timeIntervalSinceReferenceDate
-                    let ciclo = 60.0
+                    let ciclo = 120.0
                     let phase = Float(seconds.truncatingRemainder(dividingBy: ciclo) / ciclo) * 2 * .pi
                     Theme.accent.colorEffect(ShaderLibrary.cristalKith(
                         .float2(geo.size), .float(phase), .float(indice)))
@@ -236,7 +236,11 @@ struct CardModifier: ViewModifier {
         content
             .padding(18)
             .background(Theme.noche.opacity(0.72), in: .rect(cornerRadius: Theme.cardRadius, style: .continuous))
-            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .strokeBorder(.white.opacity(0.28), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.cardRadius)
                     .strokeBorder(highlighted ? Theme.accent : Theme.line, lineWidth: highlighted ? 1.5 : 1)
@@ -279,9 +283,9 @@ private struct KithGlass<S: Shape>: ViewModifier {
 
 extension Theme {
     /// Velo bajo el cristal para que el texto blanco pequeño llegue a AA sobre el azul.
-    static let velo = noche.opacity(0.22)
+    static let velo = azul700.opacity(0.72)
     /// Texto secundario sobre azul o cristal (usar siempre en semibold).
-    static let blancoSuave = Color.white.opacity(0.88)
+    static let blancoSuave = Color.white.opacity(0.96)
     /// Relleno suave de "lo que ofreces" en tarjetas blancas.
     static let cieloSuave = cielo.opacity(0.45)
 }
@@ -295,7 +299,7 @@ extension View {
             .shadow(color: Theme.noche.opacity(0.10), radius: 16, y: 6)
     }
 
-    /// Fila de lista sobre el azul: velo + cristal, texto blanco.
+    /// Una superficie azul estable también al reducir la transparencia.
     func kithFila(padding: CGFloat = 14) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
