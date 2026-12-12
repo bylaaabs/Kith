@@ -791,9 +791,19 @@ export async function crearApp(o: Opciones = {}) {
       const l = sugeridos(x.a, x.b).find((s) => s.id === body.local_id);
       if (!l) falla(400, "Ese sitio no está entre los que Kith sugiere para vosotros.");
       if (!horaValida(body.hora, ahora())) falla(400, "Elige una hora de las próximas semanas, entre 9-12, 13-16 o 17-20 (hora de Madrid).");
-      q(`UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta', acepta_a = 0, acepta_b = 0,
-           llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL WHERE id = ?`).run(l!.id, new Date(Date.parse(body.hora)).toISOString(), yo, x.id);
+      const iso = new Date(Date.parse(body.hora)).toISOString();
       const otro = otroDe(x, yo);
+      // Proponer exactamente lo que ya hay no borra el "sí" de nadie: sobre una confirmada no cambia nada
+      // y sobre la propuesta del otro (p. ej. los dos eligen lo mismo a la vez) es decir que sí.
+      if (l!.id === x.local && iso === x.hora) {
+        if (x.estado === "confirmada") return verQuedada(x, yo);
+        if (x.estado === "propuesta" && x.propuesta_por === otro) {
+          q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
+          return verQuedada(quedadaDe(x.id, yo), yo);
+        }
+      }
+      q(`UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta', acepta_a = 0, acepta_b = 0,
+           llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL WHERE id = ?`).run(l!.id, iso, yo, x.id);
       if (esAuto(otro)) programar(() => autoConfirma(x.id, yo));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],

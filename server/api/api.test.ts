@@ -427,7 +427,10 @@ test("quedada: huecos del par, cambiar una confirmada, cancelar, hora pasada al 
     assert.equal(qa.estado, "propuesta");
     assert.equal(qa.propuesta_por, "yo");
     assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token)).status, 409);
-    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, b.token)).json.estado, "confirmada");
+    // B propone justo lo mismo que A (los dos eligen a la vez): cuenta como un sí, no le quita el turno a A.
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[1].id, hora: nueva })).json.estado, "confirmada");
+    // Y "proponer" lo mismo sobre una confirmada no la reabre.
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva })).json.estado, "confirmada");
 
     // Con alguien llegado ya no se cambia.
     await llamar("POST", `/api/quedadas/${id}/llegado`, a.token, {});
