@@ -1,4 +1,5 @@
 // Arranque: npm start (DEMO=1 para no usar red ni Claude). Puerto 8787 (PORT para cambiarlo).
+import "./env.ts";
 import { fileURLToPath } from "node:url";
 import { crearApp } from "./app.ts";
 
