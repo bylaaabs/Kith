@@ -274,3 +274,12 @@ private struct KithGlass<S: Shape>: ViewModifier {
         }
     }
 }
+
+// MARK: - Tinta sobre el azul (encuentro, revelado y evento)
+
+extension Theme {
+    /// Texto secundario directamente sobre el azul: solo con peso semibold o mayor (3,2:1).
+    static let tintaSobreAzul = Color.white.opacity(0.9)
+    /// Divisores y aros finos sobre el azul.
+    static let lineaSobreAzul = Color.white.opacity(0.28)
+}
