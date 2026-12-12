@@ -25,6 +25,9 @@ nonisolated struct Ficha: Codable, Hashable, Sendable {
     var distanciaKm: Double?
     /// v1.3: nombre visible de la primera comunidad en común.
     var comunidad: String? = nil
+    /// v1.5: solo en el café directo de una presentación (no es a ciegas): nombre y foto, sin puesto.
+    var nombre: String? = nil
+    var fotoUrl: String? = nil
 }
 
 nonisolated struct Cita: Codable, Hashable, Sendable {
@@ -111,6 +114,13 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
 
     var esACiegas: Bool { aCiegas != false }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
+
+    /// Con quién es el café: el nombre de pila en un café directo (ya os conocéis por la presentación) y,
+    /// a ciegas, el perfil neutro. Nunca vacío.
+    var conQuien: String {
+        if !esACiegas, let nombre = otro.nombre?.split(separator: " ").first, !nombre.isEmpty { return String(nombre) }
+        return otro.rol.isEmpty ? "tu kith" : otro.rol
+    }
 }
 
 nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {
@@ -212,6 +222,8 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
     var pedida: Bool = false
     /// v1.4: solo en la tarjeta de Carla (`tePresentan`): quién la presenta (Ana), sin puesto ni empresa.
     var presenta: PersonaRevelada? = nil
+    /// v1.5: palabras literales de Carla (lo que ofrece). Ana y Carla siempre; Bruno, solo con `aceptada`.
+    var cita: String? = nil
 
     init(id: String, conexionId: String, papel: PapelPresentacion, estado: EstadoPresentacion, porque: String,
          otra: PersonaRevelada? = nil, conCafe: Bool, quedadaId: String? = nil, pedida: Bool = false, presenta: PersonaRevelada? = nil) {
@@ -233,6 +245,7 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
         quedadaId = try c.decodeIfPresent(String.self, forKey: .quedadaId)
         pedida = try c.decodeIfPresent(Bool.self, forKey: .pedida) ?? false
         presenta = try c.decodeIfPresent(PersonaRevelada.self, forKey: .presenta)
+        cita = try c.decodeIfPresent(String.self, forKey: .cita)
     }
 }
 

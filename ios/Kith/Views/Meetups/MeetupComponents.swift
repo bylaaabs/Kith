@@ -493,7 +493,7 @@ struct QuedadaFila: View {
             .frame(width: 64, height: 64)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(quedada.otro.rol).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(quedada.conQuien).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
                 Text(quedada.turno.esMio ? "Te toca · \(detalle)" : detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
