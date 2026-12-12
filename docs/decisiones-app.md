@@ -5,15 +5,16 @@ Hay que ponerlas en común con todo el equipo. **Sustituyen** lo que diga `docs/
 | # | Tema | Decisión |
 |---|---|---|
 | 1 | Nombre | Sin cerrar. Va por algo tipo **"Kith"** (amigos o conocidos de confianza). Hasta tener marca propia, se diseña con la de **Nova** |
-| 2 | Identidad | Nombre y foto se revelan **al hacer tap**, móvil con móvil, como AirDrop |
+| 2 | Identidad | Nombre y foto se revelan **al hacer tap**, móvil con móvil, como AirDrop. **Confirmado el sáb 12 (Álvaro):** se revela en el tap y no al acabar el café, como proponía `brand/BRIEF.md`, porque en la demo no se puede esperar una hora |
 | 3 | Match | Solo si **ganan los dos** (porqué para ti y porqué para el otro) |
+| 3b | Antes del café | **Solo una frase** con el porqué. Ni nombre, ni foto, ni empresa, ni cargo, ni sector o seniority (sáb 12, de `brand/BRIEF.md`, confirmado por Álvaro). La app y las landings que enseñan más datos hay que cambiarlas |
 | 4 | Límite | 3 propuestas por semana, para empezar. Se irá ajustando |
 | 5 | Comunidad | Las 200 del dataset (perfiles inventados, para el motor y la demo) más los usuarios reales. Se queda solo con gente que tiene la app |
 | 6 | Encontrarse | **"Buscar"** (flecha y distancia, NearbyInteraction) en las quedadas, y **agitar** (estilo Bump) para descubrir a gente en eventos |
 | 7 | Tap | Tipo AirDrop: dos iPhone pegados (NearbyInteraction detecta la cercanía y MultipeerConnectivity pasa los datos) |
 | 8 | Plataforma | **App nativa de iOS** (SwiftUI). Servidor: el motor de Antonio (Node + TS). Rust solo si hace falta (de momento, no) |
 | 9 | Distribución | **TestFlight**: hay cuenta de Apple Developer de pago y al menos 2 iPhone 11+. Para gente de fuera del equipo hace falta la revisión beta. Si se atasca, se tira de web |
-| 10 | Negocio | Los **negocios pagan por salir** en la app como sitio de la quedada: cuanto más pagas, más sales (como los anuncios de Meta o Amazon). Eventos y lo demás, cuando la app esté acabada. Pendiente: marcar "patrocinado" y poner una distancia máxima para que el usuario no deje de fiarse |
+| 10 | Negocio | Los **negocios pagan por salir** en la app como sitio de la quedada: cuanto más pagas, más sales (como los anuncios de Meta o Amazon). Eventos y lo demás, cuando la app esté acabada. Pendiente: marcar "patrocinado" y poner una distancia máxima para que el usuario no deje de fiarse. **Lo decide Antonio:** `brand/BRIEF.md` dice "si en una zona hay un local que paga, la cita va a ese". La alternativa es que solo pujen los locales que ya encajan por distancia y horario |
 | 11 | Nova Recruiter | **Importa tu perfil en el alta.** Es el sustituto de la API de LinkedIn, así que tu agente te conoce sin formularios. No se usa para emparejar, porque esos perfiles no tienen la app |
 | 12 | Alta | El perfil importado de Nova **más una mini entrevista por voz** con el agente: qué buscas ahora, qué ofreces y cómo te gusta que te escriban |
 | 13 | Agente | **Mínimo**: hace la entrevista del alta y un repaso semanal de 30 s ("¿sigue valiendo lo que buscas?"). Sin chat y sin agentes que hablen entre sí |
