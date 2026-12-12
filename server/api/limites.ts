@@ -3,7 +3,7 @@
 import { isIP } from "node:net";
 
 export type ConfigLimites = {
-  altasIpHora: number;        // POST /api/alta por IP
+  altasIpHora: number;        // POST /api/alta por IP (alto: en un evento todos comparten la wifi; en demo no se aplica)
   altasGlobalHora: number;    // altas de todo el mundo: tope para que un ataque con muchas IP no vacíe los créditos
   demoIpHora: number;         // POST /api/demo/entrar por IP
   perfilHora: number;         // POST /api/perfil por usuario
@@ -17,7 +17,7 @@ export type ConfigLimites = {
 };
 
 const POR_DEFECTO: ConfigLimites = {
-  altasIpHora: 10, altasGlobalHora: 300, demoIpHora: 60, perfilHora: 6, entrevistaHora: 6, turnosHora: 80,
+  altasIpHora: 200, altasGlobalHora: 300, demoIpHora: 60, perfilHora: 6, entrevistaHora: 6, turnosHora: 80,
   propuestasHora: 60, agitarHora: 30, parejaHora: 20, usuarioMin: 240, ipMin: 900,
 };
 const ENV: Record<keyof ConfigLimites, string> = {
