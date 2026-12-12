@@ -57,7 +57,7 @@ struct PresentacionAcciones: View {
             Button(vista.conCafe ? "Aceptar el café" : "Aceptar") { sello += 1; accion(.aceptar) }
                 .buttonStyle(.redPrincipal)
             Button("Pasar") { seleccion += 1; accion(.pasar) }
-                .font(.headline)
+                .font(.kith(.headline))
                 .foregroundStyle(Red.textoSecundario)
                 .frame(maxWidth: .infinity, minHeight: Red.minTouch)
             pie("Sin tu sí no se comparte nada.")

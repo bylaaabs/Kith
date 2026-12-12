@@ -19,13 +19,18 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var app = app
-        Group {
-            switch app.paso {
-            case .bienvenida: WelcomeView()
-            case .perfil: ImportedProfileView()
-            case .entrevista: InterviewView()
-            case .listo: MainTabView()
+        ZStack {
+            #if DEBUG
+            if let p = app.pantallaDebug, p.hasPrefix("presentaciones-") {
+                PresentacionesCaptura(caso: String(p.dropFirst("presentaciones-".count)))
+            } else if app.pantallaDebug == "datos-finales" {
+                DatosFinalesView { _, _ in }
+            } else {
+                pasos
             }
+            #else
+            pasos
+            #endif
         }
         .background(Theme.background.ignoresSafeArea())
         .animation(.smooth, value: app.paso)
@@ -37,6 +42,15 @@ struct RootView: View {
             Button("Vale", role: .cancel) {}
         } message: {
             Text(app.errorMessage ?? "")
+        }
+    }
+
+    @ViewBuilder private var pasos: some View {
+        switch app.paso {
+        case .bienvenida: WelcomeView()
+        case .perfil: ImportedProfileView()
+        case .entrevista: InterviewView()
+        case .listo: MainTabView()
         }
     }
 }

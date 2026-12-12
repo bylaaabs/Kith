@@ -26,7 +26,7 @@ struct PresentacionesCaptura: View {
             default: ficha
             }
         }
-        .background(Red.fondo.ignoresSafeArea())
+        .kithFondo(.red)
         .preferredColorScheme(.dark)
     }
 

@@ -5,12 +5,12 @@ import SwiftUI
 /// lee SOLO de este enum (ningún hex fuera). Cuando `Theme.swift` traiga los tokens, se sustituye cada
 /// valor por su `Theme.*` en este único sitio.
 enum Red {
-    static let fondo = Color(hex: 0x050B14)
+    static let fondo = Theme.background
     static let tarjeta = Color(hex: 0x0E1A2B)
     static let capa = Color(hex: 0x16263C)
     static let linea = Color(hex: 0x22364F)
     /// Tú y la acción.
-    static let accion = Color(hex: 0x1193FF)
+    static let accion = Theme.accent
     /// Texto sobre azul (nunca blanco sobre #1193FF).
     static let sobreAccion = Color(hex: 0x021325)
     static let texto = Color(hex: 0xF2F7FD)
@@ -29,11 +29,11 @@ enum Red {
     static let minTouch: CGFloat = 44
 
     // Tipografía con estilos de texto (escala con Dynamic Type). Cuando entre Allo se cambia solo aquí.
-    static let titular = Font.system(.title2, design: .rounded, weight: .bold)
-    static let titularPantalla = Font.system(.title, design: .rounded, weight: .bold)
-    static let cuerpo = Font.system(.body)
-    static let secundario = Font.system(.subheadline)
-    static let rotulo = Font.system(.footnote, weight: .semibold)
+    static let titular = Font.kith(.title2)
+    static let titularPantalla = Font.kith(.title)
+    static let cuerpo = Font.kith(.body)
+    static let secundario = Font.kith(.subheadline)
+    static let rotulo = Font.kith(.footnote).weight(.semibold)
 
     // Movimiento de marca.
     static let encaje = Animation.timingCurve(0.2, 0.9, 0.1, 1, duration: 0.72)
@@ -70,7 +70,7 @@ struct BotonPrincipal: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(Red.sobreAccion)
             .background(Red.accion.opacity(activo ? 1 : 0.4), in: .capsule)
@@ -83,7 +83,7 @@ struct BotonPrincipal: ButtonStyle {
 struct BotonSecundario: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(Red.texto)
             .background(Red.capa, in: .capsule)

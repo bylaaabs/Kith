@@ -161,11 +161,12 @@ struct ProposalsView: View {
     /// Fin de la tirada: empuja fuera de la app, no a seguir mirando.
     private var final: some View {
         VStack(spacing: 16) {
-            ZStack {
-                Circle().strokeBorder(Theme.accent, lineWidth: 6).frame(width: 64, height: 64).offset(x: -18)
-                Circle().strokeBorder(Theme.accentAlt, lineWidth: 6).frame(width: 64, height: 64).offset(x: 18)
-            }
-            .accessibilityHidden(true)
+            Image("SimboloCristal")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 96, height: 102)
+                .shadow(color: Theme.accent.opacity(0.4), radius: 24, y: 8)
+                .accessibilityHidden(true)
             Text(huboMatch || tieneMatch ? "Ya está. Nos vemos en la quedada." : "Ya está por esta semana.")
                 .font(.kith(.title2).weight(.bold))
                 .multilineTextAlignment(.center)

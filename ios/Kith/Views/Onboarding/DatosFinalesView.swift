@@ -116,7 +116,7 @@ struct DatosFinalesView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.background.ignoresSafeArea())
+        .kithFondo(.bienvenida)
         .safeAreaInset(edge: .bottom, spacing: 0) { botonInferior }
         .scaleEffect(saliendo && !reduceMotion ? 0.94 : 1)
         .blur(radius: saliendo && !reduceMotion ? 12 : 0)
@@ -287,7 +287,7 @@ private struct BotonDatosStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .foregroundStyle(activo ? Theme.onAccent : Theme.textSecondary)
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .background(activo ? Theme.accent : Theme.surface2, in: .capsule)

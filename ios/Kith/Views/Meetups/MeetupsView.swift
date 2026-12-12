@@ -70,21 +70,11 @@ struct MeetupsView: View {
 
     private var vacio: some View {
         VStack(spacing: 18) {
-            ZStack {
-                ForEach(0..<2) { i in
-                    BlindArt(semilla: "vacio-\(i)")
-                        .frame(width: 92, height: 92)
-                        .clipShape(.circle)
-                        .overlay(Circle().strokeBorder(Theme.background, lineWidth: 4))
-                        .offset(x: i == 0 ? -34 : 34)
-                }
-                Image(systemName: "cup.and.saucer.fill")
-                    .font(.kith(.title2).weight(.semibold))
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(width: 52, height: 52)
-                    .background(Theme.accent, in: .circle)
-                    .overlay(Circle().strokeBorder(Theme.background, lineWidth: 4))
-            }
+            Image("SimboloCristal")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 110, height: 118)
+                .shadow(color: Theme.accent.opacity(0.4), radius: 26, y: 8)
             .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text("Aún no tienes quedadas").font(.kith(.title3).weight(.bold))

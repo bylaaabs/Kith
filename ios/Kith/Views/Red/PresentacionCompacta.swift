@@ -22,7 +22,7 @@ struct PresentacionCompacta: View {
                         .font(Red.rotulo)
                         .foregroundStyle(Red.accion)
                     Text(vista.tituloCompacto)
-                        .font(.system(.headline, design: .rounded))
+                        .font(.kith(.headline))
                         .foregroundStyle(Red.texto)
                         .multilineTextAlignment(.leading)
                     Text(vista.porque.frase)
@@ -33,7 +33,7 @@ struct PresentacionCompacta: View {
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(.kith(.footnote).weight(.semibold))
                     .foregroundStyle(Red.textoTerciario)
                     .padding(.top, 4)
                     .accessibilityHidden(true)
