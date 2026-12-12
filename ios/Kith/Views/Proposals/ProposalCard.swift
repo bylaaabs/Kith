@@ -4,6 +4,8 @@ import SwiftUI
 struct ProposalCard: View {
     let propuesta: Propuesta
     let busy: Bool
+    /// Solo en modo demo: sello "Encontrado con Nova".
+    var demo: Bool = false
     let onPorQue: () -> Void
     let onAnswer: (Bool) -> Void
 
@@ -70,6 +72,7 @@ struct ProposalCard: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                if demo && propuesta.origen == "nova" { SelloEncontradoConNova().padding(.top, 6) }
             }
 
             if let mutuo = propuesta.encajeMutuo, let a = propuesta.encajeParaTi, let b = propuesta.encajeParaElOtro {
@@ -172,6 +175,7 @@ struct ProposalCard: View {
 /// Hoja "Por qué": los dos porqués y la pregunta para romper el hielo.
 struct PorQueSheet: View {
     let propuesta: Propuesta
+    var demo: Bool = false
 
     var body: some View {
         ScrollView {
@@ -179,6 +183,9 @@ struct PorQueSheet: View {
                 Text(propuesta.otro.rol).font(.title3.weight(.bold))
                 bloque("Por qué te conviene", propuesta.porqueParaTi, "arrow.down.left", Theme.accent)
                 bloque("Por qué le convienes", propuesta.porqueParaElOtro, "arrow.up.right", Theme.accentAlt)
+                if demo, let cita = propuesta.citas.first(where: { $0.delOtro == true && $0.verificada == true }) {
+                    CitaVerificadaView(texto: cita.texto)
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Para romper el hielo").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
                     Text("«\(propuesta.pregunta)»")
