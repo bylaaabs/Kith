@@ -58,9 +58,21 @@ em{font-style:normal;color:var(--ink)}
 .touch span{animation:ripple .6s .55s ease-out}
 @keyframes ripple{from{transform:translate(-50%,-50%) scale(.12);opacity:1;background:white}to{transform:translate(-50%,-50%) scale(3);opacity:0}}
 /* One continuous sheet of blue behind the story, independent of section height. */
-.sky{position:fixed;inset:0;height:100lvh;z-index:-1;overflow:hidden;pointer-events:none;background:#388bef}
-.sky:before,.sky:after{content:"";position:absolute;inset:-14px;background:var(--welcome) center/100% 100% no-repeat;filter:blur(5px)}
-.sky:after{background-image:var(--week);opacity:var(--opening,0)}
+/* Pre-blurred images (kith/cielo-*.jpg): no live filter, so scrolling only changes the opacity of a GPU layer. */
+/* Not position:fixed: Safari on iOS 26 takes a fixed full-screen layer for a toolbar and paints solid bands over
+   the status bar and the bottom bar. A document-tall layer with sticky images looks the same and avoids that. */
+body{position:relative}
+.sky{position:absolute;inset:0;z-index:-1;pointer-events:none}
+/* On iOS 26 the page area stops at the status bar and at the bottom toolbar; anything there shows the html colour.
+   The sky overhangs both bars by 120px so they always sit over the same picture. */
+.sky:before,.sky:after{content:"";display:block;position:sticky;top:-120px;height:calc(100lvh + 240px);background:url(../kith/cielo-a-movil.jpg) center/cover no-repeat;transform:translateZ(0)}
+.sky:after{margin-top:calc(-100lvh - 240px)}
+.sky:after{background-image:url(../kith/cielo-b-movil.jpg);opacity:max(.002,var(--opening,0));will-change:opacity}
+@media(min-aspect-ratio:1/1){
+  .sky:before{background-image:url(../kith/cielo-a.jpg)}
+  .sky:after{background-image:url(../kith/cielo-b.jpg)}
+}
+html,body{overscroll-behavior-y:none}
 body{background:transparent}
 html{background:var(--blue)}
 .story:before{display:none}
@@ -94,7 +106,7 @@ html{background:var(--blue)}
 .story p,.game p,.reveal p{text-wrap:balance}
 #mesa .reveal{animation:arrive .5s var(--spring)}
 @media(max-width:780px) and (min-height:501px){
-  :root{--stage:min(48svh,460px);--sheet:min(84vw,39svh,368px)}
+  :root{--stage:min(54svh,500px);--sheet:min(88vw,44svh,400px)}
   header{padding-top:max(14px,env(safe-area-inset-top))}
   .story{display:grid;grid-template-columns:100%;grid-template-rows:auto auto;align-items:start}
   .rail{display:block;grid-area:1/1;align-self:start;height:calc(100% + var(--stage));z-index:1;pointer-events:none}
@@ -105,9 +117,7 @@ html{background:var(--blue)}
   .trail{width:min(78vw,375px);translate:0 24px}
   .story section,#carta{min-height:94svh;grid-column:1;padding:var(--stage) 0 4svh;align-items:center;text-align:center;justify-content:center;border:none}
   .story .intro{grid-row:1}
-  .story .intro>*{translate:0 calc(var(--hold)*1px)}
   .story.open .intro{pointer-events:none}
-  #carta>*{translate:0 calc(var(--pull)*1px)}
   .story:not(.open) #carta{pointer-events:none}
   .story .intro,.story #carta{position:relative}
   #carta{grid-row:2}
@@ -143,7 +153,7 @@ html{background:var(--blue)}
   footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 }
 @media(max-width:780px) and (min-height:501px) and (max-height:700px){
-  :root{--stage:44svh;--sheet:min(82vw,35svh)}
+  :root{--stage:51svh;--sheet:min(88vw,41svh)}
   .story section,#carta{min-height:98svh;padding-bottom:14px}
   .story .btn,#mesa .btn,#confirmar{margin-top:14px;min-height:46px;padding:10px 18px}
   .plan{padding:8px}
@@ -288,4 +298,151 @@ form .btn{background:#0058dc;box-shadow:0 6px 16px #0058dc30;margin-top:16px}
   #signup form :is(input:not([type=checkbox],[type=radio]),select){padding-block:9px;min-height:44px;margin-top:5px}
   #signup .consent{font-size:13px}
   .community span{min-height:36px;padding:6px 11px;font-size:13px}
+}
+
+/* Phones: the invitation's button must read as the main action, never below 16px / 46px. */
+@media(max-width:780px){
+  .story .letter-cta{height:max(46px,16.5cqw);font-size:max(16px,6cqw);width:100%;margin:.6em 0 auto}
+  .story .letter{font-size:max(12.5px,5cqw)}
+}
+
+/* The open envelope is the whole message: little text under it, and the waitlist button hops to invite a tap. */
+@keyframes hop{
+  0%,52%,100%{translate:0 0;scale:1}
+  10%{translate:0 -8px;scale:1.03}
+  20%{translate:0 0;scale:.99}
+  30%{translate:0 -3px;scale:1.01}
+  40%{translate:0 0;scale:1}
+}
+@keyframes glow{0%,52%,100%{box-shadow:0 4px 10px #005bd433,0 0 0 0 #ffffff00}12%{box-shadow:0 10px 22px #005bd455,0 0 0 6px #ffffff99}40%{box-shadow:0 4px 10px #005bd433,0 0 0 12px #ffffff00}}
+.story.open .letter-cta{animation:hop 2.2s cubic-bezier(.3,.7,.4,1) 1.4s infinite}
+.story.open .letter-cta:hover,.story.open .letter-cta:focus-visible{animation:none;scale:1.04;background:#0a6af0}
+#carta .explore{font-size:13px;font-weight:600;min-height:36px;opacity:.72}
+#carta .explore span{font-size:15px}
+#carta .explore:hover{opacity:1}
+/* Desktop: the envelope moves to the middle once open; the small link sits under it. */
+@media(min-width:781px) and (min-height:501px){
+  .story .art .envelope{transform:translateX(calc(-23vw * var(--lift))) translateY(calc(31% * var(--opening))) rotate(calc(7deg - 6deg * var(--opening)))}
+  #carta{grid-column:1/-1;align-items:center;justify-content:flex-end;padding-bottom:4svh;pointer-events:none}
+  #carta .explore{pointer-events:auto}
+}
+/* Phones: with no text under it, the open envelope drops towards the centre of the screen. */
+@media(max-width:780px) and (min-height:501px){
+  .story .art .envelope{transform:translateY(calc(32px + (17% + 19svh) * var(--opening))) rotate(calc(7deg - 6deg * var(--opening)))}
+  #carta{justify-content:flex-end;padding:0 0 max(18px,3svh)}
+}
+@media(max-width:780px) and (min-height:501px) and (max-height:700px){
+  .story .art .envelope{transform:translateY(calc(28px + (14% + 17svh) * var(--opening))) rotate(calc(6deg - 5deg * var(--opening)))}
+}
+/* Animated parts live on their own GPU layers: rotating them no longer redraws the text on every frame. */
+.story .art .envelope,.story .letter,.story .flap{will-change:transform;backface-visibility:hidden}
+.story .note,.story .seal,.story .trail{will-change:opacity}
+
+/* Where the sky cannot reach (above the page at scroll 0, under the bottom toolbar) Safari shows the html colour:
+   the sky fades into that same blue at both edges so there is no seam. */
+.sky:before{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-a-movil.jpg)}
+.sky:after{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-b-movil.jpg)}
+@media(min-aspect-ratio:1/1){
+  .sky:before{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-a.jpg)}
+  .sky:after{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-b.jpg)}
+}
+html.at-end{background:var(--paper)}
+
+/* Waitlist button pinned at the top between the letter and the next button (the JS decides when it shows). */
+.float-cta{
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;z-index:30;
+  display:inline-flex;align-items:center;gap:.35em;height:48px;padding:0 22px;border-radius:99px;
+  background:#0058dc;color:white;font:750 16px/1 Allo,system-ui;text-decoration:none;white-space:nowrap;
+  box-shadow:0 8px 24px #00366f4d,0 0 0 1px #ffffff40;
+  transform:translate(-50%,calc(-100% - 24px));opacity:0;transition:transform .4s var(--spring),opacity .2s;
+}
+.float-cta:after{content:"↗"}
+.float-cta.show{transform:translate(-50%,0);opacity:1;animation:hop 2.2s cubic-bezier(.3,.7,.4,1) 1.2s infinite}
+.float-cta:hover{background:#0a6af0}
+
+/* The envelope opens as a timed animation (GPU transitions) once scrolling starts, instead of following the scroll
+   frame by frame: on the iPhone that always lagged a frame behind and the opening stuttered. */
+.story .art .envelope{transform:rotate(7deg);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.story.open .art .envelope{transform:translateY(31%) rotate(1deg)}
+.story .flap{transform:none;z-index:2;transition:transform .45s ease-in-out .3s,z-index 0s .5s}
+.story.open .flap{transform:rotateX(-180deg);z-index:0;transition-delay:0s,.22s}
+.story .letter{transform:none;transition:transform .45s cubic-bezier(.4,0,.6,1)}
+.story.open .letter{transform:translateY(-77%);transition:transform .6s cubic-bezier(.2,.8,.2,1) .3s}
+.story .note{opacity:0;transition:opacity .2s}
+.story.open .note{opacity:1;transition:opacity .35s .5s}
+.story .seal{opacity:1;transition:opacity .2s .45s}
+.story .trail{opacity:.78;transition:opacity .2s .45s}
+.story.open .seal,.story.open .trail{opacity:0;transition-delay:0s}
+.story .intro>*{opacity:1;translate:0 0;transition:opacity .35s,translate .35s}
+.story.open .intro>*{opacity:0;translate:0 -18px}
+.story #carta>*{opacity:0;translate:0 12px;transition:opacity .3s,translate .3s}
+.story.open #carta>*{opacity:1;translate:0 0;transition-delay:.7s}
+.sky:after{opacity:.002;transition:opacity .9s}
+html.opened .sky:after{opacity:1}
+@media(min-width:781px) and (min-height:501px){
+  .story.open .art .envelope{transform:translateX(-23vw) translateY(31%) rotate(1deg)}
+}
+@media(max-width:780px) and (min-height:501px){
+  .story .art .envelope{transform:translateY(32px) rotate(7deg)}
+  .story.open .art .envelope{transform:translateY(calc(32px + 17% + 19svh)) rotate(1deg)}
+}
+@media(max-width:780px) and (min-height:501px) and (max-height:700px){
+  .story .art .envelope{transform:translateY(28px) rotate(6deg)}
+  .story.open .art .envelope{transform:translateY(calc(28px + 14% + 17svh)) rotate(1deg)}
+}
+/* A ring that pulses out of the button: transform and opacity only, so it never repaints the letter. */
+.story .letter-cta{position:relative;will-change:transform}
+.story .letter-cta:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 3px #ffffffd9;opacity:0;pointer-events:none}
+.story.open .letter-cta:before{animation:ring 2.2s ease-out 1.4s infinite}
+@keyframes ring{0%,8%{opacity:0;scale:1}14%{opacity:.9;scale:1}45%,100%{opacity:0;scale:1.08 1.4}}
+
+/* Scroll-driven version (Safari 26+, Chrome): every piece follows the finger continuously, and the browser runs it in
+   step with the scroll instead of waiting for the JS. --p0/--p1 (envelope) and --b0/--b1 (map) are the scroll offsets
+   where each sequence starts and ends, measured by the JS on load and on resize. The timed version above stays as the
+   fallback. Curves match the old JS ones. */
+@supports (animation-timeline: scroll()){
+  .story .art .envelope,.story .flap,.story .letter,.story .note,.story .seal,.story .trail,.story #carta>*,.sky:after,
+  .story .intro>*{
+    transition:none;animation-duration:auto;animation-fill-mode:both;animation-timing-function:linear;
+    animation-timeline:scroll(root block);animation-range:var(--p0,0px) var(--p1,800px)
+  }
+  .story .art .envelope{animation-name:env}
+  .story .flap{animation-name:fold}
+  .story .letter{animation-name:lift}
+  .story .note{animation-name:note}
+  .story .seal{animation-name:seal}
+  .story .trail{animation-name:trail}
+  .story #carta>*{animation-name:entry}
+  .sky:after{animation-name:sky}
+  .story .intro>*,.story.open .intro>*{animation:none;opacity:1;translate:none}
+  @keyframes env{0%,12%{transform:rotate(7deg);animation-timing-function:ease-in-out}86%,100%{transform:translateY(31%) rotate(1deg)}}
+  @keyframes fold{0%,12%{transform:none;z-index:2;animation-timing-function:ease-in-out}29.9%{z-index:2}30%{z-index:0}45%,100%{transform:rotateX(-180deg);z-index:0}}
+  @keyframes lift{0%,40%{transform:none;animation-timing-function:ease-in-out}86%,100%{transform:translateY(-77%)}}
+  @keyframes note{0%,62%{opacity:0}80%,100%{opacity:1}}
+  @keyframes seal{0%,12%{opacity:1}30%,100%{opacity:0}}
+  @keyframes trail{0%,12%{opacity:.78}66%,100%{opacity:0}}
+  @keyframes entry{0%,37%{opacity:0;translate:0 26px;animation-timing-function:ease-in-out}63%,100%{opacity:1;translate:0 0}}
+  @keyframes sky{0%,12%{opacity:.002;animation-timing-function:ease-in-out}86%,100%{opacity:1}}
+  /* Phones: the intro text holds almost still (it moves down as the page moves up) while it fades, so it never slides
+     under the envelope. --ih is the intro height. */
+  @keyframes exit{0%{opacity:1;translate:0 0}12%{opacity:1;translate:0 calc(var(--ih,700px) * .109)}40%,100%{opacity:0;translate:0 calc(var(--ih,700px) * .364)}}
+  @media(min-width:781px) and (min-height:501px){
+    @keyframes env-d{0%,12%{transform:rotate(7deg);animation-timing-function:ease-in-out}40%{transform:translateY(10%) rotate(5deg);animation-timing-function:ease-in-out}86%,100%{transform:translateX(-23vw) translateY(31%) rotate(1deg)}}
+    .story .art .envelope{animation-name:env-d}
+  }
+  @media(max-width:780px) and (min-height:501px){
+    @keyframes env-m{0%,12%{transform:translateY(32px) rotate(7deg);animation-timing-function:ease-in-out}86%,100%{transform:translateY(calc(32px + 17% + 19svh)) rotate(1deg)}}
+    .story .art .envelope{animation-name:env-m}
+    .story .intro>*,.story.open .intro>*{animation-name:exit;animation-timing-function:linear;animation-duration:auto;animation-fill-mode:both;animation-timeline:scroll(root block);animation-range:var(--p0,0px) var(--p1,800px)}
+  }
+  @media(max-width:780px) and (min-height:501px) and (max-height:700px){
+    @keyframes env-ms{0%,12%{transform:translateY(28px) rotate(6deg);animation-timing-function:ease-in-out}86%,100%{transform:translateY(calc(28px + 14% + 17svh)) rotate(1deg)}}
+    .story .art .envelope{animation-name:env-ms}
+  }
+  /* The map flips over and its title arrives as the section comes up, also tied to the scroll. */
+  .plano,.game h2,.game p{animation-duration:auto;animation-fill-mode:both;animation-timing-function:linear;animation-timeline:scroll(root block);animation-range:var(--b0,1000px) var(--b1,1800px)}
+  .plano{animation-name:flip}
+  .game h2,.game p{animation-name:arrive}
+  @keyframes flip{0%,38%{transform:perspective(1400px) rotateY(-180deg);animation-timing-function:ease-in-out}73%,100%{transform:perspective(1400px) rotateY(0deg)}}
+  @keyframes arrive{0%,53%{translate:0 65px;opacity:0;animation-timing-function:ease-in-out}85%,100%{translate:0 0;opacity:1}}
 }
