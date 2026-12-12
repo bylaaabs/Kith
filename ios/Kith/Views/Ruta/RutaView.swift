@@ -1,0 +1,250 @@
+import MapKit
+import SwiftUI
+
+/// Cómo llegar sin salir de Kith: ruta a pie con MapKit, tiempo, distancia y una flecha que apunta al sitio.
+struct RutaView: View {
+    let local: Local
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var guia = GuiaRuta()
+    @State private var ruta: MKRoute?
+    @State private var sinRuta = false
+    @State private var posicion: MapCameraPosition
+    /// Ángulo acumulado de la flecha, para girar siempre por el camino corto.
+    @State private var angulo: Double = 0
+    @State private var rutasListas = 0
+
+    init(local: Local) {
+        self.local = local
+        _posicion = State(initialValue: .region(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: local.lat, longitude: local.lon),
+            latitudinalMeters: 900, longitudinalMeters: 900)))
+    }
+
+    private var destino: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: local.lat, longitude: local.lon) }
+
+    private var distancia: Double? {
+        guard let lat = guia.latitud, let lon = guia.longitud else { return nil }
+        return Rumbo.distancia(latA: lat, lonA: lon, latB: local.lat, lonB: local.lon)
+    }
+
+    private var relativo: Double? {
+        guard let lat = guia.latitud, let lon = guia.longitud else { return nil }
+        let r = Rumbo.rumbo(latA: lat, lonA: lon, latB: local.lat, lonB: local.lon)
+        return Rumbo.relativo(rumbo: r, orientacion: guia.orientacion)
+    }
+
+    /// Con brújula de verdad y la flecha al frente: sigue recto.
+    private var alineado: Bool {
+        guard guia.orientacion != nil, let relativo else { return false }
+        return Rumbo.alineado(relativo)
+    }
+
+    private var hasLlegado: Bool { (distancia ?? .infinity) < 30 }
+
+    var body: some View {
+        mapa
+            .safeAreaInset(edge: .top, spacing: 0) { cabecera }
+            .safeAreaInset(edge: .bottom, spacing: 0) { panel }
+            .background(Theme.accent)
+            .preferredColorScheme(.light)
+            .onAppear { guia.empezar() }
+            .onDisappear { guia.parar() }
+            .task(id: guia.tieneUbicacion) { await calcularRuta() }
+            .onChange(of: relativo) { _, nuevo in
+                guard let nuevo else { return }
+                let siguiente = Rumbo.acumular(anterior: angulo, nuevo: nuevo)
+                if reduceMotion { angulo = siguiente } else { withAnimation(.linear(duration: 0.1)) { angulo = siguiente } }
+            }
+            .sensoryFeedback(Haptics.aterriza, trigger: rutasListas)
+            .sensoryFeedback(Haptics.elegir, trigger: alineado) { _, a in a }
+            .sensoryFeedback(Haptics.confirmar, trigger: hasLlegado) { _, l in l }
+    }
+
+    // MARK: - Mapa
+
+    private var mapa: some View {
+        Map(position: $posicion) {
+            UserAnnotation()
+            Marker(local.nombre, systemImage: "cup.and.saucer.fill", coordinate: destino)
+                .tint(Theme.azul700)
+            if let ruta, guia.permiso == .concedido {
+                MapPolyline(ruta.polyline)
+                    .stroke(Theme.accent, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            }
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .mapControls {
+            MapUserLocationButton()
+            MapCompass()
+        }
+        .ignoresSafeArea(edges: .bottom)
+        // Mapa claro siempre: nada de fondos negros en Kith.
+        .environment(\.colorScheme, .light)
+    }
+
+    private var cabecera: some View {
+        HStack(spacing: 12) {
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.kith(.headline, .bold))
+                    .foregroundStyle(Theme.noche)
+                    .frame(width: Theme.minTouch, height: Theme.minTouch)
+                    .kithGlass(in: Circle())
+            }
+            .buttonStyle(.softPlain)
+            .accessibilityLabel("Cerrar la ruta")
+            VStack(alignment: .leading, spacing: 1) {
+                Text(local.nombre)
+                    .font(.kithTexto(17, .bold))
+                    .foregroundStyle(Theme.noche)
+                    .lineLimit(1)
+                Text(local.barrio)
+                    .font(.kithTexto(14, .semibold))
+                    .foregroundStyle(Theme.pizarra)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if let ruta, guia.permiso == .concedido {
+                Label(Rumbo.textoMinutos(ruta.expectedTravelTime), systemImage: "figure.walk")
+                    .font(.kithDato(15, .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 36)
+                    .background(Theme.accent, in: Capsule())
+                    .contentTransition(.numericText())
+                    .accessibilityLabel("\(Rumbo.textoMinutos(ruta.expectedTravelTime)) andando")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 4)
+    }
+
+    // MARK: - Panel con la brújula
+
+    @ViewBuilder
+    private var panel: some View {
+        VStack(spacing: 14) {
+            switch guia.permiso {
+            case .denegado: sinPermiso
+            case .pendiente: buscando("Pidiendo tu ubicación…")
+            case .concedido:
+                if guia.tieneUbicacion { brujula } else { buscando("Buscando dónde estás…") }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(20)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .shadow(color: Theme.noche.opacity(0.22), radius: 24, y: 10)
+        .padding(.horizontal, Theme.margin)
+        .padding(.bottom, 8)
+        .animation(reduceMotion ? nil : Movimiento.llegada, value: guia.permiso)
+        .animation(reduceMotion ? nil : Movimiento.llegada, value: ruta != nil)
+    }
+
+    private func buscando(_ texto: String) -> some View {
+        HStack(spacing: 10) {
+            ProgressView().tint(Theme.azul700)
+            Text(texto).font(.kithTexto(16, .semibold)).foregroundStyle(Theme.noche)
+        }
+        .frame(minHeight: 60)
+    }
+
+    private var sinPermiso: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "location.slash")
+                .font(.kith(.title2, .semibold))
+                .foregroundStyle(Theme.azul700)
+            Text("Sin tu ubicación no podemos guiarte")
+                .font(.kithTexto(17, .bold))
+                .foregroundStyle(Theme.noche)
+            Text("El sitio está en el mapa. Si quieres la ruta, activa la ubicación de Kith en Ajustes, en Privacidad.")
+                .font(.kithTexto(15, .semibold))
+                .foregroundStyle(Theme.pizarra)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var brujula: some View {
+        HStack(spacing: 18) {
+            ZStack {
+                Circle().fill(alineado || hasLlegado ? Theme.accent : Theme.hielo)
+                Image(systemName: hasLlegado ? "cup.and.saucer.fill" : "location.north.fill")
+                    .font(.kith(.largeTitle, .bold))
+                    .foregroundStyle(alineado || hasLlegado ? Theme.textPrimary : Theme.azul700)
+                    .rotationEffect(.degrees(hasLlegado ? 0 : angulo))
+            }
+            .frame(width: 84, height: 84)
+            .animation(reduceMotion ? nil : Movimiento.cambio, value: alineado)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(titular)
+                    .font(.kithTexto(18, .bold))
+                    .foregroundStyle(Theme.noche)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detalle {
+                    Text(detalle)
+                        .font(.kithDato(15, .semibold))
+                        .foregroundStyle(Theme.azul700)
+                        .contentTransition(.numericText())
+                }
+                Text(nota)
+                    .font(.kithTexto(14, .semibold))
+                    .foregroundStyle(Theme.pizarra)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var titular: String {
+        if hasLlegado { return "Ya estás en el sitio" }
+        if guia.orientacion == nil { return "Hacia allí" }
+        return alineado ? "Sigue recto" : "Gira hasta que la flecha apunte arriba"
+    }
+
+    private var detalle: String? {
+        if hasLlegado { return nil }
+        if let ruta { return "\(Rumbo.textoMinutos(ruta.expectedTravelTime)) andando · \(Rumbo.textoDistancia(ruta.distance))" }
+        return distancia.map { "\(Rumbo.textoDistancia($0)) en línea recta" }
+    }
+
+    private var nota: String {
+        if hasLlegado { return "Abre la quedada y pulsa «He llegado»." }
+        var partes: [String] = []
+        if sinRuta { partes.append("No encontramos un camino a pie: la flecha te lleva en línea recta.") }
+        if !guia.hayBrujula { partes.append("Este dispositivo no tiene brújula: la flecha marca el rumbo respecto al norte.") }
+        else if guia.orientacion == nil { partes.append("Calibrando la brújula: mueve el móvil haciendo un ocho.") }
+        return partes.isEmpty ? "La flecha apunta al sitio desde donde estás." : partes.joined(separator: " ")
+    }
+
+    // MARK: - Ruta
+
+    private func calcularRuta() async {
+        guard let lat = guia.latitud, let lon = guia.longitud, ruta == nil else { return }
+        let peticion = MKDirections.Request()
+        peticion.source = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon)))
+        let llegada = MKMapItem(placemark: MKPlacemark(coordinate: destino))
+        llegada.name = local.nombre
+        peticion.destination = llegada
+        peticion.transportType = .walking
+        guard let encontrada = try? await MKDirections(request: peticion).calculate().routes.first else {
+            sinRuta = true
+            return
+        }
+        sinRuta = false
+        withAnimation(reduceMotion ? nil : Movimiento.llegada) {
+            ruta = encontrada
+            let r = encontrada.polyline.boundingMapRect
+            posicion = .rect(r.insetBy(dx: -r.size.width * 0.3 - 200, dy: -r.size.height * 0.45 - 300))
+        }
+        rutasListas += 1
+    }
+}

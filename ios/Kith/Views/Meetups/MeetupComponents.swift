@@ -218,15 +218,9 @@ extension Formato {
     }
 }
 
-// MARK: - Apple Maps y Calendario
+// MARK: - Calendario
 
 enum AccionesQuedada {
-    static func comoLlegar(_ local: Local) {
-        let item = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: local.lat, longitude: local.lon)))
-        item.name = local.nombre
-        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
-    }
-
     private static func clave(_ id: String) -> String { "kith.calendario.\(id)" }
     static func enCalendario(_ q: Quedada) -> Bool { UserDefaults.standard.bool(forKey: clave(q.id)) }
     static func marcarEnCalendario(_ q: Quedada) { UserDefaults.standard.set(true, forKey: clave(q.id)) }
@@ -295,6 +289,8 @@ struct QuedadaHero: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var calendario = false
     @State private var enCalendario = false
+    /// Ruta a pie y brújula dentro de la app (nada abre Apple Maps).
+    @State private var ruta = false
     /// Sube cada vez que se guarda el evento: vibra solo al guardar, no al abrir una quedada que ya estaba.
     @State private var guardados = 0
 
@@ -333,7 +329,15 @@ struct QuedadaHero: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .onAppear { enCalendario = AccionesQuedada.enCalendario(quedada) }
+        .onAppear {
+            enCalendario = AccionesQuedada.enCalendario(quedada)
+            #if DEBUG
+            if DebugNav.abrir == "ruta", mostrarPregunta, quedada.local != nil { ruta = true }
+            #endif
+        }
+        .fullScreenCover(isPresented: $ruta) {
+            if let local = quedada.local { RutaView(local: local) }
+        }
         .sensoryFeedback(Haptics.confirmar, trigger: guardados)
         .sheet(isPresented: $calendario) {
             EditorEventoCalendario(quedada: quedada) { guardado in
@@ -463,8 +467,8 @@ struct QuedadaHero: View {
 
     @ViewBuilder
     private var comoLlegar: some View {
-        if let local = quedada.local {
-            Button { AccionesQuedada.comoLlegar(local) } label: {
+        if quedada.local != nil {
+            Button { ruta = true } label: {
                 Label("Cómo llegar", systemImage: "figure.walk").lineLimit(1).minimumScaleFactor(0.8)
             }
             .buttonStyle(.kithSecundarioClaro)

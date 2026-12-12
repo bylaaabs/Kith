@@ -166,7 +166,7 @@ struct MeetupsView: View {
         }
         if let r = await r { anteriores = r.filter { $0.origen == .quedada } }
         #if DEBUG
-        if ["quedada", "cambiar", "buscar", "juntos"].contains(DebugNav.abrir ?? ""), path.isEmpty, let q = enCurso.first { path = [q.id] }
+        if ["quedada", "cambiar", "buscar", "juntos", "ruta"].contains(DebugNav.abrir ?? ""), path.isEmpty, let q = enCurso.first { path = [q.id] }
         #endif
     }
 
