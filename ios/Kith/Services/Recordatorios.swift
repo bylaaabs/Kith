@@ -76,6 +76,24 @@ final class Recordatorios {
     }
 
     func sincronizar(_ q: Quedada) async { await sincronizar([q]) }
+
+    /// Al cerrar sesión: fuera los recordatorios de esa cuenta (pendientes y ya entregados).
+    static func olvidarTodos() {
+        let centro = UNUserNotificationCenter.current()
+        Task {
+            let ids = await centro.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("kith.recordatorio.") }
+            centro.removePendingNotificationRequests(withIdentifiers: ids)
+            let entregados = await centro.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix("kith.recordatorio.") }
+            centro.removeDeliveredNotifications(withIdentifiers: entregados)
+        }
+    }
+
+    /// La quedada de un recordatorio (va en `userInfo["quedada"]`; si no, sale del identificador).
+    nonisolated static func quedadaId(identificador: String, userInfo: [AnyHashable: Any]) -> String? {
+        if let id = userInfo["quedada"] as? String { return id }
+        let prefijo = "kith.recordatorio."
+        return identificador.hasPrefix(prefijo) ? String(identificador.dropFirst(prefijo.count)) : nil
+    }
 }
 
 /// El centro de notificaciones de verdad.
@@ -93,6 +111,9 @@ struct CentroSistema: CentroAvisos {
         contenido.title = aviso.titulo
         contenido.body = aviso.cuerpo
         contenido.sound = .default
+        // Al tocarlo se abre la quedada (AvisosDelegate).
+        if aviso.id.hasPrefix("kith.recordatorio.") { contenido.userInfo = ["quedada": String(aviso.id.dropFirst("kith.recordatorio.".count))] }
+        contenido.threadIdentifier = "kith.quedadas"
         let partes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: aviso.fecha)
         let disparador = UNCalendarNotificationTrigger(dateMatching: partes, repeats: false)
         let peticion = UNNotificationRequest(identifier: aviso.id, content: contenido, trigger: disparador)

@@ -66,7 +66,7 @@ extension AppModel {
         presentaciones = []
         paso = .listo
         selectedTab = .red
-        recargas += 1
+        generacionSesion += 1
         return true
     }
 

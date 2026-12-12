@@ -371,7 +371,7 @@ struct SinServidorTests {
         let q: Quedada? = await app.intentar(reintentos: 0) { try await $0.quedada(id: "Q-1") }
         #expect(q == nil)
         #expect(app.sinServidor)
-        #expect(app.errorMessage?.contains("No hay conexión con el servidor") == true)
+        #expect(app.errorMessage?.contains("No hay conexión con Kith") == true)
     }
 
     @Test func arrancarSinServidorMarcaElAviso() async {

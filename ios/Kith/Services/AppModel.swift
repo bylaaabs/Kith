@@ -14,11 +14,25 @@ final class AppModel {
         return v.hasPrefix("http") ? v : "http://localhost:8787"
     }()
 
+    /// Solo se guarda si es distinta de la del build, y junto a la del build con la que se eligió:
+    /// un build nuevo con otra URL no queda tapado por una vieja.
     var serverURL: String {
-        didSet { UserDefaults.standard.set(serverURL, forKey: Keys.server) }
+        didSet {
+            let d = UserDefaults.standard
+            if serverURL == Self.defaultServerURL {
+                d.removeObject(forKey: Keys.server); d.removeObject(forKey: Keys.serverBuild)
+            } else {
+                d.set(serverURL, forKey: Keys.server); d.set(Self.defaultServerURL, forKey: Keys.serverBuild)
+            }
+        }
     }
-    /// El servidor no responde (último intento fallido): la app enseña el aviso con Reintentar, nunca datos de ejemplo.
+    /// El servidor no responde: franja de aviso con Reintentar. Las pestañas que ya tenían datos los siguen enseñando;
+    /// las que no, el aviso a pantalla completa. Nunca datos de ejemplo.
     var sinServidor = false
+    /// Lo que se ve ahora salió de `CacheOffline` (lo último que cargaste), no del servidor.
+    private(set) var usandoGuardado = false
+    /// El servidor ha respondido al menos una vez desde que se abrió la app.
+    private(set) var servidorVisto = false
     /// El servidor arrancó en modo demo (`DEMO=1` → `/api/salud` `demo: true`): un solo iPhone, el otro es del kit.
     /// No se activa porque el motor esté degradado (`motor_degradado`).
     var servidorDemo = false
@@ -27,7 +41,10 @@ final class AppModel {
     /// Con el servidor en modo demo se puede simular el encuentro y pulsar "Estamos juntos".
     var encuentroSimulado: Bool { servidorDemo }
     var paso: Paso {
-        didSet { UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso) }
+        didSet {
+            UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso)
+            if paso == .listo, let id = avisoPendiente { abrirQuedada(id) }
+        }
     }
     var usuario: Usuario?
     var errorMessage: String?
@@ -44,6 +61,17 @@ final class AppModel {
     var cambiarQuedada = false
 
     enum Tab: Hashable { case propuestas, quedadas, red, yo }
+
+    /// Quedada de un recordatorio tocado antes de terminar de entrar: se abre al llegar a las pestañas.
+    @ObservationIgnored private var avisoPendiente: String?
+
+    /// Tocar el recordatorio de la quedada la abre en Quedadas.
+    func abrirQuedada(_ id: String) {
+        guard paso == .listo, token != nil else { avisoPendiente = id; return }
+        avisoPendiente = nil
+        selectedTab = .quedadas
+        quedadaAbierta = id
+    }
 
     /// Yo › Demo › "Estoy en el evento": simula estar dentro de la geocerca (por defecto en el simulador).
     var simularEnEvento: Bool {
@@ -67,6 +95,7 @@ final class AppModel {
 
     private enum Keys {
         static let server = "kith.serverURL"
+        static let serverBuild = "kith.serverURL.build"
         static let paso = "kith.paso"
         static let token = "kith.token"
         static let simularEvento = "kith.simularEnEvento"
@@ -74,7 +103,13 @@ final class AppModel {
 
     init() {
         let d = UserDefaults.standard
-        serverURL = d.string(forKey: Keys.server) ?? Self.defaultServerURL
+        // La URL elegida a mano solo vale para el build con el que se eligió.
+        if let guardada = d.string(forKey: Keys.server), d.string(forKey: Keys.serverBuild) == Self.defaultServerURL {
+            serverURL = guardada
+        } else {
+            d.removeObject(forKey: Keys.server)
+            serverURL = Self.defaultServerURL
+        }
         let guardado = d.string(forKey: Keys.paso) ?? ""
         // "perfil" y "entrevista" eran los pasos del alta con chat: ahora todo es "alta".
         paso = Paso(rawValue: guardado) ?? (["perfil", "entrevista"].contains(guardado) ? .alta : .bienvenida)
@@ -82,39 +117,64 @@ final class AppModel {
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
     }
 
-    /// Se suma cada vez que el servidor vuelve tras un corte: las pestañas se recargan.
+    /// Se suma cada vez que el servidor vuelve tras un corte: cada pestaña recarga sus datos con su `.task(id:)`,
+    /// sin perder la navegación ni lo que haya abierto encima (el encuentro, por ejemplo).
     var recargas = 0
+    /// Se suma al cambiar de persona (atajos de demo): las pestañas se montan de cero.
+    var generacionSesion = 0
     @ObservationIgnored private var ultimaSonda: Date?
+    /// Llamadas en segundo plano seguidas sin respuesta. Una sola (un sondeo de 2 s con mala cobertura) no saca ningún aviso.
+    @ObservationIgnored private(set) var fallosSilenciosos = 0
+    /// Sondas de `/api/salud` fallidas seguidas tras esos fallos: con dos, sale la franja.
+    @ObservationIgnored private var sondasFallidas = 0
 
     private var baseURL: URL {
         URL(string: serverURL) ?? URL(string: Self.defaultServerURL) ?? URL(fileURLWithPath: "/")
     }
 
     /// Siempre el servidor real: no hay datos de ejemplo en la app.
-    var service: any KithService { APIClient(baseURL: baseURL, token: token, session: sesionHTTP) }
+    var service: any KithService { servicio(reintentos: 0) }
+
+    private func servicio(reintentos: Int) -> APIClient {
+        APIClient(baseURL: baseURL, token: token, session: sesionHTTP, reintentos: reintentos,
+                  cache: token.map(CacheOffline.init(token:)))
+    }
+
+    /// Hay algo guardado de esta sesión para enseñar sin red.
+    var hayGuardado: Bool { token.map { CacheOffline(token: $0).tieneDatos } ?? false }
     /// Solo las pruebas la cambian (para simular las respuestas del servidor).
     @ObservationIgnored var sesionHTTP: URLSession = .shared
 
-    /// Comprueba el servidor al arrancar; si no responde, `sinServidor`.
+    /// Arranque en frío: comprueba el servidor y pone el paso de acuerdo con la sesión guardada en el Llavero.
+    /// El paso vive en UserDefaults (se borra al desinstalar) y el token en el Llavero (no): se cuadran aquí.
     func arrancar() async {
         // Un token `demo-…` es de cuando la app tenía servidor falso: no vale en el servidor real.
-        if token?.hasPrefix("demo-") == true { cerrarSesion() }
-        if let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: 3).salud() {
+        if token?.hasPrefix("demo-") == true { olvidarToken() }
+        // Sin token no hay pestañas que enseñar.
+        if token == nil, paso == .listo { paso = .bienvenida }
+        if let salud = try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: 3).salud() {
             servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
-            sinServidor = false
+            servidorRespondio()
         } else {
             sinServidor = true
         }
-        if paso != .bienvenida, token != nil, usuario == nil, !sinServidor {
-            usuario = await intentar { try await $0.yo() }
-        }
+        if !sinServidor { await restaurarSesion() }
+    }
+
+    /// Con token y sin usuario cargado: pide `/api/yo` y, si vienes de reinstalar, te devuelve a donde estabas.
+    /// Un 401 borra el token (ver `sesionCaducada`).
+    private func restaurarSesion() async {
+        guard token != nil, usuario == nil else { return }
+        guard let u = await intentar(silencioso: true, { try await $0.yo() }) else { return }
+        usuario = u
+        if paso == .bienvenida { paso = u.busca.isEmpty ? .alta : .listo }
     }
 
     func guardarSesion(_ sesion: Sesion) {
         token = sesion.token
         Keychain.save(sesion.token, for: Keys.token)
         usuario = sesion.usuario
-        sinServidor = false
+        servidorRespondio()
     }
 
     /// Vuelve a probar `/api/salud`. Si responde, quita el aviso y, con `recargar`, recarga las pestañas.
@@ -124,16 +184,49 @@ final class AppModel {
         guard sinServidor else { return false }
         if !forzar, let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
         ultimaSonda = .now
-        guard let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: forzar ? 3 : 2).salud() else { return false }
+        guard let salud = try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: forzar ? 3 : 2).salud() else { return false }
         servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
-        sinServidor = false
-        if recargar { recargas += 1 }
+        servidorRespondio(recargar: recargar)
+        await restaurarSesion()
         return true
     }
 
+    /// Tras fallos en segundo plano (sondeos), prueba `/api/salud`: si falla dos veces seguidas, sale la franja.
+    /// La llama el vigilante de `RootView` cada pocos segundos; sin fallos no hace nada.
+    func comprobarTrasFallos() async {
+        guard !sinServidor, fallosSilenciosos > 0 else { return }
+        if (try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: 4).salud()) != nil {
+            // Responde: el fallo fue de un momento.
+            fallosSilenciosos = 0; sondasFallidas = 0
+            return
+        }
+        sondasFallidas += 1
+        if sondasFallidas >= 2 { sinServidor = true }
+    }
+
+    /// El servidor ha respondido: fuera avisos y, si venía de un corte, las pestañas recargan sus datos.
+    func servidorRespondio(recargar: Bool = true) {
+        fallosSilenciosos = 0
+        sondasFallidas = 0
+        // Solo se escriben si cambian: cada escritura en un @Observable redibuja a quien lo mira (sondeos cada 2 s).
+        if !servidorVisto { servidorVisto = true }
+        if usandoGuardado { usandoGuardado = false }
+        if sinServidor {
+            sinServidor = false
+            if recargar { recargas += 1 }
+        }
+    }
+
+    /// Cierra la sesión en este iPhone y en el servidor (el token deja de valer), y borra lo guardado:
+    /// recordatorios pendientes y la caché sin red.
     func cerrarSesion() {
-        token = nil
-        Keychain.delete(Keys.token)
+        if let viejo = token {
+            let cliente = APIClient(baseURL: baseURL, token: viejo, session: sesionHTTP, timeout: 4)
+            Task.detached { try? await cliente.salir() }
+        }
+        olvidarToken()
+        Recordatorios.olvidarTodos()
+        CacheOffline.borrarTodo()
         usuario = nil
         presentaciones = []
         papelVisto = nil
@@ -142,33 +235,78 @@ final class AppModel {
         selectedTab = .propuestas
     }
 
+    private func olvidarToken() {
+        token = nil
+        Keychain.delete(Keys.token)
+    }
+
+    /// 401 con sesión: en las pestañas, fuera y un solo aviso; antes de entrar, solo se olvida el token.
+    private func sesionCaducada() {
+        guard token != nil else { return }
+        if paso == .listo {
+            sesionOriginal = nil
+            cerrarSesionLocal()
+            errorMessage = KithError.sesionCaducada.errorDescription
+        } else {
+            olvidarToken()
+            CacheOffline.borrarTodo()
+            usuario = nil
+        }
+    }
+
+    /// Como `cerrarSesion`, sin avisar al servidor (el token ya no vale).
+    private func cerrarSesionLocal() {
+        olvidarToken()
+        Recordatorios.olvidarTodos()
+        CacheOffline.borrarTodo()
+        usuario = nil
+        presentaciones = []
+        papelVisto = nil
+        paso = .bienvenida
+        selectedTab = .propuestas
+    }
+
     /// Llama al servidor. Los errores se muestran en una alerta (salvo `silencioso`) y devuelve `nil`.
-    /// Si no responde reintenta `reintentos` veces y marca `sinServidor` (aviso con Reintentar).
+    /// `reintentos`: los GET se repiten si no hay respuesta; los POST solo si la petición no llegó a salir.
+    /// Sin respuesta: una llamada del usuario saca la franja al momento; las silenciosas (sondeos) solo
+    /// cuentan, y la franja sale si después `/api/salud` falla dos veces (`comprobarTrasFallos`).
+    /// Un GET sin red devuelve lo último guardado (`usandoGuardado`) en vez de nada.
     @discardableResult
     func intentar<T: Sendable>(
         reintentos: Int = 1, silencioso: Bool = false,
         _ op: @Sendable (any KithService) async throws -> T
     ) async -> T? {
-        var intento = 0
-        while true {
-            do {
-                let r = try await op(service)
-                if sinServidor { sinServidor = false }
-                return r
-            } catch KithError.sinRespuesta {
-                if intento < reintentos, !Task.isCancelled {
-                    intento += 1
-                    try? await Task.sleep(for: .milliseconds(600))
-                    continue
-                }
-                sinServidor = true
-                if !silencioso { errorMessage = "No hay conexión con el servidor. Revisa la wifi y Yo › Servidor." }
-            } catch is CancellationError {
-            } catch {
-                if !silencioso { errorMessage = error.localizedDescription }
+        let marca = MarcaCache()
+        let cliente = servicio(reintentos: reintentos)
+        do {
+            let r = try await CacheOffline.$marca.withValue(marca) { try await op(cliente) }
+            if marca.usada {
+                if !usandoGuardado { usandoGuardado = true }
+                sinRespuesta(silencioso: silencioso, avisar: false)
+            } else {
+                servidorRespondio()
             }
-            return nil
+            return r
+        } catch KithError.sinRespuesta {
+            sinRespuesta(silencioso: silencioso, avisar: !silencioso)
+        } catch KithError.sesionCaducada {
+            sesionCaducada()
+        } catch is CancellationError {
+        } catch {
+            // El servidor ha contestado (con un error): está ahí.
+            servidorRespondio()
+            if !silencioso { errorMessage = error.localizedDescription }
         }
+        return nil
+    }
+
+    private func sinRespuesta(silencioso: Bool, avisar: Bool) {
+        if silencioso {
+            fallosSilenciosos += 1
+        } else if !sinServidor {
+            sinServidor = true
+        }
+        if avisar { errorMessage = "No hay conexión con Kith. Revisa la conexión y prueba otra vez." }
     }
 
     // MARK: - Pantalla encendida
