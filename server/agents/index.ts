@@ -188,21 +188,48 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
   if (usarClaude && process.env.KITH_ETIQUETAR_CLAUDE !== "0" && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
   const excluir = new Set(opts.excluir ?? []);
   const demanda = calcularDemanda(todosLosPares(com));
-  const candidatos = [...com.perfiles.values()]
+  const todos = [...com.perfiles.values()]
     .filter((o) => !excluir.has(o.persona.id))
     .map((o) => mutuo(yo, o, com))
-    .filter((p): p is Par => !!p?.pasa)
-    .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
+    .filter((p): p is Par => !!p);
+  const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
+  // Primero los que pasan el umbral; si no hay bastantes, el resto por orden, para no quedarse nunca con 0 propuestas.
+  const pool = [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, id));
   const cuantas = opts.cuantas ?? CONFIG.capacidad;
-  const top = candidatos.slice(0, usarClaude ? cuantas + 7 : cuantas);
-  const pares = top.map((p) => orientar(p, id));
-  const props = await primerasVerificadas(pares.map((p) => explicar(p, com, usarClaude, false, opts.cliente)), usarClaude ? cuantas : Infinity);
-  // Con Claude, antes los textos de Claude que los de plantilla (los extra existen para sustituir a los que no pasan el filtro).
-  const peso = (p: PropuestaMotor) => (usarClaude && p.fuente === "claude" ? 1 : 0);
-  for (const p of props) if (!p.verificada) console.warn(`[motor] ${p.a}-${p.b}: descartada (${(p.fallos ?? []).join("; ")})`);
-  const elegidas = props.filter((p) => p.verificada).sort((x, y) => peso(y) - peso(x) || y.puntuacion - x.puntuacion).slice(0, cuantas).sort((x, y) => y.puntuacion - x.puntuacion);
-  return variarPlantillas(elegidas, pares, com).map((p) => girar(p, id));
+  const vistas: PropuestaMotor[] = [];
+  const usadas: Par[] = [];
+  let desde = 0;
+  if (usarClaude) {
+    // Tandas de 10 hasta tener `cuantas` textos de Claude buenos (máximo 3 tandas).
+    for (let tanda = 0; tanda < 3 && desde < pool.length; tanda++) {
+      const lote = pool.slice(desde, desde + TANDA);
+      desde += lote.length;
+      usadas.push(...lote);
+      const faltan = cuantas - vistas.filter((p) => p.verificada && p.fuente === "claude").length;
+      vistas.push(...await primerasVerificadas(lote.map((p) => explicar(p, com, true, false, opts.cliente)), faltan));
+      if (vistas.filter((p) => p.verificada && p.fuente === "claude").length >= cuantas) break;
+    }
+  }
+  for (const p of vistas) if (!p.verificada) console.warn(`[motor] ${p.a}-${p.b}: ${p.relleno ? "de relleno" : "descartada"} (${(p.fallos ?? []).join("; ")})`);
+  // Orden de preferencia: Claude bueno, Claude de encaje justo (relleno), plantilla positiva.
+  const rango = (p: PropuestaMotor) => (p.fuente === "claude" ? (p.verificada ? 2 : p.relleno ? 1 : -1) : p.verificada ? 0 : -1);
+  const elegidas = vistas.filter((p) => rango(p) >= 0).sort((x, y) => rango(y) - rango(x) || y.puntuacion - x.puntuacion).slice(0, cuantas);
+  // Si aún faltan, plantilla positiva con el resto del pool (instantánea y verificada).
+  const yaB = new Set(elegidas.map((p) => p.b));
+  for (const par of pool) {
+    if (elegidas.length >= cuantas) break;
+    if (yaB.has(par.b)) continue;
+    const pl = await explicar(par, com, false, false);
+    if (!pl.verificada) continue;
+    elegidas.push(pl);
+    usadas.push(par);
+    yaB.add(par.b);
+  }
+  const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => y.puntuacion - x.puntuacion);
+  return variarPlantillas(finales, usadas.length ? usadas : pool, com).map((p) => girar(p, id));
 }
+
+const TANDA = 10;
 
 // Espera a todas, o (con Claude) solo hasta tener `n` textos de Claude verificados: las demás llamadas siguen en segundo plano
 // y se descartan, así que una pareja lenta o rechazada no retrasa la respuesta.

@@ -77,11 +77,19 @@ const parClaro = () => {
 const clienteFalso = (o: Record<string, unknown>) => ({ messages: { parse: async () => ({ parsed_output: o, stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } }) } }) as never;
 const salida = (a: string, b: string, punt = 4) => ({ puntuacion_a: punt, puntuacion_b: punt, a_lee_sobre_b: a, b_lee_sobre_a: b, pregunta: "¿Qué te habría ahorrado tiempo?", citas: [] });
 
-test("Claude con encaje flojo (puntuación < 3) no se propone: ni él ni la plantilla", async () => {
+test("Claude con encaje flojo: 2 sirve solo de relleno, 1 no se propone", async () => {
   const { par, A, B } = parClaro();
-  const r = await explicarConClaude(par, A, B, clienteFalso(salida("Lleva años en esto. Pregúntale cómo empezó.", "Lleva años en esto. Pregúntale cómo empezó.", 2)));
-  assert.equal(r.verificada, false);
-  assert.match(r.fallos?.join(" ") ?? "", /encaje flojo/);
+  const pl = propuestaPlantilla(par, A, B);
+  const citas = pl.citas.map((c) => ({ de: c.persona_id === A.persona.id ? "A" : "B", campo: c.campo, texto: c.texto }));
+  const con = (punt: number) => ({ ...salida(pl.porque_para_a, pl.porque_para_b, punt), citas });
+  const justo = await explicarConClaude(par, A, B, clienteFalso(con(2)));
+  assert.equal(justo.verificada, false);
+  assert.equal(justo.relleno, true);
+  const malo = await explicarConClaude(par, A, B, clienteFalso(con(1)));
+  assert.equal(malo.verificada, false);
+  assert.ok(!malo.relleno);
+  const bueno = await explicarConClaude(par, A, B, clienteFalso(con(4)));
+  assert.equal(bueno.verificada, true);
 });
 
 test("Claude con texto negativo, cruzado o con género: el texto final es la plantilla, sin marcas", async () => {
@@ -107,4 +115,49 @@ test("el filtro de género mira cómo se describe a la persona, no el tema: 'bus
   assert.deepEqual(marcasGenero("Busca un socio con experiencia en cocina."), []);
   assert.notDeepEqual(marcasGenero("Es un cofundador con experiencia."), []);
   assert.notDeepEqual(marcasGenero("Es una socia con experiencia."), []);
+});
+
+// --- Mínimo garantizado: nunca 0 propuestas, con o sin Claude -------------------------------------------
+import { proponerPara, _reiniciarPropuestas } from "./index.ts";
+import { CASOS } from "./bench/casos-reglas.ts";
+import type { PerfilTexto } from "./personas.ts";
+
+const u = (id: string, rol: string, busca: string[], ofrece: string[]): PerfilTexto => ({ id, rol, nivel: "", ciudad: "Madrid", busca, ofrece });
+const PERFILES_ALTA: PerfilTexto[] = [
+  u("U-P1", "Consultora de estrategia", ["Alguien que ya haya hecho lo que quiero hacer: pasar de consultoría a producto en una fintech"], ["Ordenar un plan de negocio y preparar una presentación a inversores"]),
+  u("U-P2", "Ingeniero de software", ["Un cofundador técnico o de negocio con quien montar una startup de logística"], ["Montar el primer producto técnico y escalar una base de código"]),
+  u("U-P3", "Chef", ["Alguien que haya abierto un restaurante y me cuente cómo llevó la financiación y el local"], ["Diseñar una carta, gestionar una cocina y formar equipos"]),
+  u("U-P4", "Investigadora postdoctoral", ["Alguien de ciencia de datos clínicos que me ayude a pasar de la academia a la industria"], ["Análisis estadístico, diseño de estudios y escritura científica"]),
+  u("U-P5", "Periodista", ["Una persona de comunicación en una ONG para entender cómo cambiar de periodismo a comunicación"], ["Contar historias, entrevistar y escribir con claridad"]),
+  // Lo que manda el alta con chips y sin detalle.
+  u("U-C1", "Fundador/a", ["un cofundador técnico"], ["experiencia en ventas y primeros clientes"]),
+  u("U-C2", "Product manager", ["alguien que ya haya hecho lo que quiero hacer"], ["experiencia en producto y diseño"]),
+  u("U-C3", "Consultor/a", ["mi primer cliente", "cambiar de sector"], ["experiencia en marketing y marca"]),
+  u("U-C4", "Estudiante", ["un mentor con más recorrido"], ["experiencia empezando un proyecto de cero"]),
+  u("U-C5", "Ingeniero/a", ["inversión para mi proyecto"], ["experiencia en código e ingeniería"]),
+  u("U-C6", "Diseñador/a", ["contratar a alguien"], ["experiencia en producto y diseño"]),
+];
+
+test("sin clave: ningún caso del banco ni ningún perfil del alta se queda sin 3 propuestas", async () => {
+  for (const perfil of [...CASOS.map((c) => c.perfil), ...PERFILES_ALTA]) {
+    const r = await proponerPara(perfil.id, { extra: [perfil], usarClaude: false, sinCache: true });
+    assert.equal(r.length, 3, `${perfil.id} ${perfil.rol}: ${r.length}`);
+    assert.ok(r.every((p) => p.verificada));
+  }
+});
+
+test("con Claude caído o con puntuaciones bajas: también 3 propuestas, positivas y verificadas", async () => {
+  const caido = { messages: { parse: async () => { throw new Error("simulado: sin red"); } } } as never;
+  const flojo = clienteFalso({ puntuacion_a: 1, puntuacion_b: 1, a_lee_sobre_b: "No encaja.", b_lee_sobre_a: "No encaja.", pregunta: "?", citas: [] });
+  for (const cliente of [caido, flojo]) {
+    for (const perfil of [CASOS[1].perfil, PERFILES_ALTA[1], PERFILES_ALTA[5]]) {
+      _reiniciarPropuestas();
+      const r = await proponerPara(perfil.id, { extra: [perfil], usarClaude: true, sinCache: true, cliente });
+      assert.equal(r.length, 3, `${perfil.id}: ${r.length}`);
+      for (const p of r) {
+        assert.ok(p.verificada);
+        for (const t of [p.porque_para_a, p.porque_para_b]) assert.doesNotMatch(t, ENCAJE_NEGATIVO, t);
+      }
+    }
+  }
 });

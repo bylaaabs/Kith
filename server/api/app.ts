@@ -327,7 +327,9 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
     const ya = new Set(actuales.map((p) => otroDe(p, yo)));
-    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
+    // Los que ya tienen el tope esta semana no cuentan: el motor propone entre el resto y nunca se queda corto por ellos.
+    const llenos = (q("SELECT x AS id FROM (SELECT a AS x FROM propuestas WHERE semana = ? AND evento IS NULL UNION ALL SELECT b FROM propuestas WHERE semana = ? AND evento IS NULL) GROUP BY x HAVING COUNT(*) >= ?").all(semana, semana, POR_SEMANA) as Fila[]).map((f) => f.id as string);
+    const lista = (await motor.proponerPara(yo, { excluir: [...ya, ...llenos], cuantas: POR_SEMANA - actuales.length })).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
     let hueco = POR_SEMANA - actuales.length;
     for (const pm of lista) {
       if (hueco <= 0) break;

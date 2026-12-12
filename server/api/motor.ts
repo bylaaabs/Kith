@@ -60,7 +60,7 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
     motivo: () => motivo,
     etiquetar: (p) => llamar("etiquetar", [p]),
     proponerSemana: (ids) => llamar("proponerSemana", [ids]),
-    proponerPara: (id) => llamar("proponerPara", [id]),
+    proponerPara: (id, opts) => llamar("proponerPara", [id, opts]),
     turnoEntrevista: (h, p) => llamar("turnoEntrevista", [h, p]),
     // Nova es independiente de Claude y tarda 45-100 s: ni cuenta para el timeout del motor ni lo degrada si falla.
     importarNova: async (c) => {

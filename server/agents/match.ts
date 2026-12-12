@@ -94,6 +94,8 @@ export type PropuestaMotor = {
   verificada: boolean;
   fuente: "claude" | "plantilla";
   fallos?: string[];
+  /** Texto de Claude correcto pero con encaje justo: solo entra para rellenar hasta tener las propuestas pedidas. */
+  relleno?: boolean;
 };
 type Textos = Pick<PropuestaMotor, "porque_para_a" | "porque_para_b" | "pregunta" | "citas">;
 
@@ -364,18 +366,16 @@ export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente:
     { porque_para_a: p1.porque_para_a, porque_para_b: p1.porque_para_b, pregunta: p1.pregunta, citas: p1.citas },
     { porque_para_a: p2.porque_para_b, porque_para_b: p2.porque_para_a, pregunta: p1.pregunta, citas: p2.citas },
   ];
-  // Encaje flojo para cualquiera de los dos: no se propone (ni con plantilla). Mejor menos propuestas que una mala.
-  if (llmA < UMBRAL_ENCAJE || llmB < UMBRAL_ENCAJE - 1) {
-    return { ...propuestaPlantilla(par, A, B), verificada: false, fuente: "claude", fallos: [`encaje flojo según Claude (${llmA.toFixed(1)} / ${llmB.toFixed(1)})`] };
-  }
   const rechazos: string[][] = [];
   for (const t of opciones) {
     const v = verificarPar(t, A.persona, B.persona);
-    if (!v.ok) rechazos.push(v.fallos);
-    if (v.ok) {
-      const puntuacion = 0.5 * par.h + 0.5 * armonica((llmA - 1) / 4, (llmB - 1) / 4);
-      return { a: par.a, b: par.b, puntuacion: Math.round(puntuacion * 1000) / 1000, puntuacion_a: llmA, puntuacion_b: llmB, ...t, citas: v.citas, verificada: true, fuente: "claude" };
-    }
+    if (!v.ok) { rechazos.push(v.fallos); continue; }
+    const puntuacion = Math.round((0.5 * par.h + 0.5 * armonica((llmA - 1) / 4, (llmB - 1) / 4)) * 1000) / 1000;
+    const base = { a: par.a, b: par.b, puntuacion, puntuacion_a: llmA, puntuacion_b: llmB, ...t, citas: v.citas, fuente: "claude" as const };
+    if (llmA >= UMBRAL_ENCAJE && llmB >= UMBRAL_ENCAJE - 1) return { ...base, verificada: true };
+    // Encaje justo: texto bueno pero Claude lo puntúa bajo. Solo sirve de relleno (un paso menos de umbral); más flojo, no se propone.
+    const relleno = llmA >= UMBRAL_ENCAJE - 1 && llmB >= UMBRAL_ENCAJE - 2;
+    return { ...base, verificada: false, relleno, fallos: [`encaje flojo según Claude (${llmA.toFixed(1)} / ${llmB.toFixed(1)})`] };
   }
   // Ninguna pasada pasa el verificador: plantilla (con las puntuaciones de reglas).
   console.warn(`[motor] ${par.a}-${par.b}: Claude no pasa el verificador, va la plantilla (${rechazos.map((f) => f.join(", ")).join(" | ")})`);
