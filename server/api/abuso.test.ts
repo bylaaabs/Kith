@@ -302,7 +302,12 @@ test("quedadas: cancelar libera a los dos, no revela quién ni deja rastro de ll
     assert.equal(vistaB.otro_llegado, false);
     assert.ok(!JSON.stringify(vistaB).includes("TOKEN-SECRETO-A"));
     assert.ok(!/cancelada_por/.test(JSON.stringify(vistaB)));
-    assert.equal((await llamar("POST", `/api/quedadas/${qid}/cancelar`, a.token)).status, 200, "cancelar dos veces es inocuo");
+    const otra = await llamar("POST", `/api/quedadas/${qid}/cancelar`, a.token);
+    assert.equal(otra.status, 200, "cancelar dos veces es inocuo");
+    assert.equal(otra.json.estado, "cancelada");
+    const deB = await llamar("POST", `/api/quedadas/${qid}/cancelar`, b.token);
+    assert.equal(deB.status, 200, "el otro también puede cancelar lo ya cancelado sin error");
+    assert.equal(deB.json.estado, "cancelada");
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/confirmar`, b.token)).status, 409);
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/proponer`, b.token, { local_id: "L001", hora: horaValida() })).status, 409);
     assert.equal((await llamar("POST", "/api/tap", b.token, { con: qid })).status, 403, "ya no se puede conectar por esa quedada");
