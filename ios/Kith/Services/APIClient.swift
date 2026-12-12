@@ -166,20 +166,22 @@ nonisolated struct APIClient: KithService {
 
     func eventoActual() async throws -> Evento? { try await get("/api/eventos/actual", as: Evento?.self) }
 
-    func checkin(evento id: String) async throws {
-        _ = try await post("/api/eventos/\(esc(id))/checkin", Empty(), as: OK.self)
+    func checkin(evento id: String, posicion: PosicionGPS?) async throws -> Int? {
+        struct In: Encodable { let lat: Double?; let lon: Double?; let precision: Double? }
+        return try await post("/api/eventos/\(esc(id))/checkin", In(lat: posicion?.lat, lon: posicion?.lon, precision: posicion?.precision),
+                              as: RespuestaCheckin.self).asistentes
     }
 
     func sala(evento id: String) async throws -> Sala { try await conMotor.get("/api/eventos/\(esc(id))/sala") }
 
-    func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar {
-        struct In: Encodable { let en: String }
+    func agitar(evento id: String, en: Date, posicion: PosicionGPS?) async throws -> RespuestaAgitar {
+        struct In: Encodable { let en: String; let lat: Double?; let lon: Double?; let precision: Double? }
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         // El servidor espera hasta 6 s a que agite el otro y otros 6 s a que exista la propuesta.
         var largo = self
         largo.timeout = max(timeout, 16)
-        return try await largo.post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en)))
+        return try await largo.post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en), lat: posicion?.lat, lon: posicion?.lon, precision: posicion?.precision))
     }
 
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo {

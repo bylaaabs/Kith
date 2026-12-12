@@ -162,7 +162,7 @@ test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
     assert.equal(ev.nombre, "Hackathon Claude × Nova");
     assert.ok(Math.abs(ev.lat - 40.459) < 0.01 && Math.abs(ev.lon + 3.7) < 0.01 && ev.radio_m === 250);
     assert.equal(ev.dentro, false, "aún sin check-in");
-    assert.deepEqual((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json, { ok: true });
+    assert.equal((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json.ok, true);
     assert.equal((await llamar("GET", "/api/eventos/actual", ta)).json.dentro, true);
 
     const t0 = Date.now();

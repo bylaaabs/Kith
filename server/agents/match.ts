@@ -249,10 +249,12 @@ function limpiarRol(r: string): string {
   return minuscula(cargo);
 }
 const CARGO = /\b(manager|engineer|executive|analyst|developer|designer|ceo|cto|cfo|cpo|coo)\b|^(~|senior|junior|jefe|jefa|jefatura|responsable|director|direcci|coordinaci|cto|ceo|cpo|coo|cofounder|founder|head|product|account|revenue|principal|lead|gerente|fundaci|socio|propiedad|dueñ)/i;
+// Puestos en castellano ("analista de datos junior", "ingeniera de software"): son personas, no campos.
+const PUESTO_ES = /(^|\s)(analista|ingenier[oa]|desarrollador|diseñador|consultor|técnic[oa]|gestor|especialista|programador|asesor|abogad[oa]|arquitect[oa]|comercial|becari[oa]|administrativ[oa]|enfermer[oa]|médic[oa]|profesor|investigador|científic[oa]|contable|auditor|reclutador|recruiter|emprendedor|vendedor|redactor|periodista|economista|psicólog[oa]|junior|senior|trainee|intern)/i;
 // "trabaja como senior product manager" / "se dedica a anestesiología" / "ha trabajado en X".
-function quienEs(rol: string): string {
+export function quienEs(rol: string): string {
   if (rol.startsWith("~")) return `ha trabajado en ${rol.slice(1)}`;
-  return CARGO.test(rol) ? `trabaja como ${rol}` : `se dedica a ${rol}`;
+  return CARGO.test(rol) || PUESTO_ES.test(rol) ? `trabaja como ${rol}` : `se dedica a ${rol}`;
 }
 const huella = (t: string) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 /** Primeras dos palabras de un porqué: dos propuestas seguidas no deberían compartirlas. */

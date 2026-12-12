@@ -36,9 +36,10 @@ nonisolated protocol KithService: Sendable {
     func guardarContacto(linkedin: String?, email: String?) async throws -> Usuario
     func valorar(conexion id: String, servido: Bool) async throws -> Conexion
     func eventoActual() async throws -> Evento?
-    func checkin(evento id: String) async throws
+    /// El servidor mira que `posicion` esté dentro de la geocerca (salvo en demo). Devuelve cuántos hay ya dentro.
+    func checkin(evento id: String, posicion: PosicionGPS?) async throws -> Int?
     func sala(evento id: String) async throws -> Sala
-    func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar
+    func agitar(evento id: String, en: Date, posicion: PosicionGPS?) async throws -> RespuestaAgitar
     /// Solo demo: empareja a dos personas (por ejemplo, dos iPhone reales) para probar el flujo.
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo
     /// v1.4: presentaciones de tu red (según el papel que tengas en cada una).

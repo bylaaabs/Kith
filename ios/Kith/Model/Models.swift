@@ -373,7 +373,23 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
 }
 
 nonisolated struct Sala: Codable, Sendable {
+    /// Te conviene aquí: lo que propone la sala (pendientes, aceptadas y con match).
     var propuestas: [Propuesta]
+    /// Ya conectados aquí: los pares del agitar.
+    var conectados: [Propuesta]? = nil
+    var asistentes: Int? = nil
+}
+
+nonisolated struct RespuestaCheckin: Codable, Sendable {
+    var ok: Bool
+    var asistentes: Int? = nil
+}
+
+/// Dónde está el iPhone (con su precisión en metros) para el check-in en la geocerca del evento.
+nonisolated struct PosicionGPS: Codable, Sendable, Equatable {
+    var lat: Double
+    var lon: Double
+    var precision: Double
 }
 
 nonisolated struct RespuestaAgitar: Codable, Sendable {

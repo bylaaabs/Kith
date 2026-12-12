@@ -85,7 +85,11 @@ async function barrido(demo: boolean) {
     // Sala del evento y agitar entre dos personas reales
     const ev = (await llamar("GET", "/api/eventos/actual", usuarios[0].token)).json;
     let salas = 0;
-    for (const u of usuarios) { salas += (await llamar("GET", `/api/eventos/${ev.id}/sala`, u.token)).json.propuestas.length; }
+    for (const u of usuarios) {
+      // Fuera de la demo el check-in mira la geocerca: todos entran desde el centro del evento.
+      await llamar("POST", `/api/eventos/${ev.id}/checkin`, u.token, { lat: ev.lat, lon: ev.lon, precision: 20 });
+      salas += (await llamar("GET", `/api/eventos/${ev.id}/sala`, u.token)).json.propuestas.length;
+    }
     const t0 = new Date().toISOString();
     await Promise.all([usuarios[1], usuarios[2]].map((u) => llamar("POST", `/api/eventos/${ev.id}/agitar`, u.token, { en: t0 })));
     await llamar("GET", "/api/locales", usuarios[3].token);

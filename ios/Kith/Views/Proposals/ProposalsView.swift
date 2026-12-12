@@ -65,6 +65,11 @@ struct ProposalsView: View {
             .animation(.smooth, value: enEvento)
             .animation(.smooth, value: pasadaReciente?.id)
             .barraKith()
+            .onChange(of: abrirEvento) { _, abierto in
+                guard !abierto else { return }
+                vigilarUbicacion() // EventView la para al salir: Hoy sigue mirando la geocerca.
+                Task { if let e = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventoActual() }) { eventoServidor = e } }
+            }
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }
@@ -87,7 +92,8 @@ struct ProposalsView: View {
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
             .onChange(of: scenePhase) { _, fase in if fase == .active { Task { await cargar() } } }
-            .onDisappear { app.ubicacion.parar() }
+            // Al entrar en el evento la ubicación sigue: EventView hace el check-in solo al cruzar la geocerca.
+            .onDisappear { if !abrirEvento { app.ubicacion.parar() } }
             .sensoryFeedback(.impact(weight: .medium), trigger: aceptadas)
             .sensoryFeedback(.impact(weight: .light), trigger: pasadas)
             .sensoryFeedback(Haptics.aviso, trigger: fallos)

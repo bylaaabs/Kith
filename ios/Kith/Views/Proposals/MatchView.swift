@@ -114,6 +114,7 @@ struct EventoAvisoSheet: View {
                 Image(systemName: "mappin.and.ellipse").font(.system(size: 32, weight: .semibold)).foregroundStyle(.white)
                     .accessibilityHidden(true)
             }
+            .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text("Estás en \(evento.nombre)")
                     .font(.kithDisplay(24, .heavy, relativeTo: .title2))

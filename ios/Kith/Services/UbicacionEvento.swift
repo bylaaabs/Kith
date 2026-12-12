@@ -6,6 +6,8 @@ import Observation
 final class UbicacionEvento: NSObject, CLLocationManagerDelegate {
     private(set) var latitud: Double?
     private(set) var longitud: Double?
+    /// Precisión horizontal de la última lectura, en metros.
+    private(set) var precision: Double?
     private(set) var denegada = false
 
     @ObservationIgnored private let manager = CLLocationManager()
@@ -32,6 +34,12 @@ final class UbicacionEvento: NSObject, CLLocationManagerDelegate {
         manager.stopUpdatingLocation()
     }
 
+    /// La última posición conocida, para que el servidor compruebe la geocerca en el check-in.
+    var posicion: PosicionGPS? {
+        guard let latitud, let longitud else { return nil }
+        return PosicionGPS(lat: latitud, lon: longitud, precision: precision ?? 100)
+    }
+
     func dentro(de evento: Evento) -> Bool {
         guard let latitud, let longitud else { return false }
         return Geocerca.dentro(de: evento, lat: latitud, lon: longitud)
@@ -51,11 +59,12 @@ final class UbicacionEvento: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let c = locations.last?.coordinate else { return }
-        let lat = c.latitude, lon = c.longitude
+        guard let l = locations.last, l.horizontalAccuracy >= 0 else { return }
+        let lat = l.coordinate.latitude, lon = l.coordinate.longitude, acc = l.horizontalAccuracy
         MainActor.assumeIsolated {
             latitud = lat
             longitud = lon
+            precision = acc
         }
     }
 
