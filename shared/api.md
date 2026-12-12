@@ -29,8 +29,8 @@ type Propuesta = {
   estado: "pendiente" | "aceptada" | "pasada" | "match" | "caducada"
   quedada_id?: string                 // cuando estado = "match"
   semana: string                      // "2026-W50"
-  encaje_para_ti?: number             // 0-100: cuánto te aporta esta persona (puntuacion_a del motor, escalada)
-  encaje_para_el_otro?: number        // 0-100: cuánto le aportas tú
+  encaje_para_ti: number              // 0-100: cuánto te aporta esta persona (puntuacion_a del motor escalada; si falta, estimado con las etiquetas)
+  encaje_para_el_otro: number         // 0-100: cuánto le aportas tú (siempre presente)
   te_aporta?: string[]                // 2-3 etiquetas cortas (≤3 palabras), p. ej. ["Mentoría", "Producto"]
   le_aportas?: string[]               // ídem, lo que tú le das
 }
