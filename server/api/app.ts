@@ -542,11 +542,17 @@ export async function crearApp(o: Opciones = {}) {
     generando.set(yo, tarea);
     tarea.catch((e) => console.warn(`[propuestas] no se pudieron precalcular para ${yo}: ${(e as Error).message}`)); // si falla, GET lo reintenta
   }
-  // Demo con dos iPhone (solo con atajos): quien se da de alta con el mismo número al final del nombre
-  // («Ángel Martín 1», «Álvaro Carpintero 1») recibe al otro como primera carta de la tirada, con el porqué del motor.
+  // Demo con dos iPhone (solo con atajos): los del equipo («angel1», «antonio1», «alvaro1») y, para otras pruebas,
+  // quien se da de alta con el mismo número al final del nombre («Ana Prueba 2», «Bea Prueba 2») reciben a los
+  // otros como primeras cartas de la tirada, con el porqué del motor.
   // Desde ahí todo es el flujo real: aceptar los dos, quedada, juntar los iPhone o agitar.
   const parejasEnCurso = new Set<string>();
-  const numeroDemo = (nombre: unknown) => String(nombre ?? "").trim().match(/\s(\d{1,3})$/)?.[1];
+  // Los usuarios del equipo para la demo: «angel1», «antonio1» y «alvaro1» forman un solo grupo y se reciben entre sí.
+  // Se comparan sin mayúsculas, tildes ni espacios (el teclado puede escribir «Alvaro1»).
+  const EQUIPO_DEMO = new Set(["angel1", "antonio1", "alvaro1"]);
+  const normalizarDemo = (nombre: unknown) => String(nombre ?? "").normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toLowerCase();
+  const numeroDemo = (nombre: unknown) =>
+    EQUIPO_DEMO.has(normalizarDemo(nombre)) ? "equipo" : String(nombre ?? "").trim().match(/\s(\d{1,3})$/)?.[1];
   async function parejaDemo(yo: string) {
     if (!cfg.atajosDemo) return;
     const u = usuario(yo);

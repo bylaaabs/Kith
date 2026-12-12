@@ -1,9 +1,9 @@
-// Demo de dos personas (demo:dos, ATAJOS_DEMO=1): «Antonio 1» y «Álvaro 1» hacen el recorrido entero
+// Demo de dos personas (demo:dos, ATAJOS_DEMO=1): «antonio1» y «alvaro1» hacen el recorrido entero
 // con dos iPhone: carta común, match, quedada de Kith, He llegado, tap con revelado, check-in y agitar en el evento.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-test("Antonio 1 y Álvaro 1: de la carta al revelado y al evento", async () => {
+test("antonio1 y alvaro1: de la carta al revelado y al evento", async () => {
   delete process.env.DEMO; process.env.ATAJOS_DEMO = "1"; process.env.KITH_MOTOR = "stub";
   const { crearApp } = await import("./app.ts");
   const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: false });
@@ -19,12 +19,12 @@ test("Antonio 1 y Álvaro 1: de la carta al revelado y al evento", async () => {
     return { id: alta.usuario.id as string, t: alta.token as string };
   };
   try {
-    const an = await persona("Antonio 1");
-    const al = await persona("Álvaro 1");
+    const an = await persona("antonio1");
+    const al = await persona("Alvaro1"); // el teclado puede poner la mayúscula
     const p = (await L("GET", "/api/propuestas", al.t)).j.propuestas[0];
     assert.ok(p?.porque_para_ti, "la primera carta de Álvaro es Antonio, con su porqué");
     assert.equal((await L("GET", "/api/propuestas", an.t)).j.propuestas[0].id, p.id, "y la de Antonio es Álvaro");
-    assert.ok(!JSON.stringify(p.otro).includes("Antonio"), "a ciegas: sin el nombre");
+    assert.ok(!JSON.stringify(p.otro).toLowerCase().includes("antonio"), "a ciegas: sin el nombre");
     await L("POST", `/api/propuestas/${p.id}/responder`, al.t, { acepta: true });
     const m = (await L("POST", `/api/propuestas/${p.id}/responder`, an.t, { acepta: true })).j;
     const qid = m.quedada_id; assert.ok(qid);
@@ -37,8 +37,8 @@ test("Antonio 1 y Álvaro 1: de la carta al revelado y al evento", async () => {
     assert.equal((await L("POST", "/api/tap", al.t, { con: an.id })).j.estado, "esperando");
     const t2 = (await L("POST", "/api/tap", an.t, { con: al.id })).j;
     assert.equal(t2.estado, "conectados");
-    assert.equal(t2.conexion.otra.nombre, "Álvaro 1", "revelado con el tap");
-    assert.ok((await L("GET", "/api/red", al.t)).j.some((c: any) => c.otra.nombre === "Antonio 1"), "Antonio en Tus kith de Álvaro");
+    assert.equal(t2.conexion.otra.nombre, "Alvaro1", "revelado con el tap");
+    assert.ok((await L("GET", "/api/red", al.t)).j.some((c: any) => c.otra.nombre === "antonio1"), "Antonio en Tus kith de Álvaro");
     const ev = (await L("GET", "/api/eventos/actual", al.t)).j; assert.ok(ev?.id, "hay evento");
     // Con los atajos, el check-in no mira dónde estás: el evento funciona en cualquier sitio de la demo.
     assert.equal((await L("POST", `/api/eventos/${ev.id}/checkin`, al.t, { lat: 40.4, lon: -3.6, precision: 10 })).s, 200);
@@ -50,7 +50,7 @@ test("Antonio 1 y Álvaro 1: de la carta al revelado y al evento", async () => {
   } finally { await app.cerrar(); }
 });
 
-test("Ángel 1, Antonio 1 y Álvaro 1: a cada uno le salen los otros dos como primeras cartas", async () => {
+test("angel1, antonio1 y alvaro1: a cada uno le salen los otros dos como primeras cartas", async () => {
   delete process.env.DEMO; process.env.ATAJOS_DEMO = "1"; process.env.KITH_MOTOR = "stub";
   const { crearApp } = await import("./app.ts");
   const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: false });
@@ -66,8 +66,9 @@ test("Ángel 1, Antonio 1 y Álvaro 1: a cada uno le salen los otros dos como pr
     return { id: alta.usuario.id as string, t: alta.token as string };
   };
   try {
-    const gente = [await persona("Ángel 1"), await persona("Antonio 1"), await persona("Álvaro 1")];
-    const otro = await persona("Otra Persona 2");
+    const gente = [await persona("angel1"), await persona("antonio1"), await persona("alvaro1")];
+    const otro = await persona("Otra Persona 1");
+    const parecido = await persona("alvaro2");
     const pares = new Map<string, string>(); // propuesta → par
     for (const yo of gente) {
       const ps = (await L("GET", "/api/propuestas", yo.t)).j.propuestas as any[];
@@ -79,6 +80,8 @@ test("Ángel 1, Antonio 1 y Álvaro 1: a cada uno le salen los otros dos como pr
     assert.equal(pares.size, 3);
     for (const v of pares.values()) assert.equal(v.length, gente[0].id.length * 2);
     const deOtro = (await L("GET", "/api/propuestas", otro.t)).j.propuestas as any[];
-    assert.ok(!deOtro.some((p) => pares.has(p.id)), "otro número no entra");
+    assert.ok(!deOtro.some((p) => pares.has(p.id)), "un nombre acabado en « 1» ya no entra en el equipo");
+    const deParecido = (await L("GET", "/api/propuestas", parecido.t)).j.propuestas as any[];
+    assert.ok(!deParecido.some((p) => pares.has(p.id)), "ni otro nombre parecido");
   } finally { await app.cerrar(); }
 });
