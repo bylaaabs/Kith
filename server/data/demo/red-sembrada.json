@@ -1,5 +1,5 @@
 {
-  "persona_demo": "R007",
+  "persona_demo": "R031",
   "umbral": 7,
   "conexiones": [
     {
@@ -2684,22 +2684,22 @@
     }
   ],
   "pareja": {
-    "a": "R007",
-    "b": "R114",
+    "a": "R031",
+    "b": "R038",
     "hace_horas": 2,
     "donde": "Comunidad Nova",
     "sentidos": 1
   },
   "presentaciones": [
     {
-      "presenta": "R007",
-      "a_quien": "R114",
-      "presentado": "R032",
-      "puntos": 11.8,
-      "porque": "Dice «Llegar a una Big Four después de haber hecho de todo, sin el currículum típico» y Silvia N. busca «Gente de retail operations, expansión o visual merchandising en oficinas centrales de marcas de moda en Madrid, sobre todo quien haya hecho».",
+      "presenta": "R031",
+      "a_quien": "R038",
+      "presentado": "R037",
+      "puntos": 17.6,
+      "porque": "Dice «Pasar de banca de inversión a un fondo de private equity» y Rubén H. busca «Entrar en un fondo sin el típico currículum de banca de inversión».",
       "cita": {
         "campo": "p22_tema_mentoria",
-        "texto": "Llegar a una Big Four después de haber hecho de todo, sin el currículum típico"
+        "texto": "Pasar de banca de inversión a un fondo de private equity"
       }
     }
   ]

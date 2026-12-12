@@ -31,7 +31,7 @@ import path from "node:path";
 import { dataset, type Persona, type Relacion } from "./personas.ts";
 import { sugerirPresentaciones, UMBRAL, type Sugerencia } from "./presentaciones.ts";
 
-export const PERSONA_DEMO = "R007";
+export const PERSONA_DEMO = "R031"; // Thomas L. (abogado): su café con R038 lo propone el motor y su red tiene a Carla V. (private equity)
 export const SIN_TRATO = "Contacto online sin trato";
 const HACE_HORAS_PAREJA = 2;
 
