@@ -234,6 +234,13 @@ nonisolated enum Formato {
         return f.date(from: iso)
     }
 
+    private static func soloDia(_ iso: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: iso)
+    }
+
     static func hora(_ iso: String?) -> String {
         guard let date = fecha(iso) else { return iso ?? "" }
         let cal = Calendar.current
@@ -243,8 +250,9 @@ nonisolated enum Formato {
         return date.formatted(.dateTime.weekday(.abbreviated).day().hour().minute().locale(Locale(identifier: "es_ES")))
     }
 
+    /// "13 dic". Acepta fecha con hora ("2026-12-13T18:00:00Z") y solo día ("2026-12-13").
     static func dia(_ iso: String) -> String {
-        guard let date = fecha(iso) else { return iso }
+        guard let date = fecha(iso) ?? soloDia(iso) else { return iso }
         return date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
     }
 }

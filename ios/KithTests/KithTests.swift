@@ -274,6 +274,13 @@ struct QuedadaTests {
         #expect(Formato.cuentaAtras(iso(-60), desde: ahora) == "ahora")
     }
 
+    @Test func diaDelRevelado() {
+        // El servidor manda el día suelto ("2026-12-13"): nunca debe salir crudo.
+        #expect(Formato.dia("2026-12-13") == "13 dic")
+        #expect(Formato.dia("2026-12-13T18:00:00Z") == "13 dic")
+        #expect(Formato.dia("sin fecha") == "sin fecha")
+    }
+
     @Test func pasoSegunEstado() {
         var q = quedadaDePrueba()
         #expect(PasoQuedada(q) == .confirmada)
