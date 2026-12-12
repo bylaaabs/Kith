@@ -21,13 +21,13 @@ nonisolated struct OpcionAlta: Hashable, Identifiable, Sendable {
 nonisolated enum OpcionesAlta {
     static let busca: [OpcionAlta] = [
         .init(texto: "Un cofundador técnico", frase: "un cofundador técnico", ejemplo: "en fintech B2B"),
-        .init(texto: "Alguien que ya haya hecho lo que quiero hacer", frase: "alguien que ya haya hecho lo que quiero hacer", ejemplo: "en montar un SaaS", plantilla: "alguien que ya haya dado el salto a %@"),
+        .init(texto: "Alguien que ya lo haya hecho", frase: "alguien que ya haya hecho lo que quiero hacer", ejemplo: "en montar un SaaS", plantilla: "alguien que ya haya dado el salto a %@"),
         .init(texto: "Mi primer cliente", frase: "mi primer cliente", ejemplo: "en clínicas privadas"),
         .init(texto: "Contratar a alguien", frase: "contratar a alguien", ejemplo: "para producto y diseño", plantilla: "contratar a alguien de %@"),
         .init(texto: "Inversión", frase: "inversión para mi proyecto", ejemplo: "en fase pre-seed"),
         .init(texto: "Cambiar de sector", frase: "cambiar de sector", ejemplo: "a fintech", plantilla: "cambiar de sector a %@"),
         .init(texto: "Un mentor", frase: "un mentor con más recorrido", ejemplo: "en ventas B2B", plantilla: "un mentor en %@"),
-        .init(texto: "Alguien con quien pensar en voz alta", frase: "alguien con quien contrastar ideas", ejemplo: "sobre IA aplicada"),
+        .init(texto: "Alguien para contrastar ideas", frase: "alguien con quien contrastar ideas", ejemplo: "sobre IA aplicada"),
     ]
 
     static let ofrece: [OpcionAlta] = [

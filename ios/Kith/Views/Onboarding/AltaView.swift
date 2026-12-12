@@ -65,9 +65,8 @@ struct AltaView: View {
     @State private var trabajando = false
     @State private var cartaFase: CartaFase = .reposo
     @State private var toques = 0
-    @State private var autoPaso: Task<Void, Never>?
-    /// Con VoiceOver no se pasa solo: se usa el botón.
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// Firma con Apple desde el enlace pequeño de debajo de la demo.
+    @State private var peticionApple = PeticionApple()
 
     enum CartaFase: Equatable { case reposo, saliendo(adelante: Bool), entrando(adelante: Bool) }
 
@@ -145,22 +144,10 @@ struct AltaView: View {
         // Deslizar a la derecha vuelve; a la izquierda sigue si ya se puede.
         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
             guard abs(g.translation.width) > 70, abs(g.translation.height) < 60, !trabajando else { return }
-            autoPaso?.cancel()
             cerrarTeclado()
             if g.translation.width > 0 { Task { await moverse(adelante: false) } }
             else if modelo.paso != .carta, modelo.paso != .nombre { Task { await seguir() } }
         })
-    }
-
-    /// Un toque elige y la carta pasa sola. Otro toque antes de tiempo reinicia la cuenta.
-    private func pasarSolo(en ms: Int) {
-        autoPaso?.cancel()
-        guard !voiceOver else { return }
-        autoPaso = Task {
-            try? await Task.sleep(for: .milliseconds(ms))
-            guard !Task.isCancelled, modelo.puedeSeguir, !trabajando else { return }
-            await seguir()
-        }
     }
 
     /// La barra va centrada en la pantalla aunque no haya botón de volver: el botón flota a la izquierda.
@@ -191,11 +178,11 @@ struct AltaView: View {
             switch modelo.paso {
             case .nombre: PasoNombre(modelo: modelo)
             case .carta: PasoCarta(modelo: modelo)
-            case .rol: PasoRol(modelo: modelo, listo: { pasarSolo(en: 380) })
+            case .rol: PasoRol(modelo: modelo)
             case .busca: PasoOpciones(modelo: modelo, paso: .busca)
-            case .area: PasoArea(modelo: modelo, listo: { pasarSolo(en: 380) })
+            case .area: PasoArea(modelo: modelo)
             case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece)
-            case .regla: PasoRegla(modelo: modelo, listo: { pasarSolo(en: 380) })
+            case .regla: PasoRegla(modelo: modelo)
             }
             if let error = modelo.errorPaso[modelo.paso] {
                 // Aviso del servidor: cápsula blanca con texto noche, como el resto de lo que destaca sobre el azul.
@@ -206,8 +193,8 @@ struct AltaView: View {
                     .background(Color.white, in: .rect(cornerRadius: 18))
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
-            // Varias opciones: no pasa sola. El botón va pegado a los chips, donde ya está el dedo.
-            if esMultiple {
+            // Ninguna pregunta pasa sola: se confirma con el botón, pegado a las opciones, donde ya está el dedo.
+            if esPregunta {
                 botonSeguir.padding(.top, 10)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
@@ -219,20 +206,20 @@ struct AltaView: View {
     private var pie: some View {
         VStack(spacing: 6) {
             if modelo.paso == .carta, app.token == nil {
-                VStack(spacing: 6) {
+                // La demo es el botón grande; Apple va debajo, pequeño y sin resaltar.
+                VStack(spacing: 4) {
+                    Button { Haptics.confirmarAhora(); Task { await firmarDemo() } } label: {
+                        if trabajando { ProgressView().tint(Theme.noche) } else { Text("Entrar con la demo") }
+                    }
+                    .buttonStyle(BotonBlancoKith())
+                    .disabled(trabajando)
                     firmaApple
-                    Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await firmarDemo() } }
-                        .font(.kith(.subheadline, .semibold))
-                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-                        .foregroundStyle(Color.white)
-                        .buttonStyle(.softPlain)
-                        .disabled(trabajando)
                 }
                 .modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
             } else if modelo.paso == .carta {
                 botonSeguir.modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
             } else {
-                if necesitaBotonAbajo { botonSeguir }
+                if modelo.paso == .nombre { botonSeguir }
                 if modelo.paso == .regla {
                     Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
                         .font(.kith(.subheadline, .semibold))
@@ -245,21 +232,11 @@ struct AltaView: View {
 
     }
 
-    /// Busca y ofrece admiten hasta 3: son los únicos pasos con botón y no pasan solos.
-    private var esMultiple: Bool { modelo.paso == .busca || modelo.paso == .ofrece }
+    /// Las preguntas de opciones llevan su botón de confirmar debajo; nombre y carta lo llevan en el pie.
+    private var esPregunta: Bool { [.rol, .busca, .area, .ofrece, .regla].contains(modelo.paso) }
 
-    /// En los pasos de una sola opción el toque ya pasa: el botón solo sale si se escribe a mano ("Otro") o con VoiceOver.
-    private var necesitaBotonAbajo: Bool {
-        switch modelo.paso {
-        case .busca, .ofrece: false
-        case .rol: voiceOver || escritoAMano(modelo.rolLimpio, OpcionesAlta.roles) || escritoAMano(modelo.ciudadLimpia, OpcionesAlta.ciudades)
-        case .area: voiceOver || escritoAMano(modelo.areaLimpia, OpcionesAlta.areas.map(\.frase))
-        case .regla: voiceOver
-        case .carta, .nombre: true
-        }
-    }
-
-    private func escritoAMano(_ texto: String, _ opciones: [String]) -> Bool { !texto.isEmpty && !opciones.contains(texto) }
+    /// En la regla "Prefiero no decirlo" ya sigue sin elegir: el botón pide una opción.
+    private var faltaEleccion: Bool { modelo.paso == .regla && modelo.reglaElegidas.isEmpty }
 
     private var botonSeguir: some View {
         Button {
@@ -269,23 +246,22 @@ struct AltaView: View {
             if trabajando { ProgressView().tint(Theme.noche) } else { Text(textoBoton) }
         }
         .buttonStyle(BotonBlancoKith())
-        .disabled(!modelo.puedeSeguir || trabajando)
+        .disabled(!modelo.puedeSeguir || faltaEleccion || trabajando)
         .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
     }
 
-    /// El botón de sistema de Apple, blanco como el resto de botones sobre el azul. Mientras firma, el indicador.
+    /// Enlace pequeño, sin fondo: firma con Apple sin competir con la demo.
     private var firmaApple: some View {
-        ZStack {
-            BotonApple(etiqueta: .continue) { result in
-                Task { await firmarConApple(result) }
-            }
-            .opacity(trabajando ? 0 : 1)
-            if trabajando {
-                ProgressView().tint(Theme.noche)
-                    .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                    .background(Color.white, in: .capsule)
-            }
+        Button {
+            Haptics.confirmarAhora()
+            peticionApple.pedir { result in Task { await firmarConApple(result) } }
+        } label: {
+            Label("Continuar con Apple", systemImage: "apple.logo")
+                .font(.kith(.subheadline, .semibold))
+                .foregroundStyle(Color.white.opacity(0.9))
+                .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
         }
+        .buttonStyle(.softPlain)
         .disabled(trabajando)
         .accessibilityHint("Firma tu carta con tu cuenta de Apple")
     }
@@ -296,7 +272,7 @@ struct AltaView: View {
         case .busca: "Esto busco"
         case .area: "Esta es mi área"
         case .ofrece: "Esto aporto"
-        case .regla: "Seguir"
+        case .regla: "Así lo prefiero"
         case .carta: "Enviar mi carta"
         case .nombre: "Ver mi carta"
         }

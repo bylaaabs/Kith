@@ -83,3 +83,39 @@ struct BotonApple: View {
         .simultaneousGesture(TapGesture().onEnded { Haptics.confirmarAhora() })
     }
 }
+
+/// Sign in with Apple sin el botón de sistema, para un enlace pequeño de texto. Guarda la petición mientras dura.
+@MainActor
+final class PeticionApple: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private var alTerminar: ((Result<ASAuthorization, any Error>) -> Void)?
+    private var controlador: ASAuthorizationController?
+
+    func pedir(_ completar: @escaping (Result<ASAuthorization, any Error>) -> Void) {
+        let peticion = ASAuthorizationAppleIDProvider().createRequest()
+        peticion.requestedScopes = [.fullName, .email]
+        let c = ASAuthorizationController(authorizationRequests: [peticion])
+        c.delegate = self
+        c.presentationContextProvider = self
+        alTerminar = completar
+        controlador = c
+        c.performRequests()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        terminar(.success(authorization))
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {
+        terminar(.failure(error))
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
+    }
+
+    private func terminar(_ resultado: Result<ASAuthorization, any Error>) {
+        alTerminar?(resultado)
+        alTerminar = nil
+        controlador = nil
+    }
+}
