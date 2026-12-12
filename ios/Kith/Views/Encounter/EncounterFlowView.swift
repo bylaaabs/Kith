@@ -25,6 +25,10 @@ struct EncounterFlowView: View {
     @State private var tapping = false
     @State private var revealCount = 0
     @State private var tapTask: Task<Void, Never>?
+    @State private var hapticos = HapticsEncuentro()
+    /// Sube con cada latido: la flecha y el anillo laten con él.
+    @State private var latidos = 0
+    @State private var fuerzaLatido = 0.3
 
     init(mode: Mode, encounter: Encounter) {
         self.mode = mode
@@ -44,13 +48,13 @@ struct EncounterFlowView: View {
             Group {
                 switch phase {
                 case .buscar:
-                    FindView(quedada: quedada, encounter: encounter) {
+                    FindView(quedada: quedada, encounter: encounter, latido: latidos, fuerza: fuerzaLatido) {
                         withAnimation(.smooth) { phase = .caraACara }
                     }
                 case .caraACara:
-                    FaceToFaceView(encounter: encounter, demo: app.encuentroSimulado, hasQuedada: quedadaId != nil, tapping: tapping, status: status)
+                    FaceToFaceView(encounter: encounter, demo: app.encuentroSimulado, hasQuedada: quedadaId != nil, tapping: tapping, status: status, latido: latidos)
                 case .revelado(let c):
-                    RevealView(conexion: c) { withAnimation(.smooth) { phase = .valoracion(c) } }
+                    RevealView(conexion: c, hapticos: hapticos) { withAnimation(.smooth) { phase = .valoracion(c) } }
                 case .valoracion(let c):
                     RatingView(conexion: c) { dismiss() }
                 }
@@ -69,13 +73,14 @@ struct EncounterFlowView: View {
                 .padding(.top, 4)
             }
         }
-        .sensoryFeedback(.success, trigger: revealCount)
         .onAppear {
             app.mantenerPantalla(true)
+            hapticos.arrancar()
             start()
         }
         .onDisappear {
             app.mantenerPantalla(false)
+            hapticos.parar()
             tapTask?.cancel()
             encounter.stop()
         }
@@ -91,6 +96,36 @@ struct EncounterFlowView: View {
             if tapped, phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
         }
         .task(id: pollingId) { await poll() }
+        .task(id: latiendo) { await latir() }
+        .onChange(of: phase) { anterior, nueva in
+            if anterior == .buscar, nueva == .caraACara {
+                hapticos.caraACara()
+                latidos += 1
+            }
+        }
+        .onChange(of: encounter.tapped) { _, tapped in
+            if tapped { hapticos.tap() }
+        }
+    }
+
+    /// Buscar y cara a cara laten mientras no haya tap en marcha.
+    private var latiendo: Bool {
+        (phase == .buscar || phase == .caraACara) && !encounter.tapped && !tapping
+    }
+
+    /// Como en Buscar de Apple: cada 50 ms mira la distancia (real o simulada) y, si ya toca, late.
+    /// Sin distancia no late. El intervalo se recalcula en cada vuelta, así acelera en cuanto te acercas.
+    private func latir() async {
+        guard latiendo else { return }
+        while !Task.isCancelled {
+            if let l = LatidoEncuentro.latido(distancia: encounter.distance),
+               hapticos.desdeUltimoPulso.map({ $0 >= .seconds(l.intervalo) }) ?? true {
+                hapticos.latido(l)
+                fuerzaLatido = Double(l.intensidad)
+                latidos += 1
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     private var isFinal: Bool {
@@ -184,6 +219,8 @@ struct EncounterFlowView: View {
 private struct FindView: View {
     let quedada: Quedada?
     let encounter: Encounter
+    let latido: Int
+    let fuerza: Double
     let onClose: () -> Void
 
     var body: some View {
@@ -197,7 +234,7 @@ private struct FindView: View {
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
             Spacer()
-            ArrowRadar(angle: encounter.angle)
+            ArrowRadar(angle: encounter.angle, latido: latido, fuerza: fuerza)
                 .frame(width: 260, height: 260)
             Spacer()
             Text(distanceText)
@@ -257,6 +294,10 @@ private struct FindView: View {
 
 private struct ArrowRadar: View {
     let angle: Double?
+    /// Cambia con cada latido háptico; `fuerza` (0-1) es su intensidad.
+    let latido: Int
+    let fuerza: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
 
     var body: some View {
@@ -266,12 +307,19 @@ private struct ArrowRadar: View {
                     .strokeBorder(Theme.line, lineWidth: 1)
                     .padding(CGFloat(i) * 40)
             }
+            LatidoOnda(latido: latido, fuerza: fuerza, reduceMotion: reduceMotion)
             if let angle {
                 Image(systemName: "location.north.fill")
                     .font(.system(size: 92, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .rotationEffect(.radians(angle))
                     .animation(.smooth(duration: 0.4), value: angle)
+                    .keyframeAnimator(initialValue: 1.0, trigger: latido) { flecha, escala in
+                        flecha.scaleEffect(escala)
+                    } keyframes: { _ in
+                        SpringKeyframe(reduceMotion ? 1 : 1 + 0.08 * fuerza, duration: 0.1, spring: .snappy)
+                        SpringKeyframe(1.0, duration: 0.35, spring: .smooth)
+                    }
                     .accessibilityLabel("Flecha hacia \(Bearing.text(angle: angle))")
             } else {
                 Circle()
@@ -287,6 +335,38 @@ private struct ArrowRadar: View {
     }
 }
 
+/// Onda del latido: un anillo turquesa que sale del centro y se apaga. Más visible cuanto más cerca.
+/// Con «Reducir movimiento» no crece: solo se enciende y se apaga.
+private struct LatidoOnda: View {
+    let latido: Int
+    let fuerza: Double
+    let reduceMotion: Bool
+
+    private struct Onda {
+        var escala = 1.0
+        var opacidad = 0.0
+    }
+
+    var body: some View {
+        Circle()
+            .strokeBorder(Theme.accent, lineWidth: 2)
+            .keyframeAnimator(initialValue: Onda(), trigger: latido) { anillo, onda in
+                anillo.scaleEffect(onda.escala).opacity(onda.opacidad)
+            } keyframes: { _ in
+                KeyframeTrack(\.escala) {
+                    LinearKeyframe(reduceMotion ? 1 : 0.35, duration: 0)
+                    CubicKeyframe(1.0, duration: 0.7)
+                }
+                KeyframeTrack(\.opacidad) {
+                    LinearKeyframe(0.25 + 0.5 * fuerza, duration: 0.06)
+                    CubicKeyframe(0, duration: 0.64)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - 05b Acercad los iPhone
 
 private struct FaceToFaceView: View {
@@ -295,6 +375,9 @@ private struct FaceToFaceView: View {
     let hasQuedada: Bool
     let tapping: Bool
     let status: String?
+    /// Cambia con cada latido: los dos iPhone laten con él.
+    let latido: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var float = false
 
     var body: some View {
@@ -310,6 +393,12 @@ private struct FaceToFaceView: View {
             }
             .frame(height: 240)
             .animation(.easeInOut(duration: 1.2).repeatForever(), value: float)
+            .keyframeAnimator(initialValue: 1.0, trigger: latido) { telefonos, escala in
+                telefonos.scaleEffect(escala)
+            } keyframes: { _ in
+                SpringKeyframe(reduceMotion ? 1 : 1.04, duration: 0.1, spring: .snappy)
+                SpringKeyframe(1.0, duration: 0.3, spring: .smooth)
+            }
             .onAppear { float = true }
             .accessibilityHidden(true)
             Spacer()
