@@ -10,6 +10,8 @@ struct MeetupsView: View {
     /// No llegaron las quedadas: se enseña "Reintentar" en vez de un esqueleto eterno.
     @State private var fallo = false
     @State private var juntas = false
+    /// Quedada que se está aceptando desde la lista (sin entrar en ella).
+    @State private var aceptando: String?
 
     /// En curso, la más inmediata primero: confirmadas por hora y luego las que aún eligen sitio.
     private var enCurso: [Quedada] {
@@ -26,6 +28,11 @@ struct MeetupsView: View {
             if let f = Formato.cuentaAtras(p.hora) { return "Tu próximo café, \(f)" }
         }
         return enCurso.count == 1 ? "1 en marcha" : "\(enCurso.count) en marcha"
+    }
+
+    /// Alguna espera a la otra persona: la lista se refresca sola mientras está a la vista.
+    private var hayEspera: Bool {
+        enCurso.contains { if case .esperando = $0.turno { true } else { false } }
     }
 
     private var cafesHechos: String {
@@ -46,17 +53,23 @@ struct MeetupsView: View {
                         vacio
                     } else {
                         if let proxima = enCurso.first {
-                            QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] })
-                                .id(proxima.id)
-                                .entradaKith()
+                            VStack(alignment: .leading, spacing: 10) {
+                                QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] })
+                                if proxima.sePuedeAceptar { aceptarDesdeLista(proxima) }
+                            }
+                            .id(proxima.id)
+                            .entradaKith()
                         }
                         let resto = Array(enCurso.dropFirst())
                         if !resto.isEmpty {
                             seccion("En marcha")
                             ForEach(Array(resto.enumerated()), id: \.element.id) { i, q in
-                                NavigationLink(value: q.id) { QuedadaFila(quedada: q) }
-                                    .buttonStyle(.softPlain)
-                                    .entradaKith(Double(i) * 0.06)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    NavigationLink(value: q.id) { QuedadaFila(quedada: q) }
+                                        .buttonStyle(.softPlain)
+                                    if q.sePuedeAceptar { aceptarDesdeLista(q) }
+                                }
+                                .entradaKith(Double(i) * 0.06)
                             }
                         }
                         if !anteriores.isEmpty {
@@ -80,6 +93,13 @@ struct MeetupsView: View {
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
             .refreshable { await cargar() }
             .task { await cargar() }
+            .task(id: hayEspera && path.isEmpty) {
+                while hayEspera, path.isEmpty, !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled, aceptando == nil else { continue }
+                    await refrescar()
+                }
+            }
             .onAppear(perform: abrirPendiente)
             .onChange(of: app.quedadaAbierta) { abrirPendiente() }
             .onChange(of: path) { _, nuevo in if nuevo.isEmpty { Task { await cargar() } } }
@@ -168,6 +188,41 @@ struct MeetupsView: View {
         #if DEBUG
         if ["quedada", "cambiar", "buscar", "juntos", "ruta"].contains(DebugNav.abrir ?? ""), path.isEmpty, let q = enCurso.first { path = [q.id] }
         #endif
+    }
+
+    /// Aceptar la propuesta sin abrir la quedada: cambia al instante y el servidor confirma detrás.
+    private func aceptarDesdeLista(_ q: Quedada) -> some View {
+        Button {
+            Task { await aceptar(q) }
+        } label: {
+            if aceptando == q.id { ProgressView().tint(Theme.noche) } else {
+                Text("Aceptar · \([q.local?.nombre, Formato.cuando(q.hora)].compactMap { $0 }.joined(separator: " · "))")
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 12)
+            }
+        }
+        .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+        .disabled(aceptando != nil)
+        .accessibilityIdentifier("aceptar-\(q.id)")
+    }
+
+    private func aceptar(_ q: Quedada) async {
+        guard aceptando == nil, let i = quedadas?.firstIndex(where: { $0.id == q.id }) else { return }
+        aceptando = q.id
+        defer { aceptando = nil }
+        withAnimation(Movimiento.cambio) { quedadas?[i] = q.aceptando() }
+        if let nueva = await app.intentar({ try await $0.confirmar(quedada: q.id) }) {
+            if let j = quedadas?.firstIndex(where: { $0.id == q.id }) { withAnimation(Movimiento.cambio) { quedadas?[j] = nueva } }
+            await Recordatorios.shared.sincronizar(nueva)
+        } else if let j = quedadas?.firstIndex(where: { $0.id == q.id }) {
+            withAnimation(Movimiento.cambio) { quedadas?[j] = q }
+        }
+    }
+
+    /// Refresco en segundo plano: sin alertas, sin reintentos y sin esqueleto.
+    private func refrescar() async {
+        guard let q = await app.intentar(reintentos: 0, silencioso: true, { try await $0.quedadas() }), q != quedadas else { return }
+        withAnimation(Movimiento.cambio) { quedadas = q }
+        await Recordatorios.shared.sincronizar(q)
     }
 
     private func abrirPendiente() {

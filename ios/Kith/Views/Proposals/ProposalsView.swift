@@ -223,6 +223,7 @@ struct ProposalsView: View {
             if nueva.estado == .aceptada {
                 semana?.propuestas[i] = nueva
                 withAnimation(.spring(duration: 0.5, bounce: 0.2)) { salida = nil }
+                Task { await esperarMatch(p.id) }
                 return
             }
             withAnimation(.snappy) {
@@ -233,7 +234,24 @@ struct ProposalsView: View {
         salida = nil
         if nueva.estado == .match {
             huboMatch = true
-            matchCon = nueva
+            abrir(nueva)
+        }
+    }
+
+    /// Aceptaste y falta la otra persona: se mira cada segundo y, en cuanto hay match,
+    /// te lleva a Quedadas con la cita abierta (si sigues en Hoy; si no, solo se actualiza).
+    private func esperarMatch(_ id: String) async {
+        for _ in 0..<45 {
+            try? await Task.sleep(for: .seconds(1))
+            guard let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
+            semana = s
+            guard let p = s.propuestas.first(where: { $0.id == id }) else { return }
+            if p.estado == .match {
+                huboMatch = true
+                if app.selectedTab == .propuestas { abrir(p) }
+                return
+            }
+            if p.estado != .aceptada { return }
         }
     }
 

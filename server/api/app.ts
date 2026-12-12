@@ -91,7 +91,7 @@ export async function crearApp(o: Opciones = {}) {
   const ahora = o.ahora ?? (() => Date.now());
   const cfg = {
     demo: o.demo ?? process.env.DEMO === "1",
-    retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 4000),
+    retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 1500), // corto: en la demo no hay pantallas muertas
     ventanaTap: o.ventanaTapMs ?? 30000,
     ventanaAgitar: o.ventanaAgitarMs ?? 3000,
     esperaAgitar: o.esperaAgitarMs ?? 6000,
