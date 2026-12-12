@@ -1,0 +1,311 @@
+import SwiftUI
+
+/// 05 Buscar → 05b Acercad los iPhone → 06 Tap y revelado → valoración.
+/// Vale para una quedada y para cualquier encuentro en persona ("He conocido a alguien").
+struct EncounterFlowView: View {
+    enum Mode {
+        case quedada(Quedada)
+        case encuentro
+    }
+
+    enum Phase: Equatable {
+        case buscar, caraACara, revelado(Conexion), valoracion(Conexion)
+    }
+
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    let mode: Mode
+    let encounter: Encounter
+
+    @State private var phase: Phase
+    @State private var quedada: Quedada?
+    @State private var status: String?
+    @State private var tapping = false
+    @State private var revealCount = 0
+
+    init(mode: Mode, encounter: Encounter) {
+        self.mode = mode
+        self.encounter = encounter
+        switch mode {
+        case .quedada(let q):
+            _quedada = State(initialValue: q)
+            _phase = State(initialValue: .buscar)
+        case .encuentro:
+            _phase = State(initialValue: .caraACara)
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Theme.background.ignoresSafeArea()
+            Group {
+                switch phase {
+                case .buscar:
+                    FindView(quedada: quedada, encounter: encounter) {
+                        withAnimation(.smooth) { phase = .caraACara }
+                    }
+                case .caraACara:
+                    FaceToFaceView(encounter: encounter, demo: app.encuentroSimulado, tapping: tapping, status: status)
+                case .revelado(let c):
+                    RevealView(conexion: c) { withAnimation(.smooth) { phase = .valoracion(c) } }
+                case .valoracion(let c):
+                    RatingView(conexion: c) { dismiss() }
+                }
+            }
+            .transition(.opacity)
+
+            if !isFinal {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.headline)
+                        .frame(width: Theme.minTouch, height: Theme.minTouch)
+                        .background(Theme.surface, in: .circle)
+                }
+                .accessibilityLabel("Cerrar")
+                .padding(.leading, Theme.margin)
+                .padding(.top, 4)
+            }
+        }
+        .sensoryFeedback(.success, trigger: revealCount)
+        .onAppear(perform: start)
+        .onDisappear { encounter.stop() }
+        .onChange(of: encounter.distance) {
+            encounter.check()
+            if phase == .buscar, let d = encounter.distance, d < 1.5 {
+                withAnimation(.smooth) { phase = .caraACara }
+            }
+        }
+        .task(id: pollingId) { await poll() }
+    }
+
+    private var isFinal: Bool {
+        if case .revelado = phase { return true }
+        if case .valoracion = phase { return true }
+        return false
+    }
+
+    private var pollingId: String? {
+        if case .quedada(let q) = mode, phase == .buscar || phase == .caraACara { return q.id }
+        return nil
+    }
+
+    private func start() {
+        let u = app.usuario
+        encounter.onTap = { peerId in Task { await tap(peerId: peerId) } }
+        encounter.start(
+            myId: u?.id ?? "yo",
+            nombre: u?.nombre ?? "Kith",
+            peerTokenFromServer: quedada?.otroNiToken,
+            simulate: app.encuentroSimulado)
+    }
+
+    /// Consulta la quedada cada 2 s: llegada del otro y su token de NearbyInteraction.
+    private func poll() async {
+        guard case .quedada(let q) = mode else { return }
+        while !Task.isCancelled {
+            if let nueva = await app.intentar({ try await $0.quedada(id: q.id) }) {
+                quedada = nueva
+                if let token = nueva.otroNiToken, !encounter.finder.running {
+                    encounter.finder.run(peerTokenBase64: token)
+                }
+            }
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    /// POST /api/tap. Conecta solo si los dos lo envían en menos de 30 s: reintenta mientras tanto.
+    private func tap(peerId: String?) async {
+        guard !tapping else { return }
+        // Sin par por Multipeer (demo con un solo iPhone) vale el id de la quedada (contrato v1.1).
+        let otroId = peerId ?? quedada?.id ?? (app.encuentroSimulado ? DemoData.otroDeLaQuedada : nil)
+        guard let otroId else {
+            status = "Aún no veo el otro iPhone. Acercaos un poco más."
+            encounter.resetTap()
+            return
+        }
+        tapping = true
+        defer { tapping = false }
+        let deadline = Date.now.addingTimeInterval(30)
+        while Date.now < deadline, !Task.isCancelled {
+            guard let r = await app.intentar({ try await $0.tap(con: otroId) }) else { break }
+            if r.estado == .conectados, let c = r.conexion {
+                revealCount += 1
+                withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }
+                return
+            }
+            status = "Esperando al otro iPhone…"
+            try? await Task.sleep(for: .seconds(2))
+        }
+        status = "No ha llegado la confirmación del otro iPhone. Probad otra vez."
+        encounter.resetTap()
+    }
+}
+
+// MARK: - 05 Buscar
+
+private struct FindView: View {
+    let quedada: Quedada?
+    let encounter: Encounter
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(header)
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.accent)
+                .multilineTextAlignment(.center)
+            Text(quedada?.otro.rol ?? "Buscando")
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Spacer()
+            ArrowRadar(angle: encounter.angle)
+                .frame(width: 260, height: 260)
+            Spacer()
+            Text(distanceText)
+                .font(.system(size: 76, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(.smooth, value: distanceText)
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+            Text(detail)
+                .font(.body)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+            Spacer()
+            Button("Ya nos vemos", action: onClose)
+                .buttonStyle(.kithSecondary)
+            Text("Cuando estéis cara a cara, acercad los iPhone")
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 56)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var header: String {
+        guard let q = quedada else { return "" }
+        let local = q.local?.nombre ?? "Quedada"
+        return q.otroLlegado ? "\(local) · Los dos habéis llegado" : "\(local) · Esperando a que llegue"
+    }
+
+    private var distanceText: String {
+        if let d = encounter.distance { return Bearing.distanceText(meters: d) }
+        return encounter.link.isConnected ? "Cerca" : "—"
+    }
+
+    private var detail: String {
+        if let a = encounter.angle, encounter.distance != nil { return Bearing.text(angle: a) }
+        if encounter.link.isConnected { return "Estáis a pocos metros. Mira a tu alrededor." }
+        if encounter.noUWB && !encounter.simulated { return "Este iPhone no mide la dirección. Te avisamos cuando esté cerca." }
+        return "Buscando su iPhone…"
+    }
+}
+
+private struct ArrowRadar: View {
+    let angle: Double?
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<3) { i in
+                Circle()
+                    .strokeBorder(Theme.line, lineWidth: 1)
+                    .padding(CGFloat(i) * 40)
+            }
+            if let angle {
+                Image(systemName: "location.north.fill")
+                    .font(.system(size: 92, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                    .rotationEffect(.radians(angle))
+                    .animation(.smooth(duration: 0.4), value: angle)
+                    .accessibilityLabel("Flecha hacia \(Bearing.text(angle: angle))")
+            } else {
+                Circle()
+                    .fill(Theme.accent.opacity(0.25))
+                    .frame(width: 60, height: 60)
+                    .scaleEffect(pulse ? 1.6 : 0.8)
+                    .opacity(pulse ? 0 : 1)
+                    .animation(.easeOut(duration: 1.4).repeatForever(autoreverses: false), value: pulse)
+                    .onAppear { pulse = true }
+                    .accessibilityLabel("Buscando")
+            }
+        }
+    }
+}
+
+// MARK: - 05b Acercad los iPhone
+
+private struct FaceToFaceView: View {
+    let encounter: Encounter
+    let demo: Bool
+    let tapping: Bool
+    let status: String?
+    @State private var float = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Estáis cara a cara")
+                .font(.largeTitle.weight(.bold))
+                .multilineTextAlignment(.center)
+                .padding(.top, 56)
+            Spacer()
+            ZStack {
+                PhoneShape().rotationEffect(.degrees(-12)).offset(x: float ? -18 : -40)
+                PhoneShape().rotationEffect(.degrees(10)).offset(x: float ? 18 : 40)
+            }
+            .frame(height: 240)
+            .animation(.easeInOut(duration: 1.2).repeatForever(), value: float)
+            .onAppear { float = true }
+            .accessibilityHidden(true)
+            Spacer()
+            peerStatus
+            if let status {
+                Text(status).font(.footnote).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
+            }
+            if encounter.canConfirmManually {
+                Button {
+                    encounter.confirmTogether()
+                } label: {
+                    if tapping { ProgressView().tint(Theme.onAccent) } else { Text("Estamos juntos") }
+                }
+                .buttonStyle(.kithPrimary)
+                .disabled(tapping)
+            }
+            Text("Acercad la parte de arriba de los dos iPhone. Como AirDrop: al tocaros, os veréis las caras.")
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var peerStatus: some View {
+        if let d = encounter.distance, encounter.hasPreciseRanging {
+            Pill(text: Bearing.distanceText(meters: d), systemImage: "wave.3.right")
+        } else if encounter.link.isConnected {
+            Pill(text: "Conectado con el otro iPhone", systemImage: "checkmark.circle")
+        } else if demo {
+            Pill(text: "Demo: pulsa «Estamos juntos»", systemImage: "theatermasks")
+        } else {
+            Label("Buscando el otro iPhone…", systemImage: "antenna.radiowaves.left.and.right")
+                .font(.footnote).foregroundStyle(Theme.textSecondary)
+        }
+    }
+}
+
+private struct PhoneShape: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 24)
+            .fill(Theme.surface)
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.line, lineWidth: 2))
+            .frame(width: 96, height: 190)
+            .shadow(color: Theme.accent.opacity(0.35), radius: 24, y: 12)
+    }
+}
