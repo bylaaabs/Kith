@@ -414,3 +414,56 @@ struct DemoAutomaticoTests {
         #expect(!json.contains("nombre"))
     }
 }
+
+struct LatidoEncuentroTests {
+    private func cerca(_ a: Double, _ b: Double, tol: Double = 0.001) -> Bool { abs(a - b) < tol }
+
+    @Test func sinDistanciaNoLate() {
+        #expect(LatidoEncuentro.latido(distancia: nil) == nil)
+        #expect(LatidoEncuentro.latido(distancia: -1) == nil)
+        #expect(LatidoEncuentro.latido(distancia: .nan) == nil)
+        #expect(LatidoEncuentro.latido(distancia: .infinity) == nil)
+    }
+
+    @Test func lejosPulsoSuaveCadaDosSegundos() throws {
+        let l = try #require(LatidoEncuentro.latido(distancia: 18))
+        #expect(l.intervalo == 2.0)
+        #expect(l.intensidad < 0.3)
+    }
+
+    @Test func extremosDelTramo() throws {
+        let diez = try #require(LatidoEncuentro.latido(distancia: 10))
+        #expect(cerca(diez.intervalo, 1.2))
+        #expect(cerca(Double(diez.intensidad), 0.3))
+        let caraACara = try #require(LatidoEncuentro.latido(distancia: 1.5))
+        #expect(cerca(caraACara.intervalo, 0.4))
+        #expect(cerca(Double(caraACara.intensidad), 0.8))
+    }
+
+    @Test func mitadDelTramo() throws {
+        // 5,75 m es justo la mitad entre 10 y 1,5 m.
+        let l = try #require(LatidoEncuentro.latido(distancia: 5.75))
+        #expect(cerca(l.intervalo, 0.8))
+        #expect(cerca(Double(l.intensidad), 0.55))
+        #expect(cerca(Double(l.nitidez), 0.5))
+    }
+
+    @Test func cuantoMasCercaMasRapidoYMasFuerte() throws {
+        let distancias: [Float] = [12, 10, 8, 6, 4, 2, 1.5, 0.5, 0.1]
+        let latidos = try distancias.map { try #require(LatidoEncuentro.latido(distancia: $0)) }
+        for (a, b) in zip(latidos, latidos.dropFirst()) {
+            #expect(b.intervalo <= a.intervalo)
+            #expect(b.intensidad >= a.intensidad)
+        }
+    }
+
+    @Test func caraACaraSeQuedaEnElTope() {
+        #expect(LatidoEncuentro.latido(distancia: 0.2) == LatidoEncuentro.latido(distancia: 1.5))
+    }
+
+    @Test func elReveladoEncajaEnSuVentana() {
+        #expect(TiempoRevelado.pulsos == TiempoRevelado.pulsos.sorted())
+        #expect(TiempoRevelado.nombre > (TiempoRevelado.pulsos.last ?? 0))
+        #expect(TiempoRevelado.nombre + 6 * TiempoRevelado.escalon <= 1.6)
+    }
+}
