@@ -53,7 +53,29 @@ struct AltaView: View {
         .sensoryFeedback(Haptics.elegir, trigger: modelo.ofreceElegidas) { $0 != $1 }
         .sensoryFeedback(Haptics.elegir, trigger: modelo.reglaElegidas) { $0 != $1 }
         .sensoryFeedback(Haptics.golpeSuave, trigger: toques)
+        #if DEBUG
+        .task { await preparacionDebug() }
+        #endif
     }
+
+    #if DEBUG
+    /// Solo en DEBUG, para capturas: `-kithAltaIndice N` salta al paso N (con respuestas de muestra) y con N = nº de pasos va al sobre final.
+    private func preparacionDebug() async {
+        guard let n = Int(UserDefaults.standard.string(forKey: "kithAltaIndice") ?? ""), n > 0 else { return }
+        modelo.nombre = "Lucía Prado"
+        modelo.rol = "Product manager"
+        modelo.buscaElegidas = Array(OpcionesAlta.busca.prefix(2))
+        modelo.ofreceElegidas = Array(OpcionesAlta.ofrece.prefix(1))
+        modelo.ofreceDetalle = "apps móviles de consumo"
+        modelo.reglaElegidas = [OpcionesAlta.regla[0]]
+        if modelo.pasos.first == .nombre {
+            if let sesion = await app.intentar({ try await $0.alta(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre, email: nil, novaPerfil: nil) }) {
+                app.guardarSesion(sesion)
+            }
+        }
+        if n >= modelo.pasos.count { enviando = true } else { modelo.indice = n }
+    }
+    #endif
 
     // MARK: Preguntas
 

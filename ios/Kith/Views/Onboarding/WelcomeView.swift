@@ -20,14 +20,20 @@ struct WelcomeView: View {
                     .padding(.top, 8)
                     .entradaSuave(aparecido, orden: 0)
                 Spacer(minLength: 12)
-                SobreView(ancho: 290, abre: abre, ventanilla: "Te ha tocado un café.")
+                SobreView(ancho: 290, abre: abre) {
+                    Text("Te ha tocado un café.")
+                        .font(.kithDisplay(17, .bold, relativeTo: .headline))
+                        .foregroundStyle(Theme.noche)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(.horizontal, 18).padding(.top, 14)
+                }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 36)
                     .entradaSuave(aparecido, orden: 1)
                 Spacer(minLength: 20)
                 Text("No sabrás con quién. Sabrás por qué.")
-                    .font(.kithDisplay(42, .heavy, relativeTo: .largeTitle))
-                    .tracking(-1.2)
+                    .font(.kithDisplay(36, .heavy, relativeTo: .largeTitle))
+                    .tracking(-0.9)
                     .lineSpacing(-2)
                     .foregroundStyle(Theme.noche)
                     .fixedSize(horizontal: false, vertical: true)
@@ -75,7 +81,7 @@ struct WelcomeView: View {
     /// Tres golpes suaves: la solapa se levanta, llega al tope y la carta sube.
     private func abrirSobre() async {
         guard !reduceMotion else { abre = 1; return }
-        try? await Task.sleep(for: .milliseconds(650))
+        try? await Task.sleep(for: .milliseconds(900))
         g1 += 1
         withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: 1.5)) { abre = 1 }
         try? await Task.sleep(for: .milliseconds(380))

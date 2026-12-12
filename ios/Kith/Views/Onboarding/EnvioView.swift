@@ -11,12 +11,12 @@ struct EnvioView: View {
 
     @State private var abre = 0.0
     @State private var sobreVisible = false
-    @State private var cartaY: CGFloat = -250
+    @State private var cartaY: CGFloat = -205
     @State private var cartaOpacidad = 0.0
     @State private var cartaPuesta = false
     @State private var selloEscala: CGFloat = 1
     @State private var sobreFuera = false
-    @State private var titulo = "Metemos tu carta en el sobre."
+    @State private var titulo = "Tu carta, al sobre."
     @State private var resultado: RespuestaPerfil?
     @State private var valor = 0.0
     @State private var cuentaVisible = false
@@ -33,14 +33,15 @@ struct EnvioView: View {
         ZStack {
             VStack(spacing: 0) {
                 Text(titulo)
+                    .id(titulo)
+                    .transition(.opacity)
                     .font(.kithDisplay(30, .heavy, relativeTo: .title))
                     .tracking(-0.6)
                     .foregroundStyle(Theme.noche)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, Theme.margin).padding(.top, 56)
+                    .padding(.horizontal, Theme.margin).padding(.top, 40)
                     .opacity(cuentaVisible || errorEnvio != nil ? 0 : 1)
-                    .contentTransition(.opacity)
                     .animation(.smooth(duration: 0.3), value: titulo)
                 Spacer()
             }
@@ -130,9 +131,9 @@ struct EnvioView: View {
     }
 
     private func prepararIntento() {
-        abre = 0; sobreFuera = false; cartaPuesta = false; cartaOpacidad = 0; cartaY = -250
+        abre = 0; sobreFuera = false; cartaPuesta = false; cartaOpacidad = 0; cartaY = -205
         sobreVisible = false; cuentaVisible = false; valor = 0; selloEscala = 1
-        titulo = "Metemos tu carta en el sobre."
+        titulo = "Tu carta, al sobre."
         intento += 1
     }
 
@@ -152,7 +153,7 @@ struct EnvioView: View {
         } else {
             abre = 1
             withAnimation(.smooth(duration: 0.45)) { sobreVisible = true; cartaOpacidad = 1 }
-            cartaY = -250
+            cartaY = -205
             await pausa(500)
             withAnimation(.easeInOut(duration: 0.7)) { cartaY = -anchoSobre * 0.27 - 18 }
             await pausa(720)
@@ -167,7 +168,7 @@ struct EnvioView: View {
             selloEscala = 1.5
             withAnimation(.spring(duration: 0.4, bounce: 0.3)) { selloEscala = 1 }
             g3 += 1
-            titulo = "Tu carta ya va de camino."
+            withAnimation(.smooth(duration: 0.3)) { titulo = "Tu carta ya va de camino." }
             await pausa(700)
         }
         guard !Task.isCancelled else { return }

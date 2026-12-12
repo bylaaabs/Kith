@@ -52,7 +52,6 @@ struct PosoView: View {
 struct SobreView<Carta: View>: View, Animatable {
     var ancho: CGFloat
     var abre: Double
-    var ventanilla: String?
     var selloEscala: CGFloat = 1
     var selloOpacidad: Double = 1
     @ViewBuilder var carta: () -> Carta
@@ -82,7 +81,7 @@ struct SobreView<Carta: View>: View, Animatable {
                 .opacity(abre < canto ? 1 : 0)
             PosoView(size: max(48, ancho * 0.16))
                 .scaleEffect(selloEscala)
-                .opacity(selloOpacidad)
+                .opacity(selloOpacidad * max(0, min(1, (0.55 - abre) / 0.25)))
                 .rotationEffect(.degrees(s * 14))
                 .position(x: ancho / 2, y: altoSolapa * CGFloat(cos(s * giro * .pi / 180)))
         }
@@ -90,19 +89,18 @@ struct SobreView<Carta: View>: View, Animatable {
         .rotationEffect(.degrees(-2 * (1 - abre)))
     }
 
+    /// Cuerpo blanco con el wordmark impreso en noche (sin ventanilla: el titular va fuera del sobre).
     private var frente: some View {
         RoundedRectangle(cornerRadius: 20).fill(Color.white)
             .frame(width: ancho, height: alto)
             .overlay(alignment: .bottom) {
-                if let ventanilla {
-                    Text(ventanilla)
-                        .font(.kithDisplay(max(15, ancho * 0.054), .bold, relativeTo: .callout))
-                        .foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, ancho * 0.05).padding(.vertical, ancho * 0.045)
-                        .background(Theme.noche, in: .rect(cornerRadius: 14))
-                        .padding(.horizontal, ancho * 0.07).padding(.bottom, ancho * 0.06)
-                }
+                KithLogoForma()
+                    .stroke(Theme.noche, style: StrokeStyle(lineWidth: 16 * ancho * 0.3 / 198, lineCap: .round, lineJoin: .round))
+                    .overlay(KithLogoPunto().fill(Theme.noche))
+                    .overlay(KithLogoTaza().stroke(Theme.noche, style: StrokeStyle(lineWidth: 3.5 * ancho * 0.3 / 198, lineCap: .round)))
+                    .frame(width: ancho * 0.3, height: ancho * 0.3 * 94 / 198)
+                    .padding(.bottom, ancho * 0.09)
+                    .accessibilityHidden(true)
             }
     }
 
@@ -143,8 +141,8 @@ struct SobreView<Carta: View>: View, Animatable {
 }
 
 extension SobreView where Carta == CartaVacia {
-    init(ancho: CGFloat, abre: Double, ventanilla: String? = nil, selloEscala: CGFloat = 1, selloOpacidad: Double = 1) {
-        self.init(ancho: ancho, abre: abre, ventanilla: ventanilla, selloEscala: selloEscala, selloOpacidad: selloOpacidad) {
+    init(ancho: CGFloat, abre: Double, selloEscala: CGFloat = 1, selloOpacidad: Double = 1) {
+        self.init(ancho: ancho, abre: abre, selloEscala: selloEscala, selloOpacidad: selloOpacidad) {
             CartaVacia()
         }
     }
@@ -211,7 +209,7 @@ struct FlujoChips: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let m = medir(bounds.width, subviews)
         for (i, p) in m.puntos.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: ProposedViewSize(width: bounds.width, height: nil))
         }
     }
 
@@ -219,7 +217,7 @@ struct FlujoChips: Layout {
         var x: CGFloat = 0, y: CGFloat = 0, fila: CGFloat = 0, maxX: CGFloat = 0
         var puntos: [CGPoint] = []
         for v in subviews {
-            let t = v.sizeThatFits(.unspecified)
+            let t = v.sizeThatFits(ProposedViewSize(width: ancho, height: nil))
             if x > 0, x + t.width > ancho { x = 0; y += fila + espacio; fila = 0 }
             puntos.append(CGPoint(x: x, y: y))
             x += t.width + espacio
@@ -227,5 +225,49 @@ struct FlujoChips: Layout {
             maxX = max(maxX, x - espacio)
         }
         return (CGSize(width: maxX, height: y + fila), puntos)
+    }
+}
+
+// MARK: - Wordmark (logo.svg, viewBox 0 6 198 94)
+
+nonisolated private func logoPunto(_ r: CGRect, _ x: CGFloat, _ y: CGFloat) -> CGPoint {
+    CGPoint(x: (x) * r.width / 198, y: (y - 6) * r.height / 94)
+}
+
+/// Las letras K, t, h y n (el trazo monolínea de la marca; la i va aparte).
+struct KithLogoForma: Shape {
+    func path(in r: CGRect) -> Path {
+        func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { logoPunto(r, x, y) }
+        var p = Path()
+        p.move(to: q(8, 28)); p.addLine(to: q(8, 92))
+        p.move(to: q(46, 28)); p.addLine(to: q(15, 59)); p.addLine(to: q(48, 92))
+        p.move(to: q(75, 52)); p.addLine(to: q(75, 92))
+        p.move(to: q(114, 28)); p.addLine(to: q(114, 75))
+        p.addCurve(to: q(129, 92), control1: q(114, 86), control2: q(119, 92))
+        p.move(to: q(101, 52)); p.addLine(to: q(129, 52))
+        p.move(to: q(156, 28)); p.addLine(to: q(156, 92))
+        p.move(to: q(156, 69))
+        p.addCurve(to: q(173, 52), control1: q(156, 58), control2: q(163, 52))
+        p.addCurve(to: q(190, 69), control1: q(183, 52), control2: q(190, 58))
+        p.addLine(to: q(190, 92))
+        return p
+    }
+}
+
+/// El café del punto de la i.
+struct KithLogoPunto: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = logoPunto(r, 75, 22), k = r.width / 198
+        return Path(ellipseIn: CGRect(x: c.x - 8 * k, y: c.y - 8 * k, width: 16 * k, height: 16 * k))
+    }
+}
+
+/// El borde y el asa de la taza del punto.
+struct KithLogoTaza: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = logoPunto(r, 75, 22), k = r.width / 198
+        var p = Path(ellipseIn: CGRect(x: c.x - 12.25 * k, y: c.y - 12.25 * k, width: 24.5 * k, height: 24.5 * k))
+        p.move(to: logoPunto(r, 88, 22)); p.addLine(to: logoPunto(r, 92, 22))
+        return p
     }
 }

@@ -95,7 +95,7 @@ final class AppModel {
         } else {
             sinServidor = true
         }
-        if paso != .bienvenida, usuario == nil, !sinServidor {
+        if paso != .bienvenida, token != nil, usuario == nil, !sinServidor {
             usuario = await intentar { try await $0.yo() }
         }
     }

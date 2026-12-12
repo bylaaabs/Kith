@@ -42,7 +42,7 @@ nonisolated enum OpcionesAlta {
     ]
 
     static let roles = ["Fundador/a", "Product manager", "Ingeniero/a", "Diseñador/a", "Consultor/a", "Estudiante"]
-    static let ciudades = ["Madrid", "Barcelona", "Valencia", "Sevilla"]
+    static let ciudades = ["Madrid", "Barcelona", "Valencia"]
 }
 
 /// Convierte chips + detalle en frases con contenido (lo que el motor puntúa).
