@@ -64,7 +64,7 @@ enum KithFondo: String {
 struct FondoKith: View {
     let fondo: KithFondo
     /// Desenfoque de todos los fondos: el texto y las tarjetas van delante, nítidos.
-    static let desenfoque: CGFloat = 22
+    static let desenfoque: CGFloat = 10
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.scenePhase) private var escena
     @Environment(\.colorSchemeContrast) private var contraste

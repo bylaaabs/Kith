@@ -72,7 +72,7 @@ struct SobreView<Carta: View>: View, Animatable {
             .overlay(alignment: .bottom) {
                 ZStack {
                     KithArtwork(mark: .wordmark).fill(Theme.noche)
-                    KithArtwork(mark: .drop).fill(LinearGradient(colors: [Theme.accent, Theme.noche], startPoint: .top, endPoint: .bottom))
+                    KithArtwork(mark: .drop).fill(Theme.noche)
                 }
                     .frame(width: ancho * 0.3, height: ancho * 0.3 * 383 / 976)
                     .padding(.bottom, ancho * 0.09)
