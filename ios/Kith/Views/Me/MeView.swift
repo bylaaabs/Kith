@@ -5,6 +5,7 @@ import SwiftUI
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
+    @State private var editandoContacto = false
     @State private var ajustes = false
     @State private var preparacion = PreparacionDemo()
     @State private var conexiones: [Conexion] = []
@@ -42,6 +43,24 @@ struct MeView: View {
                     }
                     .buttonStyle(.softPlain)
                     .entradaKith(0.18)
+                    Button { editandoContacto = true } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Tu contacto para tus kith").font(.kith(.headline))
+                                Text(resumenContacto)
+                                    .font(.kithTexto(15, .semibold))
+                                    .foregroundStyle(Theme.blancoSuave)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.kith(.subheadline, .semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .kithFila(padding: 16)
+                        .contentShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
+                    }
+                    .buttonStyle(.softPlain)
+                    .entradaKith(0.22)
                     Button { app.cerrarSesion() } label: {
                         Text("Cerrar sesión")
                             .font(.kith(.headline))
@@ -75,6 +94,13 @@ struct MeView: View {
                     .presentationBackground { FondoKith(fondo: .faro) }
                     .presentationCornerRadius(Theme.cardRadius)
             }
+            .sheet(isPresented: $editandoContacto) {
+                ContactoKithView()
+                    .presentationDetents([.large])
+                    .presentationBackground { FondoKith(fondo: .datos) }
+                    .presentationCornerRadius(Theme.cardRadius)
+                    .presentationDragIndicator(.visible)
+            }
             .sheet(isPresented: $ajustes) { ajustesDemo }
         }
     }
@@ -82,6 +108,13 @@ struct MeView: View {
     private var nombrePila: String {
         let nombre = app.usuario?.nombre ?? ""
         return nombre.split(separator: " ").first.map(String.init) ?? "de nuevo"
+    }
+
+    /// Qué compartes con tus kith tras el tap (LinkedIn, correo o nada).
+    private var resumenContacto: String {
+        let c = app.usuario?.contacto
+        let partes = [c?.linkedin.map { _ in "LinkedIn" }, c?.email.map { _ in "correo" }].compactMap { $0 }
+        return partes.isEmpty ? "Opcional. Solo lo ven tras el tap." : "Compartes \(partes.joined(separator: " y "))"
     }
 
     // MARK: Lo que has construido
