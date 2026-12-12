@@ -184,6 +184,26 @@ test("kit: una persona usada una vez como login vuelve a contestar sola cuando p
   } finally { await app.cerrar(); }
 });
 
+test("reinicio: lo que las personas del kit tenían pendiente se retoma al arrancar", async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const db = `${mkdtempSync(`${tmpdir()}/kith-`)}/kith.db`;
+  const uno = await arrancar({ db, retrasoKitMs: 60_000 });
+  const t = await uno.entrar("R010");
+  const p = (await uno.llamar("GET", "/api/propuestas", t)).json.propuestas[0];
+  await uno.llamar("POST", `/api/propuestas/${p.id}/responder`, t, { acepta: true });
+  await uno.app.cerrar(); // el servidor se reinicia antes de que la persona del kit conteste
+  const dos = await arrancar({ db, retrasoKitMs: 20 });
+  try {
+    await esperar(200);
+    const vista = (await dos.llamar("GET", "/api/propuestas", t)).json.propuestas.find((x: any) => x.id === p.id);
+    assert.equal(vista.estado, "match", "la respuesta pendiente de la persona del kit se resolvió");
+    const x = (await dos.llamar("GET", `/api/quedadas/${vista.quedada_id}`, t)).json;
+    assert.equal(x.estado, "propuesta");
+    assert.ok(x.local && x.hora);
+  } finally { await dos.app.cerrar(); }
+});
+
 test("kit: una persona con el token en uso (otro iPhone) no contesta sola", async () => {
   const { app, llamar, entrar, alta } = await arrancar();
   try {

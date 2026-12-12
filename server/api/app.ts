@@ -295,12 +295,19 @@ export async function crearApp(o: Opciones = {}) {
     motor.registrarSenal({ de: yo, a: otro, tipo: acepta ? "acepta" : "pasa" });
     const f = q("SELECT * FROM propuestas WHERE id = ?").get(p.id) as Fila;
     if (f.resp_a === 1 && f.resp_b === 1) crearQuedada(f);
-    else if (acepta && esAuto(otro) && (p.a === otro ? f.resp_a : f.resp_b) === null) {
-      programar(() => {
-        const g = q("SELECT * FROM propuestas WHERE id = ?").get(p.id) as Fila;
-        if (g && g[col] === 1) responder(g, otro, true);
-      });
-    }
+    else if (acepta && esAuto(otro) && (p.a === otro ? f.resp_a : f.resp_b) === null) programar(() => autoAcepta(p.id, otro, col));
+  }
+  // Lo que hace una persona del kit tras un tiempo; también se reprograma al arrancar (reconciliar).
+  function autoAcepta(propuestaId: string, auto: string, colHumano: string) {
+    const g = q("SELECT * FROM propuestas WHERE id = ?").get(propuestaId) as Fila;
+    if (g && g[colHumano] === 1) responder(g, auto, true);
+  }
+  function autoConfirma(quedadaId: string, humano: string) {
+    const y = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
+    if (y?.estado === "propuesta" && y.propuesta_por === humano) q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(quedadaId);
+  }
+  function autoLlega(quedadaId: string, lado: "a" | "b") {
+    q(`UPDATE quedadas SET llegado_${lado} = 1 WHERE id = ? AND estado = 'llegado'`).run(quedadaId);
   }
 
   // ---------- Tap ----------
@@ -513,10 +520,7 @@ export async function crearApp(o: Opciones = {}) {
       if (!l || typeof body.hora !== "string" || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
       q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta' WHERE id = ?").run(l!.id, body.hora, yo, x.id);
       const otro = otroDe(x, yo);
-      if (esAuto(otro)) programar(() => {
-        const y = q("SELECT * FROM quedadas WHERE id = ?").get(x.id) as Fila;
-        if (y?.estado === "propuesta" && y.propuesta_por === yo) q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
-      });
+      if (esAuto(otro)) programar(() => autoConfirma(x.id, yo));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
 
@@ -540,9 +544,7 @@ export async function crearApp(o: Opciones = {}) {
       const lado = x.a === yo ? "a" : "b";
       q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
       const otro = otroDe(x, yo), ladoOtro = lado === "a" ? "b" : "a";
-      if (esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => {
-        q(`UPDATE quedadas SET llegado_${ladoOtro} = 1 WHERE id = ? AND estado = 'llegado'`).run(x.id);
-      });
+      if (esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
 
@@ -662,6 +664,23 @@ export async function crearApp(o: Opciones = {}) {
     await cerrado;
     db.close();
   }
+
+  // Los temporizadores del kit viven en memoria: tras un reinicio se reprograma lo que las personas del kit tenían pendiente.
+  function reconciliar() {
+    for (const p of q("SELECT * FROM propuestas WHERE quedada_id IS NULL AND (resp_a = 1 OR resp_b = 1)").all() as Fila[]) {
+      if (p.resp_a === 1 && p.resp_b === null && esAuto(p.b)) programar(() => autoAcepta(p.id, p.b, "resp_a"));
+      if (p.resp_b === 1 && p.resp_a === null && esAuto(p.a)) programar(() => autoAcepta(p.id, p.a, "resp_b"));
+    }
+    for (const x of q("SELECT * FROM quedadas WHERE estado IN ('eligiendo', 'propuesta', 'llegado')").all() as Fila[]) {
+      const auto = [x.a, x.b].find(esAuto);
+      if (!auto) continue;
+      const humano = otroDe(x, auto), ladoAuto = x.a === auto ? "a" : "b";
+      if (x.estado === "eligiendo" || (x.estado === "propuesta" && x.propuesta_por === "kith")) programar(() => kitPropone(x.id, auto));
+      else if (x.estado === "propuesta" && x.propuesta_por === humano) programar(() => autoConfirma(x.id, humano));
+      else if (x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
+    }
+  }
+  reconciliar();
 
   return { server, db, motor, cfg, cerrar };
 }
