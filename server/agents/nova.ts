@@ -75,17 +75,19 @@ const NIVELES: [RegExp, string][] = [
   [/\b(director|directora|head|vp|ceo|cto|cfo|socio|socia|fundador)/i, "director"],
 ];
 // Roles frecuentes en el kit (P11): raíz → rol.
+// Siempre desde el inicio de palabra: "candidatos" no es "datos" ni "mi producto" es buscar un PM.
 const ROLES: [RegExp, string][] = [
-  [/arquitect/i, "arquitecto"], [/project manager|jef[ae] de proyecto/i, "project manager"],
-  [/desarroll|developer|ingenier[oa] de software|backend|frontend/i, "desarrollador"],
-  [/diseñ|ux|ui\b/i, "diseñador"], [/product manager|producto/i, "product manager"],
-  [/recruiter|reclut|selección|rrhh|recursos humanos|talento/i, "recursos humanos"],
-  [/invers|inversor|business angel|vc\b|capital riesgo/i, "inversor"], [/abogad|jurídic|legal/i, "abogado"],
-  [/médic|enfermer|sanitari|clínic/i, "sanitario"], [/periodist|comunicaci/i, "comunicación"],
-  [/marketing|growth|redes sociales/i, "marketing"], [/ventas|comercial|sales/i, "ventas"],
-  [/dato|data|analista/i, "datos"], [/profesor|docente|educa/i, "educación"],
-  [/fundador|emprendedor|startup/i, "fundador"], [/investigador|científic/i, "investigador"],
-  [/entrevistador|hiring manager/i, "entrevistador"], [/consultor/i, "consultor"],
+  [/\barquitect/i, "arquitecto"], [/\bproject manager|\bjef[ae] de proyecto/i, "project manager"],
+  [/\bdesarroll|\bdeveloper|\bingenier[oa] de software|\bbackend|\bfrontend/i, "desarrollador"],
+  [/\bdiseñ|\bux\b|\bui\b/i, "diseñador"], [/\bproduct manager|\bpms?\b|\b(gente|alguien|persona|responsable|head|equipo|director[a]?)\s+de\s+producto\b/i, "product manager"],
+  [/\brecruiter|\breclut|\bselección\b|\brrhh\b|\brecursos humanos|\btalento\b/i, "recursos humanos"],
+  [/\binvers|\bbusiness angel|\bvc\b|\bcapital riesgo/i, "inversor"], [/\babogad|\bjurídic|\blegal\b/i, "abogado"],
+  [/\bmédic|\benfermer|\bsanitari|\bclínic/i, "sanitario"], [/\bperiodist|\bcomunicaci/i, "comunicación"],
+  [/\bmarketing\b|\bgrowth\b|\bredes sociales/i, "marketing"], [/\bventas\b|\bcomercial|\bsales\b/i, "ventas"],
+  [/\bdatos?\b|\bdata\b|\banalista/i, "datos"], [/\bprofesor|\bdocente|\beduca/i, "educación"],
+  // Quien quiere levantar una ronda busca a quien ya la ha levantado.
+  [/\bfundador|\bemprendedor|\bstartups?\b|\bronda\b|\bseed\b/i, "fundador"], [/\binvestigador|\bcientífic/i, "investigador"],
+  [/\bentrevistador|\bhiring manager/i, "entrevistador"], [/\bconsultor/i, "consultor"],
 ];
 
 export function criteriosReglas(p: Persona): CriteriosNova {
@@ -147,9 +149,11 @@ export function pedirCriterios(p: Persona, pedir: (texto: string) => Promise<Cri
 
 // --- Encaje de B con los criterios de A ----------------------------------------------------
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const palabras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
-// Raíz de 6 letras: "arquitecta"/"arquitecto", "developer"/"developers".
-const raiz = (w: string) => w.slice(0, 6);
+// Siglas de cargo (CTO, CFO…): cortas pero dicen mucho; se comparan enteras.
+const SIGLAS = new Set(["ceo", "cto", "cfo", "cpo", "cmo", "cio", "coo", "cso", "cro", "msl", "vp", "pm", "ux", "ui", "qa", "sre"]);
+const palabras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3 || SIGLAS.has(w));
+// Raíz de 7 letras: "arquitecta"/"arquitecto", "product"/"producto", pero no "producto"/"producción".
+const raiz = (w: string) => w.slice(0, 7);
 // Palabras de cargo que no dicen de qué es: "product manager" no encaja con "store manager".
 const GENERICAS = new Set(["manager", "mánager", "director", "directora", "senior", "junior", "head", "lead", "jefe", "jefa", "responsable", "gerente", "engineer", "officer", "chief", "specialist"]);
 const distintivas = (s: string) => { const ps = palabras(s); const d = ps.filter((w) => !GENERICAS.has(w)); return d.length ? d : ps; };
@@ -196,7 +200,9 @@ export function encajeNova(c: CriteriosNova, B: Persona): Encaje {
   if (c.ubicaciones.length) {
     const u = c.ubicaciones.map(norm);
     const remoto = u.some((x) => /remot|spain|espana/.test(x));
-    const hit = remoto || u.some((x) => x.includes(norm(B.ciudad)) || norm(B.ciudad).includes(x));
+    // Sin ciudad no hay acierto: norm("") está dentro de cualquier texto.
+    const cb = norm(B.ciudad ?? "").trim();
+    const hit = remoto || (!!cb && u.some((x) => !!x && (x.includes(cb) || cb.includes(x))));
     dim(0.15, hit ? 1 : 0.3, hit ? `ubicación: ${B.ciudad}` : undefined);
   }
   if (c.empresas.length) {
