@@ -99,30 +99,32 @@ struct EventoAvisoSheet: View {
     var body: some View {
         VStack(spacing: 18) {
             ZStack {
-                Circle().fill(Theme.accent.opacity(0.18)).frame(width: 76, height: 76)
-                Image(systemName: "mappin.and.ellipse").font(.system(size: 32, weight: .semibold)).foregroundStyle(Theme.accent)
+                Circle().fill(Color.white.opacity(0.18)).frame(width: 76, height: 76)
+                Image(systemName: "mappin.and.ellipse").font(.system(size: 32, weight: .semibold)).foregroundStyle(.white)
             }
+            .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text("Estás en \(evento.nombre)")
                     .font(.kith(.title2, .bold))
                     .multilineTextAlignment(.center)
                 HStack(spacing: 8) {
-                    LiveDot().colorMultiply(Theme.accent)
-                    Text("\(evento.asistentes) personas aquí").foregroundStyle(Theme.textSecondary)
+                    LiveDot()
+                    Text("\(evento.asistentes) personas aquí").foregroundStyle(Color.white.opacity(0.9))
                 }
                 .font(.kith(.body))
             }
             Text("Agita a la vez que alguien. Te decimos por qué os conviene un café.")
                 .font(.kith(.callout))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Color.white.opacity(0.9))
                 .multilineTextAlignment(.center)
             Button("Ver quién hay", action: onEntrar)
-                .buttonStyle(.kithPrimary)
+                .buttonStyle(BotonBlancoKith())
         }
+        .foregroundStyle(.white)
         .padding(Theme.margin)
         .padding(.top, 12)
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.surface)
+        .presentationBackground { FondoKith(fondo: .faro) }
     }
 }

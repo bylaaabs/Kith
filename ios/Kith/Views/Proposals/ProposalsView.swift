@@ -39,7 +39,7 @@ struct ProposalsView: View {
                         Button { abrirEvento = true } label: {
                             EventChip(evento: evento, distancia: app.ubicacion.distancia(a: evento))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.softPlain)
                         .padding(.horizontal, Theme.margin)
                     }
                 }
@@ -52,6 +52,10 @@ struct ProposalsView: View {
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
             .barraKith()
+            .onChange(of: abrirEvento) { _, abierto in
+                guard !abierto else { return }
+                Task { if let e = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventoActual() }) { eventoServidor = e } }
+            }
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }
@@ -71,7 +75,8 @@ struct ProposalsView: View {
             .task { await vigilarCartasNuevas() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
-            .onDisappear { app.ubicacion.parar() }
+            // Al entrar en el evento la ubicación sigue: EventView hace el check-in solo al cruzar la geocerca.
+            .onDisappear { if !abrirEvento { app.ubicacion.parar() } }
             .sensoryFeedback(.impact(weight: .medium), trigger: aceptadas)
         }
     }
