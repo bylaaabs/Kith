@@ -175,3 +175,14 @@ extension View {
         modifier(TransicionPaso())
     }
 }
+
+// MARK: - Envío de la carta (aditivo)
+
+extension Haptics {
+    /// Cada paso de "Kith te está leyendo" que se completa: la intensidad sube con el paso (0,35 → 0,55 → 0,75).
+    static func paso(_ n: Int) -> SensoryFeedback {
+        .impact(flexibility: .soft, intensity: [0.35, 0.55, 0.75][min(max(n, 0), 2)])
+    }
+    /// El sobre toca la isla dinámica.
+    static let llega = SensoryFeedback.impact(weight: .medium)
+}

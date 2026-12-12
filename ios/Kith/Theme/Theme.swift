@@ -274,3 +274,24 @@ private struct KithGlass<S: Shape>: ViewModifier {
         }
     }
 }
+
+// MARK: - Envío de la carta (aditivo)
+
+extension Theme {
+    /// Tinta de la isla dinámica: negro puro para que la píldora se funda con la isla del iPhone.
+    static let isla = Color.black
+    /// Velo detrás de bloques de texto blanco sobre azul: sube el contraste de ~3,2:1 a más de 4,5:1.
+    static let veloTexto = Theme.noche.opacity(0.22)
+
+    /// Tiempos de movimiento del envío de la carta y de la isla.
+    enum Motion {
+        static let pliegue = Animation.spring(duration: 0.3, bounce: 0)
+        static let vuelo = Animation.spring(duration: 0.55, bounce: 0.08)
+        static let islaAbre = Animation.spring(duration: 0.45, bounce: 0.3)
+        static let islaCierra = Animation.spring(duration: 0.35, bounce: 0.2)
+        static let entrega = Animation.spring(duration: 0.6, bounce: 0.25)
+        static let paso = Animation.spring(duration: 0.4, bounce: 0)
+        /// Con "Reducir movimiento": todo es un fundido corto.
+        static let fundido = Animation.easeInOut(duration: 0.2)
+    }
+}

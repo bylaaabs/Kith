@@ -30,6 +30,8 @@ final class AppModel {
         didSet { UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso) }
     }
     var usuario: Usuario?
+    /// La primera semana que ya pidió el envío de la carta: Hoy la usa sin volver a cargar (y sin segundo spinner).
+    var semanaInicial: PropuestasSemana?
     var errorMessage: String?
     /// v1.4: presentaciones de tu red según tu papel en cada una (ver `AppModelPresentaciones`).
     var presentaciones: [Presentacion] = []
