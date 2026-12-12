@@ -32,6 +32,7 @@ const falla = (codigo: number, mensaje: string): never => { throw new ErrorHttp(
 export const VERSION = "1.2";
 const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
+const MAX_CUERPO = 64 * 1024;
 
 export function semanaISO(ms: number): string {
   const d = new Date(ms);
@@ -217,6 +218,9 @@ export async function crearApp(o: Opciones = {}) {
     };
   }
 
+  const propuestasDeLaSemana = (id: string) =>
+    (q("SELECT COUNT(*) AS n FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").get(id, id, semanaISO(ahora())) as Fila).n as number;
+
   const generando = new Map<string, Promise<void>>();
   async function asegurarSemana(yo: string) {
     const semana = semanaISO(ahora());
@@ -227,7 +231,7 @@ export async function crearApp(o: Opciones = {}) {
     let hueco = POR_SEMANA - actuales.length;
     for (const pm of lista) {
       if (hueco <= 0) break;
-      if (ya.has(pm.b) || !usuario(pm.b)) continue;
+      if (ya.has(pm.b) || !usuario(pm.b) || propuestasDeLaSemana(pm.b) >= POR_SEMANA) continue; // tope también para el otro lado
       insertarPropuesta(pm);
       ya.add(pm.b);
       hueco--;
@@ -362,7 +366,14 @@ export async function crearApp(o: Opciones = {}) {
     // Primero se reservan los dos (síncrono) para que nadie más se cuele mientras el motor contesta.
     q("UPDATE agitados SET con = ? WHERE id = ?").run(otro, miFila);
     if (suFila) q("UPDATE agitados SET con = ? WHERE id = ?").run(yo, suFila);
-    const pid = insertarPropuesta(await contenidoPar(yo, otro), { evento, resp: 1 });
+    let pid: string;
+    try {
+      pid = insertarPropuesta(await contenidoPar(yo, otro), { evento, resp: 1 });
+    } catch (e) { // sin propuesta no hay par: se cierran las dos filas para que nadie espere ni quede reservado
+      q("UPDATE agitados SET con = '-' WHERE id IN (?, ?)").run(miFila, suFila ?? -1);
+      console.warn(`[agitar] ${(e as Error).message}`);
+      return;
+    }
     const p = q("SELECT * FROM propuestas WHERE id = ?").get(pid) as Fila;
     crearQuedada(p, { local: LOCAL_EVENTO.id, estado: "confirmada" });
     q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(pid, miFila, suFila ?? -1);
@@ -372,8 +383,8 @@ export async function crearApp(o: Opciones = {}) {
     q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(evento, yo, ahora());
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
     const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
-    const par = q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(en - ?) <= ? AND recibido >= ?
-                   ORDER BY ABS(en - ?) LIMIT 1`).get(evento, yo, t, cfg.ventanaAgitar, ahora() - 15000, t) as Fila | undefined;
+    const par = q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(recibido - ?) <= ? AND recibido >= ?
+                   ORDER BY ABS(recibido - ?) LIMIT 1`).get(evento, yo, ahora(), cfg.ventanaAgitar, ahora() - 15000, ahora()) as Fila | undefined;
     if (par) await emparejarAgitados(evento, fila, yo, par.usuario, par.id);
     else {
       const fin = Date.now() + cfg.esperaAgitar;
@@ -493,8 +504,8 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/quedadas\/([^/]+)\/proponer$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
       if (!["eligiendo", "propuesta"].includes(x.estado)) falla(409, "Esta quedada ya está cerrada.");
-      const l = localPorId(String(body.local_id ?? ""));
-      if (!l || !body.hora || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
+      const l = typeof body.local_id === "string" ? localPorId(body.local_id) : undefined;
+      if (!l || typeof body.hora !== "string" || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
       q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta' WHERE id = ?").run(l!.id, body.hora, yo, x.id);
       const otro = otroDe(x, yo);
       if (esAuto(otro)) programar(() => {
@@ -520,6 +531,7 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/quedadas\/([^/]+)\/llegado$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
       if (!["confirmada", "llegado"].includes(x.estado)) falla(409, "La quedada no está confirmada.");
+      if (body.ni_token != null && typeof body.ni_token !== "string") falla(400, "ni_token tiene que ser texto.");
       const lado = x.a === yo ? "a" : "b";
       q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
       const otro = otroDe(x, yo), ladoOtro = lado === "a" ? "b" : "a";
@@ -529,7 +541,10 @@ export async function crearApp(o: Opciones = {}) {
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
 
-    ["POST", /^\/api\/tap$/, ({ yo, body }) => tap(yo, String(body.con ?? ""))],
+    ["POST", /^\/api\/tap$/, ({ yo, body }) => {
+      if (typeof body.con !== "string") falla(400, "Falta con: id del otro o de la quedada.");
+      return tap(yo, body.con);
+    }],
 
     ["GET", /^\/api\/red$/, ({ yo }) =>
       (q("SELECT * FROM conexiones WHERE a = ? OR b = ? ORDER BY cuando DESC").all(yo, yo) as Fila[]).map((c) => verConexion(c, yo))],
@@ -584,10 +599,18 @@ export async function crearApp(o: Opciones = {}) {
 
   async function leerCuerpo(req: http.IncomingMessage): Promise<Fila> {
     const trozos: Buffer[] = [];
-    for await (const t of req) trozos.push(t as Buffer);
+    let total = 0;
+    for await (const t of req) {
+      total += (t as Buffer).length;
+      if (total > MAX_CUERPO) falla(413, "El cuerpo es demasiado grande.");
+      trozos.push(t as Buffer);
+    }
     const texto = Buffer.concat(trozos).toString("utf8").trim();
     if (!texto) return {};
-    try { return JSON.parse(texto); } catch { return falla(400, "El cuerpo no es JSON válido."); }
+    let v: unknown;
+    try { v = JSON.parse(texto); } catch { return falla(400, "El cuerpo no es JSON válido."); }
+    if (!v || typeof v !== "object" || Array.isArray(v)) falla(400, "El cuerpo tiene que ser un objeto JSON.");
+    return v as Fila;
   }
 
   const server = http.createServer(async (req, res) => {

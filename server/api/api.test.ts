@@ -161,10 +161,10 @@ test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
     assert.equal(ra.json.propuesta.id, rb.json.propuesta.id);
     assert.equal(ra.json.propuesta.estado, "match");
 
-    const [rc, rd] = await Promise.all([
-      llamar("POST", `/api/eventos/${ev.id}/agitar`, tc, { en: new Date(t0 + 60_000).toISOString() }),
-      llamar("POST", `/api/eventos/${ev.id}/agitar`, td, { en: new Date(t0 + 64_000).toISOString() }),
-    ]);
+    // El servidor empareja por la hora a la que recibe cada agitado: el segundo llega cuando el primero ya se rindió.
+    const rc = await llamar("POST", `/api/eventos/${ev.id}/agitar`, tc, { en: new Date(t0 + 60_000).toISOString() });
+    await esperar(100);
+    const rd = await llamar("POST", `/api/eventos/${ev.id}/agitar`, td, { en: new Date(t0 + 60_100).toISOString() });
     assert.deepEqual(rc.json, {});
     assert.deepEqual(rd.json, {});
 

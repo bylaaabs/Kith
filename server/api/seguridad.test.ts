@@ -98,3 +98,71 @@ test("demo/entrar solo con personas del kit y demo/pareja exige token de uno de 
     assert.equal((await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: "R030" })).status, 200);
   } finally { await app.cerrar(); }
 });
+
+test("reparto semanal: nadie recibe una propuesta de alguien que ya tiene 3 esa semana", async () => {
+  const { semanaISO } = await import("./app.ts");
+  const { app, llamar, alta } = await arrancar();
+  try {
+    const kits = app.db.prepare("SELECT id FROM usuarios WHERE kit = 1").all() as { id: string }[];
+    const ins = app.db.prepare(`INSERT INTO propuestas (id, a, b, semana, puntuacion, porque_a, porque_b, pregunta, creada) VALUES (?, ?, ?, ?, 0, 'x', 'x', 'x', 1)`);
+    for (const k of kits) for (let i = 0; i < 3; i++) ins.run(`PX${k.id}${i}`, k.id, `ZZ${i}`, semanaISO(Date.now()));
+    const a = await alta("ap-cupo", "Ana Real");
+    const r = (await llamar("GET", "/api/propuestas", a.token)).json;
+    assert.equal(r.propuestas.length, 0, "todos los demás ya están al tope");
+    assert.equal(r.nadie_encaja, true);
+  } finally { await app.cerrar(); }
+});
+
+test("agitar: si el motor falla las filas no quedan reservadas y se empareja por la hora del servidor", async () => {
+  const { app, llamar, entrar } = await arrancar({ esperaAgitarMs: 600 });
+  try {
+    const [ta, tb] = await Promise.all(["R070", "R071"].map(entrar));
+    const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
+    const original = app.motor.proponerSemana;
+    app.motor.proponerSemana = async () => { throw new Error("motor caído"); };
+    const t0 = Date.now();
+    // Relojes de cliente muy distintos: el servidor los empareja por cuándo recibe cada agitado.
+    const [ra, rb] = await Promise.all([
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, ta, { en: new Date(t0).toISOString() }),
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, tb, { en: new Date(t0 + 3_600_000).toISOString() }),
+    ]);
+    assert.ok(ra.status === 200 && rb.status === 200, `status ${ra.status}/${rb.status}`);
+    const filas = app.db.prepare("SELECT con, propuesta_id FROM agitados WHERE evento = ?").all(ev.id) as { con: string | null; propuesta_id: string | null }[];
+    assert.equal(filas.length, 2);
+    assert.ok(filas.every((f) => f.con === "-" && !f.propuesta_id), "filas liberadas, sin propuesta");
+    app.motor.proponerSemana = original;
+    const [rc, rd] = await Promise.all([
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, ta, { en: new Date(t0).toISOString() }),
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, tb, { en: new Date(t0 + 3_600_000).toISOString() }),
+    ]);
+    assert.ok(rc.json.otro && rd.json.otro, "con el motor sano sí se emparejan, aunque los relojes del cliente difieran");
+  } finally { await app.cerrar(); }
+});
+
+test("cuerpo: más de 64 KB da 413 y un cuerpo que no es objeto da 400", async () => {
+  const { app, llamar, alta } = await arrancar();
+  try {
+    const a = await alta("ap-body", "Ana Real");
+    assert.equal((await llamar("POST", "/api/repaso", a.token, { texto: "x".repeat(70_000) })).status, 413);
+    assert.equal((await llamar("POST", "/api/repaso", a.token, undefined, "null")).status, 400);
+    assert.equal((await llamar("POST", "/api/repaso", a.token, undefined, "[1,2]")).status, 400);
+    assert.equal((await llamar("POST", "/api/repaso", a.token, { texto: "buscar socio" })).status, 200);
+  } finally { await app.cerrar(); }
+});
+
+test("entradas con tipo equivocado dan 400 y no 500", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R010");
+    const p = (await llamar("GET", "/api/propuestas", t)).json.propuestas[0];
+    await llamar("POST", `/api/propuestas/${p.id}/responder`, t, { acepta: true });
+    await esperar(150);
+    const qid = (await llamar("GET", "/api/propuestas", t)).json.propuestas.find((x: any) => x.id === p.id).quedada_id;
+    const local = (await llamar("GET", `/api/quedadas/${qid}`, t)).json.locales[0].id;
+    assert.equal((await llamar("POST", `/api/quedadas/${qid}/proponer`, t, { local_id: local, hora: 12345 })).status, 400);
+    assert.equal((await llamar("POST", `/api/quedadas/${qid}/proponer`, t, { local_id: { x: 1 }, hora: "2026-12-12T18:00:00Z" })).status, 400);
+    await llamar("POST", `/api/quedadas/${qid}/confirmar`, t);
+    assert.equal((await llamar("POST", `/api/quedadas/${qid}/llegado`, t, { ni_token: { x: 1 } })).status, 400);
+    assert.equal((await llamar("POST", "/api/tap", t, { con: { x: 1 } })).status, 400);
+  } finally { await app.cerrar(); }
+});
