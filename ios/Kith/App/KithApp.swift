@@ -141,12 +141,14 @@ struct MainTabView: View {
                 .tag(AppModel.Tab.quedadas)
             ConServidor { NetworkView() }.cabeceraKith()
                 .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
+                .badge(app.porValorar)
                 .tag(AppModel.Tab.red)
             MeView()
                 .tabItem { Label { Text("Yo") } icon: { Image("KithYo") } }
                 .tag(AppModel.Tab.yo)
         }
         .sensoryFeedback(.selection, trigger: app.selectedTab)
+        .task(id: app.recargas) { await app.contarPorValorar() }
         #if DEBUG
         .onAppear {
             switch DebugNav.tab {

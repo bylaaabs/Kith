@@ -7,6 +7,8 @@ nonisolated struct AvisoQuedada: Equatable, Sendable {
     let titulo: String
     let cuerpo: String
     let fecha: Date
+    /// Lo que lee `AvisosDelegate` al tocarlo (p. ej. `conexion` para abrir la valoración).
+    var datos: [String: String] = [:]
 }
 
 /// Lo mínimo del centro de notificaciones que usa Kith, para poder probarlo con un falso.
@@ -76,6 +78,37 @@ final class Recordatorios {
     }
 
     func sincronizar(_ q: Quedada) async { await sincronizar([q]) }
+
+    // MARK: Valorar el café
+
+    /// Cuánto después del revelado se pregunta "¿Qué tal el café?": el café ya ha terminado.
+    static let esperaValoracion: TimeInterval = 60 * 60
+
+    static func identificadorValoracion(_ conexionId: String) -> String { "kith.valorar.\(conexionId)" }
+
+    /// El aviso para valorar un café: 1 h después de la conexión (o al minuto si ya ha pasado). Sin el nombre del otro.
+    static func avisoValoracion(para c: Conexion, ahora: Date) -> AvisoQuedada? {
+        guard c.servido == nil else { return nil }
+        let inicio = Formato.fecha(c.cuando) ?? ahora
+        let fecha = max(inicio.addingTimeInterval(esperaValoracion), ahora.addingTimeInterval(avisoInmediato))
+        return AvisoQuedada(
+            id: identificadorValoracion(c.id),
+            titulo: "¿Qué tal el café?",
+            cuerpo: "Valóralo en dos toques. Solo lo ves tú y afina tus próximos cafés.",
+            fecha: fecha,
+            datos: ["conexion": c.id])
+    }
+
+    /// Programa el aviso de valorar. No pide permiso: el revelado no se interrumpe con una alerta del sistema.
+    func programarValoracion(_ c: Conexion) async {
+        guard let a = Self.avisoValoracion(para: c, ahora: ahora()) else { return }
+        guard await !centro.permisoPendiente() else { return }
+        await centro.programar(a)
+    }
+
+    func quitarValoracion(_ conexionId: String) {
+        centro.quitar([Self.identificadorValoracion(conexionId)])
+    }
 }
 
 /// El centro de notificaciones de verdad.
@@ -93,6 +126,7 @@ struct CentroSistema: CentroAvisos {
         contenido.title = aviso.titulo
         contenido.body = aviso.cuerpo
         contenido.sound = .default
+        contenido.userInfo = aviso.datos
         let partes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: aviso.fecha)
         let disparador = UNCalendarNotificationTrigger(dateMatching: partes, repeats: false)
         let peticion = UNNotificationRequest(identifier: aviso.id, content: contenido, trigger: disparador)
