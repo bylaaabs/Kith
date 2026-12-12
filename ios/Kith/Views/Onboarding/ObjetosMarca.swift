@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Poso, la taza vista desde arriba (`brand/kith/simbolo.svg`). `cafe` 1 = lleno (la cara no se ve), 0 = vacío.
+/// Poso, la taza vista desde arriba (`k-poso` de marca.html): plato y taza en trazo noche, taza blanca, café noche y cara azul.
 struct PosoView: View {
     var size: CGFloat = 120
     var cafe: CGFloat = 1
@@ -8,17 +8,17 @@ struct PosoView: View {
     var body: some View {
         let k = size / 120
         ZStack {
-            Circle().stroke(Theme.noche, lineWidth: 4 * k).frame(width: 106 * k, height: 106 * k)
-            Capsule().fill(Theme.noche).frame(width: 21 * k, height: 11 * k).offset(x: 40 * k)
+            Circle().stroke(Theme.noche, lineWidth: 5 * k).frame(width: 110 * k, height: 110 * k)
+            Capsule().fill(Theme.noche).frame(width: 18 * k, height: 12 * k).offset(x: 39 * k)
             Circle().fill(Color.white).frame(width: 72 * k, height: 72 * k)
             Circle().stroke(Theme.noche, lineWidth: 6 * k).frame(width: 72 * k, height: 72 * k)
-            Cara().stroke(Theme.azul, style: StrokeStyle(lineWidth: 3.5 * k, lineCap: .round)).frame(width: size, height: size)
-            ZStack {
-                Circle().fill(Theme.noche).frame(width: 54 * k, height: 54 * k)
-                Brillo().stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
-                    .frame(width: size, height: size)
-            }
-            .scaleEffect(max(cafe, 0.001))
+            Circle().fill(Theme.noche).frame(width: 54 * k, height: 54 * k).scaleEffect(max(cafe, 0.001))
+            Brillo().stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
+                .frame(width: size, height: size)
+                .scaleEffect(max(cafe, 0.001))
+                .opacity(cafe)
+            Cara().stroke(Theme.azul, style: StrokeStyle(lineWidth: 4 * k, lineCap: .round)).frame(width: size, height: size)
+                .opacity(cafe)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -81,7 +81,7 @@ struct SobreView<Carta: View>: View, Animatable {
             frente
             solapa(dentro: false)
                 .opacity(abre < canto ? 1 : 0)
-            PosoView(size: max(48, ancho * 0.16))
+            PosoView(size: max(56, ancho * 0.21))
                 .scaleEffect(selloEscala)
                 .opacity(detalle * selloOpacidad * max(0, min(1, (0.55 - abre) / 0.25)))
                 .rotationEffect(.degrees(s * 14))
@@ -112,7 +112,7 @@ struct SobreView<Carta: View>: View, Animatable {
             .fill(dentro ? Theme.noche : Color.white)
             .overlay {
                 if dentro {
-                    Pliegue().stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    Pliegue().stroke(Color.white.opacity(0.4), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 } else {
                     Pliegue().stroke(Theme.cielo, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)).opacity(detalle)
                 }
@@ -144,8 +144,8 @@ struct SobreView<Carta: View>: View, Animatable {
 }
 
 extension SobreView where Carta == CartaVacia {
-    init(ancho: CGFloat, abre: Double, selloEscala: CGFloat = 1, selloOpacidad: Double = 1) {
-        self.init(ancho: ancho, abre: abre, selloEscala: selloEscala, selloOpacidad: selloOpacidad) {
+    init(ancho: CGFloat, abre: Double, selloEscala: CGFloat = 1, selloOpacidad: Double = 1, detalle: Double = 1) {
+        self.init(ancho: ancho, abre: abre, selloEscala: selloEscala, selloOpacidad: selloOpacidad, detalle: detalle) {
             CartaVacia()
         }
     }
