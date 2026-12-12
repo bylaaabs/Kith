@@ -48,9 +48,10 @@ struct ProposalsView: View {
             }
             .padding(.top, 8)
             .padding(.bottom, 12)
-            .foregroundStyle(Theme.noche)
+            .foregroundStyle(Color.white)
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
+            .safeAreaInset(edge: .top, spacing: 0) { KithWordmark(tinta: .white, alto: 46).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin).padding(.vertical, 8) }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
@@ -164,7 +165,7 @@ struct ProposalsView: View {
                 .multilineTextAlignment(.center)
             if huboMatch || tieneMatch {
                 Button("Ver mis quedadas") { app.selectedTab = .quedadas }
-                    .buttonStyle(.kithPrimarySobreClaro)
+                    .buttonStyle(BotonBlancoKith())
                     .frame(maxWidth: 260)
             }
         }
