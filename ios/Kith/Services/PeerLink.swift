@@ -22,6 +22,8 @@ final class PeerLink {
     private(set) var connectedPeer: PeerHello?
     private(set) var isConnected = false
     private(set) var isRunning = false
+    /// Multipeer no arranca una y otra vez: casi siempre es «Red local» desactivada para Kith en Ajustes.
+    private(set) var redLocalDenegada = false
 
     /// Se llama al recibir los datos del otro iPhone.
     @ObservationIgnored var onHello: ((PeerHello) -> Void)?
@@ -99,11 +101,17 @@ final class PeerLink {
         connectedPeer = nil
         isConnected = false
         isRunning = false
+        redLocalDenegada = false
     }
 
     fileprivate func peerConnected() {
         isConnected = true
+        redLocalDenegada = false
         sendHello()
+    }
+
+    fileprivate func noArranca(fallos: Int) {
+        if fallos >= 2 { redLocalDenegada = true }
     }
 
     fileprivate func peerDisconnected(remaining: Int) {
@@ -175,6 +183,9 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
         let connected = state == .connected
         let disconnected = state == .notConnected
         if disconnected {
+            // Si se va el par elegido, se libera el hueco: al volver (con otro MCPeerID si reinició
+            // su enlace al volver a primer plano) se le acepta de nuevo, y mientras se reintenta con el mismo.
+            lock.withLock { if elegido == peerID { elegido = nil } }
             nonisolated(unsafe) let par = peerID
             DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.invitar(par) }
         }
@@ -225,12 +236,29 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
     }
 
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: any Error) {
+        avisarFallo()
         nonisolated(unsafe) let b = browser
-        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { b.startBrowsingForPeers() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard self?.abierto == true else { return }
+            b.startBrowsingForPeers()
+        }
     }
 
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: any Error) {
+        avisarFallo()
         nonisolated(unsafe) let a = advertiser
-        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { a.startAdvertisingPeer() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard self?.abierto == true else { return }
+            a.startAdvertisingPeer()
+        }
+    }
+
+    /// Fallos seguidos al anunciar o buscar: al segundo la vista avisa de «Red local».
+    private nonisolated(unsafe) var fallosArranque = 0
+    private nonisolated var abierto: Bool { lock.withLock { session != nil } }
+
+    private nonisolated func avisarFallo() {
+        let n = lock.withLock { fallosArranque += 1; return fallosArranque }
+        Task { @MainActor [weak self] in self?.owner?.noArranca(fallos: n) }
     }
 }
