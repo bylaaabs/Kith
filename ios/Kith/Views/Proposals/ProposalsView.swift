@@ -48,7 +48,7 @@ struct ProposalsView: View {
             }
             .padding(.top, 8)
             .padding(.bottom, 12)
-            .foregroundStyle(Theme.noche)
+            .foregroundStyle(Color.white)
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
             .barraKith()
@@ -164,7 +164,7 @@ struct ProposalsView: View {
                 .multilineTextAlignment(.center)
             if huboMatch || tieneMatch {
                 Button("Ver mis quedadas") { app.selectedTab = .quedadas }
-                    .buttonStyle(.kithPrimarySobreClaro)
+                    .buttonStyle(BotonBlancoKith())
                     .frame(maxWidth: 260)
             }
         }
