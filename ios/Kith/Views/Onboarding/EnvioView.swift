@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Momento final: la carta entra en el sobre, Poso la sella, el sobre se va y un odómetro cuenta entre cuántas personas busca Kith.
-/// El número es el `candidatos` del servidor; la pantalla aguanta lo que tarde la primera respuesta (mínimo ~2,5 s).
+/// Cierre del alta (~6 s): la carta se pliega, entra en el sobre, la solapa se cierra y Poso lo sella.
+/// Un odómetro cuenta hasta el `candidatos` del servidor y el sobre sube a la isla y entra en ella. Es la vuelta de la bienvenida.
+/// Si `/api/propuestas` aún no ha respondido, el sobre espera en la isla con un pulso suave.
 struct EnvioView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -9,85 +10,125 @@ struct EnvioView: View {
     /// El servidor ha rechazado busca u ofrece: se vuelve a ese paso.
     let volverA: (AltaModel.Paso) -> Void
 
-    @State private var abre = 0.0
+    // Sobre
+    @State private var abre = 0.5
     @State private var sobreVisible = false
-    @State private var cartaY: CGFloat = -205
-    @State private var cartaOpacidad = 0.0
+    @State private var selloEscala: CGFloat = 2.4
+    @State private var selloOpacidad = 0.0
+    @State private var sobreY: CGFloat = 0
+    @State private var sobreEscala: CGFloat = 1
+    @State private var sobreOpacidad = 1.0
+    // Carta
+    @State private var plegado = 0.0
+    @State private var cartaY: CGFloat = 0
+    @State private var cartaVisible = true
     @State private var cartaPuesta = false
-    @State private var selloEscala: CGFloat = 1
-    @State private var sobreFuera = false
-    @State private var titulo = "Tu carta, al sobre."
+    @State private var cartaMascara = false
+    // Texto y cuenta
+    @State private var titulo = ""
     @State private var resultado: RespuestaPerfil?
     @State private var valor = 0.0
     @State private var cuentaVisible = false
     @State private var buscandoCafe = false
     @State private var errorEnvio: String?
     @State private var intento = 0
+    // Isla
+    @State private var islaLatido = false
+    @State private var islaGolpe = false
+    // Vibraciones (cada una va con algo que se ve)
     @State private var g1 = 0
     @State private var g2 = 0
     @State private var g3 = 0
 
-    private let anchoSobre: CGFloat = 300
+    private let anchoSobre: CGFloat = 280
+    private var altoSobre: CGFloat { anchoSobre * 9 / 14 }
+    private var cartaAncho: CGFloat { anchoSobre * 0.86 }
+    private var cartaAlto: CGFloat { altoSobre * 0.58 / 0.36 }
 
     var body: some View {
-        ZStack {
-            VStack(spacing: 0) {
-                Text(titulo)
-                    .id(titulo)
-                    .transition(.opacity)
-                    .font(.kithDisplay(30, .heavy, relativeTo: .title))
-                    .tracking(-0.6)
-                    .foregroundStyle(Theme.noche)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, Theme.margin).padding(.top, 40)
-                    .opacity(cuentaVisible || errorEnvio != nil ? 0 : 1)
-                    .animation(.smooth(duration: 0.3), value: titulo)
-                Spacer()
-            }
-            sobre.opacity(sobreVisible ? 1 : 0)
-                .offset(y: sobreFuera ? -520 : 20)
-                .scaleEffect(sobreFuera ? 0.55 : 1)
-                .rotationEffect(.degrees(sobreFuera ? 10 : 0))
-                .opacity(sobreFuera ? 0 : 1)
-            resumenCarta
-                .frame(width: anchoSobre * 0.86, height: anchoSobre * 9 / 14 * 0.58)
-                .background(Color.white, in: .rect(cornerRadius: 14))
-                .offset(y: cartaY)
-                .opacity(cartaOpacidad)
-            if cuentaVisible { cuenta.transition(.opacity.combined(with: .offset(y: 24))) }
-            if let errorEnvio { error(errorEnvio) }
+        GeometryReader { fuera in
+            escena(arriba: fuera.safeAreaInsets.top).ignoresSafeArea()
         }
-        .padding(.horizontal, Theme.margin)
         .task(id: intento) { await secuencia() }
         .sensoryFeedback(Haptics.golpeSuave, trigger: g1)
         .sensoryFeedback(Haptics.golpeMedio, trigger: g2)
         .sensoryFeedback(Haptics.sello, trigger: g3)
     }
 
+    private func escena(arriba: CGFloat) -> some View {
+        GeometryReader { geo in
+            let y0 = geo.size.height * 0.42
+            let islaY = max(8, arriba - 48)
+            let islaCentro = islaY + 18.5
+            ZStack {
+                Theme.azul
+                titulos(arriba: arriba)
+                if cuentaVisible { cuenta.position(x: geo.size.width / 2, y: y0 + altoSobre / 2 + 120).transition(.opacity.combined(with: .offset(y: 20))) }
+                sobre
+                    .scaleEffect(sobreEscala)
+                    .offset(y: sobreY)
+                    .opacity(sobreVisible ? sobreOpacidad : 0)
+                    .position(x: geo.size.width / 2, y: y0)
+                cartaGrande
+                    .position(x: geo.size.width / 2, y: y0 - 150 + cartaY)
+                    .mask(alignment: .top) { Rectangle().frame(height: cartaMascara ? y0 - altoSobre / 2 + 2 : 4000) }
+                    .opacity(cartaVisible ? 1 : 0)
+                if !reduceMotion { isla(y: islaY) }
+                if let errorEnvio { error(errorEnvio).position(x: geo.size.width / 2, y: y0 + altoSobre / 2 + 150) }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .onChange(of: salidaIsla) { _, v in
+                guard v else { return }
+                let destino = islaCentro - y0
+                withAnimation(.timingCurve(0.5, 0, 0.9, 0.6, duration: 0.7)) {
+                    sobreY = destino; sobreEscala = 0.1
+                }
+                withAnimation(.easeIn(duration: 0.2).delay(0.5)) { sobreOpacidad = 0 }
+            }
+        }
+        .padding(.horizontal, 0)
+    }
+
+    @State private var salidaIsla = false
+
     // MARK: Piezas
 
-    private var sobre: some View {
-        SobreView(ancho: anchoSobre, abre: abre, selloEscala: selloEscala) {
-            // La carta de dentro es la misma que baja del cielo: hasta que llega, el hueco está vacío.
-            resumenCarta.opacity(cartaPuesta ? 1 : 0)
+    private func titulos(arriba: CGFloat) -> some View {
+        VStack {
+            ZStack {
+                if !titulo.isEmpty && !cuentaVisible && errorEnvio == nil {
+                    Text(titulo)
+                        .id(titulo)
+                        .font(.kithDisplay(30, .heavy, relativeTo: .title))
+                        .tracking(-0.6)
+                        .foregroundStyle(Theme.noche)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, Theme.margin)
+                        .transition(.asymmetric(
+                            insertion: .opacity.animation(.easeIn(duration: 0.25).delay(0.2)),
+                            removal: .opacity.animation(.easeOut(duration: 0.15))))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .center)
+            .padding(.top, arriba + 40)
+            Spacer()
         }
     }
 
-    private var resumenCarta: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(modelo.importado?.nombre ?? app.usuario?.nombre ?? modelo.nombre)
-                .font(.kithDisplay(17, .bold, relativeTo: .headline)).foregroundStyle(Theme.noche).lineLimit(1)
-            Text("\(modelo.rolLimpio) · \(modelo.ciudadLimpia)")
-                .font(.kithTexto(12, .regular, relativeTo: .caption)).foregroundStyle(Theme.pizarra).lineLimit(1)
-            Text("Busca: \(modelo.busca.first ?? "")").lineLimit(2)
-            Text("Aporta: \(modelo.ofrece.first ?? "")").lineLimit(2)
+    private var sobre: some View {
+        SobreView(ancho: anchoSobre, abre: abre, selloEscala: selloEscala, selloOpacidad: selloOpacidad) {
+            Color.white.opacity(cartaPuesta ? 1 : 0)
         }
-        .font(.kithTexto(12, .medium, relativeTo: .caption))
-        .foregroundStyle(Theme.noche)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
+    }
+
+    /// La carta de la marca con tus respuestas: se pliega en tres hasta quedar del tamaño de la carta del sobre.
+    private var cartaGrande: some View {
+        ResumenCarta(modelo: modelo, compacta: true)
+            .opacity(max(0, 1 - plegado * 2.2))
+            .padding(10)
+            .frame(width: cartaAncho, height: cartaAlto, alignment: .top)
+            .background(Color.white, in: .rect(cornerRadius: 14))
+            .scaleEffect(x: 1, y: 1 - 0.64 * plegado, anchor: .center)
     }
 
     private var cuenta: some View {
@@ -101,18 +142,30 @@ struct EnvioView: View {
             } else {
                 Text("Kith busca a quien encaje contigo. Te avisamos en cuanto haya alguien.")
                     .font(.kithDisplay(26, .bold, relativeTo: .title2)).multilineTextAlignment(.center)
+                    .padding(.horizontal, Theme.margin)
             }
             if buscandoCafe {
                 HStack(spacing: 8) {
-                    PosoView(size: 22, cafe: 0.6)
+                    PosoView(size: 22)
                     Text("Preparando tu primer café").font(.kithTexto(15, .medium, relativeTo: .subheadline))
                 }
-                .padding(.top, 28)
+                .padding(.top, 24)
                 .transition(.opacity)
             }
         }
         .foregroundStyle(Theme.noche)
         .frame(maxWidth: .infinity)
+    }
+
+    /// La isla de verdad con una cápsula encima: se agranda cuando entra el sobre y late mientras esperamos.
+    private func isla(y: CGFloat) -> some View {
+        Capsule().fill(Color.black)
+            .frame(width: 126, height: 37)
+            .scaleEffect((islaGolpe ? 1.25 : 1) * (islaLatido ? 1.08 : 1), anchor: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.top, y)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func error(_ texto: String) -> some View {
@@ -127,13 +180,13 @@ struct EnvioView: View {
         }
         .padding(24)
         .background(Color.white, in: .rect(cornerRadius: 28))
-        .offset(y: 190)
+        .padding(.horizontal, Theme.margin)
     }
 
     private func prepararIntento() {
-        abre = 0; sobreFuera = false; cartaPuesta = false; cartaOpacidad = 0; cartaY = -205
-        sobreVisible = false; cuentaVisible = false; valor = 0; selloEscala = 1
-        titulo = "Tu carta, al sobre."
+        abre = 0.5; sobreVisible = false; selloEscala = 2.4; selloOpacidad = 0; sobreY = 0; sobreEscala = 1; sobreOpacidad = 1
+        plegado = 0; cartaY = 0; cartaVisible = true; cartaPuesta = false; cartaMascara = false
+        titulo = ""; cuentaVisible = false; valor = 0; buscandoCafe = false; salidaIsla = false; islaLatido = false
         intento += 1
     }
 
@@ -148,28 +201,11 @@ struct EnvioView: View {
             try await servicio.perfil(rol: modelo.rolLimpio, ciudad: modelo.ciudadLimpia, busca: modelo.busca, ofrece: modelo.ofrece, regla: modelo.regla)
         }
         if reduceMotion {
-            sobreVisible = true; cartaPuesta = true; abre = 0
+            cartaVisible = false; cartaPuesta = true; abre = 0; selloEscala = 1; selloOpacidad = 1
+            withAnimation(.easeOut(duration: 0.3)) { sobreVisible = true; titulo = "Tu carta ya va de camino." }
             await pausa(900)
         } else {
-            abre = 1
-            withAnimation(.smooth(duration: 0.45)) { sobreVisible = true; cartaOpacidad = 1 }
-            cartaY = -205
-            await pausa(500)
-            withAnimation(.easeInOut(duration: 0.7)) { cartaY = -anchoSobre * 0.27 - 18 }
-            await pausa(720)
-            guard !Task.isCancelled else { return }
-            cartaPuesta = true; cartaOpacidad = 0; g1 += 1
-            await pausa(250)
-            withAnimation(.easeInOut(duration: 0.4)) { abre = 0.5 }
-            await pausa(420)
-            withAnimation(.easeInOut(duration: 0.55)) { abre = 0 }
-            await pausa(560)
-            g2 += 1
-            selloEscala = 1.5
-            withAnimation(.spring(duration: 0.4, bounce: 0.3)) { selloEscala = 1 }
-            g3 += 1
-            withAnimation(.smooth(duration: 0.3)) { titulo = "Tu carta ya va de camino." }
-            await pausa(700)
+            await plegarYSellar()
         }
         guard !Task.isCancelled else { return }
         let r: RespuestaPerfil
@@ -188,29 +224,69 @@ struct EnvioView: View {
             errorEnvio = "No hay conexión con el servidor. Revisa la wifi y vuelve a intentarlo."
             return
         }
+        modelo.olvidarBorrador()
         resultado = r
         app.usuario = r.usuario
         await mostrarCuenta(r.candidatos)
-        // El odómetro aguanta lo que tarde la primera respuesta de propuestas (con motor real, ~13 s).
+        // El sobre espera en la isla (pulso suave) lo que tarde la primera respuesta de propuestas (con motor real, ~13 s).
         withAnimation(.smooth) { buscandoCafe = true }
+        if !reduceMotion { withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) { islaLatido = true } }
         _ = await app.intentar(reintentos: 0, silencioso: true) { try await $0.propuestas() }
         guard !Task.isCancelled else { return }
         app.paso = .listo
     }
 
+    /// 0 a ~2,7 s: tres pliegues, la carta entra, se cierra la solapa y cae el sello.
+    private func plegarYSellar() async {
+        await pausa(350)
+        for i in 1...3 {
+            withAnimation(.spring(duration: 0.24, bounce: 0.15)) { plegado = Double(i) / 3 }
+            g1 += 1
+            await pausa(260)
+        }
+        withAnimation(.smooth(duration: 0.3)) { sobreVisible = true }
+        await pausa(120)
+        cartaMascara = true
+        withAnimation(.easeIn(duration: 0.5)) { cartaY = 150 + 20 }
+        await pausa(500)
+        cartaVisible = false; cartaPuesta = true
+        await pausa(100)
+        withAnimation(.easeInOut(duration: 0.5)) { abre = 0 }
+        await pausa(520)
+        // El sello cae sobre la solapa: golpe rígido.
+        withAnimation(.spring(duration: 0.38, bounce: 0.25)) { selloEscala = 1; selloOpacidad = 1 }
+        await pausa(170)
+        g3 += 1
+        g2 += 1
+        withAnimation(.smooth(duration: 0.3)) { titulo = "Tu carta ya va de camino." }
+        await pausa(650)
+    }
+
+    /// Sube el sobre, cuenta con vibraciones que se espacian y lo mete en la isla.
     private func mostrarCuenta(_ n: Int) async {
         if reduceMotion {
-            sobreFuera = true; cuentaVisible = true; valor = Double(n)
+            sobreOpacidad = 0; cuentaVisible = true; valor = Double(n)
             await pausa(1200)
             return
         }
-        withAnimation(.easeIn(duration: 0.55)) { sobreFuera = true }
-        await pausa(450)
+        withAnimation(.spring(duration: 0.55, bounce: 0.2)) { sobreY = -80; sobreEscala = 0.74 }
+        await pausa(300)
         withAnimation(.smooth(duration: 0.4)) { cuentaVisible = true }
-        guard n > 0 else { await pausa(1500); return }
+        guard n > 0 else { await pausa(1200); await entrarEnIsla(); return }
         let duracion = 1.9
-        PatronAnillos.shared.crecer(duracion: duracion)
+        PatronAnillos.shared.contar(duracion: duracion)
         withAnimation(.timingCurve(0.2, 0.7, 0.2, 1, duration: duracion)) { valor = Double(n) }
-        await pausa(Int(duracion * 1000) + 700)
+        await pausa(Int(duracion * 1000) + 500)
+        await entrarEnIsla()
+    }
+
+    private func entrarEnIsla() async {
+        salidaIsla = true
+        await pausa(560)
+        g2 += 1
+        withAnimation(.spring(duration: 0.3, bounce: 0.4)) { islaGolpe = true }
+        await pausa(180)
+        withAnimation(.spring(duration: 0.35, bounce: 0.3)) { islaGolpe = false }
+        await pausa(200)
     }
 }

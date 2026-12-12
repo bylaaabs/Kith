@@ -1,8 +1,7 @@
-import AuthenticationServices
 import SwiftUI
 
 /// 01 Bienvenida. El sobre de la marca sale "impreso" por debajo de la Dynamic Island, cae al centro con muelle y se revela.
-/// Al elegir cómo entrar, la solapa se abre y la carta sube hacia la tarjeta del primer paso.
+/// Al pulsar "Escribir mi carta" la solapa se abre y entra la primera pregunta.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,40 +85,29 @@ struct WelcomeView: View {
                 .padding(.top, 10)
                 .entradaSuave(aparecido, orden: 2)
             Spacer(minLength: 20)
-            SignInWithAppleButton(.continue) { request in
-                request.requestedScopes = [.fullName, .email]
-            } onCompletion: { result in
-                handle(result)
-            }
-            .signInWithAppleButtonStyle(.black)
-            .frame(height: Theme.buttonHeight)
-            .clipShape(.capsule)
-            .disabled(loading || !aparecido)
-            .entradaSuave(aparecido, orden: 3)
-
             Button {
                 Haptics.confirmarAhora()
                 Task { await abrirYContinuar { app.paso = .alta } }
             } label: {
-                Text("Entrar con la demo")
+                Text("Escribir mi carta")
             }
-            .buttonStyle(SoftPressStyle(base: BotonSobreAzul()))
-            .padding(.top, 10)
-            .disabled(loading || !aparecido)
-            .entradaSuave(aparecido, orden: 4)
+            .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+            .disabled(!aparecido)
+            .entradaSuave(aparecido, orden: 3)
+
+            Text("4 preguntas, un toque cada una.")
+                .font(.kithDato(13, .medium, relativeTo: .footnote))
+                .foregroundStyle(Theme.noche)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 14)
+                .entradaSuave(aparecido, orden: 4)
         }
     }
 
     /// El sobre, en una capa a pantalla completa: recortado por debajo de la isla mientras se imprime.
     private func capaSobre(islaAbajo: CGFloat) -> some View {
         ZStack {
-            SobreView(ancho: ancho, abre: abre, detalle: detalle) {
-                Text("Te ha tocado un café.")
-                    .font(.kithDisplay(17, .bold, relativeTo: .headline))
-                    .foregroundStyle(Theme.noche)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(.horizontal, 18).padding(.top, 14)
-            }
+            SobreView(ancho: ancho, abre: abre, detalle: detalle)
             .scaleEffect(escala, anchor: .top)
             .rotationEffect(.degrees(giro))
             .position(x: hueco.midX, y: hueco.minY + alto / 2 + desplaza)
@@ -185,7 +173,7 @@ struct WelcomeView: View {
         try? await Task.sleep(for: .milliseconds(450))
         aparecido = true
         #if DEBUG
-        // Solo para capturas: `-kithAutoDemo 1` pulsa "Entrar con la demo" a los 1,5 s.
+        // Solo para capturas: `-kithAutoDemo 1` pulsa "Escribir mi carta" a los 1,5 s.
         if UserDefaults.standard.string(forKey: "kithAutoDemo") == "1" {
             try? await Task.sleep(for: .milliseconds(1500))
             await abrirYContinuar { app.paso = .alta }
@@ -193,56 +181,17 @@ struct WelcomeView: View {
         #endif
     }
 
-    /// La solapa se abre y la carta sube hacia la tarjeta del primer paso.
+    /// La solapa se abre del todo (forro noche y pliegues, pegada al cuerpo) y el sobre se va; entra la primera pregunta.
     private func abrirYContinuar(_ ir: @escaping () -> Void) async {
         guard !salida else { return }
         salida = true
         g1 += 1
         if reduceMotion { ir(); return }
-        withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: 0.8)) { abre = 1 }
+        withAnimation(.spring(duration: 0.55, bounce: 0.25)) { abre = 0.5 }
         try? await Task.sleep(for: .milliseconds(450))
         g2 += 1
-        try? await Task.sleep(for: .milliseconds(450))
+        withAnimation(.easeIn(duration: 0.3)) { desplaza = -40; sobreVisible = false }
+        try? await Task.sleep(for: .milliseconds(320))
         ir()
-    }
-
-    // MARK: Entrar
-
-    private func handle(_ result: Result<ASAuthorization, any Error>) {
-        switch result {
-        case .success(let auth):
-            guard let credential = auth.credential as? ASAuthorizationAppleIDCredential else { return }
-            let user = credential.user
-            let nombre = [credential.fullName?.givenName, credential.fullName?.familyName]
-                .compactMap { $0 }.joined(separator: " ")
-            let email = credential.email
-            Task { await alta(appleUser: user, nombre: nombre, email: email) }
-        case .failure(let error):
-            if (error as? ASAuthorizationError)?.code == .canceled { return }
-            app.errorMessage = "No se ha podido entrar con Apple. Prueba con la demo."
-        }
-    }
-
-    private func alta(appleUser: String, nombre: String, email: String?) async {
-        loading = true
-        defer { loading = false }
-        let novaPerfil = nombre.isEmpty ? nil : nombre
-        if let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil) }) {
-            app.guardarSesion(sesion)
-            await abrirYContinuar { app.paso = .alta }
-        }
-    }
-}
-
-/// Botón blanco con texto noche para ir sobre el azul.
-private struct BotonSobreAzul: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.kith(.headline))
-            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .foregroundStyle(Theme.noche)
-            .background(Color.white, in: .capsule)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(.capsule)
     }
 }

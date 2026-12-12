@@ -83,50 +83,34 @@ struct PasoNombre: View {
     @Bindable var modelo: AltaModel
 
     var body: some View {
-        TituloPaso(titulo: "¿Cómo te llamas?", detalle: "Solo se lo enseñamos a quien te toque, y cuando termináis el café.")
+        TituloPaso(titulo: "¿Cómo te llamas?", detalle: "Es la demo: firmas con tu nombre, sin Apple. Solo se lo enseñamos a quien te toque.")
         CampoAlta(etiqueta: nil, placeholder: "Tu nombre", texto: $modelo.nombre, capitalizacion: .words)
-    }
-}
-
-/// El perfil que viene de Nova: solo hay que confirmarlo.
-struct PasoPerfilNova: View {
-    let modelo: AltaModel
-
-    var body: some View {
-        let u = modelo.importado
-        TituloPaso(titulo: "Esto es lo que sabe Nova de ti", detalle: "Si algo no es así, lo cambias ahora.")
-        HStack(spacing: 14) {
-            PersonAvatar(nombre: u?.nombre ?? "", fotoUrl: u?.fotoUrl, size: 56)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(u?.nombre ?? "").font(.kithDisplay(20, .bold, relativeTo: .title3)).foregroundStyle(Theme.noche)
-                Text([u?.puesto, u?.empresa, u?.ciudad].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.kithTexto(15, .regular, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.azul700).accessibilityLabel("Importado de Nova")
-        }
-        .padding(16)
-        .background(Theme.hielo, in: .rect(cornerRadius: 20))
     }
 }
 
 struct PasoRol: View {
     @Bindable var modelo: AltaModel
+    @State private var otroRol = false
+    @State private var otraCiudad = false
 
     var body: some View {
         TituloPaso(titulo: "¿A qué te dedicas?", detalle: "Tu cargo y tu ciudad, como lo dirías en una mesa.")
-        CampoAlta(etiqueta: "Rol", placeholder: "Product manager en una startup", texto: $modelo.rol)
+        Text("Rol").font(.kithTexto(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
         FlujoChips {
             ForEach(OpcionesAlta.roles, id: \.self) { r in
-                ChipAlta(texto: r, elegido: modelo.rol == r) { modelo.rol = r }
+                ChipAlta(texto: r, elegido: !otroRol && modelo.rol == r) { otroRol = false; modelo.rol = r }
             }
+            ChipAlta(texto: "Otro", elegido: otroRol) { otroRol = true; modelo.rol = "" }
         }
-        CampoAlta(etiqueta: "Ciudad", placeholder: "Madrid", texto: $modelo.ciudad, capitalizacion: .words)
+        if otroRol { CampoAlta(etiqueta: nil, placeholder: "Product manager en una startup", texto: $modelo.rol) }
+        Text("Ciudad").font(.kithTexto(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
         FlujoChips {
             ForEach(OpcionesAlta.ciudades, id: \.self) { c in
-                ChipAlta(texto: c, elegido: modelo.ciudad == c) { modelo.ciudad = c }
+                ChipAlta(texto: c, elegido: !otraCiudad && modelo.ciudad == c) { otraCiudad = false; modelo.ciudad = c }
             }
+            ChipAlta(texto: "Otra", elegido: otraCiudad) { otraCiudad = true; modelo.ciudad = "" }
         }
+        if otraCiudad { CampoAlta(etiqueta: nil, placeholder: "Sevilla", texto: $modelo.ciudad, capitalizacion: .words) }
     }
 }
 
@@ -165,6 +149,43 @@ struct PasoRegla: View {
             ForEach(OpcionesAlta.regla, id: \.self) { r in
                 ChipAlta(texto: r, elegido: modelo.reglaElegidas.contains(r)) { modelo.alternarRegla(r) }
             }
+        }
+    }
+}
+
+/// Última pregunta: la carta con lo que has contestado, lista para firmar.
+struct PasoCarta: View {
+    let modelo: AltaModel
+
+    var body: some View {
+        TituloPaso(titulo: "Esta es tu carta.", detalle: "Se firma con Apple y sale hacia quien pueda ayudarte.")
+        ResumenCarta(modelo: modelo)
+    }
+}
+
+/// La ventanilla noche del sobre de la marca con tus respuestas: la misma pieza en la carta y al plegarla.
+struct ResumenCarta: View {
+    let modelo: AltaModel
+    var compacta = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compacta ? 9 : 12) {
+            fila("Soy", "\(modelo.rolLimpio) en \(modelo.ciudadLimpia)")
+            fila("Busco", modelo.resumenBusca)
+            fila("Me piden consejo en", modelo.resumenOfrece)
+            if let r = modelo.resumenRegla { fila("Si me escribe alguien", r) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(compacta ? 14 : 18)
+        .background(Theme.noche, in: .rect(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func fila(_ etiqueta: String, _ valor: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(etiqueta).font(.kithDato(11, .medium, relativeTo: .caption2)).foregroundStyle(Theme.bruma)
+            Text(valor).font(.kithDisplay(compacta ? 15 : 17, .bold, relativeTo: .headline)).foregroundStyle(Color.white)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

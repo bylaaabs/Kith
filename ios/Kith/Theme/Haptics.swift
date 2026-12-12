@@ -49,6 +49,19 @@ final class PatronAnillos {
         }
     }
 
+    /// La cuenta del odómetro: toques rápidos al principio y cada vez más espaciados, como el número que va frenando.
+    func contar(duracion: TimeInterval) {
+        lanzar {
+            let n = 16
+            var eventos = (0..<n).map { i -> CHHapticEvent in
+                let u = Double(i) / Double(n - 1)
+                return Self.pulso(duracion * u * u, Float(0.3 + 0.3 * u), 0.7)
+            }
+            eventos.append(Self.pulso(duracion + 0.1, 0.5, 0.4))
+            return try CHHapticPattern(events: eventos, parameters: [])
+        }
+    }
+
     private func lanzar(_ patron: () throws -> CHHapticPattern) {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         do {

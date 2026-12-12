@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 /// Entrada al alta: espera al usuario si hay sesión guardada (la app se reabrió a medias) y arranca el flujo.
@@ -59,21 +60,25 @@ struct AltaView: View {
     }
 
     #if DEBUG
-    /// Solo en DEBUG, para capturas: `-kithAltaIndice N` salta al paso N (con respuestas de muestra) y con N = nº de pasos va al sobre final.
+    /// Solo en DEBUG, para capturas: `-kithAltaIndice N` salta al paso N con respuestas de muestra; con N = 99 va al sobre final (demo).
     private func preparacionDebug() async {
-        guard let n = Int(UserDefaults.standard.string(forKey: "kithAltaIndice") ?? ""), n > 0 else { return }
+        guard let n = Int(UserDefaults.standard.string(forKey: "kithAltaIndice") ?? ""), n >= 0 else { return }
         modelo.nombre = "Lucía Prado"
         modelo.rol = "Product manager"
         modelo.buscaElegidas = Array(OpcionesAlta.busca.prefix(2))
         modelo.ofreceElegidas = Array(OpcionesAlta.ofrece.prefix(1))
         modelo.ofreceDetalle = "apps móviles de consumo"
         modelo.reglaElegidas = [OpcionesAlta.regla[0]]
-        if modelo.pasos.first == .nombre {
+        if n >= 99 {
             if let sesion = await app.intentar({ try await $0.alta(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre, email: nil, novaPerfil: nil) }) {
                 app.guardarSesion(sesion)
             }
+            enviando = true
+        } else if n >= 5 {
+            modelo.pedirNombre()
+        } else {
+            modelo.indice = n
         }
-        if n >= modelo.pasos.count { enviando = true } else { modelo.indice = n }
     }
     #endif
 
@@ -85,7 +90,7 @@ struct AltaView: View {
             ScrollView {
                 carta
                     .padding(.horizontal, Theme.margin)
-                    .padding(.top, 20).padding(.bottom, 24)
+                    .padding(.top, 20).padding(.bottom, Theme.buttonHeight + 16 + 24)
                     .modifier(MovimientoCarta(fase: cartaFase, reduceMotion: reduceMotion))
             }
             .scrollDismissesKeyboard(.interactively)
@@ -107,11 +112,7 @@ struct AltaView: View {
             .opacity(modelo.indice > 0 ? 1 : 0)
             .disabled(modelo.indice == 0 || trabajando)
             .accessibilityLabel("Volver al paso anterior")
-            ProgresoFino(valor: modelo.progreso)
-            Text("\(modelo.indice + 1)/\(modelo.pasos.count)")
-                .font(.kithDato(13, .medium, relativeTo: .footnote))
-                .contentTransition(.numericText())
-                .animation(.smooth, value: modelo.indice)
+            ProgresoFino(llenos: modelo.segmentosLlenos, total: AltaModel.segmentos)
         }
         .foregroundStyle(Theme.noche)
     }
@@ -120,7 +121,7 @@ struct AltaView: View {
         VStack(alignment: .leading, spacing: 18) {
             switch modelo.paso {
             case .nombre: PasoNombre(modelo: modelo)
-            case .perfil: PasoPerfilNova(modelo: modelo)
+            case .carta: PasoCarta(modelo: modelo)
             case .rol: PasoRol(modelo: modelo)
             case .busca: PasoOpciones(modelo: modelo, paso: .busca)
             case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece)
@@ -139,39 +140,66 @@ struct AltaView: View {
 
     private var pie: some View {
         VStack(spacing: 6) {
-            Button {
-                cerrarTeclado()
-                Task { await seguir() }
-            } label: {
-                if trabajando { ProgressView().tint(.white) } else { Text(textoBoton) }
-            }
-            .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
-            .disabled(!modelo.puedeSeguir || trabajando)
-            .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
-
-            if modelo.paso == .perfil {
-                Button("Cambiar algo") { modelo.corregirPerfil(); Task { await moverse(adelante: true) } }
+            if modelo.paso == .carta, app.token == nil {
+                firmaApple
+                Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await moverse(adelante: true, demo: true) } }
                     .font(.kith(.subheadline, .semibold))
                     .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
                     .foregroundStyle(Theme.noche)
-            } else if modelo.paso == .regla {
-                Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
-                    .font(.kith(.subheadline, .semibold))
-                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-                    .foregroundStyle(Theme.noche)
+            } else {
+                Button {
+                    cerrarTeclado()
+                    Task { await seguir() }
+                } label: {
+                    if trabajando { ProgressView().tint(.white) } else { Text(textoBoton) }
+                }
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+                .disabled(!modelo.puedeSeguir || trabajando)
+                .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
+                if modelo.paso == .regla {
+                    Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
+                        .font(.kith(.subheadline, .semibold))
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                        .foregroundStyle(Theme.noche)
+                }
             }
         }
         .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
     }
 
+    /// El botón de Apple con la etiqueta de la carta: debajo va el de sistema (recibe el toque), encima solo la etiqueta.
+    private var firmaApple: some View {
+        ZStack {
+            SignInWithAppleButton(.signIn) { request in
+                request.requestedScopes = [.fullName, .email]
+            } onCompletion: { result in
+                Task { await firmarConApple(result) }
+            }
+            .signInWithAppleButtonStyle(.black)
+            Capsule().fill(Color.black)
+                .overlay {
+                    HStack(spacing: 8) {
+                        Image(systemName: "apple.logo")
+                        Text("Firmar con Apple")
+                    }
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                }
+                .allowsHitTesting(false)
+        }
+        .frame(height: Theme.buttonHeight)
+        .clipShape(.capsule)
+        .disabled(trabajando)
+    }
+
     private var textoBoton: String {
         switch modelo.paso {
-        case .nombre: "Empezar"
-        case .perfil: "Es correcto"
         case .rol: "Esto soy"
         case .busca: "Esto busco"
         case .ofrece: "Esto aporto"
-        case .regla: "Enviar mi carta"
+        case .regla: "Ver mi carta"
+        case .carta: "Enviar mi carta"
+        case .nombre: "Firmar y enviar"
         }
     }
 
@@ -180,32 +208,47 @@ struct AltaView: View {
     private func seguir() async {
         guard modelo.puedeSeguir, !trabajando else { return }
         Haptics.confirmarAhora()
-        if modelo.paso == .nombre {
-            trabajando = true
-            defer { trabajando = false }
-            let nombre = modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
-            // La demo es una cuenta nueva: hace el alta entera como cualquiera.
-            guard let sesion = await app.intentar({ try await $0.alta(appleUser: "demo-\(UUID().uuidString)", nombre: nombre, email: nil, novaPerfil: nil) })
-            else { return }
-            app.guardarSesion(sesion)
-        }
-        if modelo.esUltimo {
-            enviando = true
-        } else {
+        switch modelo.paso {
+        case .nombre:
+            // La demo es una cuenta nueva con el nombre que se ha escrito.
+            await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines), email: nil)
+        case .carta:
+            enviando = true  // la app se reabrió con sesión: solo falta mandar la carta
+        default:
             await moverse(adelante: true)
         }
     }
 
-    /// La carta sale girando, se cambia el contenido y la siguiente entra desde el otro lado.
-    private func moverse(adelante: Bool) async {
-        if !adelante, modelo.indice == 0 { return }
-        if reduceMotion {
-            adelante ? modelo.avanzar() : modelo.retroceder()
-            return
+    private func firmarConApple(_ result: Result<ASAuthorization, any Error>) async {
+        switch result {
+        case .success(let auth):
+            guard let c = auth.credential as? ASAuthorizationAppleIDCredential else { return }
+            let nombre = [c.fullName?.givenName, c.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
+            await firmar(appleUser: c.user, nombre: nombre, email: c.email)
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code == .canceled { return }
+            app.errorMessage = "No se ha podido firmar con Apple. Prueba con la demo."
         }
+    }
+
+    /// Primero la cuenta (`/api/alta`); el envío de la carta (`/api/perfil`) lo hace la pantalla final.
+    private func firmar(appleUser: String, nombre: String, email: String?) async {
+        trabajando = true
+        defer { trabajando = false }
+        guard let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: nombre.isEmpty ? nil : nombre) })
+        else { return }
+        app.guardarSesion(sesion)
+        enviando = true
+    }
+
+    /// La carta sale girando, se cambia el contenido y la siguiente entra desde el otro lado.
+    private func moverse(adelante: Bool, demo: Bool = false) async {
+        if !adelante, modelo.indice == 0 { return }
+        let cambiar = { demo ? modelo.pedirNombre() : (adelante ? modelo.avanzar() : modelo.retroceder()) }
+        if reduceMotion { cambiar(); return }
         withAnimation(.easeIn(duration: 0.16)) { cartaFase = .saliendo(adelante: adelante) }
         try? await Task.sleep(for: .milliseconds(170))
-        adelante ? modelo.avanzar() : modelo.retroceder()
+        cambiar()
         toques += 1
         var sinAnimar = Transaction(); sinAnimar.disablesAnimations = true
         withTransaction(sinAnimar) { cartaFase = .entrando(adelante: adelante) }
@@ -232,23 +275,26 @@ private struct MovimientoCarta: ViewModifier {
     }
 }
 
-/// Barra de progreso fina: noche sobre azul.
+/// Barra de 5 segmentos finos: noche sobre azul. Llega con el primero ya lleno y los llenos suben con un muelle.
 struct ProgresoFino: View {
-    let valor: Double
+    let llenos: Int
+    let total: Int
 
     var body: some View {
-        Capsule().fill(Theme.noche.opacity(0.18))
-            .frame(height: 4)
-            .overlay(alignment: .leading) {
-                GeometryReader { geo in
-                    Capsule().fill(Theme.noche)
-                        .frame(width: geo.size.width * valor)
-                        .animation(.spring(duration: 0.5, bounce: 0.15), value: valor)
-                }
+        HStack(spacing: 5) {
+            ForEach(0..<total, id: \.self) { i in
+                Capsule().fill(Theme.noche.opacity(0.18))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Theme.noche)
+                            .scaleEffect(x: i < llenos ? 1 : 0, anchor: .leading)
+                            .animation(.spring(duration: 0.5, bounce: 0.15), value: llenos)
+                    }
+                    .frame(height: 4)
             }
-            .accessibilityElement()
-            .accessibilityLabel("Progreso")
-            .accessibilityValue("\(Int(valor * 100)) por ciento")
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Progreso")
+        .accessibilityValue("\(llenos) de \(total)")
     }
 }
 

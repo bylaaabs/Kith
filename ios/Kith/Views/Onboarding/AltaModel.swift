@@ -41,7 +41,7 @@ nonisolated enum OpcionesAlta {
         "Mejor por escrito que por llamada",
     ]
 
-    static let roles = ["Fundador/a", "Product manager", "Ingeniero/a", "Diseñador/a", "Consultor/a", "Estudiante"]
+    static let roles = ["Fundador/a", "Product manager", "Ingeniero/a", "Diseñador/a", "Inversor/a", "Estudiante"]
     static let ciudades = ["Madrid", "Barcelona", "Valencia"]
 }
 
@@ -71,52 +71,108 @@ nonisolated enum Frases {
     }
 }
 
-/// Estado del alta sin chat: qué pasos hay, qué ha contestado y por dónde va.
-@Observable
-final class AltaModel {
-    enum Paso: Hashable { case nombre, perfil, rol, busca, ofrece, regla }
-
-    private(set) var pasos: [Paso]
+/// Lo que el alta guarda en el iPhone mientras no hay cuenta (se envía al firmar).
+nonisolated struct BorradorAlta: Codable, Equatable, Sendable {
+    var rol = ""
+    var ciudad = "Madrid"
+    var busca: [String] = []
+    var buscaDetalle = ""
+    var ofrece: [String] = []
+    var ofreceDetalle = ""
+    var regla: [String] = []
     var indice = 0
 
+    static let clave = "kith.alta.borrador"
+
+    static func leer(_ d: UserDefaults = .standard) -> BorradorAlta? {
+        d.data(forKey: clave).flatMap { try? JSONDecoder().decode(BorradorAlta.self, from: $0) }
+    }
+
+    static func borrar(_ d: UserDefaults = .standard) { d.removeObject(forKey: clave) }
+}
+
+/// Estado del alta sin chat: qué pasos hay, qué ha contestado y por dónde va.
+/// Se empieza sin cuenta: rol, busca, ofrece, regla y la carta (que se firma con Apple). La demo añade el nombre antes de firmar.
+@Observable
+final class AltaModel {
+    enum Paso: Hashable { case rol, busca, ofrece, regla, carta, nombre }
+
+    /// Segmentos de la barra de progreso (el nombre de la demo cuenta como el último).
+    static let segmentos = 5
+
+    private(set) var pasos: [Paso] = [.rol, .busca, .ofrece, .regla, .carta]
+    var indice = 0 { didSet { guardar() } }
+
     var nombre = ""
-    var rol: String
-    var ciudad: String
-    var buscaElegidas: [OpcionAlta] = []
-    var buscaDetalle = ""
-    var ofreceElegidas: [OpcionAlta] = []
-    var ofreceDetalle = ""
-    var reglaElegidas: [String] = []
+    var rol: String { didSet { guardar() } }
+    var ciudad: String { didSet { guardar() } }
+    var buscaElegidas: [OpcionAlta] = [] { didSet { guardar() } }
+    var buscaDetalle = "" { didSet { guardar() } }
+    var ofreceElegidas: [OpcionAlta] = [] { didSet { guardar() } }
+    var ofreceDetalle = "" { didSet { guardar() } }
+    var reglaElegidas: [String] = [] { didSet { guardar() } }
     /// Error del servidor que hay que enseñar en el paso que toca.
     var errorPaso: [Paso: String] = [:]
 
-    /// Perfil que viene de Nova (Apple): solo hay que confirmarlo.
+    /// Perfil de Nova ya guardado en la cuenta (solo si la app se reabre con sesión).
     let importado: Usuario?
+    private let almacen: UserDefaults
+    private let persistir: Bool
 
-    init(tieneSesion: Bool, usuario: Usuario?) {
-        let nova = usuario?.novaImportado == true ? usuario : nil
-        importado = nova
+    init(tieneSesion: Bool, usuario: Usuario?, almacen: UserDefaults = .standard, persistir: Bool = true) {
+        self.almacen = almacen
+        self.persistir = persistir
+        importado = usuario?.novaImportado == true ? usuario : nil
         rol = usuario?.puesto ?? ""
         ciudad = (usuario?.ciudad.isEmpty == false ? usuario?.ciudad : nil) ?? "Madrid"
-        var p: [Paso] = []
-        if !tieneSesion { p.append(.nombre) }
-        p.append(nova != nil ? .perfil : .rol)
-        p += [.busca, .ofrece, .regla]
-        pasos = p
+        var recordar = persistir && !tieneSesion
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-kithSinBorrador") { recordar = false; BorradorAlta.borrar(almacen) }
+        #endif
+        if recordar, let b = BorradorAlta.leer(almacen) { restaurar(b) }
     }
+
+    private func restaurar(_ b: BorradorAlta) {
+        rol = b.rol
+        ciudad = b.ciudad
+        buscaElegidas = b.busca.compactMap { t in OpcionesAlta.busca.first { $0.texto == t } }
+        buscaDetalle = b.buscaDetalle
+        ofreceElegidas = b.ofrece.compactMap { t in OpcionesAlta.ofrece.first { $0.texto == t } }
+        ofreceDetalle = b.ofreceDetalle
+        reglaElegidas = b.regla
+        indice = min(max(b.indice, 0), pasos.count - 1)
+    }
+
+    var borrador: BorradorAlta {
+        BorradorAlta(rol: rol, ciudad: ciudad, busca: buscaElegidas.map(\.texto), buscaDetalle: buscaDetalle,
+                     ofrece: ofreceElegidas.map(\.texto), ofreceDetalle: ofreceDetalle, regla: reglaElegidas, indice: indice)
+    }
+
+    private func guardar() {
+        guard persistir, let datos = try? JSONEncoder().encode(borrador) else { return }
+        almacen.set(datos, forKey: BorradorAlta.clave)
+    }
+
+    /// Ya enviado: no hay nada que recordar.
+    func olvidarBorrador() { BorradorAlta.borrar(almacen) }
 
     var paso: Paso { pasos[min(indice, pasos.count - 1)] }
     var esUltimo: Bool { indice >= pasos.count - 1 }
-    var progreso: Double { Double(indice + 1) / Double(pasos.count) }
+    /// Segmentos llenos: la barra llega con el primero ya lleno.
+    var segmentosLlenos: Int { min(indice + 1, Self.segmentos) }
 
-    /// "Cambiar" en el perfil de Nova: se añade el paso de rol y ciudad justo después.
-    func corregirPerfil() {
-        guard let i = pasos.firstIndex(of: .perfil), !pasos.contains(.rol) else { return }
-        pasos.insert(.rol, at: i + 1)
+    /// La demo pide el nombre justo antes de firmar.
+    func pedirNombre() {
+        if !pasos.contains(.nombre) { pasos.append(.nombre) }
+        indice = pasos.count - 1
     }
 
     func avanzar() { if indice < pasos.count - 1 { indice += 1 } }
-    func retroceder() { if indice > 0 { indice -= 1 } }
+    func retroceder() {
+        guard indice > 0 else { return }
+        indice -= 1
+        if paso == .carta { pasos.removeAll { $0 == .nombre } }
+    }
 
     var busca: [String] { Frases.lista(elegidas: buscaElegidas, detalle: buscaDetalle) }
     var ofrece: [String] { Frases.lista(elegidas: ofreceElegidas, detalle: ofreceDetalle, coma: true) }
@@ -124,15 +180,25 @@ final class AltaModel {
     var rolLimpio: String { rol.trimmingCharacters(in: .whitespacesAndNewlines) }
     var ciudadLimpia: String { ciudad.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// Qué falta para pasar de este paso (nil si se puede seguir).
+    /// Lo que se enseña en la carta: las respuestas con las palabras de la persona.
+    var resumenBusca: String { Self.resumen(buscaElegidas, buscaDetalle) }
+    var resumenOfrece: String { Self.resumen(ofreceElegidas, ofreceDetalle) }
+    var resumenRegla: String? { reglaElegidas.first.map { $0.prefix(1).lowercased() + $0.dropFirst() } }
+
+    private static func resumen(_ elegidas: [OpcionAlta], _ detalle: String) -> String {
+        let t = elegidas.map { $0.texto.prefix(1).lowercased() + $0.texto.dropFirst() }.joined(separator: ", ")
+        let d = detalle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return d.isEmpty ? t : (t.isEmpty ? d : "\(t), \(d)")
+    }
+
+    /// Qué falta para pasar de este paso.
     var puedeSeguir: Bool {
         switch paso {
-        case .nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
-        case .perfil: true
         case .rol: !rolLimpio.isEmpty && !ciudadLimpia.isEmpty
         case .busca: !busca.isEmpty
         case .ofrece: !ofrece.isEmpty
-        case .regla: true
+        case .regla, .carta: true
+        case .nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
         }
     }
 

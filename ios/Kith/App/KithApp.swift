@@ -30,7 +30,7 @@ struct RootView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if app.paso != .listo { AvisoSinServidor() }
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background((app.paso == .listo ? Theme.background : Theme.azul).ignoresSafeArea())
         .animation(.smooth, value: app.paso)
         .task { await app.arrancar() }
         .task { await vigilarServidor() }

@@ -29,19 +29,35 @@ struct AltaFrasesTests {
     @Test func reglaYPasos() {
         #expect(Frases.regla([]) == nil)
         #expect(Frases.regla(["Que vaya al grano", "Que sea breve y concreto"]) == "Que vaya al grano. Que sea breve y concreto.")
-        let demo = AltaModel(tieneSesion: false, usuario: nil)
-        #expect(demo.pasos == [.nombre, .rol, .busca, .ofrece, .regla])
-        #expect(!demo.puedeSeguir)
-        let nova = Usuario(id: "u", nombre: "Ana", puesto: "CPO", empresa: "X", ciudad: "Madrid", fotoUrl: nil, busca: [], ofrece: [], regla: nil, novaImportado: true)
-        let m = AltaModel(tieneSesion: true, usuario: nova)
-        #expect(m.pasos == [.perfil, .busca, .ofrece, .regla])
-        m.corregirPerfil()
-        #expect(m.pasos == [.perfil, .rol, .busca, .ofrece, .regla])
-        #expect(m.rol == "CPO")
+        let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
+        #expect(m.pasos == [.rol, .busca, .ofrece, .regla, .carta])
+        #expect(m.segmentosLlenos == 1)
+        #expect(!m.puedeSeguir)
+        m.pedirNombre()
+        #expect(m.paso == .nombre)
+        #expect(m.segmentosLlenos == AltaModel.segmentos)
+        m.retroceder()
+        #expect(m.paso == .carta)
+        #expect(!m.pasos.contains(.nombre))
+    }
+
+    @Test func borradorSeGuardaYSeRestaura() {
+        let almacen = UserDefaults(suiteName: "kith.test.borrador")!
+        almacen.removePersistentDomain(forName: "kith.test.borrador")
+        let a = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
+        a.rol = "Fundador/a"
+        a.buscaElegidas = [OpcionesAlta.busca[0]]
+        a.indice = 2
+        let b = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
+        #expect(b.rol == "Fundador/a")
+        #expect(b.buscaElegidas == [OpcionesAlta.busca[0]])
+        #expect(b.indice == 2)
+        b.olvidarBorrador()
+        #expect(BorradorAlta.leer(almacen) == nil)
     }
 
     @Test func errorDelServidorVuelveAlPasoQueToca() {
-        let m = AltaModel(tieneSesion: false, usuario: nil)
+        let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
         #expect(m.paso(paraError: "Cuéntanos qué buscas ahora: …") == .busca)
         #expect(m.paso(paraError: "Cuéntanos en qué puedes ofrecer ayuda: …") == .ofrece)
         #expect(m.paso(paraError: "Error 500") == nil)
