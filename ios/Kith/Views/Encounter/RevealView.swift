@@ -93,9 +93,9 @@ struct RevealView: View {
         }
         return ZStack {
             Circle()
-                .fill(Theme.textPrimary)
-                .blur(radius: 28)
-                .opacity(fase == .fundidos ? 0.45 : 0)
+                .fill(Theme.accent)
+                .blur(radius: 30)
+                .opacity(fase == .fundidos ? 0.55 : 0)
                 .scaleEffect(fase >= .fundidos ? 1.15 : 0.6)
             Circle()
                 .strokeBorder(Theme.accent, lineWidth: fase >= .fundidos ? 3 : 6)
