@@ -37,9 +37,9 @@ struct RootView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if app.paso != .listo { AvisoSinServidor() }
+            if app.paso == .alta { AvisoSinServidor() }
         }
-        .background(Theme.azul.ignoresSafeArea())
+        .background((app.paso == .listo ? Theme.background : Theme.azul).ignoresSafeArea())
         .animation(.smooth, value: app.paso)
         .task { await app.arrancar() }
         .task { await vigilarServidor() }
@@ -67,7 +67,7 @@ extension RootView {
     }
 }
 
-/// Franja de aviso antes de entrar (bienvenida y alta): sin servidor no se puede seguir.
+/// El sobre se abre sin conexión. El aviso aparece al entrar en el alta.
 struct AvisoSinServidor: View {
     @Environment(AppModel.self) private var app
     @State private var ajustes = false
@@ -133,20 +133,34 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
-            ConServidor { ProposalsView() }.cabeceraKith()
-                .tabItem { Label { Text("Hoy") } icon: { Image("KithPropuestas") } }
+            ConServidor { ProposalsView() }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppModel.Tab.propuestas)
-            ConServidor { MeetupsView() }.cabeceraKith()
-                .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
+            ConServidor { MeetupsView() }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppModel.Tab.quedadas)
-            ConServidor { NetworkView() }.cabeceraKith()
-                .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
+            ConServidor { NetworkView() }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppModel.Tab.red)
             MeView()
-                .tabItem { Label { Text("Yo") } icon: { Image("KithYo") } }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppModel.Tab.yo)
         }
-        .sensoryFeedback(.selection, trigger: app.selectedTab)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 10) {
+                HStack(spacing: 0) {
+                    destino(.propuestas, "Hoy", "KithPropuestas")
+                    destino(.quedadas, "Quedadas", "KithQuedadas")
+                    destino(.red, "Kith", "KithRed")
+                }
+                .padding(4).background(.white, in: .capsule)
+                destino(.yo, "Yo", "KithYo")
+                    .frame(width: 60)
+                    .padding(4).background(.white, in: .capsule)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 6)
+            .shadow(color: Theme.noche.opacity(0.10), radius: 10, y: 4)
+        }
         #if DEBUG
         .onAppear {
             switch DebugNav.tab {
@@ -158,6 +172,27 @@ struct MainTabView: View {
         }
         #endif
     }
+    private func destino(_ tab: AppModel.Tab, _ titulo: String, _ icono: String) -> some View {
+        let activo = app.selectedTab == tab
+        return Button {
+            app.selectedTab = tab
+        } label: {
+            VStack(spacing: 3) {
+                Image(icono).renderingMode(.template).resizable().scaledToFit()
+                    .frame(width: 21, height: 21)
+                Text(titulo).font(.caption2.weight(.semibold))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .foregroundStyle(activo ? Theme.azul700 : Theme.pizarra)
+            .background(activo ? Theme.hielo : Color.clear, in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(titulo))
+        .accessibilityAddTraits(activo ? .isSelected : [])
+    }
+
 }
 
 /// Enseña la pestaña o, si el servidor no responde, el aviso (nunca datos de ejemplo).
