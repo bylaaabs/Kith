@@ -302,7 +302,7 @@ struct MenuSeguridad: View {
             Button("Bloquear y denunciar", role: .destructive) { accion(.bloquear) }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("La presentación desaparece y no volveréis a coincidir en Kith. Revisamos la denuncia; nadie sabrá que has sido tú.")
+            Text("La presentación desaparece, se cancela el café que tuvierais por ella y no os volveremos a presentar. Revisamos la denuncia; nadie sabrá que has sido tú.")
         }
     }
 }

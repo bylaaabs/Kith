@@ -176,7 +176,7 @@ struct PresentacionesHoja: View {
             if ok {
                 fallo = nil
                 logros += 1
-                AccessibilityNotification.Announcement("Bloqueado y denunciado. No volverás a ver a esa persona en Kith.").post()
+                AccessibilityNotification.Announcement("Bloqueado y denunciado. No os volveremos a presentar.").post()
                 return true
             }
         }
@@ -224,9 +224,10 @@ struct DemoPresentacionesSection: View {
             }
             if app.papelVisto == .tePresentan {
                 boton("Volver a mi papel", "arrow.uturn.backward", .volver) {
-                    // Si va bien, las pestañas se recargan y Tus kith lo confirma: aquí solo queda el fallo.
+                    // Si va bien, las pestañas se recargan y Tus kith lo confirma: aquí solo se llega a ver el fallo.
                     await app.volverAMiPapel()
-                    return Resultado(texto: "No se ha podido volver a tu papel.", ok: app.papelVisto == nil)
+                    let ok = app.papelVisto == nil
+                    return Resultado(texto: ok ? "Has vuelto a tu papel." : "No se ha podido volver a tu papel.", ok: ok)
                 }
             } else {
                 boton("Ver como \(DemoTrio.nombreCarla) (presentada)", "eye", .carla) {
