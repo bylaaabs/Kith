@@ -108,9 +108,9 @@ struct PresentacionesHoja: View {
     @State private var falloCarga = false
     /// Mensaje del último fallo de una acción, para la ficha.
     @State private var fallo: String?
-    /// Suben cuando el servidor confirma un logro o algo falla: disparan la vibración.
+    /// Sube cuando el servidor confirma una petición de Bruno: dispara la vibración.
+    /// Los fallos vibran en la ficha (`PresentacionAcciones`), para no repetir.
     @State private var logros = 0
-    @State private var fallos = 0
 
     var body: some View {
         PresentacionesView(carga: carga, fallo: fallo, reintentar: { Task { await cargar() } }) { id, accion in
@@ -118,7 +118,6 @@ struct PresentacionesHoja: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.3), value: app.presentaciones)
         .sensoryFeedback(.success, trigger: logros)
-        .sensoryFeedback(.error, trigger: fallos)
         .task { await cargar() }
         .refreshable { await cargar() }
     }
@@ -160,11 +159,11 @@ struct PresentacionesHoja: View {
         }
         if ok {
             fallo = nil
-            if accion != .pasar { logros += 1 }
+            // Presentar, proponer café y aceptar vibran en la ficha, al contacto de la unión.
+            if accion == .pedirleAAna { logros += 1 }
         } else {
             fallo = app.errorMessage ?? "No ha salido. Prueba otra vez."
             app.errorMessage = nil
-            fallos += 1
         }
         return ok
     }
@@ -216,7 +215,7 @@ struct DemoPresentacionesSection: View {
             if let resultado {
                 Label(resultado.texto, systemImage: resultado.ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                     .font(.kith(.footnote))
-                    .foregroundStyle(resultado.ok ? Theme.textSecondary : Theme.errorSobreNoche)
+                    .foregroundStyle(resultado.ok ? Theme.blancoSuave : Theme.errorSobreNoche)
                     .id(resultado.texto)
                     .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             }

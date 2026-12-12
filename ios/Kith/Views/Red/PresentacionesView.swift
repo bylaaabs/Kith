@@ -150,7 +150,8 @@ struct PresentacionDetalle: View {
     var body: some View {
         let acciones = PresentacionAcciones(vista: vista, pedido: $pedido, fallo: fallo) { a in
             let ok = await accion(a)
-            if ok { celebrar(a) }
+            // `.success` una sola vez: al contacto de la unión o, si ya se celebró, al confirmar.
+            if ok, !celebrar(a), fraseCierre(a) != nil { exito += 1 }
             return ok
         }
         ScrollView {
@@ -197,11 +198,13 @@ struct PresentacionDetalle: View {
 
     private var listaCelebrados: [String] { celebrados.split(separator: ",").map(String.init) }
 
-    private func celebrar(_ a: PresentacionAccion) {
-        guard let frase = fraseCierre(a), !listaCelebrados.contains(vista.id) else { return }
+    /// `true` si arranca la unión (la primera vez para esta presentación).
+    private func celebrar(_ a: PresentacionAccion) -> Bool {
+        guard let frase = fraseCierre(a), !listaCelebrados.contains(vista.id) else { return false }
         celebrados = (listaCelebrados + [vista.id]).suffix(200).joined(separator: ",")
         cierre = frase
         disparo += 1
+        return true
     }
 
     private func correrUnion() async {

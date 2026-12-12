@@ -70,6 +70,9 @@ struct MeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
             .task { await cargarCifras() }
+            #if DEBUG
+            .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); ajustes = true } }
+            #endif
             .sensoryFeedback(Haptics.golpeSuave, trigger: cifrasListas) { _, listas in listas }
             .sheet(isPresented: $reviewing) {
                 WeeklyReviewView()
@@ -138,31 +141,37 @@ struct MeView: View {
     private var ajustesDemo: some View {
         NavigationStack {
             Form {
-                ServidorSection()
-                Section {
-                    Button {
-                        Task { await preparacion.preparar(ubicacion: app.ubicacion) }
-                    } label: {
-                        Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
-                    }
-                    .disabled(preparacion.preparando)
-                    ForEach(preparacion.pasos) { paso in
-                        LabeledContent(paso.nombre) {
-                            Text(paso.estado).font(.kith(.footnote)).multilineTextAlignment(.trailing)
+                Group {
+                    ServidorSection()
+                    Section {
+                        Button {
+                            Task { await preparacion.preparar(ubicacion: app.ubicacion) }
+                        } label: {
+                            Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
                         }
+                        .disabled(preparacion.preparando)
+                        ForEach(preparacion.pasos) { paso in
+                            LabeledContent(paso.nombre) {
+                                Text(paso.estado).font(.kith(.footnote)).multilineTextAlignment(.trailing)
+                            }
+                        }
+                    } footer: {
+                        Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
                     }
-                } footer: {
-                    Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
+                    if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
+                    DemoPairSection()
                 }
-                if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
-                DemoPairSection()
+                .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
             }
+            .tint(.white)
+            .foregroundStyle(.white)
             .scrollContentBackground(.hidden)
             .background { FondoKith(fondo: .datos) }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.large])
+        .presentationBackground { FondoKith(fondo: .datos) }
         .presentationCornerRadius(Theme.cardRadius)
     }
 }

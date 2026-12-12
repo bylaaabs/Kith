@@ -12,6 +12,7 @@ struct NetworkView: View {
     /// Hitos ya celebrados (una vez cada uno), separados por comas. Lo comparte con la unión de las presentaciones.
     @AppStorage("kith.celebrados") private var celebrados = ""
     @State private var hito: Hito?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -71,6 +72,9 @@ struct NetworkView: View {
             }
             .refreshable { await cargar() }
             .task { await cargar() }
+            #if DEBUG
+            .task { await prepararCaptura() }
+            #endif
             .sensoryFeedback(Haptics.pulsar, trigger: verPresentaciones) { _, abierta in abierta }
             .sensoryFeedback(.success, trigger: pendientes) { antes, ahora in ahora > antes }
             .sensoryFeedback(Haptics.presentado, trigger: hito) { _, nuevo in nuevo != nil }
@@ -91,6 +95,23 @@ struct NetworkView: View {
             }
         }
     }
+
+    #if DEBUG
+    /// Solo para capturas: `-kithEntrar R031` entra como esa persona del trío y adelanta 24 h;
+    /// `-kithAbrir presentaciones` abre la hoja al cargar.
+    private func prepararCaptura() async {
+        if let id = UserDefaults.standard.string(forKey: "kithEntrar"), !CapturaRed.entrado {
+            CapturaRed.entrado = true
+            // Fuera de la vista: entrar recarga las pestañas y cancelaría la tarea de esta.
+            Task { if await app.entrarComo(persona: id) { await app.adelantar24h() } }
+            return
+        }
+        if DebugNav.abrir == "presentaciones" {
+            try? await Task.sleep(for: .seconds(1))
+            verPresentaciones = true
+        }
+    }
+    #endif
 
     private var vacio: some View {
         VStack(spacing: 14) {
@@ -149,9 +170,13 @@ struct NetworkView: View {
             for m in [1, 3, 5, 10] where m <= candidato.numero { nuevos.insert("hito-\(m)") }
         }
         celebrados = nuevos.sorted().joined(separator: ",")
-        withAnimation(.spring(duration: 0.5, bounce: 0.2)) { hito = candidato }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.2)) { hito = candidato }
     }
 }
+
+#if DEBUG
+@MainActor private enum CapturaRed { static var entrado = false }
+#endif
 
 /// Un hito de la red: 1, 3, 5 o 10 kith, o tu primera presentación.
 private struct Hito: Equatable {
@@ -175,6 +200,7 @@ private struct TarjetaHito: View {
     let hito: Hito
     let cerrar: () -> Void
     @State private var mostrado = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: cerrar) {
@@ -193,7 +219,9 @@ private struct TarjetaHito: View {
             .kithFila(padding: 18)
         }
         .buttonStyle(.softPlain)
-        .onAppear { withAnimation(.spring(duration: 0.6, bounce: 0.15)) { mostrado = hito.numero } }
+        .onAppear {
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.15)) { mostrado = hito.numero }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(hito.frase)
         .accessibilityHint("Toca para quitarlo")
