@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct KithApp: App {
+    @UIApplicationDelegateAdaptor(AvisosDelegate.self) private var avisos
     @State private var app = AppModel()
 
     var body: some Scene {
