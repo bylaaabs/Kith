@@ -8,18 +8,18 @@ struct PresentacionCard: View {
     /// Con `true` el revelado de Bruno corre al aparecer la tarjeta (solo tiene sentido si se acaba de aceptar).
     /// Por defecto la ficha ya sale revelada y quieta; el revelado se lanza solo cuando el estado cambia ante los ojos.
     var revelarAlAparecer = false
-    var accion: (PresentacionAccion) -> Void = { _ in }
+    var accion: AccionPresentacion = { _ in true }
 
     @State private var pedido = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            PresentacionContenido(vista: vista, pedido: pedido, revelarAlAparecer: revelarAlAparecer, accion: accion)
+            PresentacionContenido(vista: vista, pedido: pedido, revelarAlAparecer: revelarAlAparecer) { a in
+                Task { _ = await accion(a) }
+            }
+            .kithTarjeta(padding: 20)
             PresentacionAcciones(vista: vista, pedido: $pedido, accion: accion)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Red.tarjeta, in: .rect(cornerRadius: Red.cardRadius))
     }
 }
 
@@ -29,6 +29,11 @@ struct PresentacionContenido: View {
     /// Bruno ya ha pedido que se lo digan a Ana (local, solo mientras no hay respuesta del servidor).
     var pedido = false
     var revelarAlAparecer = false
+    /// La unión de una presentación recién confirmada (la orquesta `PresentacionDetalle`).
+    var unir = false
+    var contacto = false
+    /// Frase de cierre de la unión: sustituye al cuerpo con un fundido.
+    var cierreUnion: CierreUnion?
     var accion: (PresentacionAccion) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
@@ -41,14 +46,14 @@ struct PresentacionContenido: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
-                CabeceraTrio(vista: vista, revelada: revelada)
+                CabeceraTrio(vista: vista, revelada: revelada, unir: unir, contacto: contacto)
                 Spacer(minLength: 0)
                 MenuSeguridad { accion($0) }
             }
             .aparicion(0)
             Text("Presentación de tu red")
                 .font(Red.rotulo)
-                .foregroundStyle(Red.accion)
+                .foregroundStyle(Theme.azul700)
                 .aparicion(1)
             Text(vista.titulo)
                 .font(Red.titular)
@@ -56,13 +61,29 @@ struct PresentacionContenido: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .aparicion(2)
-            cuerpo
-                .id(CuerpoId(estado: estado, pedido: pedido))
+            Group {
+                if let cierreUnion {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(cierreUnion.titulo)
+                            .font(.kithDisplay(22, .heavy, relativeTo: .title2))
+                            .foregroundStyle(Theme.noche)
+                        Text(cierreUnion.detalle)
+                            .font(.kithTexto(16, .semibold))
+                            .foregroundStyle(Theme.pizarra)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                } else {
+                    cuerpo
+                }
+            }
+                .id(CuerpoId(estado: estado, pedido: pedido, union: cierreUnion != nil))
                 .transition(reducirMovimiento ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 .aparicion(3)
         }
         .animation(.smooth(duration: 0.35), value: estado)
         .animation(.smooth(duration: 0.35), value: pedido)
+        .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .smooth(duration: 0.4), value: cierreUnion)
         .sensoryFeedback(.success, trigger: exito)
         .onAppear {
             guard vista.estaRevelada else { return }
@@ -85,6 +106,7 @@ struct PresentacionContenido: View {
     private struct CuerpoId: Hashable {
         let estado: PresentacionVista.Estado
         let pedido: Bool
+        let union: Bool
     }
 
     // MARK: Cuerpo por papel y estado
@@ -142,4 +164,10 @@ struct PresentacionContenido: View {
             .foregroundStyle(Red.texto)
             .fixedSize(horizontal: false, vertical: true)
     }
+}
+
+/// Lo que se dice al cerrar la unión de una presentación.
+struct CierreUnion: Equatable {
+    let titulo: String
+    let detalle: String
 }

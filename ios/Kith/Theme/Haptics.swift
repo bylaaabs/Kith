@@ -175,3 +175,12 @@ extension View {
         modifier(TransicionPaso())
     }
 }
+
+// MARK: - Red (presentaciones e hitos)
+
+extension Haptics {
+    /// Algo bueno y social se ha completado (presentación hecha o aceptada, hito de red). Solo con el sí del servidor.
+    static let presentado = SensoryFeedback.success
+    /// Algo no ha salido (nunca .error).
+    static let aviso = SensoryFeedback.warning
+}

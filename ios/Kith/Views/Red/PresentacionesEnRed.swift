@@ -31,42 +31,73 @@ extension PresentacionVista {
     }
 }
 
-/// Tarjeta de entrada en Tus kith: abre las presentaciones de tu red.
+/// Fila de entrada en Tus kith: abre las presentaciones de tu red. El número late una vez al aparecer, sin repetir.
 struct PresentacionesEntrada: View {
     let pendientes: Int
     let abrir: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var latido = false
+
     var body: some View {
         Button(action: abrir) {
             HStack(spacing: 12) {
+                Image("KithRed")
+                    .resizable().scaledToFit()
+                    .frame(width: 36, height: 36)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Presentaciones")
                         .font(.kithDisplay(17, .bold, relativeTo: .headline))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(.white)
                     Text(pendientes == 0
                          ? "Gente de tu red que encaja con quien conoces"
-                         : "\(pendientes) \(pendientes == 1 ? "presentación" : "presentaciones") para ti")
-                        .font(.kithTexto(15)).foregroundStyle(Theme.textSecondary)
+                         : "\(pendientes) \(pendientes == 1 ? "presentación" : "presentaciones") esperando")
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.blancoSuave)
                         .contentTransition(.numericText(value: Double(pendientes)))
                 }
                 Spacer(minLength: 0)
+                if pendientes > 0 {
+                    Text("\(pendientes)")
+                        .font(.kithDato(15, .bold))
+                        .foregroundStyle(Theme.noche)
+                        .padding(.horizontal, 8)
+                        .frame(minWidth: 28, minHeight: 28)
+                        .background(Color.white, in: .capsule)
+                        .contentTransition(.numericText())
+                        .keyframeAnimator(initialValue: 1.0, trigger: latido) { insignia, escala in
+                            insignia.scaleEffect(escala)
+                        } keyframes: { _ in
+                            SpringKeyframe(1.08, duration: 0.2, spring: .init(duration: 0.4, bounce: 0.3))
+                            SpringKeyframe(1, duration: 0.2, spring: .init(duration: 0.4, bounce: 0.3))
+                        }
+                        .accessibilityHidden(true)
+                }
                 Image(systemName: "chevron.right")
                     .font(.kith(.subheadline, .semibold))
-                    .foregroundStyle(Theme.cielo)
+                    .foregroundStyle(.white)
+                    .accessibilityHidden(true)
             }
-            .padding(16)
             .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-            .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+            .kithFila(padding: 16)
+            .contentShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.3), value: pendientes)
+        .buttonStyle(.softPlain)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.3), value: pendientes)
+        .onAppear { if !reduceMotion, pendientes > 0 { latido.toggle() } }
+        .onChange(of: pendientes) { antes, ahora in
+            if !reduceMotion, antes == 0, ahora > 0 { latido.toggle() }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(pendientes == 0 ? "" : "\(pendientes) pendientes")
         .accessibilityHint("Abre las presentaciones de tu red")
     }
 }
 
 /// Hoja con la pantalla de presentaciones, alimentada por el servidor (v1.4).
 /// Cada logro (presentar, pedir, aceptar) vibra al confirmarlo el servidor y la lista cambia con un muelle.
+/// Los fallos de las acciones se enseñan en la ficha (la alerta de siempre no sale con una hoja abierta).
 struct PresentacionesHoja: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -74,14 +105,16 @@ struct PresentacionesHoja: View {
     /// Nombre de la otra persona de cada conexión de tu red, por id de conexión.
     let nombres: [String: String]
     @State private var cargada = false
-    @State private var fallo = false
+    @State private var falloCarga = false
+    /// Mensaje del último fallo de una acción, para la ficha.
+    @State private var fallo: String?
     /// Suben cuando el servidor confirma un logro o algo falla: disparan la vibración.
     @State private var logros = 0
     @State private var fallos = 0
 
     var body: some View {
-        PresentacionesView(carga: carga, reintentar: { Task { await cargar() } }) { id, accion in
-            Task { await hacer(accion, en: id) }
+        PresentacionesView(carga: carga, fallo: fallo, reintentar: { Task { await cargar() } }) { id, accion in
+            await hacer(accion, en: id)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.3), value: app.presentaciones)
         .sensoryFeedback(.success, trigger: logros)
@@ -92,7 +125,7 @@ struct PresentacionesHoja: View {
 
     private var carga: PresentacionesView.Carga {
         guard cargada else { return .cargando }
-        if Self.enseñaError(fallo: fallo, vacia: app.presentaciones.isEmpty) { return .error }
+        if Self.enseñaError(fallo: falloCarga, vacia: app.presentaciones.isEmpty) { return .error }
         return .datos(app.presentaciones.map {
             PresentacionVista($0, quien: $0.presenta?.nombre ?? nombres[$0.conexionId] ?? "Alguien de tu red")
         })
@@ -103,30 +136,37 @@ struct PresentacionesHoja: View {
     nonisolated static func enseñaError(fallo: Bool, vacia: Bool) -> Bool { fallo && vacia }
 
     private func cargar() async {
-        fallo = !(await app.cargarPresentaciones())
+        falloCarga = !(await app.cargarPresentaciones())
         cargada = true
     }
 
-    private func hacer(_ accion: PresentacionAccion, en id: String) async {
+    /// `true` si el servidor ha dicho que sí. Si no, el mensaje pasa a la ficha y no queda en la alerta.
+    private func hacer(_ accion: PresentacionAccion, en id: String) async -> Bool {
         let ok: Bool
         switch accion {
         case .presentar: ok = await app.presentar(id, conCafe: false)
         case .proponerCafe: ok = await app.presentar(id, conCafe: true)
         case .pedirleAAna: ok = await app.pedir(id)
         case .aceptar: ok = await app.responder(presentacion: id, acepta: true)
-        case .pasar:
-            await app.responder(presentacion: id, acepta: false)
-            return
+        case .pasar: ok = await app.responder(presentacion: id, acepta: false)
         case .verCafe:
             app.quedadaAbierta = app.presentaciones.first { $0.id == id }?.quedadaId
             app.selectedTab = .quedadas
             dismiss()
-            return
+            return true
         case .bloquear:
-            app.errorMessage = "Bloquear y denunciar llega en la próxima versión."
-            return
+            fallo = "Bloquear y denunciar llega en la próxima versión."
+            return false
         }
-        if ok { logros += 1 } else { fallos += 1 }
+        if ok {
+            fallo = nil
+            if accion != .pasar { logros += 1 }
+        } else {
+            fallo = app.errorMessage ?? "No ha salido. Prueba otra vez."
+            app.errorMessage = nil
+            fallos += 1
+        }
+        return ok
     }
 }
 

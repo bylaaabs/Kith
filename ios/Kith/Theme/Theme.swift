@@ -274,3 +274,32 @@ private struct KithGlass<S: Shape>: ViewModifier {
         }
     }
 }
+
+// MARK: - Tarjetas y filas sobre el azul (Tus kith, Presentaciones y Yo)
+
+extension Theme {
+    /// Velo bajo el cristal para que el texto blanco pequeño llegue a AA sobre el azul.
+    static let velo = noche.opacity(0.22)
+    /// Texto secundario sobre azul o cristal (usar siempre en semibold).
+    static let blancoSuave = Color.white.opacity(0.88)
+    /// Relleno suave de "lo que ofreces" en tarjetas blancas.
+    static let cieloSuave = cielo.opacity(0.45)
+}
+
+extension View {
+    /// Documento sobre el azul: blanco 0,94, esquinas continuas, sombra de marca y sin trazo.
+    func kithTarjeta(padding: CGFloat = 18) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cardRadius, style: .continuous))
+            .shadow(color: Theme.noche.opacity(0.10), radius: 16, y: 6)
+    }
+
+    /// Fila de lista sobre el azul: velo + cristal, texto blanco.
+    func kithFila(padding: CGFloat = 14) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.velo, in: .rect(cornerRadius: Theme.cardRadius, style: .continuous))
+            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+}

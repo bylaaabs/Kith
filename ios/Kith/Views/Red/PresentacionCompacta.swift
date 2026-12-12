@@ -4,7 +4,7 @@ import SwiftUI
 /// Primero el porqué, luego el quién: Ana ve a Carla, Carla ve a Ana (quien la presenta) y Bruno ve silueta hasta que Carla acepta.
 struct PresentacionCompacta: View {
     let vista: PresentacionVista
-    /// En Inicio va destacada (borde azul); en la lista, plana.
+    /// En Inicio va destacada (sombra azul y punto); en la lista, plana.
     var destacada = false
     var abrir: () -> Void = {}
 
@@ -18,9 +18,12 @@ struct PresentacionCompacta: View {
             HStack(alignment: .top, spacing: 16) {
                 avatar
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(rotulo)
-                        .font(Red.rotulo)
-                        .foregroundStyle(Red.accion)
+                    HStack(spacing: 6) {
+                        if destacada { Circle().fill(Theme.accent).frame(width: 8, height: 8) }
+                        Text(rotulo)
+                            .font(Red.rotulo)
+                            .foregroundStyle(Theme.azul700)
+                    }
                     Text(vista.tituloCompacto)
                         .font(.kith(.headline))
                         .foregroundStyle(Red.texto)
@@ -38,11 +41,9 @@ struct PresentacionCompacta: View {
                     .padding(.top, 4)
                     .accessibilityHidden(true)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Red.tarjeta, in: .rect(cornerRadius: Red.cardRadius))
-            .overlay { if destacada { RoundedRectangle(cornerRadius: Red.cardRadius).strokeBorder(Red.accion, lineWidth: 1.5) } }
-            .contentShape(.rect(cornerRadius: Red.cardRadius))
+            .kithTarjeta(padding: 16)
+            .shadow(color: destacada ? Theme.accent.opacity(0.35) : .clear, radius: 18, y: 8)
+            .contentShape(.rect(cornerRadius: Red.cardRadius, style: .continuous))
         }
         .buttonStyle(PulsadoSuave())
         .sensoryFeedback(.selection, trigger: toque)
