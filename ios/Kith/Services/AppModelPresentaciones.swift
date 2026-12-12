@@ -38,9 +38,27 @@ extension AppModel {
         return true
     }
 
-    /// "Ver como Carla" (botón oculto en Yo): la pantalla enseña la tarjeta de ese papel.
-    func verComo(_ papel: PapelPresentacion?) {
+    /// "Ver como Carla" (atajo oculto en Yo, solo demo): cambia la sesión a Carla (R032) y recarga sus presentaciones.
+    /// Guarda la sesión original para `volverAMiPapel`. Con cualquier otro papel equivale a volver.
+    func verComo(_ papel: PapelPresentacion) async {
+        guard papel == .tePresentan else { await volverAMiPapel(); return }
+        guard servidorDemo else { errorMessage = "Solo disponible en la demo."; return }
+        guard let sesion = await intentar({ try await $0.verComo(papel: papel) }) else { return }
+        if sesionOriginal == nil, let token, let usuario { sesionOriginal = Sesion(token: token, usuario: usuario) }
+        guardarSesion(sesion)
         papelVisto = papel
+        presentaciones = []
+        await cargarPresentaciones()
+    }
+
+    /// Deja de ver como otra persona y vuelve a la sesión de antes.
+    func volverAMiPapel() async {
+        guard let original = sesionOriginal else { papelVisto = nil; return }
+        guardarSesion(original)
+        sesionOriginal = nil
+        papelVisto = nil
+        presentaciones = []
+        await cargarPresentaciones()
     }
 
     /// Nombre y correo al final del alta. Si falla, el error llega a quien llama para reintentar.

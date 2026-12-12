@@ -209,8 +209,27 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
     var conCafe: Bool
     var quedadaId: String? = nil
     /// v1.4: Bruno ya se lo ha pedido a Ana (tarjeta de Ana y de Bruno).
-    var pedida: Bool? = false
-    var estaPedida: Bool { pedida ?? false }
+    var pedida: Bool = false
+
+    init(id: String, conexionId: String, papel: PapelPresentacion, estado: EstadoPresentacion, porque: String,
+         otra: PersonaRevelada? = nil, conCafe: Bool, quedadaId: String? = nil, pedida: Bool = false) {
+        self.id = id; self.conexionId = conexionId; self.papel = papel; self.estado = estado; self.porque = porque
+        self.otra = otra; self.conCafe = conCafe; self.quedadaId = quedadaId; self.pedida = pedida
+    }
+
+    /// El servidor solo manda `pedida` cuando es true.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        conexionId = try c.decode(String.self, forKey: .conexionId)
+        papel = try c.decode(PapelPresentacion.self, forKey: .papel)
+        estado = try c.decode(EstadoPresentacion.self, forKey: .estado)
+        porque = try c.decode(String.self, forKey: .porque)
+        otra = try c.decodeIfPresent(PersonaRevelada.self, forKey: .otra)
+        conCafe = try c.decode(Bool.self, forKey: .conCafe)
+        quedadaId = try c.decodeIfPresent(String.self, forKey: .quedadaId)
+        pedida = try c.decodeIfPresent(Bool.self, forKey: .pedida) ?? false
+    }
 }
 
 // MARK: - Respuestas y peticiones

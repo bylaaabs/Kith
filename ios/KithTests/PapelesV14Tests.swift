@@ -18,11 +18,11 @@ struct PapelesV14Tests {
         let sin = try decode(Presentacion.self, """
         { "id": "PR1", "conexion_id": "C1", "papel": "recibes", "estado": "sugerida", "porque": "p", "con_cafe": false }
         """)
-        #expect(sin.estaPedida == false)
+        #expect(sin.pedida == false)
         let con = try decode(Presentacion.self, """
         { "id": "PR1", "conexion_id": "C1", "papel": "presentas", "estado": "sugerida", "porque": "p", "con_cafe": false, "pedida": true }
         """)
-        #expect(con.estaPedida)
+        #expect(con.pedida)
     }
 
     @Test func brunoNoVeANadieHastaQueCarlaAcepta() throws {

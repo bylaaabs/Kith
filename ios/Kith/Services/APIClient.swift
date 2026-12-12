@@ -164,4 +164,13 @@ nonisolated struct APIClient: KithService {
         struct In: Encodable { let nombre: String; let email: String; let comunidad: String? }
         _ = try await post("/api/registro", In(nombre: nombre, email: email, comunidad: comunidad), as: OK.self)
     }
+
+    /// Persona del kit que hace cada papel en la demo. Ana y Bruno son los dos iPhone: solo Carla se "ve como".
+    static let personaDemoCarla = "R032"
+
+    func verComo(papel: PapelPresentacion) async throws -> Sesion {
+        guard papel == .tePresentan else { throw KithError.servidor("Solo se puede ver como Carla.") }
+        struct In: Encodable { let personaId: String }
+        return try await post("/api/demo/entrar", In(personaId: Self.personaDemoCarla))
+    }
 }
