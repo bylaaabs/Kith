@@ -277,7 +277,7 @@ struct DatosFinalesView: View {
         let estilo: Font.TextStyle = size >= 17 ? .body : (size >= 15 ? .subheadline : .footnote)
         return .system(estilo).weight(peso)
     }
-    private static let error = Color(red: 1, green: 0.42, blue: 0.447) // #FF6B72, 7,6:1 sobre el fondo
+    private static let error = Theme.errorSobreNoche
 }
 
 /// Botón principal de esta pantalla. Activo: azul con texto oscuro. Inactivo: superficie y texto secundario,
