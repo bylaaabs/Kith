@@ -28,6 +28,10 @@ nonisolated struct Ficha: Codable, Hashable, Sendable {
 nonisolated struct Cita: Codable, Hashable, Sendable {
     var campo: String
     var texto: String
+    /// El servidor comprobó que el texto está literal en el perfil (dataset de Nova o Nova Recruiter).
+    var verificada: Bool? = nil
+    /// true = frase de la otra persona.
+    var delOtro: Bool? = nil
 }
 
 nonisolated enum EstadoPropuesta: String, Codable, Sendable {
@@ -41,6 +45,8 @@ nonisolated struct Propuesta: Codable, Hashable, Identifiable, Sendable {
     var porqueParaElOtro: String
     var pregunta: String
     var citas: [Cita]
+    /// De dónde viene la otra persona: "nova" (red de Nova Recruiter), "dataset" o "kith". Solo el origen.
+    var origen: String? = nil
     var estado: EstadoPropuesta
     var quedadaId: String?
     var semana: String
@@ -136,6 +142,8 @@ nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
     var novaImportado: Bool
     /// v1.2: franjas como "lab-manana" o "fin-tarde" (ver `Franjas`).
     var disponibilidad: [String]? = nil
+    /// Cuenta entrada con "Entrar con la demo": solo ahí se pintan los sellos de verificación.
+    var demo: Bool? = nil
 }
 
 // MARK: - Respuestas y peticiones

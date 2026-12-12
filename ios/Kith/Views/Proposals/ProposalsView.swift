@@ -52,7 +52,7 @@ struct ProposalsView: View {
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }
-            .sheet(item: $porQue) { PorQueSheet(propuesta: $0) }
+            .sheet(item: $porQue) { PorQueSheet(propuesta: $0, demo: app.usuario?.demo == true) }
             .fullScreenCover(item: $matchCon) { p in
                 MatchView(propuesta: p, onElegir: { matchCon = nil; abrir(p) },
                           onCambiar: { matchCon = nil; app.cambiarQuedada = true; abrir(p) }, onCerrar: { matchCon = nil })
@@ -126,6 +126,7 @@ struct ProposalsView: View {
         return ProposalCard(
             propuesta: p,
             busy: busy == p.id,
+            demo: app.usuario?.demo == true,
             onPorQue: { porQue = p },
             onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
             .offset(y: saliendo ? (arriba ? -1000 : 0) : dy)

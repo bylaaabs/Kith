@@ -4,7 +4,7 @@ import { preseleccionar } from "../agents/preseleccion.ts";
 import { CAMPOS_PRIVADOS, esAnonimo, identificables, rolNeutro } from "../agents/anonimato.ts";
 import type { Persona, Relacion } from "../agents/personas.ts";
 
-export type Cita = { campo: string; texto: string };
+export type Cita = { campo: string; texto: string; persona_id?: string; valida?: boolean };
 export type PropuestaMotor = {
   a: string; b: string; puntuacion: number; puntuacion_a: number; puntuacion_b: number;
   porque_para_a: string; porque_para_b: string; pregunta: string; citas: Cita[]; verificada: boolean;
@@ -43,7 +43,8 @@ function cita(p: Persona, campos: (keyof Persona["campos"])[], prohibidos: strin
   for (const campo of campos) {
     if (CAMPOS_PRIVADOS.has(campo) || !p.campos[campo]) continue;
     const texto = trozo(p.campos[campo]);
-    if (esAnonimo(texto, prohibidos)) return { campo, texto };
+    // valida: se comprueba de verdad que el trozo está literal en el campo (como hace el verificador del motor).
+    if (esAnonimo(texto, prohibidos)) return { campo, texto, persona_id: p.id, valida: p.campos[campo].includes(texto) };
   }
   return null;
 }
