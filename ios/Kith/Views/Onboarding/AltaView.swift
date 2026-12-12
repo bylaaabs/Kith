@@ -128,7 +128,7 @@ struct AltaView: View {
             if let error = modelo.errorPaso[modelo.paso] {
                 Text(error)
                     .font(.kithTexto(15, .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Color(hex: 0xB4231B))
+                    .foregroundStyle(Theme.error)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

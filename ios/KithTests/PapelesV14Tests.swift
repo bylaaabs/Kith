@@ -49,3 +49,28 @@ struct PapelesV14Tests {
         #expect(PresentacionEjemplos.carla(.rechazada).seMuestraEnLista() == false)
     }
 }
+
+/// #94 y #95: atajos de demo en /api/salud y quién presenta en la tarjeta de Carla.
+@Suite struct AtajosYPresentaTests {
+    private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return try d.decode(type, from: Data(json.utf8))
+    }
+
+    @Test func saludConAtajos() throws {
+        let s = try decode(Salud.self, #"{"ok":true,"demo":false,"atajos":true,"version":"1.4"}"#)
+        #expect(s.atajos == true)
+        #expect(s.demo == false)
+    }
+
+    @Test func saludDeUnServidorViejoSinAtajos() throws {
+        let s = try decode(Salud.self, #"{"ok":true,"demo":true}"#)
+        #expect(s.atajos == nil)
+    }
+
+    @Test func carlaSabeQuienLaPresenta() throws {
+        let p = try decode(Presentacion.self, #"{"id":"PR1","conexion_id":"C1","papel":"te_presentan","estado":"propuesta","porque":"x","con_cafe":false,"presenta":{"id":"R031","nombre":"Thomas L.","foto_url":null,"puesto":"","empresa":"","ciudad":"Madrid"}}"#)
+        #expect(p.presenta?.nombre == "Thomas L.")
+    }
+}

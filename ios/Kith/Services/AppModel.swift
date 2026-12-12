@@ -22,6 +22,8 @@ final class AppModel {
     /// El servidor arrancó en modo demo (`DEMO=1` → `/api/salud` `demo: true`): un solo iPhone, el otro es del kit.
     /// No se activa porque el motor esté degradado (`motor_degradado`).
     var servidorDemo = false
+    /// Atajos de demo abiertos en el servidor real (`ATAJOS_DEMO=1`): enseña la sección de demo sin simular el encuentro.
+    var atajosDemo = false
     /// Con el servidor en modo demo se puede simular el encuentro y pulsar "Estamos juntos".
     var encuentroSimulado: Bool { servidorDemo }
     var paso: Paso {
@@ -98,7 +100,7 @@ final class AppModel {
         // Un token `demo-…` es de cuando la app tenía servidor falso: no vale en el servidor real.
         if token?.hasPrefix("demo-") == true { cerrarSesion() }
         if let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: 3).salud() {
-            servidorDemo = salud.demo
+            servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
             sinServidor = false
         } else {
             sinServidor = true
@@ -123,7 +125,7 @@ final class AppModel {
         if !forzar, let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
         ultimaSonda = .now
         guard let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: forzar ? 3 : 2).salud() else { return false }
-        servidorDemo = salud.demo
+        servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
         sinServidor = false
         if recargar { recargas += 1 }
         return true

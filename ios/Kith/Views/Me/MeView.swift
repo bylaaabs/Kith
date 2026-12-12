@@ -73,7 +73,7 @@ struct MeView: View {
                 } footer: {
                     Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
                 }
-                if app.servidorDemo { DemoPresentacionesSection() }
+                if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
                 DemoPairSection()
             }
             .scrollContentBackground(.hidden)
@@ -131,7 +131,7 @@ struct ServidorSection: View {
             do {
                 let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
                 app.serverURL = url
-                app.servidorDemo = salud.demo
+                app.servidorDemo = salud.demo; app.atajosDemo = salud.atajos ?? salud.demo
                 let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
                 if app.sinServidor {
