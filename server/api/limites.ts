@@ -40,9 +40,14 @@ export function configLimites(sobre: Partial<ConfigLimites> = {}, env: NodeJS.Pr
 const HORA = 3_600_000, MINUTO = 60_000;
 const LOCAL = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
-/** IP del cliente. Las cabeceras del proxy solo se creen si la conexión llega del propio iMac (nginx / túnel). */
+// En Docker el nginx llega desde la red privada del contenedor (172.x), no desde 127.0.0.1.
+// KITH_PROXY_RED_PRIVADA=1 se fía también de esas direcciones: solo si el puerto no está publicado fuera de esa red.
+const PRIVADA = /^(::ffff:)?(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+const esProxy = (remota: string) => LOCAL.has(remota) || (process.env.KITH_PROXY_RED_PRIVADA === "1" && PRIVADA.test(remota));
+
+/** IP del cliente. Las cabeceras del proxy solo se creen si la conexión llega del proxy (nginx / túnel). */
 export function ipDe(remota: string, cabeceras: Record<string, unknown>): string {
-  if (!LOCAL.has(remota)) return remota;
+  if (!esProxy(remota)) return remota;
   const una = (v: unknown) => (Array.isArray(v) ? v[0] : v);
   const cf = String(una(cabeceras["cf-connecting-ip"]) ?? "").trim();
   if (cf && isIP(cf)) return cf;
