@@ -772,6 +772,16 @@ export async function crearApp(o: Opciones = {}) {
       return verPropuesta(propuestaDe(p.id, yo), yo);
     }],
 
+    // Deshacer "Pasar": la propuesta vuelve a pendiente (solo la tuya, de esta semana y sin quedada).
+    ["POST", /^\/api\/propuestas\/([^/]+)\/deshacer$/, ({ yo, params }) => {
+      const p = propuestaDe(params[0], yo);
+      const v = verPropuesta(p, yo);
+      if (v.estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
+      if (v.estado !== "pasada") falla(409, "Solo se puede deshacer un «Pasar».");
+      q(`UPDATE propuestas SET ${p.a === yo ? "resp_a" : "resp_b"} = NULL WHERE id = ?`).run(p.id);
+      return verPropuesta(propuestaDe(p.id, yo), yo);
+    }],
+
     ["GET", /^\/api\/quedadas$/, ({ yo }) =>
       (q("SELECT * FROM quedadas WHERE a = ? OR b = ? ORDER BY creada DESC").all(yo, yo) as Fila[]).map((x) => verQuedada(x, yo))],
 

@@ -404,7 +404,7 @@ test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre
   }
 });
 
-test("GET /api/propuestas/:id: una sola propuesta sin motor; ve el match, 404 si no es tuya, y pasar se puede deshacer", async () => {
+test("GET /api/propuestas/:id: una sola propuesta sin motor; ve el match, 404 si no es tuya; /deshacer devuelve un pasar a pendiente", async () => {
   const { app, llamar, entrar } = await arrancar();
   try {
     const t = await entrar("R010");
@@ -418,9 +418,13 @@ test("GET /api/propuestas/:id: una sola propuesta sin motor; ve el match, 404 si
     const otro = await entrar("R011");
     assert.equal((await llamar("GET", `/api/propuestas/${p.id}`, otro)).status, 404);
     assert.equal((await llamar("GET", "/api/propuestas/no-existe", t)).status, 404);
-    // Deshacer "Pasar": volver a responder que sí.
+    assert.equal((await llamar("POST", "/api/propuestas/no-existe/deshacer", t)).status, 404);
+    // Deshacer "Pasar": vuelve a pendiente; solo se deshace un pasar, y luego se puede aceptar.
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/deshacer`, t)).status, 409);
     assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: false })).json.estado, "pasada");
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/deshacer`, t)).json.estado, "pendiente");
     assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
+    assert.equal((await llamar("POST", `/api/propuestas/${p.id}/deshacer`, t)).status, 409, "con match no se deshace");
   } finally {
     await app.cerrar();
   }
