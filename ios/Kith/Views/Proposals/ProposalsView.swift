@@ -125,10 +125,16 @@ struct ProposalsView: View {
             deslizable { fallo(error) }
         } else if semana == nil {
             CargandoSobre(tinta: .white).frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if baraja.isEmpty {
+        } else if baraja.isEmpty, semana?.requiereEleccion != true {
             deslizable { final }
         } else {
-            SobresHoy(baraja: baraja, control: sobres) { p in tarjeta(p) }
+            if let s = semana, s.requiereEleccion, let e = s.eleccion {
+                EleccionSeisView(candidatas: e.candidatas, elegir: e.elegir, semana: s.semana) { ids in await elegir(ids) }
+                    .transition(.opacity)
+            } else {
+                SobresHoy(baraja: baraja, control: sobres) { p in tarjeta(p) }
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
         }
     }
 
@@ -388,12 +394,23 @@ struct ProposalsView: View {
     private func vigilarCartasNuevas() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(4))
-            guard app.atajosDemo, busy == nil, salida == nil, matchCon == nil, let actual = semana,
+            guard app.atajosDemo, busy == nil, semana?.requiereEleccion != true, salida == nil, matchCon == nil, let actual = semana,
                   let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
             let antes = Set(actual.propuestas.map(\.id))
             guard s.propuestas.contains(where: { !antes.contains($0.id) }) else { continue }
             aplicar(s)
         }
+    }
+
+    /// Las tres que has elegido pasan a ser tus sobres. Si falla (por ejemplo alguien ya se llenó), se vuelve a pedir la semana.
+    private func elegir(_ ids: [String]) async {
+        guard let nueva = await app.intentar({ try await $0.elegir(ids: ids) }) else {
+            fallos += 1
+            await traerSemana()
+            return
+        }
+        withAnimation(.spring(duration: 0.45)) { semana = nueva }
+        sobres.recarga(baraja.map(\.id))
     }
 
     private func deshacer(_ p: Propuesta) async {
