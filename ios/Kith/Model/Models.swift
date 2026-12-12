@@ -108,8 +108,11 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var otroAcepto: Bool? = nil
     /// v1.3: `false` en las quedadas directas que nacen de una presentación (sin pantalla a ciegas).
     var aCiegas: Bool? = nil
+    /// v1.5: la otra persona no lleva Kith en un iPhone (persona del kit). No se la busca: se pasa a cara a cara.
+    var otroSinMovil: Bool? = nil
 
     var esACiegas: Bool { aCiegas != false }
+    var sinSuMovil: Bool { otroSinMovil == true }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
 }
 

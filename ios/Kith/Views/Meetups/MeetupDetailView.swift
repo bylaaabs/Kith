@@ -253,7 +253,7 @@ struct MeetupDetailView: View {
         }
         .padding(.top, 6)
         QuedadaHero(quedada: q, mostrarPregunta: true, onAbrir: {}, onLlegado: { llegar(q) }, ocupado: busy,
-                    permitirLlegar: Formato.esHoy(q.hora) || q.yoLlegado || app.encuentroSimulado || app.atajosDemo)
+                    permitirLlegar: Formato.esHoy(q.hora) || q.yoLlegado || app.atajosDemo)
             .overlay(alignment: .topTrailing) {
                 if sellado || yaCelebrada(q.id) {
                     sello
@@ -291,7 +291,9 @@ struct MeetupDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             Group {
                 titulo(q.otroLlegado ? "Los dos habéis llegado" : "Ya estás allí")
-                subtitulo(q.otroLlegado ? "Pulsa Buscar y Kith os guía." : "Esperando a que llegue. No hace falta que hagas nada.")
+                subtitulo(q.otroLlegado ? "Pulsa Buscar y Kith os guía."
+                    : q.sinSuMovil ? "No usa Kith en el móvil. Cuando os veáis, pulsa Buscar y confirmad que estáis juntos."
+                    : "Esperando a que llegue. No hace falta que hagas nada.")
             }
             .id(q.otroLlegado)
             .transition(.opacity)

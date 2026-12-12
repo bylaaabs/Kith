@@ -35,6 +35,12 @@ struct EncounterFlowView: View {
     @State private var fuerzaLatido = 0.3
     /// "Aquí": 1,2 s de llegada antes de pasar a cara a cara.
     @State private var llegando = false
+    /// El otro canceló mientras buscabas: aviso y cierre.
+    @State private var cancelada = false
+    /// Contacto físico (o «Estamos juntos»): un golpe suave; el fuerte llega cuando el servidor confirma.
+    @State private var toques = 0
+    /// Última distancia anunciada a VoiceOver (cada ~5 m).
+    @State private var anunciada: Float?
 
     init(mode: Mode, encounter: Encounter) {
         self.mode = mode
@@ -42,7 +48,8 @@ struct EncounterFlowView: View {
         switch mode {
         case .quedada(let q):
             _quedada = State(initialValue: q)
-            _phase = State(initialValue: .buscar)
+            // Sin su iPhone no hay nada que buscar: directamente a cara a cara.
+            _phase = State(initialValue: q.sinSuMovil ? .caraACara : .buscar)
         case .encuentro:
             _phase = State(initialValue: .caraACara)
         }
@@ -59,7 +66,7 @@ struct EncounterFlowView: View {
                     }
                 case .caraACara:
                     FaceToFaceView(
-                        encounter: encounter, demo: app.encuentroSimulado, hasQuedada: quedadaId != nil,
+                        encounter: encounter, hasQuedada: quedadaId != nil, sinSuMovil: quedada?.sinSuMovil == true,
                         tapping: tapping, status: status, latido: latidos, fallos: fallos)
                 case .revelado(let c):
                     RevealView(conexion: c, hapticos: hapticos, onFundido: { fondoMatch = true }, onListo: { dismiss() })
@@ -67,6 +74,27 @@ struct EncounterFlowView: View {
             }
             .foregroundStyle(.white)
             .transition(.opacity)
+
+            if cancelada {
+                VStack(spacing: 10) {
+                    Image(systemName: "cup.and.saucer")
+                        .font(.system(size: 40, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text("Ha cancelado el café")
+                        .font(.kithDisplay(28, .heavy, relativeTo: .title))
+                    Text("No pasa nada: Kith te propondrá a otra persona.")
+                        .font(.kithTexto(16, .semibold))
+                        .foregroundStyle(Color.white.opacity(0.9))
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(.white)
+                .padding(28)
+                .kithGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .padding(.horizontal, Theme.margin)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                .accessibilityElement(children: .combine)
+            }
 
             if !isFinal {
                 BotonCerrarCristal { dismiss() }
@@ -88,13 +116,18 @@ struct EncounterFlowView: View {
         .onChange(of: scenePhase) { _, fase in
             if fase == .active { encounter.resume() }
         }
+        // Solo distancia medida de verdad (UWB): nunca se llega sola por una estimación.
         .onChange(of: encounter.distance) {
-            if phase == .buscar, let d = encounter.distance, d < 1.5 { llegar() }
+            guard phase == .buscar, let d = encounter.distance else { return }
+            if d < 1.5 { llegar() } else { anunciarDistancia(d) }
         }
         .onChange(of: encounter.tapped) { _, tapped in
             guard tapped else { return }
-            hapticos.tap()
+            toques += 1
             if phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
+        }
+        .onChange(of: status) { _, nuevo in
+            if let nuevo { anunciar(nuevo) }
         }
         .task(id: pollingId) { await poll() }
         .task(id: latiendo) { await latir() }
@@ -113,12 +146,26 @@ struct EncounterFlowView: View {
             }
         }
         .sensoryFeedback(.warning, trigger: fallos)
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.8), trigger: toques)
+        .sensoryFeedback(Haptics.aviso, trigger: cancelada) { _, nueva in nueva }
+    }
+
+    private func anunciar(_ texto: String) {
+        AccessibilityNotification.Announcement(texto).post()
+    }
+
+    /// Con VoiceOver, la distancia se dice cada ~5 m (no en cada lectura).
+    private func anunciarDistancia(_ d: Float) {
+        if let a = anunciada, abs(a - d) < 5 { return }
+        anunciada = d
+        anunciar("A \(Bearing.distanceText(meters: d))")
     }
 
     /// Llegada: la brújula se llena y dice "Aquí" 1,2 s; luego, cara a cara.
     private func llegar() {
         guard phase == .buscar, !llegando else { return }
         llegando = true
+        anunciar("Estáis a un paso. Juntad los iPhone.")
         Task {
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }
@@ -179,8 +226,7 @@ struct EncounterFlowView: View {
         encounter.start(
             myId: u?.id ?? "yo",
             grupo: qid,
-            peerTokenFromServer: quedada?.otroNiToken,
-            simulate: app.encuentroSimulado)
+            peerTokenFromServer: quedada?.otroNiToken)
     }
 
     /// Consulta la quedada cada 2 s: llegada del otro y su token de NearbyInteraction.
@@ -189,10 +235,31 @@ struct EncounterFlowView: View {
         while !Task.isCancelled {
             if let nueva = await app.intentar(reintentos: 0, silencioso: true, { try await $0.quedada(id: q.id) }) {
                 quedada = nueva
-                encounter.serverToken(nueva.otroNiToken)
+                switch nueva.estado {
+                case .cancelada:
+                    await cerrarCancelada()
+                    return
+                case .conectados:
+                    // El otro ya confirmó el tap: se pide la conexión y se revela aquí también.
+                    if !tapping { tapTask = Task { await tap(peerId: nil) } }
+                    return
+                default:
+                    encounter.serverToken(nueva.otroNiToken)
+                    if nueva.sinSuMovil, phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
+                }
             }
             try? await Task.sleep(for: .seconds(2))
         }
+    }
+
+    /// El otro canceló: para de buscar, avisa y cierra.
+    private func cerrarCancelada() async {
+        tapTask?.cancel()
+        encounter.stop()
+        withAnimation(.smooth) { cancelada = true }
+        anunciar("Ha cancelado el café.")
+        try? await Task.sleep(for: .seconds(2.4))
+        dismiss()
     }
 
     /// POST /api/tap. Conecta solo si los dos lo envían en menos de 30 s: reintenta mientras tanto.
@@ -202,6 +269,7 @@ struct EncounterFlowView: View {
         let otroId = quedadaId ?? peerId
         guard let otroId else {
             status = "Aún no veo el otro iPhone. Acercaos un poco más."
+            fallos += 1
             encounter.resetTap()
             return
         }
@@ -213,6 +281,7 @@ struct EncounterFlowView: View {
             do {
                 let r = try await app.service.tap(con: otroId)
                 if r.estado == .conectados, let c = r.conexion {
+                    hapticos.tap()
                     withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }
                     return
                 }
@@ -244,6 +313,11 @@ private struct FindView: View {
     let fuerza: Double
     let aqui: Bool
     let onClose: () -> Void
+    /// A los 12 s sin su iPhone ni distancia, el detalle propone el siguiente paso y el botón se ilumina.
+    @State private var sinRastro = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var perdido: Bool { sinRastro && encounter.distance == nil && !encounter.link.isConnected && !aqui }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -253,7 +327,7 @@ private struct FindView: View {
                     .foregroundStyle(Color.white.opacity(0.9))
                     .multilineTextAlignment(.center)
             }
-            Text(quedada?.otro.rol ?? "Buscando")
+            Text(titulo)
                 .font(.kithDisplay(22, .bold, relativeTo: .title3))
                 .multilineTextAlignment(.center)
             Spacer(minLength: 12)
@@ -270,8 +344,17 @@ private struct FindView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Button("Ya nos vemos", action: onClose)
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(BotonBlancoKith())
                 .disabled(aqui)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(Color.white.opacity(perdido ? 0.6 : 0), lineWidth: 2)
+                        .padding(-5)
+                        .scaleEffect(perdido && !reduceMotion ? 1.02 : 1)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: perdido)
+                        .allowsHitTesting(false)
+                }
+                .sensoryFeedback(Haptics.golpeMedio, trigger: perdido) { _, nuevo in nuevo }
             Text("Cuando estéis cara a cara, juntad los iPhone.")
                 .font(.kithTexto(15, .semibold))
                 .foregroundStyle(Color.white.opacity(0.9))
@@ -281,6 +364,17 @@ private struct FindView: View {
         .padding(.top, 52)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
+        .task {
+            try? await Task.sleep(for: .seconds(12))
+            guard !Task.isCancelled else { return }
+            withAnimation(.smooth) { sinRastro = true }
+        }
+    }
+
+    /// El puesto a ciegas; en un café directo (sin puesto) o sin quedada, un título genérico.
+    private var titulo: String {
+        guard let q = quedada else { return "Buscando" }
+        return q.otro.rol.isEmpty ? (q.esACiegas ? "Buscando" : "Tu café") : q.otro.rol
     }
 
     /// La cifra en Allo con cifras tabulares y la unidad más pequeña.
@@ -323,8 +417,11 @@ private struct FindView: View {
         if encounter.finder.permisoDenegado {
             return "Activa «Dispositivos cercanos» en Ajustes. Mientras, pulsad «Ya nos vemos»."
         }
+        if encounter.link.redLocalDenegada {
+            return "Activa «Red local» para Kith en Ajustes. Mientras, pulsad «Ya nos vemos»."
+        }
         if let a = encounter.angle, let d = encounter.distance { return "Está a \(Bearing.distanceText(meters: d)), \(Bearing.text(angle: a))." }
-        if encounter.distance != nil, !encounter.simulated {
+        if encounter.distance != nil {
             if encounter.finder.usesCameraAssistance || encounter.finder.needsMovement {
                 return "Mueve un poco el iPhone para orientar la aguja."
             }
@@ -334,8 +431,13 @@ private struct FindView: View {
             return "Apunta con la parte de arriba del iPhone hacia delante."
         }
         if encounter.link.isConnected { return "Estáis a pocos metros. Mira a tu alrededor." }
-        if encounter.noUWB && !encounter.simulated { return "Este iPhone no mide la distancia. Pulsad «Ya nos vemos» cuando estéis cara a cara." }
-        return "No encuentro su iPhone. Acercaos un poco más."
+        if encounter.noUWB { return "Este iPhone no mide la distancia. Pulsad «Ya nos vemos» cuando estéis cara a cara." }
+        if perdido {
+            return quedada?.otroLlegado == true
+                ? "Ya ha llegado. Si os veis, pulsa «Ya nos vemos»."
+                : "Aún no veo su iPhone. Si ya os veis, pulsa «Ya nos vemos»."
+        }
+        return "Buscando su iPhone. Mantén Kith abierto."
     }
 }
 
@@ -375,7 +477,12 @@ private struct Brujula: View {
                     .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.3), value: aqui)
                 if let angle {
                     ZStack {
-                        Circle().fill(Theme.noche).frame(width: 12, height: 12).offset(y: -r * 0.714)
+                        Circle()
+                            .fill(aqui ? Theme.noche : .white)
+                            .frame(width: 12, height: 12)
+                            .shadow(color: .white.opacity(aqui ? 0 : 0.8), radius: 6)
+                            .overlay(Circle().strokeBorder(Color.white.opacity(aqui ? 0 : 0.45), lineWidth: 1).padding(-5))
+                            .offset(y: -r * 0.714)
                         Aguja()
                             .fill(aqui ? Theme.noche : .white)
                             .overlay(Aguja().stroke(aqui ? Theme.noche : .white, style: StrokeStyle(lineWidth: 6, lineJoin: .round)))
@@ -460,8 +567,9 @@ private struct LatidoOnda: View {
 
 private struct FaceToFaceView: View {
     let encounter: Encounter
-    let demo: Bool
     let hasQuedada: Bool
+    /// La otra persona no lleva Kith en un iPhone: el tap lo confirma quien está allí.
+    let sinSuMovil: Bool
     let tapping: Bool
     let status: String?
     /// Cambia con cada latido: las dos tazas y la onda laten con él.
@@ -506,33 +614,41 @@ private struct FaceToFaceView: View {
                 peerStatus
                 if let status {
                     capsula(status)
+                } else if sinSuMovil, !conectando {
+                    capsula("No usa Kith en el móvil. Cuando estéis juntos, pulsa «Estamos juntos».")
+                } else if encounter.link.redLocalDenegada, !conectando {
+                    capsula("Activa «Red local» para Kith en Ajustes para ver su iPhone.")
                 } else if ayuda, !conectando {
-                    capsula("Abrid Kith los dos en esta pantalla y acercad los iPhone.")
+                    capsula(hasQuedada
+                        ? "¿No conecta? Pulsa «Estamos juntos» cuando estéis frente a frente."
+                        : "Abrid Kith los dos en esta pantalla y acercad los iPhone.")
                 }
             }
             .animation(.smooth(duration: 0.25), value: status)
             .animation(.smooth(duration: 0.25), value: ayuda)
-            if hasQuedada || encounter.link.isConnected || encounter.simulated {
+            if hasQuedada || encounter.link.isConnected {
                 Button {
                     encounter.confirmTogether(allowed: hasQuedada)
                 } label: {
-                    if tapping { ProgressView().tint(.white) } else { Text(fallos > 0 && !conectando ? "Probar otra vez" : "Estamos juntos") }
+                    if tapping { ProgressView().tint(Theme.noche) } else { Text(fallos > 0 && !conectando ? "Probar otra vez" : "Estamos juntos") }
                 }
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(BotonBlancoKith())
                 .disabled(tapping)
+                .transition(.opacity)
             }
-            Text("Juntad la parte de arriba de los iPhone.")
+            Text(sinSuMovil ? "Saludad y pulsa «Estamos juntos»." : "Juntad la parte de arriba de los iPhone.")
                 .font(.kithTexto(15, .semibold))
                 .foregroundStyle(Color.white.opacity(0.9))
                 .multilineTextAlignment(.center)
         }
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
+        .animation(.smooth(duration: 0.25), value: encounter.link.isConnected)
         .task {
-            guard !hasQuedada else { return }
+            guard !sinSuMovil else { return }
             try? await Task.sleep(for: .seconds(15))
             guard !Task.isCancelled else { return }
-            withAnimation(.smooth) { ayuda = !encounter.link.isConnected && !encounter.simulated }
+            withAnimation(.smooth) { ayuda = !encounter.link.isConnected }
         }
     }
 
@@ -553,7 +669,7 @@ private struct FaceToFaceView: View {
             Text(Bearing.distanceText(meters: d)).font(.kithDato(15, .semibold)).foregroundStyle(Color.white.opacity(0.9))
         } else if encounter.link.isConnected {
             Text("Conectado con su iPhone").font(.kithTexto(15, .semibold)).foregroundStyle(Color.white.opacity(0.9))
-        } else if !demo {
+        } else if !sinSuMovil {
             Text("Buscando su iPhone…").font(.kithTexto(15, .semibold)).foregroundStyle(Color.white.opacity(0.9))
         }
     }

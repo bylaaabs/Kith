@@ -24,8 +24,6 @@ final class AppModel {
     var servidorDemo = false
     /// Atajos de demo abiertos en el servidor real (`ATAJOS_DEMO=1`): enseña la sección de demo sin simular el encuentro.
     var atajosDemo = false
-    /// Con el servidor en modo demo se puede simular el encuentro y pulsar "Estamos juntos".
-    var encuentroSimulado: Bool { servidorDemo }
     var paso: Paso {
         didSet { UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso) }
     }
