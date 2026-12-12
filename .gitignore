@@ -4,3 +4,6 @@ resources/
 node_modules/
 .DS_Store
 server/data/kith.db*
+
+# Worktrees locales de Claude Code
+.claude/worktrees/
