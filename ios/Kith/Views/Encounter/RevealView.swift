@@ -1,10 +1,24 @@
 import SwiftUI
 
 /// 06 Tap y revelado: nombre, foto, empresa y la pregunta para empezar.
+/// Antes de la persona, una ceremonia corta (~1,3 s): los dos anillos de la marca se acercan, se solapan
+/// y se funden con un destello; entonces aparece la persona en escalón de 50 ms. Tiempos en `TiempoRevelado`.
+/// Con «Reducir movimiento» solo hay fundido y un pulso. VoiceOver no lee a la persona hasta que aparece.
 struct RevealView: View {
     let conexion: Conexion
+    var hapticos: HapticsEncuentro?
     let onSave: () -> Void
-    @State private var revealed = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fase = Fase.lejos
+
+    private enum Fase: Int, Comparable {
+        case lejos, juntos, fundidos, persona
+        static func < (a: Fase, b: Fase) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    private static let tamano: CGFloat = 142
+    private var visible: Bool { fase == .persona }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -12,21 +26,35 @@ struct RevealView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 24)
-            PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 132)
-                .padding(5)
-                .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 3))
-                .blur(radius: revealed ? 0 : 24)
-                .scaleEffect(revealed ? 1 : 0.6)
+            ZStack {
+                anillos
+                PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 132)
+                    .padding(5)
+                    .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 3))
+                    .blur(radius: visible || reduceMotion ? 0 : 18)
+                    .scaleEffect(visible || reduceMotion ? 1 : 0.85)
+                    .aparece(visible, orden: 0, reduceMotion: reduceMotion)
+            }
+            .frame(width: Self.tamano, height: Self.tamano)
             VStack(spacing: 4) {
                 Text(conexion.otra.nombre)
                     .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
-                Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.body)
-                    .foregroundStyle(Theme.textSecondary)
+                    .aparece(visible, orden: 1, reduceMotion: reduceMotion)
+                if !conexion.otra.puesto.isEmpty {
+                    Text(conexion.otra.puesto)
+                        .font(.body)
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .aparece(visible, orden: 2, reduceMotion: reduceMotion)
+                }
+                if !conexion.otra.empresa.isEmpty {
+                    Text(conexion.otra.empresa)
+                        .font(.body.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .aparece(visible, orden: 3, reduceMotion: reduceMotion)
+                }
             }
-            .opacity(revealed ? 1 : 0)
-            .offset(y: revealed ? 0 : 12)
 
             if let pregunta = conexion.pregunta {
                 VStack(alignment: .leading, spacing: 6) {
@@ -35,7 +63,7 @@ struct RevealView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .kithCard()
-                .opacity(revealed ? 1 : 0)
+                .aparece(visible, orden: 4, reduceMotion: reduceMotion)
             }
 
             HStack(spacing: 8) {
@@ -43,18 +71,83 @@ struct RevealView: View {
                 InfoTile(systemImage: "calendar", text: Formato.dia(conexion.cuando))
                 InfoTile(systemImage: "checkmark.shield", text: "Verificado en persona")
             }
-            .opacity(revealed ? 1 : 0)
+            .aparece(visible, orden: 5, reduceMotion: reduceMotion)
 
             Spacer(minLength: 8)
             Button("Guardar en mi red", action: onSave)
                 .buttonStyle(.kithPrimary)
+                .aparece(visible, orden: 6, reduceMotion: reduceMotion)
         }
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
-        .onAppear {
-            withAnimation(.spring(duration: 0.9, bounce: 0.3).delay(0.1)) { revealed = true }
-        }
+        .task { await ceremonia() }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Turquesa y coral, como el logo: lejos → solapados → uno solo con destello → se apagan bajo el avatar.
+    private var anillos: some View {
+        let separacion: CGFloat = switch fase {
+        case .lejos: 92
+        case .juntos: 36
+        case .fundidos, .persona: 0
+        }
+        return ZStack {
+            Circle()
+                .fill(Theme.textPrimary)
+                .blur(radius: 28)
+                .opacity(fase == .fundidos ? 0.45 : 0)
+                .scaleEffect(fase >= .fundidos ? 1.15 : 0.6)
+            Circle()
+                .strokeBorder(Theme.accent, lineWidth: fase >= .fundidos ? 3 : 6)
+                .offset(x: -separacion)
+            Circle()
+                .strokeBorder(Theme.accentAlt, lineWidth: fase >= .fundidos ? 3 : 6)
+                .offset(x: separacion)
+                .blendMode(.screen)
+        }
+        .frame(width: Self.tamano, height: Self.tamano)
+        .opacity(fase == .persona || reduceMotion ? 0 : 1)
+        .scaleEffect(fase == .persona ? 1.08 : 1)
+        .accessibilityHidden(true)
+    }
+
+    /// Mueve las fases con los mismos tiempos que el patrón háptico, que se programa entero de una vez.
+    private func ceremonia() async {
+        guard fase == .lejos else { return }
+        hapticos?.revelado(reducirMovimiento: reduceMotion)
+        if reduceMotion {
+            fase = .persona
+            anunciar()
+            return
+        }
+        withAnimation(.spring(duration: 0.55, bounce: 0)) { fase = .juntos }
+        try? await Task.sleep(for: .seconds(TiempoRevelado.fundido))
+        guard !Task.isCancelled else { return }
+        withAnimation(.spring(duration: 0.4, bounce: 0)) { fase = .fundidos }
+        try? await Task.sleep(for: .seconds(TiempoRevelado.persona - TiempoRevelado.fundido))
+        guard !Task.isCancelled else { return }
+        withAnimation(.smooth(duration: 0.45)) { fase = .persona }
+        anunciar()
+    }
+
+    private func anunciar() {
+        AccessibilityNotification.Announcement("Conexión hecha con \(conexion.otra.nombre)").post()
+    }
+}
+
+private extension View {
+    /// Escalón del revelado: cada pieza entra `orden × 50 ms` después de la foto. Oculta (también para
+    /// VoiceOver y para tocar) hasta que le toca. Con «Reducir movimiento», fundido sin desplazamiento.
+    func aparece(_ visible: Bool, orden: Int, reduceMotion: Bool) -> some View {
+        opacity(visible ? 1 : 0)
+            .offset(y: visible || reduceMotion ? 0 : 10)
+            .animation(
+                reduceMotion
+                    ? .easeOut(duration: 0.35)
+                    : .spring(duration: 0.5, bounce: 0.1).delay(Double(orden) * TiempoRevelado.escalon),
+                value: visible)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
     }
 }
 
