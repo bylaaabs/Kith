@@ -1,0 +1,44 @@
+# Despliegue en laaabs-2 (API de Kith + landing): `docker compose up -d --build`. Guía completa en docs/despliegue.md.
+# Con el túnel de Cloudflare (https, sin abrir puertos): `docker compose --profile tunel up -d --build`.
+services:
+  kith:
+    build: .
+    image: kith-server
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8787"   # dentro del contenedor siempre 8787; el puerto de fuera es PORT del .env
+    ports:
+      # BIND=127.0.0.1 cuando todo entra por el túnel (así el puerto no queda abierto a internet).
+      - "${BIND:-0.0.0.0}:${PORT:-8787}:8787"
+    volumes:
+      - ./datos:/datos
+
+  # Landing con alta (web/landing). Misma imagen; altas en ./datos/altas.db.
+  landing:
+    image: kith-server
+    restart: unless-stopped
+    command: ["node", "web/landing/server.ts"]
+    environment:
+      PORT: "8788"
+      LANDING_DB: /datos/altas.db
+    ports:
+      - "${BIND:-0.0.0.0}:${LANDING_PORT:-8788}:8788"
+    volumes:
+      - ./datos:/datos
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    depends_on:
+      - kith
+
+  tunel:
+    profiles: ["tunel"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}   # del .env: Cloudflare Zero Trust > Networks > Tunnels
+    depends_on:
+      - kith

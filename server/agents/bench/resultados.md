@@ -4,10 +4,10 @@ Generado con `node bench.ts` · 200 personas del kit · etiquetas: Claude (cach�
 
 | Motor | Propuestas | Dos lados ≥ τ | Lado peor (media) | Cobertura | Cobertura útil | Gini recibidas | Máx. recibidas |
 |---|---|---|---|---|---|---|---|
-| aleatorio | 600 | 33 % | 0.20 | 100 % | 71 % | 0.34 | 8 |
-| un_lado | 600 | 73 % | 0.43 | 100 % | 95 % | 0.64 | 22 |
-| voraz_dos_lados | 600 | 100 % | 0.67 | 100 % | 100 % | 0.49 | 19 |
-| nuestro | 570 | 100 % | 0.61 | 100 % | 100 % | 0.05 | 3 |
+| aleatorio | 600 | 32 % | 0.20 | 100 % | 66 % | 0.34 | 8 |
+| un_lado | 600 | 74 % | 0.44 | 100 % | 97 % | 0.60 | 19 |
+| voraz_dos_lados | 600 | 100 % | 0.66 | 100 % | 100 % | 0.47 | 17 |
+| nuestro | 566 | 100 % | 0.62 | 100 % | 100 % | 0.05 | 3 |
 
 - **Dos lados ≥ τ**: % de propuestas en las que los dos ganan algo (min(s(A←B), s(B←A)) ≥ τ).
 - **Lado peor**: media de min(s(A←B), s(B←A)); mide si el que menos gana gana algo.

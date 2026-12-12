@@ -184,6 +184,19 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
   return hecho;
 }
 
+// Candidatos de una persona por orden: primero los que pasan el umbral; si no hay bastantes, el resto,
+// para no quedarse nunca con 0 propuestas.
+function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = []): Par[] {
+  const excluir = new Set(excluirIds);
+  const demanda = calcularDemanda(todosLosPares(com).filter((p) => dentroDeComunidad(com, p)));
+  const todos = [...com.perfiles.values()]
+    .filter((o) => !excluir.has(o.persona.id) && compartenComunidad(yo.persona, o.persona))
+    .map((o) => mutuo(yo, o, com))
+    .filter((p): p is Par => !!p);
+  const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
+  return [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, yo.persona.id));
+}
+
 async function calcularPara(id: string, opts: Opciones & { cuantas?: number; excluir?: string[] }, usarClaude: boolean): Promise<PropuestaMotor[]> {
   const com = await comunidad(opts.extra, false);
   const yo = com.perfiles.get(id);
@@ -191,15 +204,7 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
   // Etiquetar con Claude cuesta ~2 s antes de poder proponer, pero las reglas solas eligen peor a quien busca algo de nicho
   // (cofundador técnico para logística salía con restaurante y cuidados a domicilio). KITH_ETIQUETAR_CLAUDE=0 lo salta: ~4 s en vez de ~6,5 s.
   if (usarClaude && process.env.KITH_ETIQUETAR_CLAUDE !== "0" && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
-  const excluir = new Set(opts.excluir ?? []);
-  const demanda = calcularDemanda(todosLosPares(com).filter((p) => dentroDeComunidad(com, p)));
-  const todos = [...com.perfiles.values()]
-    .filter((o) => !excluir.has(o.persona.id) && compartenComunidad(yo.persona, o.persona))
-    .map((o) => mutuo(yo, o, com))
-    .filter((p): p is Par => !!p);
-  const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
-  // Primero los que pasan el umbral; si no hay bastantes, el resto por orden, para no quedarse nunca con 0 propuestas.
-  const pool = [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, id));
+  const pool = poolDe(yo, com, opts.excluir);
   const cuantas = opts.cuantas ?? CONFIG.capacidad;
   const vistas: PropuestaMotor[] = [];
   const usadas: Par[] = [];
@@ -213,6 +218,19 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
       const faltan = cuantas - vistas.filter((p) => p.verificada && p.fuente === "claude").length;
       vistas.push(...await primerasVerificadas(lote.map((p) => explicar(p, com, true, false, opts.cliente)), faltan));
       if (vistas.filter((p) => p.verificada && p.fuente === "claude").length >= cuantas) break;
+    }
+  }
+  if (!usarClaude) {
+    // Sin Claude (modo demo): primero las parejas del top cuyo porqué de Claude ya está en caché y verificado,
+    // que son las que habría elegido el camino con Claude. La plantilla queda de relleno.
+    for (const par of pool.slice(0, TANDA)) {
+      if (vistas.length >= cuantas) break;
+      const ya = tablaTextos()[clavePar(par.a, par.b)];
+      if (ya?.fuente !== "claude" || !ya.verificada) continue;
+      const g = girar(ya, par.a);
+      if (!verificarPar(g, com.perfiles.get(par.a)!.persona, com.perfiles.get(par.b)!.persona).ok) continue;
+      vistas.push(g);
+      usadas.push(par);
     }
   }
   for (const p of vistas) if (!p.verificada) console.warn(`[motor] ${p.a}-${p.b}: ${p.relleno ? "de relleno" : "descartada"} (${(p.fallos ?? []).join("; ")})`);
@@ -232,6 +250,19 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
   }
   const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => y.puntuacion - x.puntuacion);
   return variarPlantillas(finales, usadas.length ? usadas : pool, com).map((p) => girar(p, id));
+}
+
+// Deja escritos por Claude (cache/textos.json) los porqués de las parejas que el modo demo enseña a cada persona,
+// para que la demo vaya al instante con los textos reales del motor. Lo usa precalentar-textos.ts; el servidor no.
+// Cubre las mismas TANDA primeras parejas de cada persona que miraría el camino con Claude.
+export async function precalentarTextos(ids?: string[]): Promise<{ parejas: number; claude: number }> {
+  const com = await comunidad([], false);
+  const pares = new Map<string, Par>();
+  for (const id of ids ?? [...com.perfiles.keys()]) {
+    for (const par of poolDe(com.perfiles.get(id)!, com).slice(0, TANDA)) pares.set(clavePar(par.a, par.b), par);
+  }
+  const hechas = await enLotes([...pares.values()], 8, (par) => explicar(par, com, true));
+  return { parejas: pares.size, claude: hechas.filter((p) => p.fuente === "claude" && p.verificada).length };
 }
 
 const TANDA = 10;

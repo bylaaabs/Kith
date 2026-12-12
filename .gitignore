@@ -5,3 +5,5 @@ node_modules/
 .DS_Store
 server/data/kith.db*
 !.env.example
+/datos/
+web/landing/*.db*

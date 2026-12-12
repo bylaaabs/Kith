@@ -14,6 +14,7 @@ npm test             # recorrido completo por HTTP, tap que caduca y agitar
 npm run reset        # borra la base de datos (se vuelve a sembrar al arrancar)
 ```
 
+- **Desplegar en un servidor** (Docker, https con túnel de Cloudflare): `docs/despliegue.md`.
 - `GET /api/salud` dice si está en demo (`demo: true`) y qué motor usa (`real` o `stub`).
 - **Apuntar la app**: pega en la app la URL que imprime `npm run tunel` (`https://….trycloudflare.com`; tarda ~20 s en responder la primera vez). Con el iPhone en la misma wifi también vale `http://<IP del Mac>:8787`.
 - **Demo con un iPhone**: `POST /api/demo/entrar {"persona_id":"R007"}` da un token. Las personas del kit contestan solas (aceptan, proponen sitio y hora, llegan y hacen tap) a los `KIT_RETRASO_MS` (4000 por defecto). Sin Multipeer, el tap con una persona del kit se hace con `{"con": "<id de la quedada>"}`.

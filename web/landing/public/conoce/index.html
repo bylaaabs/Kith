@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kith · No te digo quién es. Te digo por qué.</title>
+<meta name="description" content="Cada semana te presento hasta tres personas que te conviene conocer. No te digo quién es: te digo por qué. El nombre y la cara, cuando os veáis.">
+<meta name="theme-color" content="#000000">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&display=swap">
+<link rel="stylesheet" href="/shared/alta.css">
+<style>
+:root{
+  --bg:#000;--tx:#f6f8fb;--ac:#0eb0a4;--mu:#9aa4b2;--s1:#0d1117;--s2:#151b23;--ln:rgba(246,248,251,.09);
+  --e:cubic-bezier(.22,1,.36,1);--rebote:cubic-bezier(.34,1.56,.64,1);
+  --pad:clamp(20px,5vw,64px);--nav:60px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--tx);font:16px/1.55 "DM Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1,h2,h3{font-weight:700;letter-spacing:-.03em;line-height:1.02}
+em{font-style:normal;color:var(--ac)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
+.ojo{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.ojo::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.voz{font-style:italic;color:var(--mu)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 22px;border-radius:10px;font-weight:700;font-size:16px;text-decoration:none;transition:transform .16s var(--e),background-color .2s,border-color .2s;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn-ac{background:var(--ac);color:#000}
+.btn-ln{border:1px solid rgba(246,248,251,.18);color:var(--tx)}
+@media (hover:hover){.btn-ac:hover{background:#13c3b6}.btn-ln:hover{border-color:var(--ac)}}
+.btn-s{height:38px;padding:0 14px;font-size:14px}
+
+/* Logo mínimo: dos aros que se tocan */
+.logo{position:relative;display:inline-block;width:31px;height:18px;flex:none}
+.logo::before,.logo::after{content:"";position:absolute;top:0;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--ac)}
+.logo::before{left:0}.logo::after{left:13px;border-color:var(--tx)}
+
+/* Nav */
+.nav{position:fixed;inset:0 0 auto;z-index:20;height:calc(var(--nav) + env(safe-area-inset-top));padding:env(safe-area-inset-top) var(--pad) 0;display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.marca{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.03em;text-decoration:none}
+
+/* ===== El personaje: dos aros y un punto ===== */
+.kith{--d:100px;--h:calc(var(--d)*.95);--p:max(7px,calc(var(--d)*.15));--claro:0;position:relative;width:calc(var(--d)*3.3);height:calc(var(--d)*1.75);flex:none}
+.kith[data-estado=sabe],.kith[data-estado=callado]{--h:calc(var(--d)*.72)}
+.kith[data-estado=presenta]{--h:calc(var(--d)*.43);--claro:1}
+.k-lado{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);transition:transform 1.1s var(--e)}
+.k-tu{transform:translateX(calc(var(--h)*-1))}
+.k-otra{transform:translateX(var(--h))}
+.k-resp{position:absolute;inset:0}
+.k-aro{position:absolute;inset:0;border-radius:50%;border:calc(var(--d)*.085) solid var(--ac)}
+.k-duda{border:max(1.5px,calc(var(--d)*.03)) dashed rgba(246,248,251,.55)}
+.k-niebla{border-color:rgba(246,248,251,.35);filter:blur(calc(var(--d)*.06))}
+.k-clara{border-color:var(--tx);opacity:var(--claro);transition:opacity .9s var(--e)}
+.k-retrato{position:absolute;inset:14%;border-radius:50%;overflow:hidden;opacity:0;transform:scale(.6);transition:opacity .6s .35s,transform 1s var(--rebote) .35s}
+.k-retrato svg{display:block;width:100%;height:100%}
+.kith[data-estado=presenta] .k-retrato{opacity:1;transform:none}
+.k-agente{position:absolute;left:50%;top:50%;width:0;height:0}
+.k-orbita{position:absolute;transform:translateX(var(--h));transition:transform 1.1s var(--e),opacity .4s}
+.k-gira{position:absolute}
+.k-gira::before,.k-aparca::before{content:"";position:absolute;width:var(--p);height:var(--p);margin:calc(var(--p)/-2) 0 0 calc(var(--p)/-2);border-radius:50%;background:var(--ac);box-shadow:0 0 calc(var(--p)*1.6) rgba(14,176,164,.7)}
+.k-gira::before{transform:translateY(calc(var(--d)*-.74))}
+.k-aparca{position:absolute;transform:translateY(calc(var(--d)*-.66)) scale(0);transition:transform .6s var(--rebote)}
+.k-aparca::before{transition:transform .5s var(--rebote),border-radius .3s}
+.k-chispa{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;border:2px solid var(--ac);opacity:0;pointer-events:none}
+.kith:not([data-estado=pensando]) .k-orbita{opacity:0}
+.kith[data-estado=sabe] .k-aparca{transform:translateY(calc(var(--d)*-.66)) scale(1)}
+.kith[data-estado=callado] .k-aparca{transform:translateY(0) scale(1)}
+.kith[data-estado=callado] .k-aparca::before{transform:scale(2.7,.34);border-radius:4px}
+.kith[data-estado=presenta] .k-aparca{transform:translateY(0) scale(0);transition-duration:.35s}
+@media (prefers-reduced-motion:no-preference){
+  .k-tu .k-resp{animation:resp-tu 4.4s ease-in-out infinite alternate}
+  .k-otra .k-resp{animation:resp-otra 4.4s ease-in-out infinite alternate}
+  .k-gira{animation:gira 6.5s linear infinite}
+  .kith[data-estado=sabe] .k-aparca::before{animation:salto 2.2s var(--e) infinite}
+  .kith[data-estado=callado] .k-aparca{animation:aguanta 3.6s ease-in-out infinite}
+  .kith[data-estado=presenta] .k-resp{animation:none}
+  .kith[data-estado=presenta] .k-chispa{animation:chispa 1.1s var(--e) .25s both}
+}
+@keyframes resp-tu{to{transform:translateX(5%) scale(1.035)}}
+@keyframes resp-otra{to{transform:translateX(-5%) scale(1.035)}}
+@keyframes gira{to{transform:rotate(1turn)}}
+@keyframes salto{0%,55%,100%{transform:none}20%{transform:translateY(-45%) scale(1.15)}38%{transform:scale(1.2,.85)}}
+@keyframes aguanta{50%{transform:translateY(0) scale(1.12)}}
+@keyframes chispa{from{opacity:1;transform:scale(.15)}to{opacity:0;transform:scale(1.9)}}
+.kith.sin-transicion .k-lado{transition-duration:.5s}
+
+/* ===== Hero ===== */
+.hero{min-height:100svh;padding-top:calc(var(--nav) + env(safe-area-inset-top) + 8px);display:grid;align-content:center}
+.hero .wrap{display:grid;gap:clamp(14px,3vw,40px);align-items:center;width:100%}
+.hero-sim{display:grid;justify-items:center;gap:6px}
+.hero-sim .kith{--d:clamp(54px,11vw,160px)}
+.pista{font-size:13px;min-height:1.6em;opacity:0;transition:opacity .4s}
+.hero-txt{display:grid;gap:clamp(14px,2.2vw,22px);justify-items:start}
+.hero h1{font-size:clamp(38px,5vw,76px)}
+.hero h1 em{display:block}
+.hero .lead{font-size:clamp(16px,1.6vw,20px);color:var(--mu);max-width:44ch}
+.hero .lead b{color:var(--tx);font-weight:500}
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+[data-contador]{font-size:14px;color:var(--mu);min-height:0}
+[data-contador] b{color:var(--tx)}
+@media (min-width:900px){
+  .hero .wrap{grid-template-columns:1.35fr 1fr}
+  .hero-sim{order:2}
+  .pista.on{opacity:1}
+}
+
+/* Texto cinético */
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.w>span{display:inline-block}
+@media (prefers-reduced-motion:no-preference){
+  .js .w>span{animation:sube 1s var(--e) both;animation-delay:calc(var(--i)*60ms + 120ms)}
+  .js [data-rev]{opacity:0;transform:translateY(22px);transition:opacity .8s var(--e),transform 1s var(--e);transition-delay:calc(var(--i,0)*90ms)}
+  .js [data-rev].is-in{opacity:1;transform:none}
+}
+@keyframes sube{from{transform:translateY(105%)}to{transform:none}}
+
+/* ===== Secciones ===== */
+.sec{padding:clamp(88px,13vw,180px) 0}
+.sec-cab{display:grid;gap:16px;margin-bottom:clamp(36px,6vw,72px);max-width:760px}
+.sec h2{font-size:clamp(34px,5.6vw,72px)}
+.sec .lead{font-size:clamp(16px,1.5vw,19px);color:var(--mu);max-width:56ch}
+
+/* Ruido */
+.cifras{display:grid;gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:20px;overflow:hidden}
+.cifra{background:var(--bg);padding:clamp(22px,3vw,36px);display:grid;gap:10px;align-content:start}
+.cifra-n{font-size:clamp(44px,6vw,80px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.cifra-n small{font-size:.42em;color:var(--mu);letter-spacing:-.02em;font-weight:500}
+.cifra p{color:var(--mu);max-width:36ch}
+.cifra .voz{color:var(--tx)}
+@media (min-width:760px){.cifras{grid-template-columns:1fr 1fr}}
+.nova{margin-top:28px;font-size:clamp(17px,1.8vw,22px);max-width:52ch}
+.fuente{margin-top:14px;font-size:13px;color:var(--mu)}
+
+/* ===== El acercamiento ===== */
+.acerca{position:relative}
+#alta,#como{scroll-margin-top:calc(var(--nav) + env(safe-area-inset-top) + 16px)}
+.pasos{display:none}
+.stage{padding:24px 0 40px}
+.stage-in{display:grid;gap:18px;align-content:center;height:100%}
+.stage-sim{display:grid;justify-items:center;gap:10px;text-align:center}
+.stage-sim .kith{--d:clamp(42px,12vw,150px)}
+.dice{font-size:clamp(15px,1.9vw,26px);line-height:1.35;max-width:30ch;min-height:2.7em;font-style:italic;color:var(--tx);transition:opacity .22s,transform .3s var(--e)}
+.dice.fuera{opacity:0;transform:translateY(6px)}
+.ticks{display:flex;gap:5px;list-style:none;padding:0}
+.ticks li{width:14px;height:3px;border-radius:2px;background:rgba(246,248,251,.16);transition:background-color .4s}
+.ticks li.on{background:var(--ac)}
+.ficha{background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:clamp(16px,2.4vw,28px);display:grid;gap:clamp(10px,1.6vw,18px);width:100%;max-width:480px;justify-self:center;font-size:clamp(14px,1.3vw,16px)}
+.ficha-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--mu);letter-spacing:.04em;text-transform:uppercase}
+.ficha-top span:last-child{color:var(--ac)}
+.quien{display:flex;align-items:center;gap:12px}
+.mini{position:relative;width:44px;height:44px;border-radius:50%;flex:none;border:2px dashed rgba(246,248,251,.4);display:grid;place-items:center;color:var(--mu);font-weight:700}
+.mini svg{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);border-radius:50%}
+.lbl{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}
+.nombre{font-size:clamp(18px,1.8vw,22px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chips>div{background:var(--s2);border-radius:10px;padding:8px 10px;min-width:0}
+.chips .campo-v{font-weight:500}
+.campo .campo-v{line-height:1.45}
+.pregunta .campo-v{font-weight:500;color:var(--tx)}
+.cita{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--ln);padding-top:clamp(10px,1.4vw,16px)}
+.buscar{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ac);flex:none}
+.flecha{width:30px;height:30px;border-radius:50%;background:rgba(14,176,164,.14);display:grid;place-items:center}
+.flecha svg{width:16px;height:16px;transform:rotate(-24deg)}
+.verif{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--ac)}
+.verif svg{width:18px;height:18px;flex:none}
+@media (min-width:900px){
+  .stage-in{grid-template-columns:1fr 1fr;gap:56px}
+  .stage-sim{gap:18px}
+  .ficha{justify-self:start}
+}
+/* Velado por capas (solo con JS) */
+.campo-v{position:relative;display:block}
+.velo{display:none}
+.js .acerca{height:560vh;height:560svh}
+.js .pasos{display:grid;position:absolute;inset:0;grid-template-rows:repeat(9,1fr);pointer-events:none}
+.js .stage{position:sticky;top:0;height:100vh;height:100svh;padding:calc(var(--nav) + env(safe-area-inset-top) + 10px) 0 14px}
+.js .velo{display:block;position:absolute;inset:0;filter:blur(7px);opacity:.8;pointer-events:none;user-select:none;-webkit-user-select:none;transition:opacity .7s var(--e)}
+.js .velo-barra{inset:.18em auto .18em 0;width:8.5em;border-radius:6px;background:rgba(246,248,251,.28);filter:blur(4px)}
+.js .campo-v>.claro{display:block;opacity:0;transform:translateY(6px) scale(.98);transform-origin:left;transition:opacity .6s .12s,transform .8s var(--e) .12s}
+.js .campo-v.on>.velo{opacity:0}
+.js .campo-v.on>.claro{opacity:1;transform:none}
+.js .bloque{opacity:.14;transition:opacity .6s}
+.js .verif.bloque:not(.on){opacity:0}
+.js .bloque.on{opacity:1}
+.js .mini svg{opacity:0;transform:scale(.5);transition:opacity .5s .3s,transform .9s var(--rebote) .3s}
+.js .mini.on svg{opacity:1;transform:none}
+@media (prefers-reduced-motion:no-preference){.bloque.on .flecha svg{animation:busca 2.4s ease-in-out infinite}}
+@keyframes busca{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){
+  .js .velo,.js .campo-v>.claro,.js .bloque,.js .mini svg,.dice,.k-lado,.k-clara,.k-retrato,.k-orbita,.k-aparca,.k-aparca::before{transition:none!important}
+}
+@media (max-width:899px) and (max-height:740px){
+  .js .stage-sim .kith{--d:36px}
+  .js .dice{font-size:14px}
+  .js .ficha{font-size:13.5px;gap:8px;padding:14px}
+  .js .mini{width:36px;height:36px}
+}
+.resumen{list-style:none;padding:0;display:grid;gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:20px;overflow:hidden;margin-top:clamp(40px,6vw,72px);counter-reset:r}
+.resumen li{background:var(--bg);padding:20px clamp(18px,2.4vw,28px);display:grid;grid-template-columns:auto 1fr;gap:14px;color:var(--mu);counter-increment:r}
+.resumen li::before{content:counter(r);font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums}
+.resumen b{color:var(--tx);font-weight:500}
+@media (min-width:900px){.resumen{grid-template-columns:repeat(5,1fr)}.resumen li{grid-template-columns:1fr}}
+
+/* ===== Reglas ===== */
+.reglas-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.reglas-cab .kith{--d:clamp(34px,5vw,56px)}
+.reglas{list-style:none;padding:0;border-top:1px solid var(--ln)}
+.regla{display:grid;gap:6px;padding:clamp(18px,2.6vw,30px) 0;border-bottom:1px solid var(--ln);transition:opacity .35s,transform .5s var(--e)}
+.regla h3{font-size:clamp(24px,3.6vw,46px)}
+.regla h3 span{color:var(--ac)}
+.regla p{color:var(--mu);max-width:52ch}
+@media (min-width:900px){.regla{grid-template-columns:1.25fr 1fr;align-items:baseline;gap:40px}}
+@media (hover:hover) and (pointer:fine){
+  .reglas:hover .regla{opacity:.28}
+  .reglas .regla:hover{opacity:1;transform:translateX(14px)}
+}
+
+/* ===== Locales y eventos ===== */
+.sitios{display:grid;gap:14px}
+@media (min-width:760px){.sitios{grid-template-columns:1fr 1fr}}
+.sitio{background:var(--s1);border:1px solid var(--ln);border-radius:20px;padding:clamp(22px,3vw,34px);display:grid;gap:10px;align-content:start}
+.sitio svg{width:38px;height:38px;color:var(--ac);margin-bottom:6px}
+.sitio h3{font-size:clamp(22px,2.4vw,28px)}
+.sitio p{color:var(--mu)}
+.pro{margin-top:18px;font-size:14px;color:var(--mu)}
+
+/* ===== Alta ===== */
+.alta-sec .wrap{display:grid;gap:clamp(28px,5vw,64px)}
+.alta-cab{display:grid;gap:18px;align-content:start;justify-items:start}
+.alta-cab .kith{--d:clamp(48px,7vw,84px);margin-left:calc(var(--d)*-.4)}
+.alta-cab h2{font-size:clamp(40px,6.4vw,84px)}
+.alta-cab .voz{font-size:clamp(16px,1.6vw,19px);color:var(--tx);min-height:1.6em}
+@media (min-width:960px){.alta-sec .wrap{grid-template-columns:1fr 1.05fr;align-items:start}.alta-cab{position:sticky;top:calc(var(--nav) + 40px)}}
+[data-alta]{--alta-bg:#0d1117;--alta-field:#05080c;--alta-line:rgba(246,248,251,.12);--alta-text:#f6f8fb;--alta-muted:#9aa4b2;--alta-accent:#0eb0a4;--alta-accent-text:#000;--alta-radius:20px}
+.alta-hecho h3{font-size:28px;margin-bottom:8px}
+
+/* Pie */
+.pie{border-top:1px solid var(--ln);padding:40px 0 calc(40px + env(safe-area-inset-bottom))}
+.pie .wrap{display:grid;gap:14px}
+.pie p{color:var(--mu);font-size:14px;max-width:62ch}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="retrato" viewBox="0 0 100 100">
+    <rect width="100" height="100" fill="#0b3a37"/>
+    <circle cx="78" cy="22" r="16" fill="#0eb0a4" opacity=".35"/>
+    <path d="M12 104C15 77 32 67 50 67s35 10 38 37Z" fill="#0eb0a4"/>
+    <path d="M50 67l-9 0 9 14 9-14Z" fill="#f6f8fb"/>
+    <rect x="43" y="50" width="14" height="19" rx="6" fill="#c7ac96"/>
+    <ellipse cx="50" cy="41" rx="17" ry="20" fill="#e6cdb8"/>
+    <path d="M31 44c-3-20 9-28 21-28 14 0 21 11 18 27-3-9-10-14-20-13-8 1-15 6-19 14Z" fill="#0a0d12"/>
+    <circle cx="33.5" cy="52" r="2.4" fill="#0eb0a4"/>
+  </symbol>
+</svg>
+
+<header class="nav">
+  <a class="marca" href="#top" aria-label="Inicio"><span class="logo" aria-hidden="true"></span><span data-brand>Kith</span></a>
+  <a class="btn btn-ac btn-s" href="#alta">Entrar</a>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="hero" aria-labelledby="h-hero">
+    <div class="wrap">
+      <div class="hero-sim">
+        <div class="kith" data-estado="pensando" id="k-hero" role="img" aria-label="Dos aros separados: tú y alguien a quien todavía no conoces. Entre los dos, un punto que piensa: soy yo.">
+          <div class="k-lado k-tu"><div class="k-resp"><div class="k-aro"></div></div></div>
+          <div class="k-lado k-otra"><div class="k-resp"><div class="k-aro k-niebla"></div><div class="k-aro k-duda"></div><div class="k-aro k-clara"></div></div></div>
+          <div class="k-agente"><div class="k-orbita"><div class="k-gira"></div></div><div class="k-aparca"></div><div class="k-chispa"></div></div>
+        </div>
+        <p class="pista voz" id="pista" aria-hidden="true">Acércate. A ver qué pasa.</p>
+      </div>
+      <div class="hero-txt">
+        <p class="ojo">Hola. Soy el que conoce a todo el mundo.</p>
+        <h1 id="h-hero" data-split>No te digo quién&nbsp;es. <em>Te digo por&nbsp;qué.</em></h1>
+        <p class="lead">Cada semana te presento hasta <b>tres personas</b> que te conviene conocer, y a las que tú también les convienes. El nombre y la cara, cuando os veáis.</p>
+        <div class="ctas">
+          <a class="btn btn-ac" href="#alta">Preséntame a alguien</a>
+          <a class="btn btn-ln" href="#como">Cómo lo hago</a>
+        </div>
+        <p data-contador></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Por qué existo -->
+  <section class="sec" aria-labelledby="h-ruido">
+    <div class="wrap">
+      <div class="sec-cab">
+        <p class="ojo" data-rev>Por qué existo</p>
+        <h2 id="h-ruido" data-rev>Me inventaron por el ruido.</h2>
+        <p class="lead" data-rev>Hoy cualquiera escribe cien mensajes en frío en un minuto. Por eso ya nadie los contesta. Yo hago lo contrario: pocas presentaciones, con motivo y en persona.</p>
+      </div>
+      <div class="cifras">
+        <div class="cifra" data-rev style="--i:0"><p class="cifra-n">91 <small>de 200</small></p><p>reciben a menudo mensajes que parecen escritos por una IA. <span class="voz">Yo no escribo ni uno.</span></p></div>
+        <div class="cifra" data-rev style="--i:1"><p class="cifra-n">22 <small>de 32</small></p><p>de los que contratan reciben más de 20 mensajes de desconocidos al mes. <span class="voz">No pienso ser el 21.</span></p></div>
+        <div class="cifra" data-rev style="--i:2"><p class="cifra-n">63 <small>frente a 20</small></p><p>eligen a antiguos compañeros antes que a LinkedIn como el canal más útil. <span class="voz">La confianza viene de haberse visto.</span></p></div>
+        <div class="cifra" data-rev style="--i:3"><p class="cifra-n">196 <small>de 415</small></p><p>relaciones en las que no se atreverían a pedir ayuda, aunque ya se conocen. <span class="voz">Por eso el porqué lo llevo yo.</span></p></div>
+      </div>
+      <p class="nova" data-rev>Y según Nova, alguien que llega recomendado tiene unas 13 veces más probabilidad de acabar contratado. El 95 % de los contratados por Nova no viene de ofertas publicadas.</p>
+      <p class="fuente">Encuesta de networking del kit de Nova: 200 profesionales en España, anonimizada.</p>
+    </div>
+  </section>
+
+  <!-- El acercamiento -->
+  <section id="como" aria-labelledby="h-como">
+    <div class="wrap sec" style="padding-bottom:0">
+      <div class="sec-cab">
+        <p class="ojo" data-rev>Cómo funciona</p>
+        <h2 id="h-como" data-rev>Acércate. Te lo cuento por capas.</h2>
+        <p class="lead" data-rev>Así te llega una propuesta. Baja despacio: cuanto más te acercas, más te cuento. Todo menos el nombre.</p>
+      </div>
+    </div>
+    <div class="acerca" id="acerca">
+      <div class="pasos" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="stage">
+        <div class="wrap stage-in">
+          <div class="stage-sim">
+            <div class="kith" data-estado="pensando" id="k-stage" role="img" aria-label="Tus dos aros se acercan a medida que conoces a la otra persona.">
+              <div class="k-lado k-tu"><div class="k-resp"><div class="k-aro"></div></div></div>
+              <div class="k-lado k-otra"><div class="k-resp"><div class="k-aro k-niebla"></div><div class="k-aro k-duda"></div><div class="k-aro k-clara"></div><div class="k-retrato"><svg viewBox="0 0 100 100"><use href="#retrato"/></svg></div></div></div>
+              <div class="k-agente"><div class="k-orbita"><div class="k-gira"></div></div><div class="k-aparca"></div><div class="k-chispa"></div></div>
+            </div>
+            <p class="dice" id="dice">Tengo a alguien para ti. No, no te digo quién. Acércate.</p>
+            <ol class="ticks" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+          </div>
+
+          <article class="ficha" aria-label="Ejemplo de propuesta a ciegas">
+            <div class="ficha-top"><span>Propuesta a ciegas</span><span>1 de 3 esta semana</span></div>
+            <div class="quien">
+              <div class="mini" data-paso="8" aria-hidden="true">?<svg viewBox="0 0 100 100"><use href="#retrato"/></svg></div>
+              <div><span class="lbl">Quién</span><span class="campo-v nombre" data-paso="8"><span class="claro">Alex Navarro</span><span class="velo velo-barra" aria-hidden="true"></span></span></div>
+            </div>
+            <div class="chips">
+              <div><span class="lbl">Sector</span><span class="campo-v" data-paso="1"><span class="claro">Fintech</span><span class="velo" aria-hidden="true">Fintech</span></span></div>
+              <div><span class="lbl">Seniority</span><span class="campo-v" data-paso="2"><span class="claro">Senior</span><span class="velo" aria-hidden="true">Senior</span></span></div>
+              <div><span class="lbl">Ciudad</span><span class="campo-v" data-paso="3"><span class="claro">Madrid</span><span class="velo" aria-hidden="true">Madrid</span></span></div>
+            </div>
+            <div class="campo"><span class="lbl">Por qué para ti</span><span class="campo-v" data-paso="4"><span class="claro">Pasó de consultoría a producto hace dos años: el salto que quieres dar tú.</span><span class="velo" aria-hidden="true">Pasó de consultoría a producto hace dos años: el salto que quieres dar tú.</span></span></div>
+            <div class="campo"><span class="lbl">Por qué para la otra persona</span><span class="campo-v" data-paso="5"><span class="claro">Busca a alguien que haya montado equipos de datos. Tú lo has hecho dos veces.</span><span class="velo" aria-hidden="true">Busca a alguien que haya montado equipos de datos. Tú lo has hecho dos veces.</span></span></div>
+            <div class="campo pregunta"><span class="lbl">Primera pregunta</span><span class="campo-v" data-paso="6"><span class="claro">«¿Qué te habría gustado saber antes de tu primer año en producto?»</span><span class="velo" aria-hidden="true">«¿Qué te habría gustado saber antes de tu primer año en producto?»</span></span></div>
+            <div class="cita bloque" data-paso="7">
+              <div><span class="lbl">Si aceptáis los dos</span>Café a 400 m de los dos · jueves 9:00</div>
+              <div class="buscar" aria-label="Buscar: la otra persona está a 12 metros"><span class="flecha"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></span>12 m</div>
+            </div>
+            <div class="verif bloque" data-paso="8"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="7.5"/><path d="m5.8 9.2 2.2 2.1 4.2-4.4"/></svg>Tap hecho. Conexión verificada en persona.</div>
+          </article>
+        </div>
+      </div>
+    </div>
+    <div class="wrap" style="padding-bottom:clamp(88px,13vw,180px)">
+      <ol class="resumen" data-rev>
+        <li><span><b>Me cuentas qué buscas.</b> Importas tu perfil de Nova y hablamos un minuto, por voz.</span></li>
+        <li><span><b>Hasta 3 propuestas a la semana,</b> a ciegas y con el porqué de los dos.</span></li>
+        <li><span><b>Aceptas o pasas.</b> Si aceptáis los dos, os doy sitio y hora.</span></li>
+        <li><span><b>Buscar os junta</b> con una flecha y la distancia. Tap, y aparecen nombre y foto.</span></li>
+        <li><span><b>Dos toques después:</b> ¿os ha servido? Afino la siguiente.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Reglas -->
+  <section class="sec" aria-labelledby="h-reglas" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-cab reglas-cab" style="max-width:none">
+        <div style="display:grid;gap:16px">
+          <p class="ojo" data-rev>Mis reglas</p>
+          <h2 id="h-reglas" data-rev>Lo que nunca hago.</h2>
+        </div>
+        <div class="kith" data-estado="callado" role="img" aria-label="Dos aros y, entre ellos, una raya: labios sellados.">
+          <div class="k-lado k-tu"><div class="k-resp"><div class="k-aro"></div></div></div>
+          <div class="k-lado k-otra"><div class="k-resp"><div class="k-aro k-niebla"></div><div class="k-aro k-duda"></div></div></div>
+          <div class="k-agente"><div class="k-orbita"><div class="k-gira"></div></div><div class="k-aparca"></div></div>
+        </div>
+      </div>
+      <ul class="reglas">
+        <li class="regla" data-rev><h3><span>No</span> te paso 300 contactos.</h3><p>Hasta tres por semana, bien pensados. Así a nadie le llueven peticiones y todas se contestan.</p></li>
+        <li class="regla" data-rev><h3><span>No</span> presento si solo gana uno.</h3><p>Si no hay un porqué en las dos direcciones, no hay propuesta.</p></li>
+        <li class="regla" data-rev><h3><span>No</span> hay botón de conectar.</h3><p>Conectáis cuando os veis y hacéis tap. Tu red solo tiene gente que has visto.</p></li>
+        <li class="regla" data-rev><h3><span>No</span> escribo en frío.</h3><p>Llegas con un motivo y una primera pregunta, no con un «¿hablamos?» que parece escrito por una IA.</p></li>
+        <li class="regla" data-rev><h3><span>No</span> cuento secretos.</h3><p>Después de quedar me dices en dos toques si os ha servido. Queda entre tú y yo, y solo lo uso para afinar.</p></li>
+        <li class="regla" data-rev><h3><span>No</span> me pongo pesado.</h3><p>Un minuto de entrevista al entrar y un repaso de 30 segundos a la semana. No hay chat.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Locales y eventos -->
+  <section class="sec" aria-labelledby="h-sitios" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-cab">
+        <p class="ojo" data-rev>Sitios de verdad</p>
+        <h2 id="h-sitios" data-rev>Os presento en un sitio, no en una bandeja de entrada.</h2>
+      </div>
+      <div class="sitios">
+        <div class="sitio" data-rev style="--i:0">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16h20v8a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z"/><path d="M28 18h2a4 4 0 0 1 0 8h-2M14 6c-1 2 1 3 0 5M20 6c-1 2 1 3 0 5"/></svg>
+          <h3>¿Tienes un local?</h3>
+          <p>Si tu café o tu bar queda cerca de los dos, lo propongo para quedar. Pagas por aparecer y lo marco como patrocinado. Sin trampas.</p>
+        </div>
+        <div class="sitio" data-rev style="--i:1">
+          <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="7" width="14" height="26" rx="3"/><path d="M6 15c-2 3-2 7 0 10M34 15c2 3 2 7 0 10"/></svg>
+          <h3>¿Organizas eventos?</h3>
+          <p>En modo evento, cada asistente agita el móvil y le digo a quién tiene que conocer en la sala. A ciegas, claro.</p>
+        </div>
+      </div>
+      <p class="pro">¿Quieres más propuestas y prioridad? Pro cuesta 9 € al mes.</p>
+    </div>
+  </section>
+
+  <!-- Alta -->
+  <section class="sec alta-sec" id="alta" aria-labelledby="h-alta" style="padding-top:0">
+    <div class="wrap">
+      <div class="alta-cab">
+        <div class="kith" data-estado="sabe" id="k-alta" role="img" aria-label="Dos aros y un punto entre ellos: sé algo.">
+          <div class="k-lado k-tu"><div class="k-resp"><div class="k-aro"></div></div></div>
+          <div class="k-lado k-otra"><div class="k-resp"><div class="k-aro k-niebla"></div><div class="k-aro k-duda"></div><div class="k-aro k-clara"></div></div></div>
+          <div class="k-agente"><div class="k-orbita"><div class="k-gira"></div></div><div class="k-aparca"></div><div class="k-chispa"></div></div>
+        </div>
+        <h2 id="h-alta">¿Te presento a alguien?</h2>
+        <p class="lead" style="color:var(--mu);max-width:44ch">Dime tu nombre y qué buscas. Cuando abramos, importas tu perfil de Nova y me cuentas el resto en un minuto, por voz. Empezamos este fin de semana con la gente del hackathon.</p>
+        <p class="voz" id="voz-alta" aria-live="polite">Tú dime qué buscas. Lo demás es cosa mía.</p>
+        <p data-contador></p>
+      </div>
+      <div data-alta data-boton="Preséntame a alguien"><template><h3>Ya estás dentro.</h3><p>Te escribo en cuanto tenga a alguien para ti. Sin nombre ni foto, claro.</p></template></div>
+    </div>
+  </section>
+</main>
+
+<footer class="pie">
+  <div class="wrap">
+    <span class="marca"><span class="logo" aria-hidden="true"></span><span data-brand>Kith</span></span>
+    <p><span data-brand>Kith</span> es un prototipo hecho en el hackathon Nova × Claude (Madrid, diciembre de 2026). No es un producto oficial de Nova.</p>
+  </div>
+</footer>
+
+<script src="/shared/alta.js"></script>
+<script>
+(() => {
+  const d = document;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Titular palabra a palabra
+  let i = 0;
+  const parte = (txt, dest) => txt.split(/([ \t\n]+)/).forEach((t) => {
+    if (!t) return;
+    if (/^[ \t\n]+$/.test(t)) return dest.append(' ');
+    const w = d.createElement('span'), s = d.createElement('span');
+    w.className = 'w'; s.textContent = t; s.style.setProperty('--i', i++);
+    w.append(s); dest.append(w);
+  });
+  d.querySelectorAll('[data-split]').forEach((el) => {
+    const nodos = [...el.childNodes]; el.textContent = '';
+    nodos.forEach((n) => {
+      if (n.nodeType === 3) parte(n.textContent, el);
+      else { const c = n.cloneNode(false); parte(n.textContent, c); el.append(c); }
+    });
+  });
+
+  // Aparición al hacer scroll
+  const vistos = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('is-in'); vistos.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px' });
+  d.querySelectorAll('[data-rev]').forEach((el) => vistos.observe(el));
+
+  // Hero: el cursor se acerca, los aros también (pero nunca se tocan)
+  const kh = d.getElementById('k-hero'), pista = d.getElementById('pista');
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !quieto.matches) {
+    kh.classList.add('sin-transicion'); pista.classList.add('on');
+    let raf = 0, x = 0, y = 0, cerca = false;
+    const mide = () => {
+      raf = 0;
+      const r = kh.getBoundingClientRect();
+      if (r.bottom < 0) return;
+      const dist = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+      const t = Math.max(0, Math.min(1, 1 - dist / 620));
+      kh.style.setProperty('--h', `calc(var(--d) * ${(0.95 - t * 0.3).toFixed(3)})`);
+      const ahora = t > 0.72;
+      if (ahora !== cerca) {
+        cerca = ahora;
+        kh.dataset.estado = cerca ? 'callado' : 'pensando';
+        pista.textContent = cerca ? 'Todavía no. Primero, el porqué.' : 'Acércate. A ver qué pasa.';
+      }
+    };
+    addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; if (!raf) raf = requestAnimationFrame(mide); }, { passive: true });
+  }
+
+  // El acercamiento: cada capa del perfil se enfoca al bajar
+  const ks = d.getElementById('k-stage'), dice = d.getElementById('dice');
+  const ticks = d.querySelectorAll('.ticks li');
+  const capas = d.querySelectorAll('.acerca [data-paso]');
+  const frases = [
+    'Tengo a alguien para ti. No, no te digo quién. Acércate.',
+    'Trabaja en fintech. Justo donde quieres estar.',
+    'Senior. Ya ha pasado por donde vas a pasar tú.',
+    'Madrid, como tú. Esto empieza a ponerse bien.',
+    'Y esto es lo que importa: por qué te conviene.',
+    'No es un favor: tú también le sirves. Si no ganáis los dos, no os presento.',
+    'Os dejo la primera pregunta. Nada de «¿hablamos?».',
+    'Si aceptáis los dos, os busco sitio y hora. Allí, Buscar te lleva con una flecha.',
+    'Tap. Ahora ya sabes quién es. Lo demás es cosa vuestra.'
+  ];
+  let paso = -1, cambio = 0;
+  const ponPaso = (n) => {
+    if (n === paso) return;
+    paso = n;
+    capas.forEach((el) => el.classList.toggle('on', +el.dataset.paso <= n));
+    ticks.forEach((t, j) => t.classList.toggle('on', j < n));
+    ks.dataset.estado = n === 0 ? 'pensando' : n === 8 ? 'presenta' : 'sabe';
+    if (n === 8) ks.style.removeProperty('--h');
+    else ks.style.setProperty('--h', `calc(var(--d) * ${(0.95 - n * 0.045).toFixed(3)})`);
+    ks.style.setProperty('--claro', n === 8 ? 1 : (n / 8 * 0.55).toFixed(2));
+    clearTimeout(cambio);
+    if (quieto.matches) { dice.textContent = frases[n]; return; }
+    dice.classList.add('fuera');
+    cambio = setTimeout(() => { dice.textContent = frases[n]; dice.classList.remove('fuera'); }, 200);
+  };
+  const pasos = [...d.querySelectorAll('.pasos i')];
+  const sigue = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) ponPaso(pasos.indexOf(e.target));
+  }), { rootMargin: '-50% 0px -50% 0px' });
+  pasos.forEach((p) => sigue.observe(p));
+  ponPaso(0);
+
+  // Remate del alta
+  const ka = d.getElementById('k-alta'), voz = d.getElementById('voz-alta');
+  d.addEventListener('alta:hecha', (e) => {
+    const nombre = String(e.detail?.nombre || '').trim().split(/\s+/)[0].slice(0, 40);
+    voz.textContent = `Hecho${nombre ? ', ' + nombre : ''}. Ya estoy pensando en alguien.`;
+    ka.dataset.estado = 'presenta';
+    setTimeout(() => { ka.dataset.estado = 'pensando'; }, 1600);
+  });
+})();
+</script>
+</body>
+</html>
