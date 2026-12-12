@@ -361,7 +361,10 @@ export async function crearApp(o: Opciones = {}) {
   const cargarCharla = () => (preparar ??= import("../agents/charla.ts")
     .then((m) => m.prepararCharla as Preparar)
     .catch((e) => { console.warn(`[charla] sin motor (${(e as Error).message.split("\n")[0]}): plantilla`); return async (a: Persona, b: Persona) => plantillaCharla(a, b); }));
-  const charlasEnMemoria = new Map<string, Charla>(); // usuarios reales: no van a la caché versionada
+  // Usuarios reales: no van a la caché versionada. Se guarda la promesa (dos aperturas a la vez = una llamada) y,
+  // si Claude no dio una charla válida, la plantilla vale 10 min: abrir la hoja otra vez no vuelve a gastar.
+  const charlasEnMemoria = new Map<string, { c: Promise<Charla>; hasta: number }>();
+  const REINTENTO_CHARLA_MS = 10 * 60_000;
   const personaDe = (id: string): Persona | undefined => kitPorId.get(id) ?? (usuario(id) ? personaDeUsuario(usuario(id)!) : undefined);
   async function charlaDe(x: Fila, yo: string): Promise<Charla> {
     const otro = otroDe(x, yo);
@@ -369,14 +372,18 @@ export async function crearApp(o: Opciones = {}) {
     if (!yoP || !otroP) falla(404, "No encuentro a las personas de esta quedada.");
     const plantilla = plantillaCharla(yoP!, otroP!);
     const clave = `${x.id}|${yo}`;
-    let c = charlasEnMemoria.get(clave);
-    if (!c) {
+    let e = charlasEnMemoria.get(clave);
+    if (!e || e.hasta < Date.now()) {
       // Demo o tope diario de Claude agotado: caché precalentada o plantilla, sin llamar a Claude.
       const usarClaude = !cfg.demo && process.env.KITH_MOTOR !== "stub" && !presupuesto.agotado(yo);
-      try { c = await presupuesto.medir(yo, async () => (await cargarCharla())(yoP!, otroP!, usarClaude ? {} : { usarClaude: false })); }
-      catch { c = plantilla; }
-      if (c.origen === "claude") charlasEnMemoria.set(clave, c);
+      const c = presupuesto.medir(yo, async () => (await cargarCharla())(yoP!, otroP!, usarClaude ? {} : { usarClaude: false }))
+        .catch(() => plantilla);
+      const nueva = { c, hasta: usarClaude ? Date.now() + REINTENTO_CHARLA_MS : 0 };
+      charlasEnMemoria.set(clave, nueva);
+      e = nueva;
+      void c.then((r) => { if (r.origen === "claude") nueva.hasta = Infinity; });
     }
+    const c = await e.c;
     // Siempre a ciegas: cada texto pasa el filtro con los nombres y empresas de los dos; si no, el de la plantilla.
     return charlaSegura(c, plantilla, prohibidosDe(otro, yo));
   }

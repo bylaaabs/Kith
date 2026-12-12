@@ -121,3 +121,20 @@ test("cache/charlas.json: todo lo guardado pasa el mismo filtro", () => {
     comprobar(c, yo!, otro!);
   }
 });
+
+test("plantilla: no repite la misma cita en dos temas ni empieza una cita con nexo", () => {
+  // Como un usuario real: reto y busca son el mismo texto, y lo que ofrece empieza por "experiencia en".
+  const real = (id: string, busca: string, ofrece: string): Persona => ({
+    ...kit("R007"), id, campos: { ...kit("R007").campos, p09_reto_profesional: busca, p11_conexiones_que_buscas: busca, p22_puede_ayudar: ofrece, p22_tema_mentoria: ofrece },
+  });
+  const yo = real("u1", "un cofundador técnico en fintech", "experiencia en producto y diseño");
+  const otro = real("u2", "mi primer cliente en clínicas privadas", "experiencia en ventas y primeros clientes");
+  const c = plantillaCharla(yo, otro);
+  const citas = c.temas.map((t) => t.pregunta.match(/«(.+)»/)?.[1]).filter(Boolean);
+  assert.equal(new Set(citas).size, citas.length, `cita repetida: ${citas.join(" | ")}`);
+  assert.ok(!/«experiencia en/i.test(c.tu_aporte), c.tu_aporte);
+  for (const a of dataset().personas.slice(0, 40)) for (const b of dataset().personas.slice(0, 40)) {
+    if (a === b) continue;
+    for (const t of plantillaCharla(a, b).temas) assert.ok(!/«(y|e|o|u|pero)\s/iu.test(t.pregunta), t.pregunta);
+  }
+});

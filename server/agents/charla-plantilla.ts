@@ -52,11 +52,18 @@ const RESERVA: Tema[] = [
   { titulo: "Tu reto", pregunta: "Cuéntale tu reto de este trimestre y pídele su mirada.", por_que: "Una mirada de fuera a veces desbloquea lo que llevas semanas pensando." },
 ];
 
-function temaDe(m: Molde, otro: Persona, prohibidos: string[]): Tema | null {
+// "Y gestores que…" o "Pero…": una frase que empieza con nexo se lee como un trozo suelto dentro de «».
+const sinNexo = (f: string) => f.replace(/^(y\s+además|además|pero|y|e|o|u)\s+/iu, "");
+
+// `usadas`: citas ya puestas en otro tema. En usuarios reales reto y busca son el mismo texto: sin esto saldría dos veces.
+function temaDe(m: Molde, otro: Persona, prohibidos: string[], usadas: Set<string>): Tema | null {
   const hueco = MAX_CAMPO - m.antes.length - 1;
   for (const f of frases(otro.campos[m.campo])) {
-    const pregunta = `${m.antes}${cita(f, hueco)}»`;
-    if (textoValido(pregunta, prohibidos)) return { titulo: m.titulo, pregunta, por_que: m.por_que };
+    const trozo = cita(sinNexo(f), hueco);
+    const clave = [...palabras(trozo)].sort().join(" ");
+    if (usadas.has(clave)) continue;
+    const pregunta = `${m.antes}${trozo}»`;
+    if (textoValido(pregunta, prohibidos)) { usadas.add(clave); return { titulo: m.titulo, pregunta, por_que: m.por_que }; }
   }
   return null;
 }
@@ -68,18 +75,20 @@ function tuAporte(yo: Persona, otro: Persona, prohibidos: string[]): string {
   const encaja = opciones.filter((o) => [...palabras(o)].some((w) => w.length >= 4 && busca.has(w)));
   const candidatos: string[] = [];
   if (encaja.length) candidatos.push(`Puedes ayudarle con algo que busca: ${encaja.slice(0, 2).map((x) => cita(x, 50)).join(" y ")}.`);
-  for (const f of frases(yo.campos.p22_tema_mentoria)) candidatos.push(`Tu experiencia en «${cita(f, 70)}» le puede dar otra mirada.`);
+  // Las opciones del alta ya empiezan por "experiencia en…": sin quitarlo saldría "Tu experiencia en «experiencia en…»".
+  for (const f of frases(yo.campos.p22_tema_mentoria)) candidatos.push(`Tu experiencia en «${cita(f.replace(/^experiencia\s+(en\s+)?/iu, ""), 70)}» le puede dar otra mirada.`);
   if (opciones.length) candidatos.push(`Puedes ofrecerle esto: ${cita(opciones[0], 60)}.`);
   candidatos.push("Tu mirada desde fuera: a veces es justo lo que falta para desbloquear un reto.");
-  return candidatos.find((t) => textoValido(t, prohibidos, 160))!;
+  return candidatos.find((t) => textoValido(t, prohibidos, 160)) ?? candidatos[candidatos.length - 1];
 }
 
 /** Charla sin IA a partir de las propias palabras del otro. Siempre devuelve 3 temas anónimos. */
 export function plantillaCharla(yo: Persona, otro: Persona): Charla {
   const prohibidos = identificables(otro, yo);
   const temas: Tema[] = [];
+  const usadas = new Set<string>();
   for (const m of MOLDES) {
-    const t = temaDe(m, otro, prohibidos);
+    const t = temaDe(m, otro, prohibidos, usadas);
     if (t) temas.push(t);
   }
   for (const r of RESERVA) if (temas.length < 3 && !temas.some((t) => t.titulo === r.titulo)) temas.push(r);

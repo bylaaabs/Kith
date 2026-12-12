@@ -98,7 +98,14 @@ struct AntesDelCafeView: View {
                 .focused($escribiendo)
                 .submitLabel(.done)
                 .onChange(of: llevate) { _, nuevo in
-                    if nuevo.count > Self.maxLlevate { llevate = String(nuevo.prefix(Self.maxLlevate)) }
+                    // Con eje vertical, Intro mete un salto de línea en vez de "Listo": lo quitamos y cerramos el teclado.
+                    var limpio = nuevo
+                    if limpio.contains("\n") {
+                        limpio = limpio.replacingOccurrences(of: "\n", with: "")
+                        escribiendo = false
+                    }
+                    if limpio.count > Self.maxLlevate { limpio = String(limpio.prefix(Self.maxLlevate)) }
+                    if limpio != nuevo { llevate = limpio }
                 }
                 .accessibilityLabel("Qué te gustaría llevarte")
                 .accessibilityHint("Solo lo ves tú. No se envía.")
@@ -152,6 +159,8 @@ private struct PaginadorTemas: View {
     let temas: [Charla.Tema]
     @Binding var pagina: Int
     let reducir: Bool
+    /// Crece con el tamaño de letra: con texto grande la pregunta no se sale de la tarjeta.
+    @ScaledMetric(relativeTo: .title) private var alto: CGFloat = 310
 
     var body: some View {
         TabView(selection: $pagina) {
@@ -164,7 +173,7 @@ private struct PaginadorTemas: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .always))
         .indexViewStyle(.page(backgroundDisplayMode: .never))
-        .frame(height: 300)
+        .frame(height: alto)
         .sensoryFeedback(Haptics.elegir, trigger: pagina)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tema \(pagina + 1) de \(temas.count)")
