@@ -27,6 +27,8 @@ final class PeerLink {
     @ObservationIgnored var onHello: ((PeerHello) -> Void)?
     /// Se llama cuando el otro iPhone avisa de que ha detectado el tap.
     @ObservationIgnored var onRemoteTap: (() -> Void)?
+    /// Se llama cuando se pierde la conexión con el par (cerró Kith o salió de la pantalla).
+    @ObservationIgnored var onPeerLost: (() -> Void)?
 
     @ObservationIgnored private var hello: PeerHello?
     @ObservationIgnored private var grupo: String?
@@ -109,6 +111,7 @@ final class PeerLink {
     fileprivate func peerDisconnected(remaining: Int) {
         if remaining == 0 {
             isConnected = false
+            onPeerLost?()
         }
     }
 
@@ -161,7 +164,7 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
 
     /// Invita si el par sigue visible y no está conectado. Reintenta a los 1,5 s si falla.
     private nonisolated func invitar(_ peerID: MCPeerID) {
-        let (s, b, ok) = lock.withLock { (session, browser, visibles.contains(peerID)) }
+        let (s, b, ok) = lock.withLock { (session, browser, visibles.contains(peerID) && (elegido == nil || elegido == peerID)) }
         guard ok, let s, let b, !s.connectedPeers.contains(peerID) else { return }
         b.invitePeer(peerID, to: s, withContext: contexto, timeout: 10)
     }
@@ -175,8 +178,19 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
         let connected = state == .connected
         let disconnected = state == .notConnected
         if disconnected {
+            // Si se va el elegido (cerró Kith o volvió a abrir la pantalla con otro MCPeerID), queda libre
+            // para el siguiente par del mismo grupo, y se invita a los que vimos mientras estaba ocupado.
+            let otros: [MCPeerID] = lock.withLock {
+                guard elegido == peerID else { return [] }
+                elegido = nil
+                return Array(visibles.filter { $0 != peerID })
+            }
             nonisolated(unsafe) let par = peerID
-            DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.invitar(par) }
+            nonisolated(unsafe) let pendientes = otros
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.invitar(par)
+                pendientes.forEach { self?.invitar($0) }
+            }
         }
         Task { @MainActor [weak self] in
             if connected { self?.owner?.peerConnected() } else if disconnected { self?.owner?.peerDisconnected(remaining: remaining) }
@@ -212,12 +226,13 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
         if let grupo, info?["q"] != grupo { return }
         // Solo invita uno de los dos (el de nonce menor) para no cruzar invitaciones.
         if let other = info?["n"], other <= nonce { return }
-        if lock.withLock({ elegido != nil && elegido != peerID }) { return }
-        lock.withLock {
+        // Se recuerda aunque ya haya elegido: si el elegido se va, se invita a este.
+        let ocupado = lock.withLock {
             self.browser = browser
             visibles.insert(peerID)
+            return elegido != nil && elegido != peerID
         }
-        invitar(peerID)
+        if !ocupado { invitar(peerID) }
     }
 
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {

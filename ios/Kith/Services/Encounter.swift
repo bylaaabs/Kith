@@ -51,6 +51,7 @@ final class Encounter {
             self.finder.run(peerTokenBase64: token, fromPeer: true)
         }
         link.onRemoteTap = { [weak self] in self?.fire(remote: true) }
+        link.onPeerLost = { [weak self] in self?.finder.peerLinkLost() }
         link.start(hello: hello, grupo: grupo)
         if let token = hello.niToken { onMyToken?(token) }
         if let peerTokenFromServer { finder.run(peerTokenBase64: peerTokenFromServer, fromPeer: false) }
