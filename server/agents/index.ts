@@ -7,7 +7,7 @@ import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, ty
 import { etiquetar as etiquetarPersona, etiquetasRapidas, hashPerfil, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
-import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
+import { propuestaPlantilla, explicarConClaude, verificarPar, arranque, VARIANTES_PLANTILLA, type PropuestaMotor } from "./match.ts";
 import { parsearPrevia } from "./previa.ts";
 import { candidatosNova, poolNova, perfilDeCandidato, esNova, type CandidatoNova } from "./nova-pool.ts";
 import { pedirCriterios, personaQueFalta, criteriosDe, hayNova } from "./nova.ts";
@@ -183,7 +183,8 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
   const com = await comunidad(opts.extra, false);
   const yo = com.perfiles.get(id);
   if (!yo) throw new Error(`No conozco a ${id}: pásalo en extra`);
-  if (usarClaude && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
+  // Etiquetar con Claude cuesta ~2 s antes de poder proponer: por defecto el usuario nuevo se etiqueta con reglas (KITH_ETIQUETAR_CLAUDE=1 lo activa).
+  if (usarClaude && process.env.KITH_ETIQUETAR_CLAUDE === "1" && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
   const excluir = new Set(opts.excluir ?? []);
   const demanda = calcularDemanda(todosLosPares(com));
   const candidatos = [...com.perfiles.values()]
@@ -192,9 +193,45 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
     .filter((p): p is Par => !!p?.pasa)
     .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
   const cuantas = opts.cuantas ?? CONFIG.capacidad;
-  const top = candidatos.slice(0, usarClaude ? cuantas + 2 : cuantas);
-  const props = await Promise.all(top.map((p) => explicar(orientar(p, id), com, usarClaude, false, opts.cliente)));
-  return props.filter((p) => p.verificada).sort((x, y) => y.puntuacion - x.puntuacion).slice(0, cuantas).map((p) => girar(p, id));
+  const top = candidatos.slice(0, usarClaude ? cuantas + 3 : cuantas);
+  const pares = top.map((p) => orientar(p, id));
+  const props = await primerasVerificadas(pares.map((p) => explicar(p, com, usarClaude, false, opts.cliente)), usarClaude ? cuantas : Infinity);
+  // Con Claude, antes los textos de Claude que los de plantilla (los extra existen para sustituir a los que no pasan el filtro).
+  const peso = (p: PropuestaMotor) => (usarClaude && p.fuente === "claude" ? 1 : 0);
+  for (const p of props) if (!p.verificada) console.warn(`[motor] ${p.a}-${p.b}: descartada (${(p.fallos ?? []).join("; ")})`);
+  const elegidas = props.filter((p) => p.verificada).sort((x, y) => peso(y) - peso(x) || y.puntuacion - x.puntuacion).slice(0, cuantas).sort((x, y) => y.puntuacion - x.puntuacion);
+  return variarPlantillas(elegidas, pares, com).map((p) => girar(p, id));
+}
+
+// Espera a todas, o (con Claude) solo hasta tener `n` textos de Claude verificados: las demás llamadas siguen en segundo plano
+// y se descartan, así que una pareja lenta o rechazada no retrasa la respuesta.
+function primerasVerificadas(tareas: Promise<PropuestaMotor>[], n: number): Promise<PropuestaMotor[]> {
+  return new Promise((resolver) => {
+    const hechas: PropuestaMotor[] = [];
+    let pendientes = tareas.length;
+    for (const t of tareas) t.then((p) => {
+      hechas.push(p);
+      pendientes--;
+      if (pendientes === 0 || hechas.filter((x) => x.verificada && x.fuente === "claude").length >= n) resolver([...hechas]);
+    }, () => { pendientes--; if (pendientes === 0) resolver([...hechas]); });
+  });
+}
+
+// Tres porqués de plantilla seguidos no deben empezar igual: si dos arrancan igual, el segundo cambia de estructura.
+function variarPlantillas(props: PropuestaMotor[], pares: Par[], com: Comunidad): PropuestaMotor[] {
+  const usados = new Set<string>();
+  return props.map((p) => {
+    let actual = p;
+    if (p.fuente === "plantilla") {
+      const par = pares.find((x) => x.a === p.a && x.b === p.b);
+      for (let v = 0; par && usados.has(arranque(actual.porque_para_a)) && v < VARIANTES_PLANTILLA; v++) {
+        const otra = propuestaPlantilla(par, com.perfiles.get(par.a)!, com.perfiles.get(par.b)!, v);
+        if (otra.verificada) actual = otra;
+      }
+    }
+    usados.add(arranque(actual.porque_para_a));
+    return actual;
+  });
 }
 
 // --- Señales: guarda y ajusta pesos por persona y etiqueta (Beta simple, por sentido) ---------

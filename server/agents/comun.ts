@@ -5,6 +5,8 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 
 export const MODELO = "claude-opus-5-5";
+// Textos cortos (porqués, etiquetas): un modelo rápido y barato; KITH_MODELO_TEXTO lo cambia.
+export const MODELO_TEXTO = process.env.KITH_MODELO_TEXTO ?? "claude-haiku-5-5";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // cache/: versionado, base del modo demo. estado/: datos de uso (señales, usuarios reales), sin versionar.

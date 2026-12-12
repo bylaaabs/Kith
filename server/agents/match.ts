@@ -8,7 +8,7 @@ import type { Candidato } from "./preseleccion.ts";
 import { identificables, esAnonimo, problemas, rolNeutro, CAMPOS_PRIVADOS } from "./anonimato.ts";
 
 export { MODELO } from "./comun.ts";
-import { MODELO, conPresupuesto, clienteClaude } from "./comun.ts";
+import { MODELO, MODELO_TEXTO, conPresupuesto, clienteClaude } from "./comun.ts";
 
 const Cita = z.object({
   persona_id: z.string(),
@@ -36,7 +36,7 @@ Reglas:
 - primera_pregunta: lo que quien busca puede decir al acercarse, en una frase, específica de los dos (nada de "¿a qué te dedicas?").
 - como_respeta_su_regla: el candidato tiene una regla para contestar a desconocidos (p25_que_te_hace_contestar). Explica en una frase por qué esta primera pregunta la cumple.
 - Escribe en español neutro.
-- Anonimato: nada que identifique a la otra persona. Sin nombres, empresas, universidades, URL, emails ni teléfonos; sin edad (ni "joven"); sin género: habla de la otra persona como "esta persona" o por su ámbito, y evita ella/él y los oficios, adjetivos o participios con género ("ingeniera", "interesado": usa "ingeniería", "con interés").`;
+- Anonimato: nada que identifique a la otra persona. Sin nombres, empresas, universidades, URL, emails ni teléfonos; sin edad (ni "joven"); sin género: habla de la otra persona como "esta persona" o por su ámbito, y evita ella/él y los oficios, adjetivos o participios con género ("ingeniera", "interesado": usa "ingeniería", "con interés"). Esto incluye cofundador/a, socio/a, mentor/a, fundador/a: di "para cofundar", "con quien montarlo", "mentoría", "ha fundado".`;
 
 function ficha(p: Persona, pistas: string[] = []): string {
   const campos = CAMPOS_CITABLES.filter((c) => p.campos[c]).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
@@ -81,7 +81,7 @@ export async function emparejar(quien: Persona, candidatos: Candidato[], cliente
 }
 
 // --- v1: porqués para los dos lados, verificador ampliado y plantilla sin IA -------------------
-import { normalizarTexto, nombreEtiqueta, type Etiqueta } from "./etiquetas.ts";
+import { normalizarTexto, nombreEtiqueta, esDominio, type Etiqueta } from "./etiquetas.ts";
 import { armonica, type Par, type Perfil } from "./puntuacion.ts";
 import type { CampoCitable } from "./personas.ts";
 
@@ -156,8 +156,81 @@ const PREGUNTAS: Partial<Record<Etiqueta, string>> = {
   visibilidad: "¿Dónde te ha merecido más la pena contar lo que haces?",
 };
 
+// --- Porqués de plantilla: dos frases en segunda persona, sin citas pegadas -----------------------
+// Qué quiere conseguir quien busca, como infinitivo ("Para ___", "Si quieres ___").
+const OBJETIVO: Partial<Record<Etiqueta, string>> = {
+  mentoria: "que alguien te oriente", empleo: "encontrar trabajo o encargos", talento: "dar con la gente que quieres contratar",
+  entrevistas: "preparar entrevistas", revisar_cv: "repasar tu CV o tu portfolio", presentaciones: "que te abran puertas",
+  inversion: "levantar inversión", asesoria_startup: "sacar adelante tu proyecto", clientes: "dar con tus primeros clientes",
+  partners: "encontrar proveedores o socios de confianza", cofundador: "encontrar con quién montarlo",
+  cambio_sector: "cambiar de sector", mudanza: "aterrizar en una ciudad nueva", internacional: "trabajar fuera",
+  aprender_sector: "entender mejor tu sector", liderazgo: "liderar a tu equipo", mirada_fresca: "ver tu trabajo con otros ojos",
+  pares: "hablar con alguien en tu misma situación", conocer_ciudad: "conocer gente de tu ciudad", visibilidad: "darte a conocer",
+};
+type Grupo = "camino" | "trabajo" | "negocio" | "dominio";
+const GRUPO: Partial<Record<Etiqueta, Grupo>> = {
+  empleo: "trabajo", talento: "trabajo", entrevistas: "trabajo", revisar_cv: "trabajo", presentaciones: "trabajo", visibilidad: "trabajo",
+  inversion: "negocio", asesoria_startup: "negocio", clientes: "negocio", partners: "negocio", cofundador: "negocio",
+};
+// Qué puede preguntarle: una frase por tipo de encaje, con varias formas.
+const PUEDES_PREGUNTAR: Record<Grupo, string[]> = {
+  camino: [
+    "Pregúntale qué le habría ahorrado tiempo al empezar.",
+    "Puedes preguntarle qué errores evitaría si empezara hoy.",
+    "Empieza por preguntarle cuál fue el primer paso que dio.",
+    "Pregúntale qué le sorprendió más cuando estuvo donde estás tú.",
+  ],
+  trabajo: [
+    "Pregúntale qué mira de verdad quien decide en su ámbito.",
+    "Puedes preguntarle qué se valora de entrada en su sector.",
+    "Pregúntale cómo se entra sin conocer a nadie.",
+    "Empieza por preguntarle qué haría en tu lugar esta semana.",
+  ],
+  negocio: [
+    "Pregúntale qué decisión de los primeros meses repetiría.",
+    "Puedes preguntarle qué no haría nunca en solitario.",
+    "Pregúntale en qué se equivocó al principio y cómo lo arregló.",
+    "Empieza por preguntarle qué le habría gustado saber antes de empezar.",
+  ],
+  dominio: [
+    "Pregúntale qué no se ve desde fuera en su trabajo.",
+    "Puedes preguntarle cómo es un día normal en su ámbito.",
+    "Pregúntale qué le explicaría a alguien que llega de otro sector.",
+    "Empieza por preguntarle qué se le da mejor a quien triunfa ahí.",
+  ],
+};
+const minuscula = (t: string) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+// "sin empleo (antes: X)" -> "ha trabajado en X"; el resto, sin paréntesis.
+function limpiarRol(r: string): string {
+  const antes = r.match(/^sin empleo\s*\(antes:\s*([^)]+)\)/i);
+  if (antes) return `~${minuscula(antes[1].trim())}`;
+  return minuscula(r.replace(/\s*\([^)]*\)/g, "").trim());
+}
+const CARGO = /\b(manager|engineer|executive|analyst|developer|designer|ceo|cto|cfo|cpo|coo)\b|^(~|senior|junior|jefe|jefa|jefatura|responsable|director|direcci|coordinaci|cto|ceo|cpo|coo|cofounder|founder|head|product|account|revenue|principal|lead|gerente|fundaci|socio|propiedad|dueñ)/i;
+// "trabaja como senior product manager" / "se dedica a anestesiología" / "ha trabajado en X".
+function quienEs(rol: string): string {
+  if (rol.startsWith("~")) return `ha trabajado en ${rol.slice(1)}`;
+  return CARGO.test(rol) ? `trabaja como ${rol}` : `se dedica a ${rol}`;
+}
+const huella = (t: string) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+/** Primeras dos palabras de un porqué: dos propuestas seguidas no deberían compartirlas. */
+export const arranque = (t: string) => t.trim().toLowerCase().split(/\s+/).slice(0, 2).join(" ");
+export const VARIANTES_PLANTILLA = 4;
+
+function textoPlantilla(grupo: Grupo, objetivo: string, trabaja: string, variante: number): string {
+  const v = ((variante % VARIANTES_PLANTILLA) + VARIANTES_PLANTILLA) % VARIANTES_PLANTILLA;
+  const primera = [
+    `Si quieres ${objetivo}, esta persona ${trabaja} y puede contarte cómo lo ve desde dentro.`,
+    `Para ${objetivo} te viene bien alguien que ${trabaja}.`,
+    `Aquí hay alguien que ${trabaja}: encaja con lo que buscas, que es ${objetivo}.`,
+    `Quieres ${objetivo} y esta persona ${trabaja}, así que tiene mucho que contarte.`,
+  ][v];
+  return `${primera} ${PUEDES_PREGUNTAR[grupo][v]}`;
+}
+
 // Porqués de plantilla a partir de las coberturas: siempre con citas literales y sin datos identificables.
-export function plantilla(par: Par, A: Perfil, B: Perfil): Textos {
+// `variante` rota la estructura (cuatro formas) para que varias propuestas seguidas no empiecen igual.
+export function plantilla(par: Par, A: Perfil, B: Perfil, variante?: number): Textos {
   const prohibidos = identificables(A.persona, B.persona);
   const citas: CitaMotor[] = [];
   const poner = (persona: Persona, c?: { campo: CampoCitable; texto: string }) => {
@@ -165,40 +238,44 @@ export function plantilla(par: Par, A: Perfil, B: Perfil): Textos {
     citas.push({ persona_id: persona.id, campo: c.campo, texto: c.texto });
     return c.texto;
   };
-  const VERBO: Partial<Record<CampoCitable, string>> = {
-    p22_tema_mentoria: "ofrece mentoría en esto", p22_puede_ayudar: "se ofrece para", rol_actual: "trabaja como",
-    trayectoria: "viene de aquí", p10_objetivos: "está en lo mismo", p11_conexiones_que_buscas: "busca justo esto",
-    p09_reto_profesional: "está con este reto",
-  };
-  const lado = (yo: Perfil, otro: Perfil, v: Par["va"]) => {
+  const lado = (yo: Perfil, otro: Perfil, v: Par["va"], desplazamiento: number) => {
     const top = v.cubiertas[0];
     // El cargo sale neutro (sin género) y como texto propio, nunca como cita literal del campo.
-    const rol = rolNeutro(otro.persona.campos.rol_actual);
-    const perfil = rol ? `Su perfil: ${/^\p{Lu}\p{Ll}/u.test(rol) ? rol[0].toLowerCase() + rol.slice(1) : rol}.` : "Esta persona puede abrirte otra mirada.";
-    if (!top) return `${perfil} Puede abrirte otra mirada.`;
-    const deYo = poner(yo.persona, top.busca.cita);
-    // Para mentoría, mejor el tema concreto (P22) que la casilla marcada.
-    const tema22 = top.busca.etiqueta === "mentoria" && otro.persona.campos.p22_tema_mentoria
-      ? { campo: "p22_tema_mentoria" as CampoCitable, texto: otro.persona.campos.p22_tema_mentoria.split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") } : undefined;
-    const elegida = [tema22, top.ofrece.cita].find((c) => c && !CAMPOS_PRIVADOS.has(c.campo) && esAnonimo(c.texto, prohibidos));
-    const deOtro = poner(otro.persona, elegida);
-    const tema = nombreEtiqueta(top.busca.etiqueta).toLowerCase();
-    const segunda = v.cubiertas[1] ? ` (y ${nombreEtiqueta(v.cubiertas[1].busca.etiqueta).toLowerCase()})` : "";
-    const tuyo = deYo ? `: «${deYo}»` : "";
-    const suyo = deOtro && elegida ? `Esta persona ${VERBO[elegida.campo] ?? "lo cuenta así"}: «${deOtro}».` : perfil;
+    const rol = limpiarRol(rolNeutro(otro.persona.campos.rol_actual));
+    const n = (variante ?? huella(otro.persona.id)) + desplazamiento;
+    let citaOtro: string | undefined;
+    if (top) {
+      poner(yo.persona, top.busca.cita);
+      // Para mentoría, mejor el tema concreto (P22) que la casilla marcada.
+      const tema22 = top.busca.etiqueta === "mentoria" && otro.persona.campos.p22_tema_mentoria
+        ? { campo: "p22_tema_mentoria" as CampoCitable, texto: otro.persona.campos.p22_tema_mentoria.split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") } : undefined;
+      citaOtro = poner(otro.persona, [tema22, top.ofrece.cita].find((c) => c && !CAMPOS_PRIVADOS.has(c.campo) && esAnonimo(c.texto, prohibidos)));
+    }
+    const etiqueta = top?.busca.etiqueta;
+    const grupo: Grupo = etiqueta ? (esDominio(etiqueta) ? "dominio" : GRUPO[etiqueta] ?? "camino") : "camino";
+    const objetivo = etiqueta ? (OBJETIVO[etiqueta] ?? `moverte en ${minuscula(nombreEtiqueta(etiqueta))}`) : "ver tu situación con otra mirada";
+    let trabaja = rol ? quienEs(rol) : "conoce tu situación de cerca";
+    // Cargos cortos (chef, CTO) no dan palabras que el verificador pueda reconocer: se añade lo que esa persona ofrece, sin comillas.
+    if (!citaOtro && significativas(rol).size === 0) {
+      // Ni cargo ni cita sirven al verificador: se apoya en otro campo suyo que no delate.
+      const campo = (["p22_puede_ayudar", "p22_tema_mentoria", "p10_objetivos", "p11_conexiones_que_buscas", "p09_reto_profesional"] as CampoCitable[])
+        .find((c) => otro.persona.campos[c] && significativas(otro.persona.campos[c]).size > 0 && esAnonimo(otro.persona.campos[c], prohibidos));
+      if (campo) citaOtro = poner(otro.persona, { campo, texto: otro.persona.campos[campo].split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") });
+    }
+    if (citaOtro && significativas(rol).size === 0) trabaja = `${trabaja} y se ofrece para ${minuscula(citaOtro)}`.slice(0, 160);
     // Los extras del motor ("trabaja en una de tus empresas objetivo", "persona de confianza en común") delatan: solo cuentan en la puntuación.
-    return `Buscas ${tema}${segunda}${tuyo}. ${suyo}`;
+    return textoPlantilla(grupo, objetivo, trabaja, n);
   };
-  const porque_para_a = lado(A, B, par.va);
-  const porque_para_b = lado(B, A, par.vb);
+  const porque_para_a = lado(A, B, par.va, 0);
+  const porque_para_b = lado(B, A, par.vb, 1);
   const conPregunta = par.va.cubiertas.filter((c) => PREGUNTAS[c.busca.etiqueta]);
   const n = Number(B.persona.id.replace(/\D/g, "")) || 0;
   const tema = conPregunta.length ? conPregunta[n % Math.min(2, conPregunta.length)].busca.etiqueta : undefined;
   return { porque_para_a, porque_para_b, pregunta: (tema && PREGUNTAS[tema]) || "¿En qué estás ahora que te esté costando más de lo que esperabas?", citas };
 }
 
-export function propuestaPlantilla(par: Par, A: Perfil, B: Perfil): PropuestaMotor {
-  const t = plantilla(par, A, B);
+export function propuestaPlantilla(par: Par, A: Perfil, B: Perfil, variante?: number): PropuestaMotor {
+  const t = plantilla(par, A, B, variante);
   const v = verificarPar(t, A.persona, B.persona, { exigirCita: false });
   return {
     a: par.a, b: par.b, puntuacion: par.h, puntuacion_a: par.sa, puntuacion_b: par.sb,
@@ -226,6 +303,7 @@ Recibes dos perfiles anónimos, A y B. Evalúa en cada sentido:
 Prohibido antes del encuentro: nombres de personas y nombres de empresas, en cualquier texto. Sé honesto: si a un lado no le aporta, pon 1-2.
 Los porqués y la pregunta los lee la persona en la app: nunca escribas "A" ni "B"; habla de tú y llama al otro "esta persona" o por su rol ("una PM senior de pagos"). Empieza por lo que sí aporta; si no es exactamente lo que busca, dilo al final y en pocas palabras.
 Escribe en español neutro, sin adjetivos vacíos.
+Voz: la de una persona que te cuenta por qué os sentáis a tomar un café. Tuteo, frases cortas, dos como mucho: primero por qué te conviene, luego qué puedes preguntarle. Sin tecnicismos y sin las palabras "networking", "conectar", "match", "perfil", "la IA" ni "el algoritmo". Sin exclamaciones ni emojis. No empieces siempre igual: evita arrancar con "Esta persona" (alterna con "Tiene...", "Lleva...", "Ya ha...", "Si buscas...").
 Anonimato, obligatorio: nada que identifique a nadie antes del encuentro. Prohibido: nombres, empresas, universidades, URL, emails, teléfonos, edad (ni "joven") y género. Al hablar de la otra persona usa "esta persona" o su ámbito ("alguien de producto en pagos"); nunca ella/él ni oficios, adjetivos o participios con género ("diseñadora", "interesado": di "diseño", "con interés"). Las citas literales que tengan alguna de esas marcas no las uses.`;
 
 function fichaAnonima(p: Persona): string {
@@ -236,12 +314,14 @@ function fichaAnonima(p: Persona): string {
 
 async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {
   const r = await conPresupuesto("explicar", () => cliente.messages.parse({
-    model: MODELO,
+    model: MODELO_TEXTO,
     max_tokens: 3000,
-    output_config: { effort: "low", format: zodOutputFormat(SalidaPar) },
+    // Texto corto: sin razonamiento previo (Haiku 5.5 lo admite) y esfuerzo bajo; con Haiku el porqué sale en 2-3 s en vez de 10.
+    ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
+    output_config: { effort: "low" as const, format: zodOutputFormat(SalidaPar) },
     system: SISTEMA_PAR,
     messages: [{ role: "user", content: `PERSONA A:\n${fichaAnonima(A.persona)}\n\nPERSONA B:\n${fichaAnonima(B.persona)}\n\nCoincidencias que ve el motor: ${pistas}` }],
-  }));
+  }), MODELO_TEXTO);
   if (!r.parsed_output) throw new Error(`Sin JSON (stop_reason: ${r.stop_reason})`);
   const o = r.parsed_output;
   const citas = o.citas.map((c) => ({ persona_id: c.de === "A" ? A.persona.id : B.persona.id, campo: c.campo, texto: c.texto }));
@@ -262,13 +342,16 @@ export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente:
     { porque_para_a: p1.porque_para_a, porque_para_b: p1.porque_para_b, pregunta: p1.pregunta, citas: p1.citas },
     { porque_para_a: p2.porque_para_b, porque_para_b: p2.porque_para_a, pregunta: p1.pregunta, citas: p2.citas },
   ];
+  const rechazos: string[][] = [];
   for (const t of opciones) {
     const v = verificarPar(t, A.persona, B.persona);
+    if (!v.ok) rechazos.push(v.fallos);
     if (v.ok) {
       const puntuacion = 0.5 * par.h + 0.5 * armonica((llmA - 1) / 4, (llmB - 1) / 4);
       return { a: par.a, b: par.b, puntuacion: Math.round(puntuacion * 1000) / 1000, puntuacion_a: llmA, puntuacion_b: llmB, ...t, citas: v.citas, verificada: true, fuente: "claude" };
     }
   }
   // Ninguna pasada pasa el verificador: plantilla (con las puntuaciones de reglas).
+  console.warn(`[motor] ${par.a}-${par.b}: Claude no pasa el verificador, va la plantilla (${rechazos.map((f) => f.join(", ")).join(" | ")})`);
   return propuestaPlantilla(par, A, B);
 }
