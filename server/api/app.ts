@@ -153,7 +153,9 @@ export async function crearApp(o: Opciones = {}) {
   function sembrarNova(perfiles: { id: string; nombre: string; puesto: string; empresa: string; ciudad: string; nivel: string; sector: string; busca: string[]; ofrece: string[] }[]) {
     const ins = q(`INSERT OR IGNORE INTO usuarios (id, kit, nombre, puesto, empresa, ciudad, sector, nivel, busca, ofrece, nova_importado)
       VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, 1)`);
-    for (const p of perfiles) ins.run(p.id, p.nombre, p.puesto, p.empresa, p.ciudad, p.sector, p.nivel, JSON.stringify(p.busca), JSON.stringify(p.ofrece));
+    // Lo de Nova se cita a otras personas antes del revelado: mismo filtro que el texto libre de un usuario (nombre y empresa incluidos).
+    const limpia = (xs: string[], p: { nombre: string; empresa: string }) => xs.map((t) => limpiarTextoLibre(t, [p.nombre, p.empresa].filter(Boolean))).filter((t) => t.length > 3);
+    for (const p of perfiles) ins.run(p.id, p.nombre, p.puesto, p.empresa, p.ciudad, p.sector, p.nivel, JSON.stringify(limpia(p.busca, p)), JSON.stringify(limpia(p.ofrece, p)));
   }
   sembrarNova(motor.novaPool());
 
