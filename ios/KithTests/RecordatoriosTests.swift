@@ -113,6 +113,7 @@ struct RecordatoriosTests {
     /// QA: tras sonar el aviso de 1 h, cada visita a Quedadas programaba otro "al minuto".
     @Test func noRepiteElAvisoAlVolverAAbrir() async {
         let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
         var t = ahora
         let r = Recordatorios(centro: centro, ahora: { t }, zona: madrid)
         let q = quedada(dentro: 2 * 3600)
@@ -133,6 +134,7 @@ struct RecordatoriosTests {
 
     @Test func listaCompletaQuitaLasQueYaNoEstan() async {
         let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
         let r = servicio(centro)
         await r.sincronizar([quedada("Q1"), quedada("Q2")])
         #expect(centro.pendientes.count == 2)
@@ -145,6 +147,7 @@ struct RecordatoriosTests {
 
     @Test func cerrarSesionOlvidaTodosLosAvisos() async {
         let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
         let r = servicio(centro)
         await r.sincronizar([quedada("Q1"), quedada("Q2")])
         await r.olvidarTodo()

@@ -136,7 +136,7 @@ struct EnvioView: View {
             if let r = resultado, r.candidatos > 0 {
                 Text("Kith está buscando entre")
                     .font(.kithTexto(19, .medium, relativeTo: .title3))
-                OdometroView(valor: valor, digitos: String(r.candidatos).count, size: 76)
+                OdometroView(valor: valor, digitos: String(r.candidatos).count, size: 76, color: Color.white)
                 Text("personas.")
                     .font(.kithTexto(19, .medium, relativeTo: .title3))
             } else {
@@ -174,9 +174,10 @@ struct EnvioView: View {
                 .font(.kithTexto(17, .medium, relativeTo: .body)).foregroundStyle(Theme.noche).multilineTextAlignment(.center)
             Button("Reintentar") { errorEnvio = nil; prepararIntento() }
                 .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
-            Button("Volver a mis respuestas") { volverA(.regla) }
+            Button("Volver a mis respuestas") { Haptics.confirmarAhora(); volverA(.regla) }
                 .font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.noche)
                 .frame(minHeight: Theme.minTouch)
+                .buttonStyle(.softPlain)
         }
         .padding(24)
         .background(Color.white, in: .rect(cornerRadius: 28))
@@ -220,6 +221,7 @@ struct EnvioView: View {
             }
             return
         } catch KithError.sesionCaducada {
+            // La cuenta ya no está en el servidor: vuelta al inicio con aviso.
             app.cerrarSesion(enServidor: false)
             app.errorMessage = KithError.sesionCaducada.errorDescription
             return

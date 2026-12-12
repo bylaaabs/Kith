@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createSign, generateKeyPairSync } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { crearApp, type Opciones } from "./app.ts";
-import { ipDe } from "./limites.ts";
+import { configLimites, ipDe } from "./limites.ts";
 
 async function arrancar(o: Opciones = {}) {
   const app = await crearApp({ demo: true, retrasoKitMs: 20, esperaAgitarMs: 100, kitAgita: false, ...o });
@@ -34,9 +34,9 @@ test("ritmo: sin configurar no hay límites (los tests del resto no se ven afect
   } finally { await app.cerrar(); }
 });
 
-test("ritmo: 10 altas por hora y por IP; la 11 da 429 con mensaje claro y Retry-After", async () => {
+test("ritmo: tope de altas por hora y por IP fuera de la demo; la siguiente da 429 con mensaje claro y Retry-After", async () => {
   let reloj = Date.parse("2026-12-12T12:00:00Z");
-  const { app, llamar, alta } = await arrancar({ limites: {}, ahora: () => reloj });
+  const { app, llamar, alta } = await arrancar({ demo: false, limites: { altasIpHora: 10 }, ahora: () => reloj });
   try {
     for (let i = 0; i < 10; i++) assert.ok((await alta(`ip-${i}`, "Ana", {}, ip(1))).token, `alta ${i}`);
     const r = await llamar("POST", "/api/alta", undefined, { apple_user: "ip-x", nombre: "Ana" }, { cabeceras: ip(1) });
@@ -345,5 +345,36 @@ test("quedadas: /proponer solo acepta locales sugeridos para la quedada y horas 
     const ok = await proponer({ local_id: l, hora: horaValida() });
     assert.equal(ok.status, 200);
     assert.equal(ok.json.estado, "propuesta");
+  } finally { await app.cerrar(); }
+});
+
+test("ritmo: en un evento con DEMO=1 toda la sala comparte wifi: 30 altas demo desde una IP entran", async () => {
+  const { app, alta } = await arrancar({ limites: {} });
+  try {
+    for (let i = 0; i < 30; i++) assert.ok((await alta(`demo-sala-${i}`, "Ana", {}, ip(30))).token, `alta ${i}`);
+  } finally { await app.cerrar(); }
+});
+
+test("ritmo: por defecto caben 200 altas por IP y hora (una sala detrás del mismo NAT)", () => {
+  assert.equal(configLimites({}, {}).altasIpHora, 200);
+});
+
+test("apple: al volver a entrar Apple no manda el nombre y aun así se recupera la cuenta", async () => {
+  const f = firmador();
+  const { app, llamar } = await arrancar({ appleVerificar: true, appleClaves: async () => [f.jwk] });
+  try {
+    const alta = (apple_user: string, nombre: string, extra: Record<string, unknown> = {}) =>
+      llamar("POST", "/api/alta", undefined, { apple_user, nombre, identity_token: f.firmar(valido(apple_user)), ...extra });
+    const sinNombre = await alta("vuelve-1", "");
+    assert.equal(sinNombre.status, 400, "una cuenta nueva sin nombre no se crea");
+    assert.equal(sinNombre.json.error, "Falta tu nombre.");
+    const primera = await alta("vuelve-1", "Ana Real", { email: "Ana@Ejemplo.com" });
+    assert.equal(primera.status, 200);
+    const otra = await alta("vuelve-1", "");
+    assert.equal(otra.status, 200, "sin nombre pero con token: es su cuenta");
+    assert.equal(otra.json.usuario.id, primera.json.usuario.id);
+    assert.equal(otra.json.usuario.nombre, "Ana Real", "no se pisa el nombre");
+    const reg = app.db.prepare("SELECT * FROM registros WHERE email = ?").get("ana@ejemplo.com") as any;
+    assert.equal(reg?.usuario, primera.json.usuario.id, "el correo de Apple cuenta como registro");
   } finally { await app.cerrar(); }
 });

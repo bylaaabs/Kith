@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 /// El sello y el papel comparten un único destino, disponible desde el primer fotograma.
@@ -14,6 +15,9 @@ struct WelcomeView: View {
     @State private var golpeIsla = 0
     /// Margen superior real del dispositivo (sin la cabecera del logo): dice si hay isla y dónde está.
     @State private var arribaReal: CGFloat = 0
+    /// "Ya tengo cuenta": enseña el botón de Apple para volver a la cuenta sin repetir la carta.
+    @State private var conCuenta = false
+    @State private var firmando = false
 
     var body: some View {
         GeometryReader { geo in
@@ -51,6 +55,14 @@ struct WelcomeView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .task { await entrarDesdeIsla() }
+        }
+        // Otro iPhone o la app reinstalada: se entra con Apple y, si la carta ya estaba enviada, directo a la app.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            yaTengoCuenta
+                .padding(.horizontal, Theme.margin)
+                .padding(.bottom, 8)
+                .opacity(aparecer >= 1 && apertura == nil ? 1 : 0)
+                .animation(.smooth(duration: 0.4), value: aparecer)
         }
         .safeAreaInset(edge: .top, spacing: 0) { KithWordmark(tinta: .white, alto: 46).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin).padding(.vertical, 8) }
         // Mide el margen real del dispositivo: aquí fuera la cabecera del logo ya no cuenta.
@@ -129,6 +141,53 @@ struct WelcomeView: View {
         try? await Task.sleep(for: .milliseconds(1000))
         golpeIsla += 1
         withAnimation(.spring(duration: 0.5, bounce: 0.2)) { islaGrande = false }
+    }
+
+    @ViewBuilder private var yaTengoCuenta: some View {
+        if conCuenta {
+            ZStack {
+                BotonApple(etiqueta: .signIn) { result in Task { await entrarConApple(result) } }
+                    .opacity(firmando ? 0 : 1)
+                if firmando {
+                    ProgressView().tint(Theme.noche)
+                        .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                        .background(Color.white, in: .capsule)
+                }
+            }
+            .disabled(firmando || apertura != nil)
+            .transition(.opacity.combined(with: .offset(y: 8)))
+        } else {
+            Button {
+                Haptics.confirmarAhora()
+                withAnimation(.smooth(duration: 0.3)) { conCuenta = true }
+            } label: {
+                Text("Ya tengo cuenta")
+                    .font(.kith(.subheadline, .semibold))
+                    .underline()
+                    .foregroundStyle(Color.white)
+                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+            }
+            .buttonStyle(.softPlain)
+            .disabled(aparecer < 1 || apertura != nil)
+        }
+    }
+
+    private func entrarConApple(_ result: Result<ASAuthorization, any Error>) async {
+        guard let c = FirmaApple.credencial(result, app: app) else { return }
+        firmando = true
+        defer { firmando = false }
+        switch await FirmaApple.alta(c, app: app) {
+        case .sesion(let sesion):
+            Haptics.confirmarAhora()
+            app.guardarSesion(sesion)
+            // Con la carta ya enviada, directo a la app; si no, las preguntas ya con la sesión.
+            app.paso = FirmaApple.perfilCompleto(sesion.usuario) ? .listo : .alta
+        case .faltaNombre:
+            app.errorMessage = "Aún no tienes cuenta en Kith con este Apple ID. Toca la carta para escribir la tuya."
+            withAnimation(.smooth(duration: 0.3)) { conCuenta = false }
+        case .nada:
+            break
+        }
     }
 
     private func abrir() {

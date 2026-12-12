@@ -117,6 +117,11 @@ struct PasoRol: View {
 
     var body: some View {
         TituloPaso(titulo: "¿A qué te dedicas?", detalle: "Toca tu rol y seguimos.")
+            .onAppear {
+                // Al volver o al recuperar el borrador, lo escrito a mano ("CTO", "Sevilla") sigue a la vista.
+                otroRol = !modelo.rolLimpio.isEmpty && !OpcionesAlta.roles.contains(modelo.rol)
+                otraCiudad = !modelo.ciudadLimpia.isEmpty && !OpcionesAlta.ciudades.contains(modelo.ciudad)
+            }
         EtiquetaAlta(texto: "Ciudad")
         FlujoChips {
             ForEach(OpcionesAlta.ciudades, id: \.self) { c in

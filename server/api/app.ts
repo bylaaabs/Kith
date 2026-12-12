@@ -941,8 +941,9 @@ export async function crearApp(o: Opciones = {}) {
     }],
 
     ["POST", /^\/api\/alta$/, async ({ body }) => {
-      if (!body.apple_user || !body.nombre) falla(400, "Faltan apple_user y nombre.");
-      const appleUser = texto(body.apple_user, "apple_user", 255), nombre = texto(body.nombre, "nombre", 80);
+      if (!body.apple_user) falla(400, "Falta apple_user.");
+      // Apple solo manda el nombre la primera vez: al volver a entrar llega vacío y no hace falta.
+      const appleUser = texto(body.apple_user, "apple_user", 255), nombre = textoOpc(body.nombre, "nombre", 80);
       const email = textoOpc(body.email, "email", 254) || null, novaPerfil = textoOpc(body.nova_perfil, "nova_perfil", 500);
       const idToken = textoOpc(body.identity_token, "identity_token", 8192);
       const esDemo = appleUser.startsWith("demo-");
@@ -959,6 +960,8 @@ export async function crearApp(o: Opciones = {}) {
       if (u && !verificado) falla(409, "Esa cuenta ya existe. Entra con Apple desde la app para recuperarla.");
       if (body.comunidad != null && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
       if (!u) {
+        // Solo una cuenta nueva necesita nombre (es el que se ve al revelar). La app lo pide y vuelve a llamar.
+        if (!nombre) falla(400, "Falta tu nombre.");
         const id = nuevoId("U");
         const disp = normalizarDisponibilidad(body.disponibilidad);
         const guardado = esDemo ? `${appleUser.slice(0, 100)}-${randomBytes(6).toString("hex")}` : appleUser;
@@ -967,6 +970,12 @@ export async function crearApp(o: Opciones = {}) {
             JSON.stringify([body.comunidad ?? COMUNIDAD_POR_DEFECTO]));
         // Nova tarda 45-100 s: el alta no espera. El perfil llega a la ficha cuando Nova responde.
         if (novaPerfil) importarNovaEnSegundoPlano(id, novaPerfil);
+        // Con el correo de Apple también cuenta como registro (altas por comunidad de /api/stats).
+        if (email && !esDemo) {
+          q(`INSERT INTO registros (email, nombre, comunidad, usuario, en) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (email) DO UPDATE SET nombre = excluded.nombre, comunidad = excluded.comunidad, usuario = excluded.usuario, en = excluded.en`)
+            .run(email.toLowerCase(), nombre, (body.comunidad as string | undefined) ?? COMUNIDAD_POR_DEFECTO, id, ahora());
+        }
         u = usuario(id)!;
       }
       const token = randomUUID();
@@ -1342,7 +1351,8 @@ export async function crearApp(o: Opciones = {}) {
         if (metodo !== req.method) continue;
         if (limites) {
           if (metodo === "POST" && url.pathname === "/api/alta") {
-            pasa(limites.hora(`altas:${ip}`, limites.cfg.altasIpHora), "altas desde esta conexión");
+            // En demo todo el público comparte la wifi del evento (una IP): solo cuenta el tope global.
+            if (!cfg.demo) pasa(limites.hora(`altas:${ip}`, limites.cfg.altasIpHora), "altas desde esta conexión");
             pasa(limites.hora("altas:global", limites.cfg.altasGlobalHora), "altas en Kith");
           } else if (metodo === "POST" && url.pathname === "/api/demo/entrar") pasa(limites.hora(`demo:${ip}`, limites.cfg.demoIpHora), "entradas de demo desde esta conexión");
         }
