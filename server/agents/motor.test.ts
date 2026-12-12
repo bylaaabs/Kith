@@ -88,14 +88,39 @@ test("0 propuestas si nadie encaja", () => {
 
 // --- Verificador -------------------------------------------------------------------------------
 const r7 = porId.get("R007")!, r8 = porId.get("R008")!;
+// Citas de campos públicos (P11): la trayectoria es privada antes del tap.
 const buena = () => ({
-  porque_para_a: `Te puede orientar: ${trozo(r8.campos.trayectoria)}.`,
-  porque_para_b: `Te cuenta su paso: ${trozo(r7.campos.trayectoria)}.`,
+  porque_para_a: `Te puede orientar: ${trozo(r8.campos.p11_conexiones_que_buscas)}.`,
+  porque_para_b: `Te cuenta su paso: ${trozo(r7.campos.p11_conexiones_que_buscas)}.`,
   pregunta: "¿Qué esperan aquí de un PM senior?",
   citas: [
-    { persona_id: "R008", campo: "trayectoria" as const, texto: trozo(r8.campos.trayectoria) },
-    { persona_id: "R007", campo: "trayectoria" as const, texto: trozo(r7.campos.trayectoria) },
+    { persona_id: "R008", campo: "p11_conexiones_que_buscas" as const, texto: trozo(r8.campos.p11_conexiones_que_buscas) },
+    { persona_id: "R007", campo: "p11_conexiones_que_buscas" as const, texto: trozo(r7.campos.p11_conexiones_que_buscas) },
   ],
+});
+
+test("verificarPar rechaza citas de campos privados, citas triviales, negativos, universidades, emojis y lados cruzados", () => {
+  const conCita = (campo: "trayectoria" | "p11_conexiones_que_buscas", texto: string) => {
+    const t = buena();
+    t.citas[0] = { persona_id: "R008", campo: campo as never, texto };
+    return verificarPar(t, r7, r8).fallos;
+  };
+  assert.ok(conCita("trayectoria", trozo(r8.campos.trayectoria)).includes("cita de un campo privado"));
+  assert.ok(conCita("p11_conexiones_que_buscas", "a").includes("cita demasiado corta"));
+  const conTexto = (porque: string) => verificarPar({ ...buena(), porque_para_a: porque }, r7, r8).fallos;
+  for (const malo of [
+    "Es product manager, aunque le falta experiencia en pagos.",
+    "Carece de experiencia como product manager de pagos.",
+    "Nunca ha sido product manager de pagos, pero sabe de producto.",
+    "Su perfil de product manager tampoco encaja con lo que buscas.",
+    "Es una experta product manager en salud.",
+    "Estudió en la Complutense y lleva producto en salud.",
+    "Tu experiencia como product manager en salud digital es justo lo que busca.",
+    "¡¡Networking top!! 🚀 product manager en salud.",
+    "Lleva producto en salud y sabe lo que cuesta cambiar de rumbo pasados los 30.",
+  ]) assert.ok(conTexto(malo).length > 0, malo);
+  // "producto" (español) cuenta como hablar de un "product manager".
+  assert.deepEqual(conTexto("Trabaja en producto de salud y ha pasado de startup a empresa grande. Pregúntale cómo fue."), []);
 });
 
 test("verificarPar acepta porqués con citas literales de los dos lados", () => {

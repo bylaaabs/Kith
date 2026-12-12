@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
 import type { Candidato } from "./preseleccion.ts";
-import { identificables, esAnonimo, problemas, rolNeutro, CAMPOS_PRIVADOS } from "./anonimato.ts";
+import { identificables, esAnonimo, problemas, rolNeutro, rolVisible, CAMPOS_PRIVADOS } from "./anonimato.ts";
 
 export { MODELO } from "./comun.ts";
 import { MODELO, MODELO_TEXTO, conPresupuesto, clienteClaude } from "./comun.ts";
@@ -101,15 +101,24 @@ type Textos = Pick<PropuestaMotor, "porque_para_a" | "porque_para_b" | "pregunta
 
 const VACIAS_V = new Set("sobre entre desde hasta para porque donde cuando quien quiere puede tiene tienes buscas busca ofrece persona alguien gente otros otras mucho muchos todos todas tambien ademas puedes podria esta este estos estas".split(" "));
 const significativas = (s: string) => new Set(normalizarTexto(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !VACIAS_V.has(w)));
+// Raíz corta para comparar inglés y español ("product" / "producto", "developer" / "desarrollo" no, pero "design" / "diseño" sí).
+const raizV = (w: string) => w.slice(0, 5);
+const raicesV = (s: string) => new Set([...significativas(s)].map(raizV));
+// Emojis y exclamaciones: la voz del producto no los usa.
+const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu;
+const TIENE_EMOJI = /\p{Extended_Pictographic}/u;
+const sinEmojis = (t: string) => t.replace(EMOJI, "").replace(/\s{2,}/g, " ").trim();
 
 export { identificables, esAnonimo };
 
 // Un porqué solo cuenta lo que suma: si dice lo que la otra persona no tiene o por qué no encaja, ese candidato no se propone.
-export const ENCAJE_NEGATIVO = /\bno\s+(encaja|es\s+(la|una|tu|su)\b|ha\s+(hecho|pasado|trabajado)|viene\s+de|tiene|cubre|aporta|trabaja|est[aá]\s+en|es\s+exactamente|es\s+logística|es\s+lo\s+que)|\b(aport(a|ar[ií]as|an)\s+(muy\s+)?poco|poco\s+que\s+ver|lejos\s+de\s+lo|as[ií]\s+que\s+no|aunque\s+no|pero\s+no|sin\s+embargo\s+no|otro\s+mundo|no\s+es\s+su\s+campo|queda\s+lejos)\b/iu;
+export const ENCAJE_NEGATIVO = /\bno\s+(encaja|es\s+(la|una|tu|su)\b|ha\s+(hecho|pasado|trabajado)|viene\s+de|tiene|cubre|aporta|trabaja|est[aá]\s+en|es\s+exactamente|es\s+logística|es\s+lo\s+que)|\b(aport(a|ar[ií]as|an)\s+(muy\s+)?poco|poco\s+que\s+ver|lejos\s+de\s+lo|as[ií]\s+que\s+no|aunque\s+no|pero\s+no|sin\s+embargo\s+no|otro\s+mundo|no\s+es\s+su\s+campo|queda\s+lejos|le\s+falta|les\s+falta|carece|nunca\s+ha|tampoco|no\s+conoce|no\s+sabe|sin\s+experiencia|todav[ií]a\s+no\s+ha|a[uú]n\s+no\s+ha)\b/iu;
 // "Ya has levantado una startup…" / "Llegas al sector desde…": el texto describe a la otra persona en segunda persona, como si fuera quien lee.
 // Segunda persona de verbos de hechos suyos, en las primeras palabras y sin condicional ("Si llevas años..." vale).
 const VERBOS_2P = /^(has|llevas|trabajas|eres|tienes|vienes|haces|sabes|conoces|lideras|diriges|ofreces|est[aá]s|llegas|dirigiste|fundaste|levantaste|llegaste|pasaste|hiciste|montaste|cerraste|creaste|lanzaste|trabajaste|fuiste|llevaste)$/iu;
 export const LADOS_CRUZADOS = { test: (t: string) => {
+  // "Tu experiencia como PM es justo lo que busca": habla de quien lee como si fuera lo que aporta.
+  if (/^\s*tu\s+(experiencia|trayectoria|perfil|bagaje|recorrido|conocimiento)\b/iu.test(t) && /\blo\s+que\s+(busca|necesita|quiere)\b/iu.test(t)) return true;
   const palabras = t.trim().split(/\s+/).slice(0, 4);
   if (/^(si|cuando|como|porque|aunque|para|quieres|buscas|necesitas)$/iu.test(palabras[0] ?? "")) return false;
   return palabras.slice(0, 3).some((w) => VERBOS_2P.test(w.replace(/[^\p{L}]/gu, ""))) || /^\s*t[uú]\s+(has|llevas|eres|trabajas|tienes|lideras|diriges|vienes|llegas)\b/iu.test(t);
@@ -120,11 +129,15 @@ export const LADOS_CRUZADOS = { test: (t: string) => {
 export function verificarPar(t: Textos, A: Persona, B: Persona, opts: { exigirCita?: boolean } = {}): { ok: boolean; fallos: string[]; citas: CitaMotor[] } {
   const fallos: string[] = [];
   const porId = new Map([[A.id, A], [B.id, B]]);
+  const deClaude = opts.exigirCita !== false;
   const citas = t.citas.map((c) => {
     const fuente = porId.get(c.persona_id)?.campos[c.campo] ?? "";
     return { ...c, valida: c.texto.trim().length > 0 && normalizar(fuente).includes(normalizar(c.texto)) };
   });
   if (citas.some((c) => !c.valida)) fallos.push("cita que no está literal en su campo");
+  // La biografía (trayectoria, cargo) no se cita antes del tap; y una cita de una o dos palabras no es una cita.
+  if (citas.some((c) => CAMPOS_PRIVADOS.has(c.campo))) fallos.push("cita de un campo privado");
+  if (deClaude && citas.some((c) => c.texto.trim().split(/\s+/).length < 4)) fallos.push("cita demasiado corta");
   if (!t.porque_para_a?.trim() || t.porque_para_a.trim().length < 15) fallos.push("falta el porqué para A");
   if (!t.porque_para_b?.trim() || t.porque_para_b.trim().length < 15) fallos.push("falta el porqué para B");
   if (!t.pregunta?.trim()) fallos.push("falta la pregunta");
@@ -132,14 +145,15 @@ export function verificarPar(t: Textos, A: Persona, B: Persona, opts: { exigirCi
     const suyas = citas.filter((c) => c.valida && c.persona_id === otro.id);
     // Las plantillas pueden no citar a la otra persona si todo lo suyo delata (género, edad…): entonces vale su cargo.
     if (!suyas.length && opts.exigirCita !== false) return false;
-    const material = significativas([...suyas.map((c) => c.texto), otro.campos.rol_actual, rolNeutro(otro.campos.rol_actual)].join(" "));
-    return [...significativas(porque)].some((w) => material.has(w));
+    const material = raicesV([...suyas.map((c) => c.texto), otro.campos.rol_actual, rolNeutro(otro.campos.rol_actual)].join(" "));
+    return [...raicesV(porque)].some((w) => material.has(w));
   };
   if (!hablaDe(t.porque_para_a ?? "", B)) fallos.push("el porqué para A no habla de B");
   if (!hablaDe(t.porque_para_b ?? "", A)) fallos.push("el porqué para B no habla de A");
   for (const [lado, texto] of [["A", t.porque_para_a], ["B", t.porque_para_b]] as const) {
     if (ENCAJE_NEGATIVO.test(texto ?? "")) fallos.push(`el porqué para ${lado} habla de lo que no encaja`);
     if (LADOS_CRUZADOS.test(texto ?? "")) fallos.push(`el porqué para ${lado} habla de la otra persona como si fueras tú`);
+    if (/[\p{Extended_Pictographic}!¡]/u.test(texto ?? "")) fallos.push(`el porqué para ${lado} lleva exclamaciones o emojis`);
   }
   const prohibidos = identificables(A, B);
   const visibles = [t.porque_para_a, t.porque_para_b, t.pregunta, ...citas.map((c) => c.texto)].join(" \n ");
@@ -221,7 +235,10 @@ const minuscula = (t: string) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() 
 function limpiarRol(r: string): string {
   const antes = r.match(/^sin empleo\s*\(antes:\s*([^)]+)\)/i);
   if (antes) return `~${minuscula(antes[1].trim())}`;
-  return minuscula(r.replace(/\s*\([^)]*\)/g, "").trim());
+  // "Product Manager" -> "product manager": las palabras de cargo en minúscula (siglas y nombres propios se quedan).
+  const cargo = r.replace(/\s*\([^)]*\)/g, "").trim()
+    .replace(/\b(Product|Project|Manager|Engineer|Developer|Designer|Analyst|Lead|Head|Senior|Junior|Owner|Officer|Director|Executive|Scientist|Consultant|Marketing|Sales|Data|Software)\b/g, (w) => w.toLowerCase());
+  return minuscula(cargo);
 }
 const CARGO = /\b(manager|engineer|executive|analyst|developer|designer|ceo|cto|cfo|cpo|coo)\b|^(~|senior|junior|jefe|jefa|jefatura|responsable|director|direcci|coordinaci|cto|ceo|cpo|coo|cofounder|founder|head|product|account|revenue|principal|lead|gerente|fundaci|socio|propiedad|dueñ)/i;
 // "trabaja como senior product manager" / "se dedica a anestesiología" / "ha trabajado en X".
@@ -245,6 +262,20 @@ function textoPlantilla(grupo: Grupo, objetivo: string, trabaja: string, variant
   return `${primera} ${PUEDES_PREGUNTAR[grupo][v]}`;
 }
 
+const CAMPOS_OFERTA: CampoCitable[] = ["p22_puede_ayudar", "p22_tema_mentoria"];
+const CAMPOS_BUSQUEDA: CampoCitable[] = ["p10_objetivos", "p11_conexiones_que_buscas", "p09_reto_profesional"];
+
+// Cuando el motor no ve nada de lo que buscas en la otra persona: honesto, sin "encaja con lo que buscas".
+function textoSinCobertura(trabaja: string, variante: number): string {
+  const v = ((variante % VARIANTES_PLANTILLA) + VARIANTES_PLANTILLA) % VARIANTES_PLANTILLA;
+  return [
+    `Esta persona ${trabaja} y puede darte una mirada distinta a la tuya. Pregúntale cómo empezó.`,
+    `Alguien que ${trabaja}: un café para salir de tu burbuja. Pregúntale qué está aprendiendo ahora.`,
+    `Esta persona ${trabaja} y ve las cosas desde otro sitio. Pregúntale qué le ocupa estos días.`,
+    `Fuera de lo que buscas, pero cerca de ti: esta persona ${trabaja}. Pregúntale qué haría en tu lugar.`,
+  ][v];
+}
+
 // Porqués de plantilla a partir de las coberturas: siempre con citas literales y sin datos identificables.
 // `variante` rota la estructura (cuatro formas) para que varias propuestas seguidas no empiecen igual.
 export function plantilla(par: Par, A: Perfil, B: Perfil, variante?: number): Textos {
@@ -258,9 +289,12 @@ export function plantilla(par: Par, A: Perfil, B: Perfil, variante?: number): Te
   const lado = (yo: Perfil, otro: Perfil, v: Par["va"], desplazamiento: number) => {
     const top = v.cubiertas[0];
     // El cargo sale neutro (sin género) y como texto propio, nunca como cita literal del campo.
-    const rol = limpiarRol(rolNeutro(otro.persona.campos.rol_actual));
+    // Sin empresa (ni la suya ni la de nadie del kit), sin género y sin emojis.
+    const visible = sinEmojis(rolVisible(otro.persona.campos.rol_actual, prohibidos, otro.persona.sector ?? ""));
+    const rol = /^Profesional\b/.test(visible) ? "" : limpiarRol(visible);
     const n = (variante ?? huella(otro.persona.id)) + desplazamiento;
     let citaOtro: string | undefined;
+    let campoOtro: CampoCitable | undefined;
     if (top) {
       poner(yo.persona, top.busca.cita);
       // Para mentoría, mejor el tema concreto (P22) que la casilla marcada.
@@ -270,18 +304,26 @@ export function plantilla(par: Par, A: Perfil, B: Perfil, variante?: number): Te
     }
     const etiqueta = top?.busca.etiqueta;
     const grupo: Grupo = etiqueta ? (esDominio(etiqueta) ? "dominio" : GRUPO[etiqueta] ?? "camino") : "camino";
-    const objetivo = etiqueta ? (OBJETIVO[etiqueta] ?? `moverte en ${minuscula(nombreEtiqueta(etiqueta))}`) : "ver tu situación con otra mirada";
+    const objetivo = etiqueta ? (OBJETIVO[etiqueta] ?? `moverte en ${minuscula(nombreEtiqueta(etiqueta))}`) : "";
     let trabaja = rol ? quienEs(rol) : "conoce tu situación de cerca";
     // Cargos cortos (chef, CTO) no dan palabras que el verificador pueda reconocer: se añade lo que esa persona ofrece, sin comillas.
     if (!citaOtro && significativas(rol).size === 0) {
       // Ni cargo ni cita sirven al verificador: se apoya en otro campo suyo que no delate.
-      const campo = (["p22_puede_ayudar", "p22_tema_mentoria", "p10_objetivos", "p11_conexiones_que_buscas", "p09_reto_profesional"] as CampoCitable[])
-        .find((c) => otro.persona.campos[c] && significativas(otro.persona.campos[c]).size > 0 && esAnonimo(otro.persona.campos[c], prohibidos));
-      if (campo) citaOtro = poner(otro.persona, { campo, texto: otro.persona.campos[campo].split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") });
+      // Lo que ofrece se cuenta como oferta; lo que busca, como búsqueda (nunca "se ofrece para" lo que necesita).
+      const campo = ([...CAMPOS_OFERTA, ...CAMPOS_BUSQUEDA] as CampoCitable[])
+        .find((c) => otro.persona.campos[c] && !TIENE_EMOJI.test(otro.persona.campos[c]) && significativas(otro.persona.campos[c]).size > 0 && esAnonimo(otro.persona.campos[c], prohibidos));
+      if (campo) {
+        citaOtro = poner(otro.persona, { campo, texto: otro.persona.campos[campo].split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") });
+        campoOtro = campo;
+      }
     }
-    if (citaOtro && significativas(rol).size === 0) trabaja = `${trabaja} y se ofrece para ${minuscula(citaOtro)}`.slice(0, 160);
+    if (citaOtro && significativas(rol).size === 0) {
+      const enlace = campoOtro && CAMPOS_BUSQUEDA.includes(campoOtro) ? "y ahora busca" : "y se ofrece para";
+      trabaja = `${trabaja} ${enlace} ${minuscula(citaOtro)}`.slice(0, 160);
+    }
     // Los extras del motor ("trabaja en una de tus empresas objetivo", "persona de confianza en común") delatan: solo cuentan en la puntuación.
-    return textoPlantilla(grupo, objetivo, trabaja, n);
+    // Sin nada de lo que busca cubierto, no se afirma un encaje que no hay.
+    return objetivo ? textoPlantilla(grupo, objetivo, trabaja, n) : textoSinCobertura(trabaja, n);
   };
   const porque_para_a = lado(A, B, par.va, 0);
   let porque_para_b = lado(B, A, par.vb, 1);
@@ -334,7 +376,7 @@ Anonimato, obligatorio: nada que identifique a nadie antes del encuentro. Prohib
 function fichaAnonima(p: Persona): string {
   const prohibidos = identificables(p);
   const campos = CAMPOS_CITABLES.filter((c) => p.campos[c] && !CAMPOS_PRIVADOS.has(c) && esAnonimo(p.campos[c], prohibidos)).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
-  return `Cargo: ${rolNeutro(p.campos.rol_actual)} · Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector ?? ""} · Ciudad: ${p.ciudad}\n${campos}`;
+  return `Cargo: ${rolVisible(p.campos.rol_actual, prohibidos, p.sector ?? "")} · Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector ?? ""} · Ciudad: ${p.ciudad}\n${campos}`;
 }
 
 async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {

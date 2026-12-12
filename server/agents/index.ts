@@ -143,9 +143,12 @@ export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promi
   } else {
     // Sin IA: la plantilla es instantánea, así que se verifica antes del reparto y solo entran las que pasan.
     pares = pares.filter((par) => {
-      const prop = propuestaPlantilla(par, com.perfiles.get(par.a)!, com.perfiles.get(par.b)!);
+      const A = com.perfiles.get(par.a)!, B = com.perfiles.get(par.b)!;
+      const prop = propuestaPlantilla(par, A, B);
+      // El texto de Claude en caché solo sirve si estaba verificado y sigue pasando el verificador de hoy (como en explicar()).
       const cache = tablaTextos()[clavePar(par.a, par.b)];
-      hechas.set(clavePar(par.a, par.b), cache?.fuente === "claude" ? girar(cache, par.a) : prop);
+      const g = cache?.fuente === "claude" && cache.verificada ? girar(cache, par.a) : undefined;
+      hechas.set(clavePar(par.a, par.b), g && verificarPar(g, A.persona, B.persona).ok ? g : prop);
       return prop.verificada;
     });
   }
@@ -184,8 +187,11 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
   return hecho;
 }
 
-// Candidatos de una persona por orden: primero los que pasan el umbral; si no hay bastantes, el resto,
-// para no quedarse nunca con 0 propuestas.
+// Por debajo de esto, quien recibe la propuesta no gana nada con el café: mejor "nadie encaja" que un 0 %.
+const MIN_PARA_TI = 0.1;
+
+// Candidatos de una persona por orden: primero los que pasan el umbral; si no hay bastantes, el resto que al menos
+// le aporta algo (nunca un 0 %), desempatando por ciudad y nivel. Si nadie aporta nada, lista vacía: "nadie encaja".
 function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = []): Par[] {
   const excluir = new Set(excluirIds);
   const demanda = calcularDemanda(todosLosPares(com).filter((p) => dentroDeComunidad(com, p)));
@@ -194,7 +200,13 @@ function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = []): Par[] {
     .map((o) => mutuo(yo, o, com))
     .filter((p): p is Par => !!p);
   const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
-  return [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, yo.persona.id));
+  const yoId = yo.persona.id;
+  const paraMi = (p: Par) => (p.a === yoId ? p.sa : p.sb);
+  const otroDe = (p: Par) => com.perfiles.get(p.a === yoId ? p.b : p.a)!.persona;
+  const cerca = (p: Par) => (otroDe(p).ciudad === yo.persona.ciudad ? 1 : 0) + (otroDe(p).seniority === yo.persona.seniority ? 0.5 : 0);
+  const relleno = todos.filter((p) => !p.pasa && paraMi(p) >= MIN_PARA_TI)
+    .sort((x, y) => porPeso(x, y) || paraMi(y) - paraMi(x) || cerca(y) - cerca(x));
+  return [...todos.filter((p) => p.pasa).sort(porPeso), ...relleno].map((p) => orientar(p, yoId));
 }
 
 async function calcularPara(id: string, opts: Opciones & { cuantas?: number; excluir?: string[] }, usarClaude: boolean): Promise<PropuestaMotor[]> {
@@ -248,7 +260,9 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
     usadas.push(par);
     yaB.add(par.b);
   }
-  const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => y.puntuacion - x.puntuacion);
+  // Primero lo que más te aporta a ti (es el % que ves en la tarjeta); a igualdad, el encaje mutuo.
+  const paraTi = (p: PropuestaMotor) => { const x = p.a === id ? p.puntuacion_a : p.puntuacion_b; return p.fuente === "claude" || x > 1 ? (x - 1) / 4 : x; };
+  const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => paraTi(y) - paraTi(x) || y.puntuacion - x.puntuacion);
   return variarPlantillas(finales, usadas.length ? usadas : pool, com).map((p) => girar(p, id));
 }
 
