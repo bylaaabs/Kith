@@ -61,6 +61,8 @@ final class Recordatorios {
 
     /// Pone al día los avisos con el estado de las quedadas. El permiso se pide aquí, con la primera quedada confirmada.
     func sincronizar(_ quedadas: [Quedada]) async {
+        // La isla primero: va aunque los avisos estén denegados (el return de abajo no la salta).
+        if self === Self.shared { await CafeEnVivo.shared.sincronizar(quedadas) }
         let t = ahora()
         var quitar: [String] = []
         var programar: [AvisoQuedada] = []

@@ -18,6 +18,17 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>kith</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kith</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -50,6 +61,8 @@
 	<string>Kith usa la cercanía para guiarte hasta la persona con la que has quedado y detectar cuando juntáis los iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Kith transcribe en tu iPhone lo que le cuentas a tu agente.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Allo-Regular.ttf</string>

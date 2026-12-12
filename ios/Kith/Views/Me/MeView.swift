@@ -323,6 +323,7 @@ struct DemoPairSection: View {
         @Bindable var app = app
         Section {
             Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
+            ToggleIslaDemo()
             TextField("Id de la otra persona (U… o R…)", text: $otherId)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
@@ -334,7 +335,7 @@ struct DemoPairSection: View {
         } header: {
             Text("Demo")
         } footer: {
-            Text("«Estoy en el sitio» simula que estás en el sitio (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
+            Text("«Estoy en el sitio» simula que estás en el sitio (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min.")
         }
     }
 
