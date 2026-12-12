@@ -18,4 +18,13 @@ iPhone del equipo: 13 en adelante. El 13 tiene flecha con UWB directo; del 14 en
 9. **Plan B**: si el tap no salta en ~5 s, "Estamos juntos" está siempre a la vista; basta con que lo pulse uno (el otro dispara solo por Multipeer).
 10. **Flecha**: en el 13 aparece sola; en el 14+ sale "Mueve un poco el iPhone para orientar la flecha" hasta que la cámara converge (hace falta luz). Si no hay flecha, la distancia sigue bajando: guiaos por el número.
 
+11. **Presentaciones (Ana, Bruno y Carla)**. El servidor tiene que tener los atajos activos: `DEMO=1`, o `ATAJOS_DEMO=1` en un servidor real (#94; `/api/salud` debe dar `atajos: true`).
+    - iPhone A: Yo › sección de demo › **Entrar como Ana (R031)**. iPhone B: **Entrar como Bruno (R038)**. Los dos caen en Tus kith y se ven en Mi red (café sembrado de hace 2 h).
+    - En A, **Adelantar 24 h**: Ana ve la tarjeta para presentarle a Carla (R037, private equity) a Bruno, con el porqué «Pasar de banca de inversión a un fondo de private equity».
+    - Bruno ve el porqué sin el nombre. Probad **Pedírselo a Ana** en B: a Ana le sale «pedida».
+    - Ana presenta. A los ~3 s Carla acepta sola (`CARLA_ACEPTA_MS`) y Bruno ya ve a Carla.
+    - **Ver como Carla** en A enseña su tarjeta con quién la presenta (Ana, #95), sin puesto ni empresa. **Volver** devuelve la sesión de Ana.
+    - Para repetir: `npm run reset` y reiniciar el servidor; la red se vuelve a sembrar.
+12. **Antes del jurado**: quitar `ATAJOS_DEMO` del servidor público si no se va a enseñar en directo (deja entrar como cualquier persona del kit).
+
 Origen: revisión del código del tap y del agitar (sábado 12, madrugada). Los 16 arreglos están aplicados; esta lista es lo que solo se puede comprobar con dos iPhone.

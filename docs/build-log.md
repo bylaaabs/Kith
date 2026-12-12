@@ -42,3 +42,9 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
   - Corrección: la demo enseñaba con texto de plantilla parejas que Claude había puntuado como encaje flojo (2-2,5 sobre 5). Ahora el camino sin Claude elige primero, entre las 10 primeras, las parejas con porqué de Claude aprobado (las mismas que elegiría el camino con Claude) y usa la plantilla solo de relleno.
   - Resultado: 591 de 600 propuestas de la demo con porqué de Claude; unos 0,5 s la primera carga y luego instantáneo.
   - Tests: motor 84/84 y servidor 88/88; bench sin cambios de calidad (lado peor 0,62, Gini 0,05). Gasto total de Claude: 7,34 $ de 25 $.
+- Demo segura en el servidor público y presentaciones (sesión principal de Álvaro; se coordina por mensaje directo con su otra sesión, que lleva el despliegue, para no hacer lo mismo dos veces).
+  - Revisión: en el servidor público, `/api/demo/entrar` dejaba entrar como cualquier persona del kit. Ahora solo funciona con `DEMO=1` o `ATAJOS_DEMO=1`, y `/api/demo/pareja` no deja usar personas del kit fuera de esos modos (#86).
+  - Hallazgo al leer la build de Antonio: los atajos de las presentaciones dependían de `salud.demo`, que también pasa la app a encuentro simulado, así que no se podían hacer a la vez el tap real con dos iPhone y la presentación. Ahora `/api/salud` expone `atajos` aparte y `ATAJOS_DEMO=1` también siembra el café Ana-Bruno (#94).
+  - A Carla le salía «Alguien de tu red» porque el café Ana-Bruno no está en su red. La API manda ahora `presenta` (#95).
+  - README probado en un clon limpio: `npm run demo` instala lo que falta y arranca con el motor real (#88).
+  - Corrección a mano: un `pkill` de la escucha del tablón podía matar también la de la otra sesión; se le avisó.
