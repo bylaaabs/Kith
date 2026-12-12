@@ -4,10 +4,10 @@
 // - Si una llamada al real falla o tarda más de MOTOR_TIMEOUT_MS, responde el stub y el servidor pasa a modo demo.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { crearMotorStub, type Fuente, type Motor } from "./motor-stub.ts";
+import { crearMotorStub, type Fuente, type Motor, type PerfilNova } from "./motor-stub.ts";
 
-export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, Cita } from "./motor-stub.ts";
-export type MotorConEstado = Motor & { origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
+export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, PerfilNova, Cita } from "./motor-stub.ts";
+export type MotorConEstado = Motor & { novaCandidatos(consulta: string): Promise<PerfilNova[]>; novaPool(): PerfilNova[]; origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
 
 const INDICE = fileURLToPath(new URL("../agents/index.ts", import.meta.url));
 const FUNCIONES = ["etiquetar", "proponerSemana", "proponerPara", "turnoEntrevista", "importarNova", "registrarSenal"] as const;
@@ -67,6 +67,11 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
       if (!real) return stub.importarNova(c);
       try { return await real.importarNova(c); } catch (e) { console.warn(`[motor] importarNova: ${(e as Error).message}`); return null; }
     },
+    novaCandidatos: async (c) => {
+      if (!real?.novaCandidatos) return [];
+      try { return await real.novaCandidatos(c); } catch (e) { console.warn(`[motor] novaCandidatos: ${(e as Error).message}`); return []; }
+    },
+    novaPool: () => { try { return real?.novaPool?.() ?? []; } catch { return []; } },
     registrarSenal: (s) => {
       stub.registrarSenal(s);
       if (real && !degradado) try { real.registrarSenal(s); } catch (e) { console.warn(`[motor] registrarSenal: ${(e as Error).message}`); }

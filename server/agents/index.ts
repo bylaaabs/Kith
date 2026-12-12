@@ -9,11 +9,17 @@ import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad,
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
 import { parsearPrevia } from "./previa.ts";
+import { candidatosNova, poolNova, perfilDeCandidato, esNova, type CandidatoNova } from "./nova-pool.ts";
 import { pedirCriterios, personaQueFalta, criteriosDe, hayNova } from "./nova.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, esDemo, MODELO } from "./comun.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
-export { CONFIG, esDemo, personaQueFalta, criteriosDe };
+export { CONFIG, esDemo, personaQueFalta, criteriosDe, candidatosNova, poolNova, perfilDeCandidato, esNova };
+export type { CandidatoNova };
+
+// Lo que usa el servidor: perfiles ya neutros (rol sin empresa, nivel, ciudad, frases) de las personas de Nova.
+export const novaCandidatos = async (consulta: string) => (await candidatosNova(consulta)).map(perfilDeCandidato);
+export const novaPool = () => poolNova().map(perfilDeCandidato);
 
 type Opciones = { extra?: PerfilTexto[]; usarClaude?: boolean; sinCache?: boolean; cliente?: Anthropic };
 
@@ -163,7 +169,7 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
   const usarClaude = opts.usarClaude ?? hayClaude();
   if (!usarClaude) return calcularPara(id, opts, false);
   const yo = personasDe(opts.extra).find((p) => p.id === id);
-  const clave = [id, semanaISO(), yo ? hashPerfil(yo) : "", opts.cuantas ?? CONFIG.capacidad, [...(opts.excluir ?? [])].sort().join(",")].join("|");
+  const clave = [id, semanaISO(), yo ? hashPerfil(yo) : "", personasDe(opts.extra).filter((p) => esNova(p.id)).length, opts.cuantas ?? CONFIG.capacidad, [...(opts.excluir ?? [])].sort().join(",")].join("|");
   let hecho = propuestasClaude.get(clave);
   if (!hecho) {
     hecho = calcularPara(id, opts, true);
@@ -352,15 +358,10 @@ async function buscarEnNova(consulta: string, signal: AbortSignal) {
 const LIMITE_NOVA_MS = () => Number(process.env.KITH_NOVA_IMPORTAR_MS ?? 150_000);
 const importando = new Map<string, Promise<PerfilTexto | null>>();
 
-// Con DEMO=1 devuelve un perfil inventado (cache/nova-demo.json). Sin DEMO usa Nova si hay sesión
-// guardada (con o sin clave de Claude) y, si no hay sesión o resultado, devuelve null.
+// Usa Nova si hay sesión guardada (con o sin clave de Claude); sin sesión, con DEMO=1 o sin resultado: null.
 export async function importarNova(consulta: string, buscar: Buscador = buscarEnNova): Promise<PerfilTexto | null> {
   const clave = consulta.trim().toLowerCase();
-  if (process.env.DEMO === "1") {
-    const demo = leerJSON<PerfilTexto[]>(rutaCache("nova-demo.json"), []);
-    return demo.find((p) => clave.includes((p.nombre ?? "").toLowerCase().split(" ")[0])) ?? demo[0] ?? null;
-  }
-  if (!clave || !hayNova()) return null;
+  if (!clave || !hayNova()) return null; // sin Nova (o DEMO=1) nada de perfiles inventados
   const rutaN = rutaEstado("nova.json");
   const cache = leerJSON<Record<string, PerfilTexto | null>>(rutaN, {});
   if (clave in cache) return cache[clave];

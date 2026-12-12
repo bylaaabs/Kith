@@ -222,7 +222,7 @@ export type Invitable = { profileId: string; nombre: string; cargo: string; empr
 export async function personaQueFalta(p: Persona, opts: { enVivo?: boolean } = {}): Promise<Invitable[]> {
   const guardado = leerJSON<Record<string, Invitable[]>>(rutaEstado("nova-fuera.json"), {});
   if (guardado[p.id]) return guardado[p.id];
-  const demo = (): Invitable[] => leerJSON<Record<string, Invitable[]>>(rutaCache("nova-fuera-demo.json"), {})[p.id] ?? [];
+  const demo = (): Invitable[] => []; // nada inventado: sin Nova no hay "persona que falta"
   if (!opts.enVivo || !hayNova()) return demo();
   try {
     const { conectar } = await import("../nova/cliente.ts");

@@ -1,6 +1,7 @@
 // Pasos 1-2: valor en cada sentido (lo que busca A frente a lo que ofrece B, y al revés) y valor mutuo.
 import type { Persona, Relacion } from "./personas.ts";
 import { criteriosDe, encajeNova, type Encaje } from "./nova.ts";
+import { esNova } from "./nova-pool.ts";
 import { esDominio, dominioDeArea, type Etiquetas, type Item, type Etiqueta } from "./etiquetas.ts";
 
 export const CONFIG = {
@@ -10,6 +11,7 @@ export const CONFIG = {
   bonusAval: 0.1,       // amigo de confianza en común
   sinDominio: 0.25,      // mentoría, empleo... de alguien de otro área valen menos
   topK: 6,              // candidatos por persona que pasan a Claude y que cuentan para la demanda
+  novaAcepta: 0.5,      // valor fijo del lado de una persona de Nova (no conocemos lo que busca; contesta sola en la demo)
   capacidad: 3,         // propuestas por semana
   capEstrella: 2,       // capacidad de los más demandados
   lambda: 0.3,
@@ -58,6 +60,8 @@ const nivel = (s: string) => (/junior|intermedio|estudiante/i.test(s) ? "junior"
 // s(A←B) ∈ [0,1]: "o-ruidoso" sobre lo que busca A. Cubrir bien una necesidad importante ya vale mucho;
 // así quien busca una sola cosa (p. ej. un junior) no queda por debajo de τ por tener la lista corta.
 export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG): Valor {
+  // De una persona de Nova solo sabemos lo que ofrece: su lado vale lo mismo para todos y lo que decide es el de quien busca.
+  if (esNova(A.persona.id)) return { s: cfg.novaAcepta, cubiertas: [], extras: [] };
   // Áreas que le interesan a A: las que nombra al buscar; si no nombra ninguna, la suya.
   const dObjetivo = dominios(A.et.busca);
   const dA = dominioDeArea(A.persona.area);
@@ -123,6 +127,7 @@ export const armonica = (x: number, y: number) => (x + y > 0 ? (2 * x * y) / (x 
 
 export function mutuo(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG): Par | null {
   if (A.persona.id === B.persona.id) return null;
+  if (esNova(A.persona.id) && esNova(B.persona.id)) return null; // dos candidatos de Nova no se proponen entre sí
   if (com.conocidos.get(A.persona.id)?.has(B.persona.id)) return null; // ya se conocen
   const va = valor(A, B, com, cfg);
   const vb = valor(B, A, com, cfg);

@@ -13,6 +13,7 @@ export type PropuestaMotor = {
 export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" };
 export type Turno = { quien: "agente" | "yo"; texto: string };
 export type PerfilEntrevista = { busca: string[]; ofrece: string[]; regla?: string; rol?: string; empresa?: string; ciudad?: string };
+export type PerfilNova = { id: string; nombre: string; puesto: string; empresa: string; ciudad: string; nivel: string; sector: string; busca: string[]; ofrece: string[] };
 export type PerfilTexto = { nombre?: string; puesto?: string; empresa?: string; ciudad?: string; texto?: string; [k: string]: unknown };
 
 export interface Motor {
@@ -21,6 +22,9 @@ export interface Motor {
   proponerPara(id: string): Promise<PropuestaMotor[]>;
   turnoEntrevista(historial: Turno[], perfilNova?: PerfilTexto): Promise<{ pregunta?: string; terminado: boolean; perfil?: PerfilEntrevista }>;
   importarNova(consulta: string): Promise<PerfilTexto | null>;
+  // Personas de Nova Recruiter como candidatos (id NV-…): sin sesión de Nova o en demo, ninguna.
+  novaCandidatos?(consulta: string): Promise<PerfilNova[]>;
+  novaPool?(): PerfilNova[];
   registrarSenal(s: Senal): void;
 }
 

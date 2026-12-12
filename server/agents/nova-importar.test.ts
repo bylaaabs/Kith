@@ -76,12 +76,11 @@ test("si Nova falla no se guarda el fallo: el siguiente intento vuelve a buscar"
   assert.equal(n.llamadas, 1);
 });
 
-test("DEMO=1: perfil de demo", async () => {
+test("DEMO=1: nada inventado, null (y no queda ningún perfil de demo en el repo)", async () => {
   process.env.DEMO = "1";
-  const { writeFileSync: w, mkdirSync } = await import("node:fs");
-  mkdirSync(process.env.KITH_CACHE_DIR!, { recursive: true });
-  w(path.join(process.env.KITH_CACHE_DIR!, "nova-demo.json"), JSON.stringify([{ id: "NOVA-demo", nombre: "Lucía Ferrer", rol: "Inventada", nivel: "", ciudad: "Madrid", busca: [], ofrece: [] }]));
-  assert.equal((await importarNova("lo que sea"))?.nombre, "Lucía Ferrer");
+  assert.equal(await importarNova("lo que sea", async () => { throw new Error("no debería buscar"); }), null);
+  const { existsSync } = await import("node:fs");
+  assert.equal(existsSync(new URL("./cache/nova-demo.json", import.meta.url)), false);
 });
 
 test("criterios de Nova para usuarios reales: se piden sin clave de Claude y no se repiten tras un fallo inmediato", async () => {
@@ -180,4 +179,55 @@ test("proponerPara con Claude: la segunda vez sale de la caché y no vuelve a ll
   const b = await proponerPara("R007", { usarClaude: true, cliente, cuantas: 2 });
   assert.equal(llamadas, tras1, "sin llamadas nuevas");
   assert.deepEqual(b, a);
+});
+
+// --- Pool de Nova ---------------------------------------------------------------------------------
+const fila = (profileId: string, extra = {}) => ({ profileId, nombre: "Esteban U.", cargo: "Chief Product Officer", titular: "CPO at Wallapop | Scout24", empresa: "Wallapop", ciudad: "Barcelona, Catalonia, Spain", anos: 21, estudios: "Economics, IESE", carrera: "Economics", encaje: 85, url: "https://nova/x", ...extra });
+
+test("perfilDeCandidato: antes del revelado solo rol neutro, nivel, ciudad y frases; nada de empresa ni nombre", async () => {
+  const { perfilDeCandidato, rolNeutro } = await import("./nova-pool.ts");
+  assert.equal(rolNeutro("Chief Product Officer at Wallapop"), "Chief Product Officer");
+  assert.equal(rolNeutro("CPO @ Trialing | AI"), "CPO");
+  const p = perfilDeCandidato({ profileId: "abc", nombre: "Esteban U.", cargo: "Chief Product Officer", empresa: "Wallapop", ciudad: "Barcelona, Catalonia, Spain", anos: 21, carrera: "Economics", encaje: 85, url: "https://nova/x" });
+  assert.equal(p.id, "NV-abc");
+  assert.equal(p.ciudad, "Barcelona");
+  assert.equal(p.nivel, "Director/a");
+  const visible = JSON.stringify({ puesto: p.puesto, ciudad: p.ciudad, nivel: p.nivel, sector: p.sector, ofrece: p.ofrece, busca: p.busca });
+  for (const prohibido of ["Esteban", "Wallapop", "nova/x", "IESE"]) assert.ok(!visible.includes(prohibido), `se cuela ${prohibido}`);
+});
+
+test("candidatosNova: sin sesión, vacío; con sesión busca una vez y guarda en el pool", async () => {
+  const { candidatosNova, poolNova } = await import("./nova-pool.ts");
+  process.env.NOVA_AUTH_FILE = sinSesion;
+  assert.deepEqual(await candidatosNova("producto en fintech", async () => { throw new Error("no"); }), []);
+  assert.deepEqual(poolNova(), [], "sin sesión el pool es solo el dataset");
+  process.env.NOVA_AUTH_FILE = conSesion;
+  let llamadas = 0;
+  const buscar = async () => { llamadas++; return { perfiles: [fila("p1"), fila("p2", { cargo: "Head of Product" })] }; };
+  const a = await candidatosNova("Producto en fintech", buscar);
+  const b = await candidatosNova("producto   en FINTECH", buscar);
+  assert.equal(llamadas, 1);
+  assert.equal(a.length, 2);
+  assert.deepEqual(b, a);
+  assert.equal(poolNova().length, 2);
+});
+
+test("una persona de Nova entra en las propuestas de quien busca lo que ella es, y solo con datos neutros", async () => {
+  const { configurarFuente } = await import("./index.ts");
+  const { perfilDeCandidato, guardarEnPool } = await import("./nova-pool.ts");
+  const cand = { profileId: "zz1", nombre: "Esteban U.", cargo: "Chief Product Officer", empresa: "Wallapop", ciudad: "Madrid, Spain", anos: 21, carrera: "Economics", encaje: 90 };
+  guardarEnPool("x", [cand]);
+  const nv = perfilDeCandidato(cand);
+  const { desdePerfilTexto } = await import("./personas.ts");
+  const nova = { ...desdePerfilTexto({ id: nv.id, nombre: nv.nombre, rol: nv.puesto, nivel: nv.nivel, ciudad: nv.ciudad, busca: [], ofrece: nv.ofrece, empresa: nv.empresa }) };
+  const { dataset } = await import("./personas.ts");
+  configurarFuente({ personas: () => [...dataset().personas, nova], relaciones: dataset().relaciones });
+  _reiniciarPropuestas();
+  const yo = { id: "U-prod", nombre: "Ana", rol: "Consultora", nivel: "Intermedio", ciudad: "Madrid", busca: ["Pasar de consultoría a producto: un chief product officer que me cuente cómo lo hizo"], ofrece: ["Estrategia y análisis de mercado"], regla: "que sea concreto" };
+  const props = await proponerPara("U-prod", { extra: [yo], usarClaude: false, cuantas: 5 });
+  const conNova = props.find((p) => p.b === nv.id);
+  assert.ok(conNova, `Nova no entra: ${props.map((p) => p.b).join(", ")}`);
+  const texto = `${conNova.porque_para_a} ${conNova.porque_para_b} ${conNova.pregunta} ${conNova.citas.map((c) => c.texto).join(" ")}`;
+  for (const prohibido of ["Esteban", "Wallapop"]) assert.ok(!texto.includes(prohibido), `se cuela ${prohibido}: ${texto}`);
+  assert.equal(conNova.verificada, true);
 });
