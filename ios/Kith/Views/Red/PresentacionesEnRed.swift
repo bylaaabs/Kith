@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// Trío de la demo de presentaciones (servidor con DEMO=1): Ana presenta a Carla a Bruno.
+/// Trío de la demo de presentaciones (servidor con DEMO=1). En el código son Ana (presenta), Bruno (recibe)
+/// y Carla (presentada); en el kit son Thomas L. (R031), Rubén H. (R038) y Carla V. (R037), que es lo que se ve en la app.
 enum DemoTrio {
     static let ana = "R031"
     static let bruno = "R038"
+    static let nombreAna = "Thomas"
+    static let nombreBruno = "Rubén"
+    static let nombreCarla = "Carla"
 }
 
 extension PresentacionVista {
@@ -21,12 +25,16 @@ extension PresentacionVista {
         case .aceptada: .aceptada
         case .rechazada: .rechazada
         }
+        let otra = p.otra.map { Persona(nombre: $0.nombre, fotoUrl: $0.fotoUrl) }
+        // La cita siempre son palabras de Carla: para ella, suyas; para Ana y Bruno, de Carla.
+        let citaDe: String? = p.cita == nil ? nil : papel == .tePresentan ? "Palabras tuyas" : "Palabras de \(otra?.pila ?? "ella")"
         self.init(
             id: p.id, papel: papel, estado: estado,
             quien: Persona(nombre: quien),
-            otra: p.otra.map { Persona(nombre: $0.nombre, fotoUrl: $0.fotoUrl) },
-            porque: Porque(frase: p.porque),
-            conCafe: p.conCafe, quedadaId: p.quedadaId
+            otra: otra,
+            porque: Porque(frase: p.porque, cita: p.cita, citaDe: citaDe),
+            conCafe: p.conCafe, quedadaId: p.quedadaId,
+            pedida: p.pedida
         )
     }
 }
@@ -120,6 +128,16 @@ struct PresentacionesHoja: View {
         .sensoryFeedback(.success, trigger: logros)
         .task { await cargar() }
         .refreshable { await cargar() }
+        // En vivo, como Quedadas: mientras algo depende del otro iPhone (Ana presenta, Carla contesta, Bruno lo pide),
+        // se vuelve a preguntar cada 2,5 s sin alertas. La ficha abierta recibe la vista nueva y corre el revelado.
+        .task(id: app.presentacionesEnEspera) {
+            guard app.presentacionesEnEspera else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2.5))
+                guard !Task.isCancelled else { return }
+                await app.cargarPresentaciones(silencioso: true)
+            }
+        }
     }
 
     private var carga: PresentacionesView.Carga {
@@ -154,8 +172,13 @@ struct PresentacionesHoja: View {
             dismiss()
             return true
         case .bloquear:
-            fallo = "Bloquear y denunciar llega en la próxima versión."
-            return false
+            ok = await app.bloquear(presentacion: id)
+            if ok {
+                fallo = nil
+                logros += 1
+                AccessibilityNotification.Announcement("Bloqueado y denunciado. No volverás a ver a esa persona en Kith.").post()
+                return true
+            }
         }
         if ok {
             fallo = nil
@@ -188,11 +211,11 @@ struct DemoPresentacionesSection: View {
 
     var body: some View {
         Section {
-            boton("Entrar como Ana (\(DemoTrio.ana))", "person.crop.circle", .ana) {
-                await entrar(DemoTrio.ana, "Ana")
+            boton("Entrar como \(DemoTrio.nombreAna) (presenta)", "person.crop.circle", .ana) {
+                await entrar(DemoTrio.ana, DemoTrio.nombreAna)
             }
-            boton("Entrar como Bruno (\(DemoTrio.bruno))", "person.crop.circle", .bruno) {
-                await entrar(DemoTrio.bruno, "Bruno")
+            boton("Entrar como \(DemoTrio.nombreBruno) (recibe)", "person.crop.circle", .bruno) {
+                await entrar(DemoTrio.bruno, DemoTrio.nombreBruno)
             }
             boton("Adelantar 24 h", "clock.arrow.circlepath", .adelantar) {
                 await app.adelantar24h()
@@ -201,15 +224,16 @@ struct DemoPresentacionesSection: View {
             }
             if app.papelVisto == .tePresentan {
                 boton("Volver a mi papel", "arrow.uturn.backward", .volver) {
+                    // Si va bien, las pestañas se recargan y Tus kith lo confirma: aquí solo queda el fallo.
                     await app.volverAMiPapel()
-                    return Resultado(texto: "Has vuelto a tu papel.", ok: app.papelVisto == nil)
+                    return Resultado(texto: "No se ha podido volver a tu papel.", ok: app.papelVisto == nil)
                 }
             } else {
-                boton("Ver como Carla", "eye", .carla) {
+                boton("Ver como \(DemoTrio.nombreCarla) (presentada)", "eye", .carla) {
                     await app.verComo(.tePresentan)
                     return app.papelVisto == .tePresentan
-                        ? Resultado(texto: "Ahora ves la app como Carla.", ok: true)
-                        : Resultado(texto: "No se ha podido cambiar a Carla.", ok: false)
+                        ? Resultado(texto: "Ahora ves la app como \(DemoTrio.nombreCarla).", ok: true)
+                        : Resultado(texto: "No se ha podido cambiar a \(DemoTrio.nombreCarla).", ok: false)
                 }
             }
             if let resultado {
@@ -222,7 +246,7 @@ struct DemoPresentacionesSection: View {
         } header: {
             Text("Presentaciones")
         } footer: {
-            Text("Ana presenta a Carla a Bruno. El iPhone A entra como Ana y el B como Bruno. «Adelantar 24 h» hace que salgan ya las presentaciones del último café.")
+            Text("\(DemoTrio.nombreAna) presenta a \(DemoTrio.nombreCarla) a \(DemoTrio.nombreBruno). El iPhone A entra como \(DemoTrio.nombreAna) y el B como \(DemoTrio.nombreBruno). «Adelantar 24 h» hace que salgan ya las presentaciones del último café. \(DemoTrio.nombreCarla) acepta sola a los pocos segundos.")
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.3), value: resultado)
         .animation(.easeInOut(duration: 0.2), value: enCurso)

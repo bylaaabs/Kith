@@ -139,13 +139,47 @@ struct PresentacionesServicioTests {
         #expect(app.papelVisto == .tePresentan)
         #expect(app.usuario?.id == "R037")
         #expect(app.token == "t-carla")
-        #expect(app.presentaciones.first?.papel == .tePresentan)
+        // Carla vive solo en memoria: si se cierra la app, vuelve la sesión de Ana.
+        #expect(Keychain.read("kith.token") == "t-ana")
+        // Todas las pestañas se recargan con la sesión nueva y se abre Tus kith.
+        #expect(app.recargas == 1)
+        #expect(app.selectedTab == .red)
+        #expect(app.avisoDemo != nil)
         // Repetirlo no pisa la sesión original.
         await app.verComo(.tePresentan)
         await app.volverAMiPapel()
         #expect(app.papelVisto == nil)
         #expect(app.usuario?.id == "R007")
         #expect(app.token == "t-ana")
+    }
+
+    @Test func pedidaLlegaALaVistaYSoloCuentaLoQueTeToca() throws {
+        let app = modelo()
+        defer { limpiar() }
+        let d = KithJSON.decoder()
+        let deAna = try d.decode(Presentacion.self, from: Data(presentacion(papel: "presentas", extra: ", \"pedida\": true, \"cita\": \"c\"").utf8))
+        let deBruno = try d.decode(Presentacion.self, from: Data(presentacion(papel: "recibes", extra: ", \"pedida\": true").utf8))
+        let vistaAna = PresentacionVista(deAna, quien: "Rubén H.")
+        #expect(vistaAna.pedida)
+        #expect(vistaAna.avisoPedida == "Rubén te lo ha pedido")
+        #expect(vistaAna.porque.cita == "c")
+        #expect(PresentacionVista(deBruno, quien: "Thomas L.").pedida)
+        app.presentaciones = [deAna]
+        #expect(app.presentacionesPendientes == 1)
+        app.presentaciones = [deBruno]
+        #expect(app.presentacionesPendientes == 0, "Bruno ya lo ha pedido: no le queda nada que hacer")
+        #expect(app.presentacionesEnEspera, "pero sigue esperando a Ana")
+    }
+
+    @Test func bloquearLlamaAlContratoYQuitaLaPresentacion() async throws {
+        let app = modelo()
+        defer { limpiar() }
+        app.presentaciones = [try KithJSON.decoder().decode(Presentacion.self, from: Data(presentacion(papel: "presentas").utf8))]
+        ServidorFalso.respuesta = { _, _ in (200, "{ \"ok\": true }") }
+        #expect(await app.bloquear(presentacion: "PR1"))
+        #expect(ServidorFalso.peticiones.last?.ruta == "/api/presentaciones/PR1/bloquear")
+        #expect(ServidorFalso.peticiones.last?.cuerpo["denuncia"] as? Bool == true)
+        #expect(app.presentaciones.isEmpty)
     }
 
     @Test func verComoNoHaceNadaSinServidorDemo() async {

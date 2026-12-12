@@ -155,6 +155,11 @@ nonisolated struct APIClient: KithService {
         try await post("/api/presentaciones/\(esc(id))/pedir", Empty())
     }
 
+    func bloquear(presentacion id: String) async throws {
+        struct In: Encodable { let denuncia: Bool }
+        _ = try await post("/api/presentaciones/\(esc(id))/bloquear", In(denuncia: true), as: OK.self)
+    }
+
     func adelantar(conexion id: String?) async throws {
         struct In: Encodable { let conexionId: String? }
         _ = try await post("/api/demo/adelantar", In(conexionId: id), as: OK.self)
