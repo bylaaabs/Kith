@@ -59,7 +59,7 @@ struct WelcomeView: View {
 
     private var contenido: some View {
         VStack(alignment: .leading, spacing: 0) {
-            KithWordmark(tinta: Theme.noche)
+            KithWordmark(tinta: Color.white, alto: 40)
                 .padding(.top, 8)
                 .entradaSuave(aparecido, orden: 0)
             Spacer(minLength: 12)
@@ -75,12 +75,12 @@ struct WelcomeView: View {
             Text("No sabrás con quién. Sabrás por qué.")
                 .font(.kithDisplay(36, .heavy, relativeTo: .largeTitle))
                 .tracking(-0.9)
-                .foregroundStyle(Theme.noche)
+                .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .entradaSuave(aparecido, orden: 1)
             Text("Un café de una hora con alguien que puede ayudarte y a quien tú puedes ayudar.")
                 .font(.kithTexto(17, .regular, relativeTo: .body))
-                .foregroundStyle(Theme.noche)
+                .foregroundStyle(Color.white)
                 .padding(.top, 10)
                 .entradaSuave(aparecido, orden: 2)
             Spacer(minLength: 20)
@@ -90,13 +90,13 @@ struct WelcomeView: View {
             } label: {
                 Text("Escribir mi carta")
             }
-            .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+            .buttonStyle(BotonBlancoKith())
             .disabled(!aparecido)
             .entradaSuave(aparecido, orden: 3)
 
             Text("4 preguntas, un toque cada una.")
                 .font(.kithDato(13, .medium, relativeTo: .footnote))
-                .foregroundStyle(Theme.noche)
+                .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 14)
                 .entradaSuave(aparecido, orden: 4)
@@ -189,5 +189,22 @@ struct WelcomeView: View {
         withAnimation(.easeIn(duration: 0.3)) { desplaza = -40; sobreVisible = false }
         try? await Task.sleep(for: .milliseconds(320))
         ir()
+    }
+}
+
+/// Botón principal sobre el azul: blanco lleno con texto noche, muelle y háptico al pulsar.
+struct BotonBlancoKith: ButtonStyle {
+    @Environment(\.isEnabled) private var activo
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.kith(.headline))
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .foregroundStyle(Theme.noche)
+            .background(Color.white.opacity(activo ? 1 : 0.5), in: .capsule)
+            .shadow(color: Theme.noche.opacity(0.18), radius: 14, y: 6)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: configuration.isPressed) { _, p in p }
+            .contentShape(.capsule)
     }
 }
