@@ -2,18 +2,58 @@ import AuthenticationServices
 import SwiftUI
 
 /// Entrada al alta: espera al usuario si hay sesión guardada (la app se reabrió a medias) y arranca el flujo.
+/// Si el perfil ya está enviado (se cerró la app esperando propuestas) va directo a la app.
 struct AltaRaiz: View {
     @Environment(AppModel.self) private var app
+    @State private var fallo = false
 
     var body: some View {
         if app.token != nil, app.usuario == nil {
             ZStack {
                 FondoKith(fondo: .bienvenida)
-                ProgressView().tint(Theme.noche)
+                if fallo { reintentar } else { ProgressView().tint(Color.white).controlSize(.large) }
             }
-            .task { app.usuario = await app.intentar { try await $0.yo() } }
+            .preferredColorScheme(.light)
+            // Vuelve a probar al pulsar Reintentar y cuando el servidor vuelve tras un corte.
+            .task(id: app.recargas) { await cargar() }
         } else {
             AltaView(tieneSesion: app.token != nil, usuario: app.usuario)
+                .task { if FirmaApple.perfilCompleto(app.usuario) { app.paso = .listo } }
+        }
+    }
+
+    private var reintentar: some View {
+        VStack(spacing: 14) {
+            Text("No hemos podido abrir tu cuenta.")
+                .font(.kithDisplay(26, .heavy, relativeTo: .title2))
+                .foregroundStyle(Color.white)
+                .multilineTextAlignment(.center)
+            Text("Tus respuestas siguen guardadas en este iPhone.")
+                .font(.kithTexto(16, .medium, relativeTo: .callout))
+                .foregroundStyle(Color.white.opacity(0.85))
+                .multilineTextAlignment(.center)
+            Button("Reintentar") { Task { await cargar() } }
+                .buttonStyle(BotonBlancoKith())
+                .padding(.top, 10)
+            Button("Volver al inicio") { Haptics.confirmarAhora(); app.cerrarSesion() }
+                .font(.kith(.subheadline, .semibold))
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                .buttonStyle(.softPlain)
+        }
+        .padding(.horizontal, Theme.margin)
+        .transition(.opacity)
+    }
+
+    private func cargar() async {
+        withAnimation(.smooth(duration: 0.2)) { fallo = false }
+        let u = await app.intentar(silencioso: true) { try await $0.yo() }
+        guard app.token != nil else { return }  // sesión caducada: ya ha vuelto al inicio con aviso
+        if let u {
+            app.usuario = u
+            if FirmaApple.perfilCompleto(u) { app.paso = .listo }
+        } else {
+            withAnimation(.smooth(duration: 0.25)) { fallo = true }
         }
     }
 }
@@ -160,11 +200,13 @@ struct AltaView: View {
             case .regla: PasoRegla(modelo: modelo, listo: { pasarSolo(en: 380) })
             }
             if let error = modelo.errorPaso[modelo.paso] {
-                Text(error)
-                    .font(.kithTexto(15, .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(Theme.noche.opacity(0.55), in: .capsule)
+                // Aviso del servidor: cápsula blanca con texto noche, como el resto de lo que destaca sobre el azul.
+                Label(error, systemImage: "exclamationmark.circle.fill")
+                    .font(.kithTexto(15, .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(Theme.noche)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(Color.white, in: .rect(cornerRadius: 18))
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
             // Varias opciones: no pasa sola. El botón va pegado a los chips, donde ya está el dedo.
             if esMultiple {
@@ -185,6 +227,8 @@ struct AltaView: View {
                         .font(.kith(.subheadline, .semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
                         .foregroundStyle(Color.white)
+                        .buttonStyle(.softPlain)
+                        .disabled(trabajando)
                 }
                 .modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
             } else if modelo.paso == .carta {
@@ -231,29 +275,21 @@ struct AltaView: View {
         .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
     }
 
-    /// El botón de Apple con la etiqueta de la carta: debajo va el de sistema (recibe el toque), encima solo la etiqueta.
+    /// El botón de sistema de Apple, blanco como el resto de botones sobre el azul. Mientras firma, el indicador.
     private var firmaApple: some View {
         ZStack {
-            SignInWithAppleButton(.signIn) { request in
-                request.requestedScopes = [.fullName, .email]
-            } onCompletion: { result in
+            BotonApple(etiqueta: .continue) { result in
                 Task { await firmarConApple(result) }
             }
-            .signInWithAppleButtonStyle(.black)
-            Capsule().fill(Color.black)
-                .overlay {
-                    HStack(spacing: 8) {
-                        Image(systemName: "apple.logo")
-                        Text("Firmar con Apple")
-                    }
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                }
-                .allowsHitTesting(false)
+            .opacity(trabajando ? 0 : 1)
+            if trabajando {
+                ProgressView().tint(Theme.noche)
+                    .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                    .background(Color.white, in: .capsule)
+            }
         }
-        .frame(height: Theme.buttonHeight)
-        .clipShape(.capsule)
         .disabled(trabajando)
+        .accessibilityHint("Firma tu carta con tu cuenta de Apple")
     }
 
     private var textoBoton: String {
@@ -275,8 +311,15 @@ struct AltaView: View {
         Haptics.confirmarAhora()
         switch modelo.paso {
         case .nombre:
-            // La demo es una cuenta nueva con el nombre que se ha escrito.
-            await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines), email: nil, identityToken: nil)
+            let nombre = modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+            if var apple = modelo.applePendiente {
+                // Apple no dio el nombre: la misma firma con el nombre escrito.
+                apple.nombre = nombre
+                await firmarApple(apple)
+            } else {
+                // La demo es una cuenta nueva con el nombre que se ha escrito.
+                await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: nombre, email: nil, identityToken: nil)
+            }
         case .carta:
             enviando = true  // la app se reabrió con sesión: solo falta mandar la carta
         default:
@@ -285,33 +328,42 @@ struct AltaView: View {
     }
 
     private func firmarConApple(_ result: Result<ASAuthorization, any Error>) async {
-        switch result {
-        case .success(let auth):
-            guard let c = auth.credential as? ASAuthorizationAppleIDCredential else { return }
-            let nombre = [c.fullName?.givenName, c.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
-            let identityToken = c.identityToken.flatMap { String(data: $0, encoding: .utf8) }
-            await firmar(appleUser: c.user, nombre: nombre, email: c.email, identityToken: identityToken)
-        case .failure(let error):
-            if (error as? ASAuthorizationError)?.code == .canceled { return }
-            app.errorMessage = "No se ha podido firmar con Apple. Prueba con la demo."
+        guard let c = FirmaApple.credencial(result, app: app) else { return }
+        await firmarApple(c)
+    }
+
+    /// Cuenta de Apple: si ya existía vuelve a ella; si es nueva y Apple no dio el nombre, se pide antes de seguir.
+    private func firmarApple(_ c: CredencialApple) async {
+        trabajando = true
+        defer { trabajando = false }
+        switch await FirmaApple.alta(c, app: app) {
+        case .sesion(let sesion):
+            modelo.applePendiente = nil
+            app.guardarSesion(sesion)
+            enviando = true
+        case .faltaNombre(let c):
+            trabajando = false
+            await moverse(adelante: true) { modelo.pedirNombre(apple: c) }
+        case .nada:
+            break
         }
     }
 
-    /// Primero la cuenta (`/api/alta`); el envío de la carta (`/api/perfil`) lo hace la pantalla final.
+    /// La demo: primero la cuenta (`/api/alta`); el envío de la carta (`/api/perfil`) lo hace la pantalla final.
     private func firmar(appleUser: String, nombre: String, email: String?, identityToken: String?) async {
         trabajando = true
         defer { trabajando = false }
-        guard let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: nombre.isEmpty ? nil : nombre, identityToken: identityToken) })
+        guard let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: nil, identityToken: identityToken) })
         else { return }
         app.guardarSesion(sesion)
         enviando = true
     }
 
     /// La carta sale girando, se cambia el contenido y la siguiente entra desde el otro lado.
-    private func moverse(adelante: Bool, demo: Bool = false) async {
+    private func moverse(adelante: Bool, demo: Bool = false, cambio: (() -> Void)? = nil) async {
         if !adelante, modelo.indice == 0 { return }
-        let cambiar = { demo ? modelo.pedirNombre() : (adelante ? modelo.avanzar() : modelo.retroceder()) }
-        if reduceMotion { cambiar(); return }
+        let cambiar = cambio ?? { demo ? modelo.pedirNombre() : (adelante ? modelo.avanzar() : modelo.retroceder()) }
+        if reduceMotion { cambiar(); toques += 1; return }
         withAnimation(.easeIn(duration: 0.16)) { cartaFase = .saliendo(adelante: adelante) }
         try? await Task.sleep(for: .milliseconds(170))
         cambiar()

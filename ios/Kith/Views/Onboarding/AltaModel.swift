@@ -138,6 +138,8 @@ final class AltaModel {
     var reglaElegidas: [String] = [] { didSet { guardar() } }
     /// La carta final ya se ha abierto (hasta entonces no salen los botones de firmar).
     var cartaAbierta = false
+    /// Firma con Apple de una cuenta nueva sin nombre (Apple solo lo da la primera vez): el paso del nombre la completa.
+    var applePendiente: CredencialApple?
     /// Error del servidor que hay que enseñar en el paso que toca.
     var errorPaso: [Paso: String] = [:]
 
@@ -152,11 +154,24 @@ final class AltaModel {
         importado = usuario?.novaImportado == true ? usuario : nil
         rol = usuario?.puesto ?? ""
         ciudad = (usuario?.ciudad.isEmpty == false ? usuario?.ciudad : nil) ?? "Madrid"
-        var recordar = persistir && !tieneSesion
+        // El borrador solo se borra cuando `/api/perfil` lo ha guardado: si la app se cerró tras firmar, sigue aquí.
+        var recordar = persistir
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-kithSinBorrador") { recordar = false; BorradorAlta.borrar(almacen) }
         #endif
-        if recordar, let b = BorradorAlta.leer(almacen) { restaurar(b) }
+        if recordar, let b = BorradorAlta.leer(almacen) {
+            restaurar(b)
+            // Ya firmada y con todo contestado: solo falta mandar la carta.
+            if tieneSesion, respuestasCompletas, let carta = pasos.firstIndex(of: .carta) {
+                indice = carta
+                cartaAbierta = true
+            }
+        }
+    }
+
+    /// Todas las preguntas obligatorias contestadas.
+    var respuestasCompletas: Bool {
+        !rolLimpio.isEmpty && !ciudadLimpia.isEmpty && !busca.isEmpty && !ofrece.isEmpty && (!necesitaArea || !areaLimpia.isEmpty)
     }
 
     private func restaurar(_ b: BorradorAlta) {
@@ -193,8 +208,9 @@ final class AltaModel {
         min(pasos.prefix(min(indice, pasos.count - 1) + 1).filter { $0 != .area }.count, Self.segmentos)
     }
 
-    /// La demo pide el nombre justo antes de firmar.
-    func pedirNombre() {
+    /// La demo pide el nombre justo antes de firmar; con Apple, solo si Apple no lo ha dado.
+    func pedirNombre(apple: CredencialApple? = nil) {
+        applePendiente = apple
         pideNombre = true
         indice = pasos.count - 1
     }
@@ -203,7 +219,7 @@ final class AltaModel {
     func retroceder() {
         guard indice > 0 else { return }
         indice -= 1
-        if paso == .carta { pideNombre = false }
+        if paso == .carta { pideNombre = false; applePendiente = nil }
     }
 
     var areaLimpia: String { buscaArea.trimmingCharacters(in: .whitespacesAndNewlines) }

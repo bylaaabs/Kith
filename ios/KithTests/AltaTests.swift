@@ -107,6 +107,34 @@ struct AltaFrasesTests {
         #expect(BorradorAlta.leer(almacen) == nil)
     }
 
+    /// Firmó con Apple y la app se cerró antes de enviar la carta: con sesión el borrador vuelve y va directo a la carta.
+    @Test func conSesionElBorradorVuelveYVaALaCarta() {
+        let almacen = UserDefaults(suiteName: "kith.test.borrador.sesion")!
+        almacen.removePersistentDomain(forName: "kith.test.borrador.sesion")
+        let a = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
+        a.rol = "CTO"
+        a.ciudad = "Sevilla"
+        a.buscaElegidas = [OpcionesAlta.busca[0]]
+        a.ofreceElegidas = [OpcionesAlta.ofrece[0]]
+        a.indice = 1
+        let b = AltaModel(tieneSesion: true, usuario: nil, almacen: almacen)
+        #expect(b.rol == "CTO")
+        #expect(b.ciudad == "Sevilla")
+        #expect(b.respuestasCompletas)
+        #expect(b.paso == .carta)
+        #expect(b.cartaAbierta)
+        b.olvidarBorrador()
+    }
+
+    @Test func elNombreConAppleSeOlvidaAlVolverALaCarta() {
+        let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
+        m.pedirNombre(apple: CredencialApple(user: "001.abc", nombre: "", email: nil, token: "t"))
+        #expect(m.paso == .nombre)
+        #expect(m.applePendiente != nil)
+        m.retroceder()
+        #expect(m.applePendiente == nil)
+    }
+
     @Test func errorDelServidorVuelveAlPasoQueToca() {
         let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
         #expect(m.paso(paraError: "Cuéntanos qué buscas ahora: …") == .busca)

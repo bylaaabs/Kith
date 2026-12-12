@@ -101,7 +101,7 @@ struct EnvioView: View {
                         .id(titulo)
                         .font(.kithDisplay(30, .heavy, relativeTo: .title))
                         .tracking(-0.6)
-                        .foregroundStyle(Theme.noche)
+                        .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, Theme.margin)
                         .transition(.asymmetric(
@@ -136,7 +136,7 @@ struct EnvioView: View {
             if let r = resultado, r.candidatos > 0 {
                 Text("Kith está buscando entre")
                     .font(.kithTexto(19, .medium, relativeTo: .title3))
-                OdometroView(valor: valor, digitos: String(r.candidatos).count, size: 76)
+                OdometroView(valor: valor, digitos: String(r.candidatos).count, size: 76, color: Color.white)
                 Text("personas.")
                     .font(.kithTexto(19, .medium, relativeTo: .title3))
             } else {
@@ -153,7 +153,7 @@ struct EnvioView: View {
                 .transition(.opacity)
             }
         }
-        .foregroundStyle(Theme.noche)
+        .foregroundStyle(Color.white)
         .frame(maxWidth: .infinity)
     }
 
@@ -174,9 +174,10 @@ struct EnvioView: View {
                 .font(.kithTexto(17, .medium, relativeTo: .body)).foregroundStyle(Theme.noche).multilineTextAlignment(.center)
             Button("Reintentar") { errorEnvio = nil; prepararIntento() }
                 .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
-            Button("Volver a mis respuestas") { volverA(.regla) }
+            Button("Volver a mis respuestas") { Haptics.confirmarAhora(); volverA(.regla) }
                 .font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.noche)
                 .frame(minHeight: Theme.minTouch)
+                .buttonStyle(.softPlain)
         }
         .padding(24)
         .background(Color.white, in: .rect(cornerRadius: 28))
@@ -211,6 +212,10 @@ struct EnvioView: View {
         let r: RespuestaPerfil
         do {
             r = try await peticion.value
+        } catch KithError.sesionCaducada {
+            // La cuenta ya no está en el servidor: vuelta al inicio con aviso; las respuestas siguen en el borrador.
+            app.caducarSesion()
+            return
         } catch KithError.servidor(let texto) {
             if let paso = modelo.paso(paraError: texto) {
                 modelo.errorPaso[paso] = texto

@@ -97,7 +97,9 @@ struct PasoNombre: View {
     @Bindable var modelo: AltaModel
 
     var body: some View {
-        TituloPaso(titulo: "¿Cómo te llamas?", detalle: "Es la demo: firmas con tu nombre, sin Apple. Solo se lo enseñamos a quien te toque.")
+        TituloPaso(titulo: "¿Cómo te llamas?", detalle: modelo.applePendiente == nil
+            ? "Es la demo: firmas con tu nombre, sin Apple. Solo se lo enseñamos a quien te toque."
+            : "Apple no nos ha dado tu nombre. Solo se lo enseñamos a quien te toque, al final del café.")
         CampoAlta(etiqueta: nil, placeholder: "Tu nombre", texto: $modelo.nombre, capitalizacion: .words)
     }
 }
@@ -111,6 +113,11 @@ struct PasoRol: View {
 
     var body: some View {
         TituloPaso(titulo: "¿A qué te dedicas?", detalle: "Toca tu rol y seguimos.")
+            .onAppear {
+                // Al volver o al recuperar el borrador, lo escrito a mano ("CTO", "Sevilla") sigue a la vista.
+                otroRol = !modelo.rolLimpio.isEmpty && !OpcionesAlta.roles.contains(modelo.rol)
+                otraCiudad = !modelo.ciudadLimpia.isEmpty && !OpcionesAlta.ciudades.contains(modelo.ciudad)
+            }
         EtiquetaAlta(texto: "Ciudad")
         FlujoChips {
             ForEach(OpcionesAlta.ciudades, id: \.self) { c in
