@@ -175,3 +175,14 @@ extension View {
         modifier(TransicionPaso())
     }
 }
+
+// MARK: - Quedadas
+
+extension Haptics {
+    /// Tier B: aceptar, proponer, una tarjeta que aterriza.
+    static let aterriza = SensoryFeedback.impact(weight: .light, intensity: 0.6)
+    /// Tier A: la quedada queda confirmada por los dos / ya sois kith. Solo ahí.
+    static let pico = SensoryFeedback.success
+    /// Algo no salió (nunca .error).
+    static let aviso = SensoryFeedback.warning
+}
