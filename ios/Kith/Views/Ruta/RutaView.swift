@@ -52,6 +52,13 @@ struct RutaView: View {
             .onAppear { guia.empezar() }
             .onDisappear { guia.parar() }
             .task(id: guia.tieneUbicacion) { await calcularRuta() }
+            // En cuanto sabe dónde estás, el mapa te sigue y gira con la brújula, como al ir andando.
+            // Sin brújula (simulador) solo te sigue; si mueves el mapa, el botón de ubicación lo devuelve.
+            .onChange(of: guia.tieneUbicacion, initial: true) { _, hay in
+                guard hay, guia.permiso == .concedido else { return }
+                let seguir = MapCameraPosition.userLocation(followsHeading: true, fallback: posicion)
+                if reduceMotion { posicion = seguir } else { withAnimation(.smooth(duration: 0.6)) { posicion = seguir } }
+            }
             .onChange(of: relativo) { _, nuevo in
                 guard let nuevo else { return }
                 let siguiente = Rumbo.acumular(anterior: angulo, nuevo: nuevo)
