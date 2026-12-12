@@ -4,23 +4,21 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { UnauthorizedError, type OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
+import { InvalidGrantError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import { readFileSync, writeFileSync, existsSync, chmodSync } from "node:fs";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
+import { rutaAuth } from "./sesion.ts";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 export const NOVA_MCP_URL = process.env.NOVA_MCP_URL ?? "https://staging-parallax.preview.novatalent.com/recruiter/mcp";
-const AUTH_FILE = process.env.NOVA_AUTH_FILE ?? path.join(here, ".nova-auth.json");
 const PUERTO = 8765;
 const REDIRECT = `http://127.0.0.1:${PUERTO}/callback`;
 
 type Guardado = { client?: unknown; tokens?: unknown; verifier?: string };
-const leer = (): Guardado => (existsSync(AUTH_FILE) ? JSON.parse(readFileSync(AUTH_FILE, "utf8")) : {});
+const leer = (): Guardado => (existsSync(rutaAuth()) ? JSON.parse(readFileSync(rutaAuth(), "utf8")) : {});
 function guardar(cambio: Guardado) {
-  writeFileSync(AUTH_FILE, JSON.stringify({ ...leer(), ...cambio }, null, 2));
-  chmodSync(AUTH_FILE, 0o600);
+  writeFileSync(rutaAuth(), JSON.stringify({ ...leer(), ...cambio }, null, 2));
+  chmodSync(rutaAuth(), 0o600);
 }
 
 class ProveedorArchivo implements OAuthClientProvider {
@@ -41,7 +39,7 @@ class ProveedorArchivo implements OAuthClientProvider {
     return v;
   }
   redirectToAuthorization(url: URL) {
-    if (!this.interactivo) throw new UnauthorizedError("Nova Recruiter sin sesión: ejecuta `node server/nova/login.ts` una vez");
+    if (!this.interactivo) throw new UnauthorizedError(SIN_SESION);
     console.log(`\nAbriendo el navegador para dar permiso a Nova Recruiter...\n${url.href}\n`);
     execFile("open", [url.href], () => {});
   }
@@ -63,7 +61,19 @@ function esperarCodigo(): Promise<string> {
   });
 }
 
-export async function conectar({ interactivo = false } = {}): Promise<Client> {
+const SIN_SESION = "Nova Recruiter sin sesión: ejecuta `node server/nova/login.ts` una vez";
+
+// El refresh token de Nova es de un solo uso: dos conexiones a la vez que lo renueven se pisan y la
+// segunda recibe invalid_grant. Las conexiones de este proceso se hacen de una en una.
+let cola: Promise<unknown> = Promise.resolve();
+
+export function conectar(opts: { interactivo?: boolean } = {}): Promise<Client> {
+  const hecho = cola.then(() => conectarSinCola(opts));
+  cola = hecho.catch(() => {});
+  return hecho;
+}
+
+async function conectarSinCola({ interactivo = false } = {}): Promise<Client> {
   const proveedor = new ProveedorArchivo(interactivo);
   const nuevo = () => new StreamableHTTPClientTransport(new URL(NOVA_MCP_URL), { authProvider: proveedor });
   const cliente = new Client({ name: "laaabs-networking", version: "0.1.0" });
@@ -72,6 +82,8 @@ export async function conectar({ interactivo = false } = {}): Promise<Client> {
     await cliente.connect(transporte);
     return cliente;
   } catch (e) {
+    // Refresh token revocado o ya usado: no se arregla solo, hay que volver a dar permiso.
+    if (e instanceof InvalidGrantError) throw new UnauthorizedError(SIN_SESION);
     if (!(e instanceof UnauthorizedError) || !interactivo) throw e;
     const code = await esperarCodigo();
     await transporte.finishAuth(code);
@@ -82,9 +94,20 @@ export async function conectar({ interactivo = false } = {}): Promise<Client> {
 }
 
 // Llama a una herramienta y devuelve su JSON (las de Nova responden con un bloque de texto JSON).
-export async function llamar<T>(cliente: Client, name: string, args: Record<string, unknown>): Promise<T> {
-  const r = await cliente.callTool({ name, arguments: args }, undefined, { timeout: 180_000 });
-  const texto = (r.content as { type: string; text?: string }[]).find((b) => b.type === "text")?.text ?? "";
-  if (r.isError) throw new Error(`Nova ${name}: ${texto.slice(0, 300)}`);
-  try { return JSON.parse(texto) as T; } catch { throw new Error(`Nova ${name} no devolvió JSON: ${texto.slice(0, 200)}`); }
+// `reintentos`: el agente de Nova a veces corta una llamada ("aborted") y la repetición suele ir.
+export async function llamar<T>(cliente: Client, name: string, args: Record<string, unknown>, { timeoutMs = 180_000, reintentos = 0, signal }: { timeoutMs?: number; reintentos?: number; signal?: AbortSignal } = {}): Promise<T> {
+  let ultimo: unknown;
+  for (let intento = 0; intento <= reintentos; intento++) {
+    try {
+      const r = await cliente.callTool({ name, arguments: args }, undefined, { timeout: timeoutMs, signal });
+      const texto = (r.content as { type: string; text?: string }[]).find((b) => b.type === "text")?.text ?? "";
+      if (r.isError) throw new Error(`Nova ${name}: ${texto.slice(0, 300)}`);
+      try { return JSON.parse(texto) as T; } catch { throw new Error(`Nova ${name} no devolvió JSON: ${texto.slice(0, 200)}`); }
+    } catch (e) {
+      ultimo = e;
+      if (signal?.aborted) break;
+      if (intento < reintentos) await new Promise((r) => setTimeout(r, 800 * (intento + 1)));
+    }
+  }
+  throw ultimo;
 }

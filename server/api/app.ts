@@ -78,10 +78,20 @@ export async function crearApp(o: Opciones = {}) {
     };
   }
   const fuente = {
-    personas: () => [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit = 0").all() as Fila[]).map(personaDeUsuario)],
+    personas: () => [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit != 1").all() as Fila[]).map(personaDeUsuario)],
     relaciones: dataset.relaciones,
   };
   const motor: MotorConEstado = await crearMotor({ demo: cfg.demo, fuente, timeoutMs: o.motorTimeoutMs });
+
+  // ---------- Personas de Nova Recruiter (kit = 2): candidatos reales que contestan solos ----------
+  // Pool precalentado (estado/nova-pool.json) y lo que va devolviendo Nova tras cada entrevista.
+  const esNovaId = (id: string) => id.startsWith("NV-");
+  function sembrarNova(perfiles: { id: string; nombre: string; puesto: string; empresa: string; ciudad: string; nivel: string; sector: string; busca: string[]; ofrece: string[] }[]) {
+    const ins = q(`INSERT OR IGNORE INTO usuarios (id, kit, nombre, puesto, empresa, ciudad, sector, nivel, busca, ofrece, nova_importado)
+      VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, 1)`);
+    for (const p of perfiles) ins.run(p.id, p.nombre, p.puesto, p.empresa, p.ciudad, p.sector, p.nivel, JSON.stringify(p.busca), JSON.stringify(p.ofrece));
+  }
+  sembrarNova(motor.novaPool());
 
   // ---------- Temporizadores de las personas del kit ----------
   const timers = new Set<NodeJS.Timeout>();
@@ -108,6 +118,51 @@ export async function crearApp(o: Opciones = {}) {
     const u = usuario(id);
     const guardada = normalizarDisponibilidad(json(u?.disponibilidad, null));
     return guardada.length || !u?.kit ? guardada : disponibilidadPorDefecto(id);
+  }
+
+  // Rellena puesto/empresa/ciudad con lo que devuelva Nova sin pisar lo que la persona ya haya contado.
+  function importarNovaEnSegundoPlano(id: string, consulta: string) {
+    motor.importarNova(consulta).then((nova) => {
+      if (!nova) return;
+      const rol = String(nova.rol ?? nova.puesto ?? ""), empresa = String(nova.empresa ?? ""), ciudad = String(nova.ciudad ?? "");
+      q(`UPDATE usuarios SET
+           puesto = CASE WHEN puesto = '' THEN ?1 ELSE puesto END,
+           empresa = CASE WHEN empresa = '' THEN ?2 ELSE empresa END,
+           ciudad = CASE WHEN ?3 <> '' AND busca = '[]' THEN ?3 ELSE ciudad END,
+           nova_importado = 1
+         WHERE id = ?4`).run(rol, empresa, ciudad, id);
+    }).catch((e) => console.warn(`[nova] no se pudo guardar el perfil de ${id}: ${(e as Error).message}`));
+  }
+
+  // Tras la entrevista: busca en Nova lo que la persona dijo que busca, mete los perfiles en la comunidad
+  // y deja entrar a los mejores en sus propuestas de la semana (sustituyen a las que aún no ha tocado nadie).
+  function buscarEnNovaTrasEntrevista(yo: string) {
+    const u = usuario(yo);
+    if (!u) return;
+    const busca = json(u.busca).join(". ").trim();
+    if (!busca) return;
+    const consulta = `${busca}${u.ciudad ? ` (en ${u.ciudad} o cerca)` : ""}`;
+    motor.novaCandidatos(consulta).then(async (perfiles) => {
+      if (!perfiles.length) return;
+      sembrarNova(perfiles);
+      await refrescarConNova(yo);
+    }).catch((e) => console.warn(`[nova] búsqueda de ${yo}: ${(e as Error).message}`));
+  }
+  async function refrescarConNova(yo: string) {
+    const semana = semanaISO(ahora());
+    const actuales = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
+    if (actuales().some((p) => esNovaId(otroDe(p, yo)))) return;
+    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && esNovaId(pm.b));
+    const pm = lista[0];
+    if (!pm || !usuario(pm.b)) return;
+    const hoy = actuales();
+    if (hoy.length >= POR_SEMANA) {
+      // Se sustituye la propuesta sin tocar de menor puntuación; si todas tienen respuesta, no se toca nada.
+      const libres = hoy.filter((p) => p.resp_a === null && p.resp_b === null && !p.quedada_id).sort((x, y) => (x.puntuacion as number) - (y.puntuacion as number));
+      if (!libres.length) return;
+      q("DELETE FROM propuestas WHERE id = ?").run(libres[0].id);
+    }
+    insertarPropuesta(pm);
   }
 
   function verUsuario(u: Fila) {
@@ -453,11 +508,11 @@ export async function crearApp(o: Opciones = {}) {
       let u = q("SELECT * FROM usuarios WHERE apple_user = ?").get(body.apple_user) as Fila | undefined;
       if (!u) {
         const id = nuevoId("U");
-        const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
         const disp = normalizarDisponibilidad(body.disponibilidad);
         q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
-            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null);
+          .run(id, body.apple_user, body.email ?? null, body.nombre, "", "", "Madrid", 0, disp.length ? JSON.stringify(disp) : null);
+        // Nova tarda 45-100 s: el alta no espera. El perfil llega a la ficha cuando Nova responde.
+        if (body.nova_perfil) importarNovaEnSegundoPlano(id, String(body.nova_perfil));
         u = usuario(id)!;
       }
       const token = randomUUID();
@@ -467,11 +522,20 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/entrevista\/turno$/, async ({ yo, body }) => {
       const u = usuario(yo)!;
-      const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad });
+      // Solo se pasa perfil si viene de Nova: con uno inventado el guion se saltaría "¿a qué te dedicas?".
+      const deNova = u.nova_importado ? { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad } : null;
+      const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], deNova);
       if (r.terminado && r.perfil) {
-        q("UPDATE usuarios SET busca = ?, ofrece = ?, regla = ? WHERE id = ?")
-          .run(JSON.stringify(r.perfil.busca ?? []), JSON.stringify(r.perfil.ofrece ?? []), r.perfil.regla ?? null, yo);
+        // Puesto y empresa salen de la entrevista si Nova no los dio; la ciudad solo si no es de Nova.
+        q(`UPDATE usuarios SET busca = ?, ofrece = ?, regla = ?,
+             puesto = CASE WHEN puesto = '' THEN ? ELSE puesto END,
+             empresa = CASE WHEN empresa = '' THEN ? ELSE empresa END,
+             ciudad = CASE WHEN nova_importado = 0 AND ? <> '' THEN ? ELSE ciudad END
+           WHERE id = ?`)
+          .run(JSON.stringify(r.perfil.busca ?? []), JSON.stringify(r.perfil.ofrece ?? []), r.perfil.regla ?? null,
+            String(r.perfil.rol ?? ""), String(r.perfil.empresa ?? ""), String(r.perfil.ciudad ?? ""), String(r.perfil.ciudad ?? ""), yo);
       }
+      if (r.terminado && r.perfil) buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
       return { ...(r.pregunta ? { pregunta: r.pregunta } : {}), terminado: r.terminado, ...(r.terminado ? { usuario: verUsuario(usuario(yo)!) } : {}) };
     }],
 

@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { CAMPOS_CITABLES, type CampoCitable, type Persona } from "./personas.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, MODELO } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, MODELO } from "./comun.ts";
 
 type Def = {
   nombre: string;
@@ -195,7 +195,7 @@ Reglas:
 
 const LISTA = ETIQUETAS.map((e) => `- ${e}: ${nombreEtiqueta(e)}`).join("\n");
 
-export async function etiquetarClaude(p: Persona, cliente = new Anthropic()): Promise<Etiquetas> {
+export async function etiquetarClaude(p: Persona, cliente: Anthropic = clienteClaude()): Promise<Etiquetas> {
   const ficha = CAMPOS_CITABLES.filter((c) => p.campos[c]).map((c) => `${c}: ${p.campos[c]}`).join("\n");
   const r = await conPresupuesto("etiquetar", () => cliente.messages.parse({
     model: MODELO,
@@ -229,12 +229,12 @@ export function etiquetasEnCache(p: Persona): Etiquetas | undefined {
   return e && e.hash === hashPerfil(p) ? e : undefined;
 }
 
-export async function etiquetar(p: Persona, { usarClaude = hayClaude(), guardar = true, forzar = false } = {}): Promise<Etiquetas> {
+export async function etiquetar(p: Persona, { usarClaude = hayClaude(), guardar = true, forzar = false, cliente }: { usarClaude?: boolean; guardar?: boolean; forzar?: boolean; cliente?: Anthropic } = {}): Promise<Etiquetas> {
   const ya = forzar ? undefined : etiquetasEnCache(p);
   if (ya && (ya.fuente === "claude" || !usarClaude)) return ya;
   let et: Etiquetas;
   try {
-    et = usarClaude ? await etiquetarClaude(p) : etiquetarReglas(p);
+    et = usarClaude ? await etiquetarClaude(p, cliente) : etiquetarReglas(p);
   } catch (e) {
     console.error(`[etiquetas] ${p.id}: Claude falló, uso reglas (${(e as Error).message})`);
     et = etiquetarReglas(p);

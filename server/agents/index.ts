@@ -4,17 +4,24 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, type Relacion } from "./personas.ts";
-import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
+import { etiquetar as etiquetarPersona, etiquetasRapidas, hashPerfil, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
-import { pedirCriterios, personaQueFalta, criteriosDe } from "./nova.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, esDemo, MODELO } from "./comun.ts";
+import { parsearPrevia } from "./previa.ts";
+import { candidatosNova, poolNova, perfilDeCandidato, esNova, type CandidatoNova } from "./nova-pool.ts";
+import { pedirCriterios, personaQueFalta, criteriosDe, hayNova } from "./nova.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, esDemo, MODELO } from "./comun.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
-export { CONFIG, esDemo, personaQueFalta, criteriosDe };
+export { CONFIG, esDemo, personaQueFalta, criteriosDe, candidatosNova, poolNova, perfilDeCandidato, esNova };
+export type { CandidatoNova };
 
-type Opciones = { extra?: PerfilTexto[]; usarClaude?: boolean; sinCache?: boolean };
+// Lo que usa el servidor: perfiles ya neutros (rol sin empresa, nivel, ciudad, frases) de las personas de Nova.
+export const novaCandidatos = async (consulta: string) => (await candidatosNova(consulta)).map(perfilDeCandidato);
+export const novaPool = () => poolNova().map(perfilDeCandidato);
+
+type Opciones = { extra?: PerfilTexto[]; usarClaude?: boolean; sinCache?: boolean; cliente?: Anthropic };
 
 export function semanaISO(d = new Date()): string {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -62,7 +69,7 @@ function girar(p: PropuestaMotor, id: string): PropuestaMotor {
   return { ...p, a: p.b, b: p.a, puntuacion_a: p.puntuacion_b, puntuacion_b: p.puntuacion_a, porque_para_a: p.porque_para_b, porque_para_b: p.porque_para_a };
 }
 
-async function explicar(par: Par, com: Comunidad, usarClaude: boolean, guardar = true): Promise<PropuestaMotor> {
+async function explicar(par: Par, com: Comunidad, usarClaude: boolean, guardar = true, cliente?: Anthropic): Promise<PropuestaMotor> {
   const A = com.perfiles.get(par.a)!, B = com.perfiles.get(par.b)!;
   const ya = tablaTextos()[clavePar(par.a, par.b)];
   if (ya && (ya.fuente === "claude" || !usarClaude)) {
@@ -73,7 +80,7 @@ async function explicar(par: Par, com: Comunidad, usarClaude: boolean, guardar =
   let p: PropuestaMotor;
   if (usarClaude) {
     try {
-      p = await explicarConClaude(par, A, B);
+      p = await explicarConClaude(par, A, B, cliente);
     } catch (e) {
       console.error(`[motor] Claude falló en ${par.a}-${par.b}: ${(e as Error).message}`);
       p = propuestaPlantilla(par, A, B);
@@ -153,12 +160,30 @@ export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promi
 }
 
 // Usuario nuevo, sin esperar a la semana: reglas para todos, Claude solo para el top.
+// Con Claude el resultado se guarda por persona, semana y perfil (y las llamadas iguales comparten
+// la misma): repetir GET /api/propuestas no vuelve a gastar. Sin Claude es instantáneo y no se guarda.
+const propuestasClaude = new Map<string, Promise<PropuestaMotor[]>>();
+export function _reiniciarPropuestas() { propuestasClaude.clear(); }
+
 export async function proponerPara(id: string, opts: Opciones & { cuantas?: number; excluir?: string[] } = {}): Promise<PropuestaMotor[]> {
   const usarClaude = opts.usarClaude ?? hayClaude();
+  if (!usarClaude) return calcularPara(id, opts, false);
+  const yo = personasDe(opts.extra).find((p) => p.id === id);
+  const clave = [id, semanaISO(), yo ? hashPerfil(yo) : "", personasDe(opts.extra).filter((p) => esNova(p.id)).length, opts.cuantas ?? CONFIG.capacidad, [...(opts.excluir ?? [])].sort().join(",")].join("|");
+  let hecho = propuestasClaude.get(clave);
+  if (!hecho) {
+    hecho = calcularPara(id, opts, true);
+    propuestasClaude.set(clave, hecho);
+    hecho.catch(() => propuestasClaude.delete(clave)); // un fallo no se queda en la caché
+  }
+  return hecho;
+}
+
+async function calcularPara(id: string, opts: Opciones & { cuantas?: number; excluir?: string[] }, usarClaude: boolean): Promise<PropuestaMotor[]> {
   const com = await comunidad(opts.extra, false);
   const yo = com.perfiles.get(id);
   if (!yo) throw new Error(`No conozco a ${id}: pásalo en extra`);
-  if (usarClaude && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude });
+  if (usarClaude && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
   const excluir = new Set(opts.excluir ?? []);
   const demanda = calcularDemanda(todosLosPares(com));
   const candidatos = [...com.perfiles.values()]
@@ -168,7 +193,7 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
     .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
   const cuantas = opts.cuantas ?? CONFIG.capacidad;
   const top = candidatos.slice(0, usarClaude ? cuantas + 2 : cuantas);
-  const props = await Promise.all(top.map((p) => explicar(orientar(p, id), com, usarClaude, false)));
+  const props = await Promise.all(top.map((p) => explicar(orientar(p, id), com, usarClaude, false, opts.cliente)));
   return props.filter((p) => p.verificada).sort((x, y) => y.puntuacion - x.puntuacion).slice(0, cuantas).map((p) => girar(p, id));
 }
 
@@ -225,17 +250,20 @@ function trocear(texto: string): string[] {
 }
 
 function entrevistaGuion(historial: Turno[], nova?: PerfilTexto | null): ResultadoTurno {
-  const preguntas = nova ? guion(nova) : [PREVIA, ...guion(nova)];
+  // El modo se fija con la primera pregunta ya hecha: si Nova llega a media entrevista no cambia el guion.
+  const primera = historial.find((t) => t.quien === "agente")?.texto;
+  const conPrevia = primera ? primera === PREVIA : !nova;
+  const preguntas = conPrevia ? [PREVIA, ...guion(nova)] : guion(nova);
   const respuestas = historial.filter((t) => t.quien === "yo").map((t) => t.texto.trim());
   if (respuestas.length < preguntas.length) return { pregunta: preguntas[respuestas.length], terminado: false };
-  const r = nova ? ["", ...respuestas] : respuestas;
-  const [rolCiudad, busca, ofrece, regla] = r;
-  const ciudad = nova?.ciudad || (rolCiudad.match(/en ([A-ZÁÉÍÓÚ][\p{L} ]+)$/u)?.[1] ?? "");
+  const r = conPrevia ? respuestas : ["", ...respuestas];
+  const [previa, busca, ofrece, regla] = r;
+  const dicho = conPrevia ? parsearPrevia(previa) : { rol: "", empresa: "", ciudad: "" };
   return {
     terminado: true,
     perfil: {
-      id: nova?.id ?? "", nombre: nova?.nombre, rol: nova?.rol || rolCiudad.replace(/,? en [A-ZÁÉÍÓÚ][\p{L} ]+$/u, "").replace(/^(soy|trabajo como|trabajo de)\s+/i, ""),
-      nivel: nova?.nivel ?? "", ciudad, sector: nova?.sector, trayectoria: nova?.trayectoria, empresa: nova?.empresa,
+      id: nova?.id ?? "", nombre: nova?.nombre, rol: nova?.rol || dicho.rol,
+      nivel: nova?.nivel ?? "", ciudad: nova?.ciudad || dicho.ciudad, sector: nova?.sector, trayectoria: nova?.trayectoria, empresa: nova?.empresa || dicho.empresa || undefined,
       busca: trocear(busca), ofrece: trocear(ofrece), regla,
     },
   };
@@ -248,6 +276,7 @@ const SalidaEntrevista = z.object({
   ofrece: z.array(z.string()),
   regla: z.string(),
   rol: z.string(),
+  empresa: z.string(),
   ciudad: z.string(),
 });
 const SISTEMA_ENTREVISTA = `Eres el agente de alta de Kith, una app que propone cafés a ciegas entre profesionales, solo si ganan los dos.
@@ -267,17 +296,18 @@ Cómo preguntas:
 - Si es la última pregunta, empieza por "Última:".
 - Las respuestas suelen ir dictadas por voz: puede haber muletillas o errores de transcripción. Entiende la intención y, en busca/ofrece/regla, conserva sus expresiones (es lo que la hace reconocible), sin corregir su estilo.
 
-Mientras falte algo: terminado=false y la siguiente pregunta. Cuando tengas las tres cosas, o tras 5 respuestas: terminado=true, pregunta vacía, y busca/ofrece como frases cortas con las palabras de la persona, regla como su frase, rol y ciudad.`;
+Mientras falte algo: terminado=false y la siguiente pregunta. Cuando tengas las tres cosas, o tras 5 respuestas: terminado=true, pregunta vacía, y busca/ofrece como frases cortas con las palabras de la persona, regla como su frase, rol, empresa (vacía si no la dijo) y ciudad.`;
 
 export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | Record<string, unknown> | null): Promise<ResultadoTurno> {
   // El servidor puede mandar el perfil con "puesto" en vez de "rol".
   const n = nova as Record<string, unknown> | null | undefined;
-  const perfilNova: PerfilTexto | null = n ? { busca: [], ofrece: [], nivel: "", ...n, rol: String(n.rol ?? n.puesto ?? ""), ciudad: String(n.ciudad ?? ""), id: String(n.id ?? "") } as PerfilTexto : null;
+  // Sin rol no hay nada que personalizar: se trata como "sin Nova" y se pregunta a qué se dedica.
+  const perfilNova: PerfilTexto | null = n && (n.rol || n.puesto) ? { busca: [], ofrece: [], nivel: "", ...n, rol: String(n.rol ?? n.puesto ?? ""), ciudad: String(n.ciudad ?? ""), id: String(n.id ?? "") } as PerfilTexto : null;
   if (!hayClaude()) return entrevistaGuion(historial, perfilNova);
   try {
     const contexto = perfilNova ? `Perfil importado de Nova: ${JSON.stringify({ rol: perfilNova.rol, nivel: perfilNova.nivel, ciudad: perfilNova.ciudad, sector: perfilNova.sector, trayectoria: perfilNova.trayectoria })}` : "Sin perfil de Nova.";
     const conversacion = historial.map((t) => `${t.quien === "agente" ? "AGENTE" : "PERSONA"}: ${t.texto}`).join("\n") || "(todavía no ha empezado)";
-    const r = await conPresupuesto("entrevista", () => new Anthropic().messages.parse({
+    const r = await conPresupuesto("entrevista", () => clienteClaude().messages.parse({
       model: MODELO,
       max_tokens: 2000,
       output_config: { effort: "low", format: zodOutputFormat(SalidaEntrevista) },
@@ -293,7 +323,7 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
       perfil: {
         id: perfilNova?.id ?? "", nombre: perfilNova?.nombre, rol: o.rol || perfilNova?.rol || "", nivel: perfilNova?.nivel ?? "",
         ciudad: o.ciudad || perfilNova?.ciudad || "", sector: perfilNova?.sector, trayectoria: perfilNova?.trayectoria,
-        empresa: perfilNova?.empresa, busca: o.busca, ofrece: o.ofrece, regla: o.regla,
+        empresa: perfilNova?.empresa || o.empresa || undefined, busca: o.busca, ofrece: o.ofrece, regla: o.regla,
       },
     };
   } catch (e) {
@@ -309,35 +339,55 @@ function nivelPorAnos(anos: number | null): string {
   return anos < 3 ? "Junior" : anos < 7 ? "Intermedio" : anos < 15 ? "Senior" : "Director/a";
 }
 
-export async function importarNova(consulta: string): Promise<PerfilTexto | null> {
+type Buscador = (consulta: string, signal: AbortSignal) => Promise<{ perfiles: { profileId: string; nombre: string; cargo: string; titular: string; empresa: string | null; ciudad: string; anos: number | null; estudios: string | null }[] }>;
+
+async function buscarEnNova(consulta: string, signal: AbortSignal) {
+  const { conectar } = await import("../nova/cliente.ts");
+  const { buscarFuera } = await import("../nova/buscar.ts");
+  const cliente = await conectar({ interactivo: false });
+  try {
+    // Se queda con el mejor resultado si encaja al menos un 50 %: peor que eso es ruido, no un perfil.
+    return await buscarFuera(cliente, consulta, 1, 50, signal);
+  } finally {
+    await cliente.close().catch(() => {});
+  }
+}
+
+// Una búsqueda de Nova tarda 45-100 s: no bloquea a nadie (el servidor la lanza en segundo plano),
+// tiene tope propio y las peticiones iguales comparten la misma.
+const LIMITE_NOVA_MS = () => Number(process.env.KITH_NOVA_IMPORTAR_MS ?? 150_000);
+const importando = new Map<string, Promise<PerfilTexto | null>>();
+
+// Usa Nova si hay sesión guardada (con o sin clave de Claude); sin sesión, con DEMO=1 o sin resultado: null.
+export async function importarNova(consulta: string, buscar: Buscador = buscarEnNova): Promise<PerfilTexto | null> {
   const clave = consulta.trim().toLowerCase();
-  const demo = leerJSON<PerfilTexto[]>(rutaCache("nova-demo.json"), []);
-  const deDemo = () => demo.find((p) => clave.includes((p.nombre ?? "").toLowerCase().split(" ")[0])) ?? demo[0] ?? null;
-  if (esDemo()) return deDemo();
+  if (!clave || !hayNova()) return null; // sin Nova (o DEMO=1) nada de perfiles inventados
   const rutaN = rutaEstado("nova.json");
   const cache = leerJSON<Record<string, PerfilTexto | null>>(rutaN, {});
   if (clave in cache) return cache[clave];
-  try {
-    const { conectar } = await import("../nova/cliente.ts");
-    const { buscarFuera } = await import("../nova/buscar.ts");
-    const cliente = await conectar({ interactivo: false });
+  const en_curso = importando.get(clave);
+  if (en_curso) return en_curso;
+
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(new Error(`Nova tarda más de ${LIMITE_NOVA_MS() / 1000} s`)), LIMITE_NOVA_MS());
+  const tarea = (async () => {
     try {
-      const r = await Promise.race([
-        buscarFuera(cliente, consulta, 1, 0),
-        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("Nova tarda más de 45 s")), 45_000).unref()),
-      ]);
+      const r = await buscar(consulta, ctl.signal);
       const n = r.perfiles[0];
       const perfil: PerfilTexto | null = n ? {
         id: `NOVA-${n.profileId}`, nombre: n.nombre, rol: n.cargo || n.titular, nivel: nivelPorAnos(n.anos), ciudad: n.ciudad,
         trayectoria: [n.titular, n.estudios].filter(Boolean).join(". "), empresa: n.empresa ?? undefined, busca: [], ofrece: [],
       } : null;
-      escribirJSON(rutaN, { ...cache, [clave]: perfil });
+      escribirJSON(rutaN, { ...leerJSON<Record<string, PerfilTexto | null>>(rutaN, {}), [clave]: perfil });
       return perfil;
+    } catch (e) {
+      console.error(`[nova] sin conexión con Nova Recruiter (${(e as Error).message}); el alta sigue sin importar`);
+      return null;
     } finally {
-      await cliente.close().catch(() => {});
+      clearTimeout(t);
+      importando.delete(clave);
     }
-  } catch (e) {
-    console.error(`[nova] sin conexión con Nova Recruiter (${(e as Error).message}); el alta sigue sin importar`);
-    return null;
-  }
+  })();
+  importando.set(clave, tarea);
+  return tarea;
 }
