@@ -685,12 +685,22 @@ struct DemoPairSection: View {
     @State private var result: String?
     @State private var enCurso = false
     @State private var exito: Bool?
+    @State private var reiniciando = false
 
     private var idLimpio: String { otherId.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         @Bindable var app = app
         Section {
+            if app.usuario?.demoEquipo == true {
+                Button { Task { await reiniciarEquipo() } } label: {
+                    HStack {
+                        Label(reiniciando ? "Preparando la demo…" : "Empezar la demo otra vez", systemImage: "arrow.counterclockwise")
+                        if reiniciando { Spacer(); ProgressView().tint(.white) }
+                    }
+                }
+                .disabled(reiniciando || enCurso)
+            }
             if app.puedeSimularEvento {
                 Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
                     .sensoryFeedback(Haptics.elegir, trigger: app.simularEnEvento)
@@ -722,6 +732,9 @@ struct DemoPairSection: View {
         } header: {
             Text("Demo")
         } footer: {
+            if app.usuario?.demoEquipo == true {
+                Text("«Empezar la demo otra vez» borra la carta, la quedada y la conexión con el resto del equipo y os pone una carta nueva en Hoy. Se puede repetir las veces que haga falta.")
+            }
             Text(app.puedeSimularEvento
                  ? "«Estoy en el sitio» simula que estás en el evento (sin GPS). Emparejarnos crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min."
                  : "Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min.")
@@ -730,6 +743,25 @@ struct DemoPairSection: View {
             guard let ahora else { return nil }
             return ahora ? .success : .error
         }
+    }
+
+    /// Equipo de la demo: todo a cero con el resto del equipo y una carta nueva en Hoy.
+    private func reiniciarEquipo() async {
+        guard !reiniciando else { return }
+        reiniciando = true
+        exito = nil
+        defer { reiniciando = false }
+        guard await app.intentar(silencioso: true, { try await $0.reiniciarDemoEquipo() }) != nil else {
+            result = app.ultimoError ?? "No se ha podido reiniciar la demo."
+            exito = false
+            return
+        }
+        exito = true
+        result = "Lista: tenéis una carta nueva en Hoy."
+        app.recargas += 1
+        app.selectedTab = .propuestas
+        try? await Task.sleep(for: .milliseconds(450))
+        alTerminar()
     }
 
     private func pair() async {

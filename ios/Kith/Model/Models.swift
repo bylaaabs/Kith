@@ -235,6 +235,8 @@ nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
     var comunidades: [String] = []
     /// Cuenta entrada con "Entrar con la demo": solo ahí se pintan los sellos de verificación.
     var demo: Bool? = nil
+    /// Equipo de la demo (DEMO_EQUIPO en el servidor): puede «Empezar la demo otra vez» desde Yo.
+    var demoEquipo: Bool? = nil
     /// v1.5: contacto que das a tus kith (opcional).
     var contacto: Contacto? = nil
 }
@@ -255,6 +257,7 @@ extension Usuario {
         disponibilidad = try c.decodeIfPresent([String].self, forKey: .disponibilidad)
         comunidades = try c.decodeIfPresent([String].self, forKey: .comunidades) ?? []
         demo = try c.decodeIfPresent(Bool.self, forKey: .demo)
+        demoEquipo = try c.decodeIfPresent(Bool.self, forKey: .demoEquipo)
         contacto = try c.decodeIfPresent(Contacto.self, forKey: .contacto)
     }
 }

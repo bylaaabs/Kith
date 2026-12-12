@@ -285,7 +285,7 @@ struct RatingView: View {
                         }
                     }
                     .transition(.opacity)
-                } else if guardado == true {
+                } else if guardado == true && Funciones.gracias {
                     VStack(spacing: 6) {
                         Text("¿Le das las gracias?")
                             .font(.kithDisplay(20, .bold, relativeTo: .title3))

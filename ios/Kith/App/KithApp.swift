@@ -13,6 +13,12 @@ struct KithApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .onAppear { avisos.app = app }
+                // La isla y la Live Activity abren kith://quedada/<id>[/ruta|/buscar]: llevan a esa quedada.
+                .onOpenURL { url in
+                    guard url.scheme == "kith", url.host() == "quedada",
+                          let id = url.pathComponents.dropFirst().first, !id.isEmpty else { return }
+                    app.abrirQuedada(id)
+                }
         }
     }
 }
