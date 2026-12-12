@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
 import type { Candidato } from "./preseleccion.ts";
-import { identificables, esAnonimo } from "./anonimato.ts";
+import { identificables, esAnonimo, problemas, rolNeutro, CAMPOS_PRIVADOS } from "./anonimato.ts";
 
 export { MODELO } from "./comun.ts";
 import { MODELO, conPresupuesto, clienteClaude } from "./comun.ts";
@@ -35,7 +35,8 @@ Reglas:
 - Cada recomendación lleva citas LITERALES copiadas carácter a carácter de las fichas (de 4 a 25 palabras cada una): al menos una de quien busca y una del candidato. Indica persona_id y campo exactos. Nunca parafrasees dentro de una cita.
 - primera_pregunta: lo que quien busca puede decir al acercarse, en una frase, específica de los dos (nada de "¿a qué te dedicas?").
 - como_respeta_su_regla: el candidato tiene una regla para contestar a desconocidos (p25_que_te_hace_contestar). Explica en una frase por qué esta primera pregunta la cumple.
-- Escribe en español neutro.`;
+- Escribe en español neutro.
+- Anonimato: nada que identifique a la otra persona. Sin nombres, empresas, universidades, URL, emails ni teléfonos; sin edad (ni "joven"); sin género: habla de la otra persona como "esta persona" o por su ámbito, y evita ella/él y los oficios, adjetivos o participios con género ("ingeniera", "interesado": usa "ingeniería", "con interés").`;
 
 function ficha(p: Persona, pistas: string[] = []): string {
   const campos = CAMPOS_CITABLES.filter((c) => p.campos[c]).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
@@ -103,7 +104,7 @@ export { identificables, esAnonimo };
 
 // Comprueba: (a) citas literales en su campo; (b) cada porqué habla del otro (cita suya y palabras de su ficha);
 // (c) nada identificable (nombre, empresa) antes del tap; (d) los dos porqués y la pregunta presentes.
-export function verificarPar(t: Textos, A: Persona, B: Persona): { ok: boolean; fallos: string[]; citas: CitaMotor[] } {
+export function verificarPar(t: Textos, A: Persona, B: Persona, opts: { exigirCita?: boolean } = {}): { ok: boolean; fallos: string[]; citas: CitaMotor[] } {
   const fallos: string[] = [];
   const porId = new Map([[A.id, A], [B.id, B]]);
   const citas = t.citas.map((c) => {
@@ -116,15 +117,19 @@ export function verificarPar(t: Textos, A: Persona, B: Persona): { ok: boolean; 
   if (!t.pregunta?.trim()) fallos.push("falta la pregunta");
   const hablaDe = (porque: string, otro: Persona) => {
     const suyas = citas.filter((c) => c.valida && c.persona_id === otro.id);
-    if (!suyas.length) return false;
-    const material = significativas([...suyas.map((c) => c.texto), otro.campos.rol_actual].join(" "));
+    // Las plantillas pueden no citar a la otra persona si todo lo suyo delata (género, edad…): entonces vale su cargo.
+    if (!suyas.length && opts.exigirCita !== false) return false;
+    const material = significativas([...suyas.map((c) => c.texto), otro.campos.rol_actual, rolNeutro(otro.campos.rol_actual)].join(" "));
     return [...significativas(porque)].some((w) => material.has(w));
   };
   if (!hablaDe(t.porque_para_a ?? "", B)) fallos.push("el porqué para A no habla de B");
   if (!hablaDe(t.porque_para_b ?? "", A)) fallos.push("el porqué para B no habla de A");
   const prohibidos = identificables(A, B);
   const visibles = [t.porque_para_a, t.porque_para_b, t.pregunta, ...citas.map((c) => c.texto)].join(" \n ");
-  if (!esAnonimo(visibles, prohibidos)) fallos.push("sale un nombre o una empresa antes del tap");
+  const delata = problemas(visibles, prohibidos);
+  if (delata.some((d) => d.startsWith("nombre") || d.startsWith("empresa"))) fallos.push("sale un nombre o una empresa antes del tap");
+  const otras = delata.filter((d) => !d.startsWith("nombre") && !d.startsWith("empresa"));
+  if (otras.length) fallos.push(`delata antes del tap: ${otras.slice(0, 3).join("; ")}`);
   return { ok: fallos.length === 0, fallos, citas };
 }
 
@@ -145,7 +150,7 @@ const PREGUNTAS: Partial<Record<Etiqueta, string>> = {
   internacional: "¿Qué valoran aquí que no valoraban donde trabajabas antes?",
   aprender_sector: "¿Qué es lo que la gente de fuera no entiende de vuestro sector?",
   liderazgo: "¿Qué cambió en tu forma de trabajar la primera vez que tuviste equipo?",
-  mirada_fresca: "¿Qué es lo primero que te chirría cuando ves cómo trabajamos los de más años?",
+  mirada_fresca: "¿Qué es lo primero que te chirría cuando ves cómo trabajamos los que llevamos más tiempo?",
   pares: "¿Qué estás probando tú ahora que te esté funcionando?",
   conocer_ciudad: "¿Cuál es tu sitio para un café tranquilo por aquí?",
   visibilidad: "¿Dónde te ha merecido más la pena contar lo que haces?",
@@ -156,7 +161,7 @@ export function plantilla(par: Par, A: Perfil, B: Perfil): Textos {
   const prohibidos = identificables(A.persona, B.persona);
   const citas: CitaMotor[] = [];
   const poner = (persona: Persona, c?: { campo: CampoCitable; texto: string }) => {
-    if (!c || !esAnonimo(c.texto, prohibidos) || citas.some((x) => x.persona_id === persona.id && x.texto === c.texto)) return undefined;
+    if (!c || CAMPOS_PRIVADOS.has(c.campo) || !esAnonimo(c.texto, prohibidos) || citas.some((x) => x.persona_id === persona.id && x.texto === c.texto)) return undefined;
     citas.push({ persona_id: persona.id, campo: c.campo, texto: c.texto });
     return c.texto;
   };
@@ -167,21 +172,22 @@ export function plantilla(par: Par, A: Perfil, B: Perfil): Textos {
   };
   const lado = (yo: Perfil, otro: Perfil, v: Par["va"]) => {
     const top = v.cubiertas[0];
-    const rol = otro.persona.campos.rol_actual;
-    const rolCita = rol && esAnonimo(rol, prohibidos) ? { campo: "rol_actual" as CampoCitable, texto: rol } : undefined;
-    if (!top) return `Esta persona trabaja como ${rol.toLowerCase()} y puede abrirte otra mirada.`;
+    // El cargo sale neutro (sin género) y como texto propio, nunca como cita literal del campo.
+    const rol = rolNeutro(otro.persona.campos.rol_actual);
+    const perfil = rol ? `Su perfil: ${/^\p{Lu}\p{Ll}/u.test(rol) ? rol[0].toLowerCase() + rol.slice(1) : rol}.` : "Esta persona puede abrirte otra mirada.";
+    if (!top) return `${perfil} Puede abrirte otra mirada.`;
     const deYo = poner(yo.persona, top.busca.cita);
     // Para mentoría, mejor el tema concreto (P22) que la casilla marcada.
     const tema22 = top.busca.etiqueta === "mentoria" && otro.persona.campos.p22_tema_mentoria
       ? { campo: "p22_tema_mentoria" as CampoCitable, texto: otro.persona.campos.p22_tema_mentoria.split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") } : undefined;
-    const elegida = [tema22, top.ofrece.cita, rolCita].find((c) => c && esAnonimo(c.texto, prohibidos));
+    const elegida = [tema22, top.ofrece.cita].find((c) => c && !CAMPOS_PRIVADOS.has(c.campo) && esAnonimo(c.texto, prohibidos));
     const deOtro = poner(otro.persona, elegida);
     const tema = nombreEtiqueta(top.busca.etiqueta).toLowerCase();
     const segunda = v.cubiertas[1] ? ` (y ${nombreEtiqueta(v.cubiertas[1].busca.etiqueta).toLowerCase()})` : "";
     const tuyo = deYo ? `: «${deYo}»` : "";
-    const suyo = deOtro && elegida ? `Esta persona ${VERBO[elegida.campo] ?? "lo cuenta así"}: «${deOtro}».` : `Esta persona trabaja como ${rol.toLowerCase()}.`;
-    const extra = v.extras.length ? ` Además, ${v.extras.join(" y ")}.` : "";
-    return `Buscas ${tema}${segunda}${tuyo}. ${suyo}${extra}`;
+    const suyo = deOtro && elegida ? `Esta persona ${VERBO[elegida.campo] ?? "lo cuenta así"}: «${deOtro}».` : perfil;
+    // Los extras del motor ("trabaja en una de tus empresas objetivo", "persona de confianza en común") delatan: solo cuentan en la puntuación.
+    return `Buscas ${tema}${segunda}${tuyo}. ${suyo}`;
   };
   const porque_para_a = lado(A, B, par.va);
   const porque_para_b = lado(B, A, par.vb);
@@ -193,7 +199,7 @@ export function plantilla(par: Par, A: Perfil, B: Perfil): Textos {
 
 export function propuestaPlantilla(par: Par, A: Perfil, B: Perfil): PropuestaMotor {
   const t = plantilla(par, A, B);
-  const v = verificarPar(t, A.persona, B.persona);
+  const v = verificarPar(t, A.persona, B.persona, { exigirCita: false });
   return {
     a: par.a, b: par.b, puntuacion: par.h, puntuacion_a: par.sa, puntuacion_b: par.sb,
     ...t, citas: v.citas, verificada: v.ok, fuente: "plantilla", ...(v.ok ? {} : { fallos: v.fallos }),
@@ -219,12 +225,13 @@ Recibes dos perfiles anónimos, A y B. Evalúa en cada sentido:
 - citas: LITERALES, copiadas carácter a carácter (4-20 palabras): al menos una de A y una de B, con el campo exacto.
 Prohibido antes del encuentro: nombres de personas y nombres de empresas, en cualquier texto. Sé honesto: si a un lado no le aporta, pon 1-2.
 Los porqués y la pregunta los lee la persona en la app: nunca escribas "A" ni "B"; habla de tú y llama al otro "esta persona" o por su rol ("una PM senior de pagos"). Empieza por lo que sí aporta; si no es exactamente lo que busca, dilo al final y en pocas palabras.
-Escribe en español neutro, sin adjetivos vacíos.`;
+Escribe en español neutro, sin adjetivos vacíos.
+Anonimato, obligatorio: nada que identifique a nadie antes del encuentro. Prohibido: nombres, empresas, universidades, URL, emails, teléfonos, edad (ni "joven") y género. Al hablar de la otra persona usa "esta persona" o su ámbito ("alguien de producto en pagos"); nunca ella/él ni oficios, adjetivos o participios con género ("diseñadora", "interesado": di "diseño", "con interés"). Las citas literales que tengan alguna de esas marcas no las uses.`;
 
 function fichaAnonima(p: Persona): string {
   const prohibidos = identificables(p);
-  const campos = CAMPOS_CITABLES.filter((c) => p.campos[c] && esAnonimo(p.campos[c], prohibidos)).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
-  return `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector ?? ""} · Ciudad: ${p.ciudad}\n${campos}`;
+  const campos = CAMPOS_CITABLES.filter((c) => p.campos[c] && !CAMPOS_PRIVADOS.has(c) && esAnonimo(p.campos[c], prohibidos)).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
+  return `Cargo: ${rolNeutro(p.campos.rol_actual)} · Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector ?? ""} · Ciudad: ${p.ciudad}\n${campos}`;
 }
 
 async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {

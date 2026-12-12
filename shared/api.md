@@ -11,14 +11,14 @@ Una sola fuente de verdad. Si hay que cambiarlo, se cambia aquí primero y se av
 ## Tipos
 
 ```ts
-type Ficha = {            // lo que se ve ANTES del tap: nada que identifique
-  rol: string             // "Product Lead en logística"
-  nivel: string           // "Senior" | "Mid" | "Junior" | "Fundador/a" ...
+type Ficha = {            // lo que se ve ANTES del tap: nada que identifique (ver "Anonimato antes del revelado")
+  rol: string             // cargo NEUTRO, sin género ni empresa: "Desarrollo backend", "Founder de startup", "Product Lead en logística"
+  nivel: string           // "Senior" | "Mid" | "Junior" | "Fundador/a" ... (nunca edad; "" si no es un nivel conocido)
   ciudad: string
   sector: string
   distancia_km?: number
 }
-type Cita = { campo: string, texto: string }   // campo del perfil, texto literal
+type Cita = { campo: string, texto: string }   // campo del perfil, texto literal. Sin persona_id; nunca de trayectoria ni rol_actual
 type Propuesta = {
   id: string
   otro: Ficha
@@ -68,9 +68,9 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/entrevista/turno` | `{ historial: {quien:"agente"\|"yo", texto}[] }` (la voz se transcribe en el iPhone) | `{ pregunta?: string, terminado: boolean, usuario?: Usuario }` (al terminar guarda busca/ofrece/regla) |
 | `GET /api/yo` | | `Usuario` |
 | `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
-| `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s) | `Usuario` |
+| `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). Se guarda sin URL, email, teléfono, edad, nombre ni empresa y con máximo 300 caracteres; si no queda nada, 400 | `Usuario` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
-| `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas) |
+| `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
 | `GET /api/quedadas` | | `Quedada[]` |
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
 | `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith; pasa a `propuesta_por: "yo"` y la confirma el otro) |
@@ -103,6 +103,7 @@ registrarSenal(s: { de: string, a: string, tipo: "acepta"|"pasa"|"tap"|"servido"
 `PropuestaMotor = { a, b, puntuacion, puntuacion_a, puntuacion_b, porque_para_a, porque_para_b, pregunta, citas: Cita[], verificada }`.
 
 Notas:
+- **Anonimato antes del revelado.** Todo lo que el servidor devuelve sobre la otra persona (`GET /api/propuestas`, `/api/quedadas*`, `/api/eventos/*/sala`, `agitar`, errores) sale por un único filtro (`server/agents/anonimato.ts`), venga la persona del kit, de Nova o sea un usuario real. Solo puede salir: rol neutro, nivel, ciudad, sector, distancia, porqués y pregunta. Nunca id de persona, nombre, inicial, empresa, universidad, URL, email, teléfono, edad, género ni pistas como "coincidisteis en X" o "trabaja en una de tus empresas objetivo". Los porqués y la pregunta se redactan en segunda persona y sin marcas de género ("esta persona", no "ella"); lo que no pasa el filtro se descarta o se sustituye por un texto neutro. Las citas se devuelven como `{ campo, texto }`. El texto libre de usuarios reales (busca/ofrece/regla/repaso) se limpia al guardarlo.
 - **Quedada propuesta por Kith (v1.2).** Al hacer match el servidor crea la quedada en `propuesta` con `propuesta_por: "kith"`: hora = primera franja común de los dos en los próximos 7 días (al menos 1 h después; mañana 10:00, comida 13:30, tarde 18:00, hora de Madrid); si no hay común, la primera de cualquiera de los dos; si ninguno tiene, mañana a las 18:00. Local = el primero de `ordenarLocales` (patrocinados primero dentro de la distancia máxima). La app enseña "Kith os propone: jueves 18:00 en <local>" con **Aceptar** (`/confirmar`) y **Cambiar** (`/proponer`). Las personas del kit tienen una disponibilidad fija por su id y aceptan solas. Las quedadas del agitar siguen naciendo `confirmada` en Nova House.
 - Si tú aceptas y el otro pasa, sigues viendo `aceptada` (no se revela el rechazo) hasta que caduca.
 - `PerfilTexto` = los campos de `Persona` en `server/agents/personas.ts` (puesto, empresa, ciudad y respuestas p09…p26).

@@ -6,6 +6,7 @@ import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
@@ -33,6 +34,7 @@ export const VERSION = "1.2";
 const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 const MAX_CUERPO = 64 * 1024;
+const MAX_ITEMS = 6; // frases de busca/ofrece que se guardan
 const ACTIVO_MS = 3 * 60_000; // un token usado en los últimos 3 min cuenta como "alguien lo maneja"
 
 export function semanaISO(ms: number): string {
@@ -173,10 +175,18 @@ export async function crearApp(o: Opciones = {}) {
       disponibilidad: disponibilidadDe(u.id),
     };
   }
+  // Qué no puede verse de una persona antes del tap: su nombre, su empresa y las del historial (kit) o las del perfil (real).
+  const kitPorId = new Map(dataset.personas.map((p) => [p.id, p]));
+  const prohibidosDe = (...ids: string[]) =>
+    identificables(...ids.flatMap((id) => { const k = kitPorId.get(id); const u = usuario(id); return k ? [k] : u ? [personaDeUsuario(u)] : []; }));
+  // Solo sale lo que pasa el filtro; si no, vacío (la ciudad o el sector de un usuario real son texto libre de Nova).
+  const seguro = (t: string, prohibidos: string[]) => (t && esAnonimo(t, prohibidos) ? t : "");
   function ficha(otroId: string, yo: string) {
     const u = usuario(otroId) ?? {};
+    const prohibidos = prohibidosDe(otroId, yo);
+    const sector = seguro(u.sector || "", prohibidos);
     return {
-      rol: u.puesto || "Profesional", nivel: u.nivel || "", ciudad: u.ciudad || "", sector: u.sector || "",
+      rol: rolVisible(u.puesto || "", prohibidos, sector), nivel: nivelVisible(u.nivel || ""), ciudad: seguro(u.ciudad || "", prohibidos), sector,
       distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10,
     };
   }
@@ -193,6 +203,19 @@ export async function crearApp(o: Opciones = {}) {
     return etiquetarTexto(json(u?.busca), json(u?.ofrece));
   }
 
+  // Porqués, preguntas y citas salen siempre por aquí, vengan del kit, de Nova, de Claude o de un usuario real.
+  const perfilLc = (rol: string) => (/^\p{Lu}\p{Ll}/u.test(rol) ? rol[0].toLowerCase() + rol.slice(1) : rol);
+  const textoVisible = (t: string, prohibidos: string[], respaldo: string) => depurar(String(t ?? ""), prohibidos) || respaldo;
+  const PREGUNTA_NEUTRA = "¿En qué estás ahora que te esté costando más de lo que esperabas?";
+  const preguntaVisible = (t: string, prohibidos: string[]) => (t && esAnonimo(t, prohibidos) ? t : PREGUNTA_NEUTRA);
+  // Cita = { campo, texto } (nunca el id de quien la dijo); sin biografía y solo si pasa el filtro.
+  const citasVisibles = (crudas: string | null | undefined, prohibidos: string[]) =>
+    (json(crudas) as Fila[]).filter((c) => typeof c?.texto === "string" && typeof c?.campo === "string" && !CAMPOS_PRIVADOS.has(c.campo) && esAnonimo(c.texto, prohibidos))
+      .map((c) => ({ campo: c.campo as string, texto: c.texto as string }));
+
+  // Nombre, empresa y correo propios se suman a lo que ya quita limpiarTextoLibre (URL, email, teléfono, edad…).
+  const limpiar = (t: string, u: Fila) => limpiarTextoLibre(t, [u.nombre, u.empresa, String(u.email ?? "").split("@")[0]].filter(Boolean));
+
   function verPropuesta(p: Fila, yo: string) {
     const soyA = p.a === yo;
     const otro = otroDe(p, yo);
@@ -201,13 +224,17 @@ export async function crearApp(o: Opciones = {}) {
     const paraTi = (soyA ? p.encaje_a : p.encaje_b) ?? encajeEstimado(misEtiquetas, suyas, par);
     const paraOtro = (soyA ? p.encaje_b : p.encaje_a) ?? encajeEstimado(suyas, misEtiquetas, par);
     const mia = soyA ? p.resp_a : p.resp_b;
+    const fichaOtro = ficha(otro, yo);
+    const prohibidos = prohibidosDe(otro, yo);
+    const tags = aportes(misEtiquetas, suyas);
     const estado = p.quedada_id ? "match" : mia === 0 ? "pasada" : p.semana !== semanaISO(ahora()) ? "caducada" : mia === 1 ? "aceptada" : "pendiente";
     return {
-      id: p.id, otro: ficha(otro, yo),
-      porque_para_ti: soyA ? p.porque_a : p.porque_b, porque_para_el_otro: soyA ? p.porque_b : p.porque_a,
-      pregunta: p.pregunta, citas: json(p.citas), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
+      id: p.id, otro: fichaOtro,
+      porque_para_ti: textoVisible(soyA ? p.porque_a : p.porque_b, prohibidos, `Esta persona puede aportarte: ${tags.te_aporta.join(", ")}. Su perfil: ${perfilLc(fichaOtro.rol)}.`),
+      porque_para_el_otro: textoVisible(soyA ? p.porque_b : p.porque_a, prohibidos, `Puedes aportarle: ${tags.le_aportas.join(", ")}.`),
+      pregunta: preguntaVisible(p.pregunta, prohibidos), citas: citasVisibles(p.citas, prohibidos), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
       encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
-      ...aportes(misEtiquetas, suyas),
+      ...tags,
     };
   }
 
@@ -230,7 +257,7 @@ export async function crearApp(o: Opciones = {}) {
       ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
-      pregunta: prop?.pregunta ?? "",
+      pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
     };
   }
   function verConexion(c: Fila, yo: string) {
@@ -355,7 +382,7 @@ export async function crearApp(o: Opciones = {}) {
   // Lo que hace una persona del kit tras un tiempo; también se reprograma al arrancar (reconciliar).
   function autoAcepta(propuestaId: string, auto: string, colHumano: string) {
     const g = q("SELECT * FROM propuestas WHERE id = ?").get(propuestaId) as Fila;
-    if (g && g[colHumano] === 1) responder(g, auto, true);
+    if (g && g[colHumano] === 1 && g.semana === semanaISO(ahora())) responder(g, auto, true);
   }
   function autoConfirma(quedadaId: string, humano: string) {
     const y = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
@@ -526,13 +553,16 @@ export async function crearApp(o: Opciones = {}) {
       const deNova = u.nova_importado ? { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad } : null;
       const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], deNova);
       if (r.terminado && r.perfil) {
+        // Lo que escribe o dicta una persona se cita luego a otras: se guarda sin datos personales y con tope de longitud.
+        const lista = (x: unknown) => (Array.isArray(x) ? x : []).slice(0, MAX_ITEMS).map((t) => limpiar(String(t), u)).filter(Boolean);
+        const regla = limpiar(String(r.perfil.regla ?? ""), u);
         // Puesto y empresa salen de la entrevista si Nova no los dio; la ciudad solo si no es de Nova.
         q(`UPDATE usuarios SET busca = ?, ofrece = ?, regla = ?,
              puesto = CASE WHEN puesto = '' THEN ? ELSE puesto END,
              empresa = CASE WHEN empresa = '' THEN ? ELSE empresa END,
              ciudad = CASE WHEN nova_importado = 0 AND ? <> '' THEN ? ELSE ciudad END
            WHERE id = ?`)
-          .run(JSON.stringify(r.perfil.busca ?? []), JSON.stringify(r.perfil.ofrece ?? []), r.perfil.regla ?? null,
+          .run(JSON.stringify(lista(r.perfil.busca)), JSON.stringify(lista(r.perfil.ofrece)), regla || null,
             String(r.perfil.rol ?? ""), String(r.perfil.empresa ?? ""), String(r.perfil.ciudad ?? ""), String(r.perfil.ciudad ?? ""), yo);
       }
       if (r.terminado && r.perfil) buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
@@ -551,7 +581,9 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/repaso$/, ({ yo, body }) => {
       const texto = String(body.texto ?? "").trim();
       if (!texto) falla(400, "Falta el texto del repaso.");
-      const busca = [texto, ...json(usuario(yo)!.busca)].slice(0, 3);
+      const limpio = limpiar(texto, usuario(yo)!);
+      if (!limpio) falla(400, "El repaso no tiene texto que guardar: sin enlaces ni datos de contacto.");
+      const busca = [limpio, ...json(usuario(yo)!.busca)].slice(0, 3);
       q("UPDATE usuarios SET busca = ? WHERE id = ?").run(JSON.stringify(busca), yo);
       return verUsuario(usuario(yo)!);
     }],
@@ -568,6 +600,7 @@ export async function crearApp(o: Opciones = {}) {
       const p = propuestaDe(params[0], yo);
       if (typeof body.acepta !== "boolean") falla(400, "Falta acepta: true o false.");
       if (p.quedada_id) return verPropuesta(p, yo);
+      if (verPropuesta(p, yo).estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
       responder(p, yo, body.acepta);
       return verPropuesta(propuestaDe(p.id, yo), yo);
     }],

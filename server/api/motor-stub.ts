@@ -1,7 +1,7 @@
 // Motor sin IA ni red: propuestas plausibles con la preselección del motor (server/agents/preseleccion.ts).
 // Lo usa el servidor en modo demo, si no existe server/agents/index.ts o si el motor real falla.
 import { preseleccionar } from "../agents/preseleccion.ts";
-import { esAnonimo, identificables } from "../agents/anonimato.ts";
+import { CAMPOS_PRIVADOS, esAnonimo, identificables, rolNeutro } from "../agents/anonimato.ts";
 import type { Persona, Relacion } from "../agents/personas.ts";
 
 export type Cita = { campo: string; texto: string };
@@ -38,9 +38,14 @@ function trozo(texto: string): string {
   return frase.split(/\s+/).slice(0, 25).join(" ").trim();
 }
 
-function cita(p: Persona, campos: (keyof Persona["campos"])[]): Cita | null {
-  const campo = campos.find((c) => p.campos[c]);
-  return campo ? { campo, texto: trozo(p.campos[campo]) } : null;
+// Primera cita que pasa el filtro (sin biografía: trayectoria y cargo no se citan antes del tap).
+function cita(p: Persona, campos: (keyof Persona["campos"])[], prohibidos: string[]): Cita | null {
+  for (const campo of campos) {
+    if (CAMPOS_PRIVADOS.has(campo) || !p.campos[campo]) continue;
+    const texto = trozo(p.campos[campo]);
+    if (esAnonimo(texto, prohibidos)) return { campo, texto };
+  }
+  return null;
 }
 
 // Las pistas de la preselección vienen en tercera persona; aquí se le habla a quien recibe la propuesta.
@@ -58,13 +63,15 @@ function porque(pistas: string[], otro: Persona, prohibidos: string[]): string {
   for (const [re, por] of A_TI) base = base.replace(re, por);
   const ayuda = otro.campos.p22_puede_ayudar.split(";")[0].trim().toLowerCase();
   const ofrece = ayuda && esAnonimo(ayuda, prohibidos) ? ` Puede ayudarte con: ${ayuda}.` : "";
-  return `${base[0].toUpperCase()}${base.slice(1)}.${ofrece}`;
+  const rol = rolNeutro(otro.campos.rol_actual);
+  const perfil = rol && esAnonimo(rol, prohibidos) ? ` Su perfil: ${/^\p{Lu}\p{Ll}/u.test(rol) ? rol[0].toLowerCase() + rol.slice(1) : rol}.` : "";
+  return `${base[0].toUpperCase()}${base.slice(1)}.${ofrece}${perfil}`;
 }
 
 function pregunta(a: Persona, b: Persona, prohibidos: string[]): string {
   const anonimo = (t: string) => (esAnonimo(t, prohibidos) ? t : "");
   const reto = anonimo(trozo(a.campos.p09_reto_profesional || a.campos.p11_conexiones_que_buscas).split(/\s+/).slice(0, 10).join(" ").replace(/[.,;:]$/, ""));
-  const tema = anonimo(trozo(b.campos.p22_tema_mentoria || b.campos.rol_actual || ""));
+  const tema = anonimo(trozo(b.campos.p22_tema_mentoria || ""));
   if (reto && tema) return `Tú sabes de "${tema}". Yo ando con esto: "${reto}…". ¿Por dónde empezarías?`;
   return tema ? `¿Qué es lo más útil que has aprendido sobre "${tema}"?` : "¿En qué estás ahora mismo que te quite el sueño?";
 }
@@ -90,8 +97,8 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
       .map(({ c, vuelta, pa, pb }) => {
         const b = c.persona;
         const prohibidos = identificables(quien, b);
-        const citas = [cita(b, ["p22_tema_mentoria", "trayectoria", "rol_actual"]), cita(quien, ["p11_conexiones_que_buscas", "p09_reto_profesional"])]
-          .filter((x): x is Cita => x !== null && esAnonimo(x.texto, prohibidos));
+        const citas = [cita(b, ["p22_tema_mentoria", "p11_conexiones_que_buscas"], prohibidos), cita(quien, ["p11_conexiones_que_buscas", "p09_reto_profesional"], prohibidos)]
+          .filter((x): x is Cita => x !== null);
         return {
           a: id, b: b.id, puntuacion: Math.min(pa, pb) + (pa + pb) / 10, puntuacion_a: pa, puntuacion_b: pb,
           porque_para_a: porque(c.pistas, b, prohibidos), porque_para_b: porque(vuelta?.pistas ?? [], quien, prohibidos),
