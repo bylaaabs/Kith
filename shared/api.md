@@ -93,7 +93,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | Método y ruta | Entrada | Salida |
 |---|---|---|
 | `GET /api/salud` | | `{ ok, demo, version, motor, motivo, motor_degradado }`. `demo` es `true` solo si el servidor arrancó con `DEMO=1`; que el motor real falle o sea el stub va aparte en `motor_degradado` (la app no simula nada por eso) |
-| `POST /api/demo/entrar` | `{ persona_id: "R007" }` | `{ token, usuario: Usuario }` |
+| `POST /api/demo/entrar` | `{ persona_id: "R007" }` | `{ token, usuario: Usuario }`. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
                  disponibilidad: Franja[],   // v1.2
                  comunidades: string[],      // v1.3: nombres visibles
                  demo?: true }               // solo si la cuenta se creó con "Entrar con la demo" (persona del kit). La app pinta los sellos de verificación únicamente en ese modo
@@ -117,7 +117,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/eventos/:id/checkin` | | `{ ok }` |
 | `GET /api/eventos/:id/sala` | | `{ propuestas: Propuesta[] }` (quién te conviene en la sala, a ciegas) |
 | `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s (la propuesta trae `quedada_id`: el tap va en modo quedada). El servidor espera hasta 6 s a que llegue el otro y otros 6 s a la propuesta (timeout del cliente: 16 s). Si nadie llega devuelve `{}` y cierra el agitado: uno que llegue después no se empareja con él. Solo con `DEMO=1` (o `KIT_AGITA=1`) empareja con alguien del kit si no agita nadie más |
-| `POST /api/demo/pareja` | `{ a, b, match? }` | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone) |
+| `POST /api/demo/pareja` | `{ a, b, match? }` | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone). Sin `DEMO=1` ni `ATAJOS_DEMO=1`, 403 si `a` o `b` es del kit |
 | `GET /api/presentaciones` | | `Presentacion[]` (v1.3). Se generan de forma perezosa al pedirlo, 24 h después de cada conexión, como máximo 2 por encuentro, 0 si ninguna es buena |
 | `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien presenta (Ana, papel `presentas`). Carla pasa a verla como `te_presentan` con estado `propuesta` |
 | `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla (papel `te_presentan`). Con `acepta: true` Bruno ve ya a Carla (`otra`); con `acepta: true` y `con_cafe` nace una quedada directa entre Bruno y Carla (`a_ciegas: false`, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
