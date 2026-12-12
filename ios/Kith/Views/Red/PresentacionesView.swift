@@ -29,7 +29,7 @@ struct PresentacionesView: View {
             .padding(.horizontal, Red.margin)
             .padding(.vertical, 24)
         }
-        .background(Red.fondo.ignoresSafeArea())
+        .kithFondo(.red)
         .scrollBounceBehavior(.basedOnSize)
         .sheet(item: Binding(get: { vistaAbierta }, set: { abierta = $0?.id })) { vista in
             PresentacionDetalle(vista: vista) { accion(vista.id, $0) }
@@ -121,7 +121,7 @@ struct PresentacionDetalle: View {
                     .background(Red.fondo)
             }
         }
-        .background(Red.fondo.ignoresSafeArea())
+        .kithFondo(.red)
         .presentationBackground(Red.fondo)
         .presentationCornerRadius(28)
         .presentationDragIndicator(.visible)

@@ -5,11 +5,10 @@ struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: "eye.slash")
-            .font(.system(size: size * 0.38, weight: .medium))
-            .foregroundStyle(Theme.textSecondary)
+        Image("AvatarCiego")
+            .resizable()
+            .scaledToFit()
             .frame(width: size, height: size)
-            .background(Theme.surface2, in: .circle)
             .accessibilityLabel("Perfil a ciegas")
     }
 }
@@ -43,7 +42,7 @@ struct PersonAvatar: View {
 
     private var initialsView: some View {
         Text(initials)
-            .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
+            .font(.kith(size: size * 0.36, weight: .bold))
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.accent.gradient)
@@ -56,7 +55,7 @@ struct Chip: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline.weight(.medium))
+            .font(.kith(.subheadline).weight(.medium))
             .padding(.horizontal, 16)
             .frame(minHeight: Theme.minTouch)
             .foregroundStyle(selected ? Color.black : Theme.textPrimary)
@@ -75,7 +74,7 @@ struct Pill: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .font(.footnote.weight(.medium))
+        .font(.kith(.footnote).weight(.medium))
         .foregroundStyle(Theme.accent)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -86,7 +85,7 @@ struct Pill: View {
 struct SponsoredTag: View {
     var body: some View {
         Text("Patrocinado")
-            .font(.caption2.weight(.semibold))
+            .font(.kith(.caption2).weight(.semibold))
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -103,7 +102,7 @@ struct DemoBanner: View {
         if app.demoMode {
             Label(app.demoAutomatico ? "Sin servidor: modo demo con datos de ejemplo" : "Modo demo",
                   systemImage: "theatermasks")
-                .font(.footnote)
+                .font(.kith(.footnote))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
@@ -125,14 +124,13 @@ struct EmptyStateView: View {
 }
 
 struct KithWordmark: View {
+    var height: CGFloat = 28
+
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "circle.circle")
-                .foregroundStyle(Theme.accent)
-            Text(Theme.appName)
-                .font(.title3.weight(.bold))
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Kith")
+        Image("KithInterfaz")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .accessibilityLabel("Kith")
     }
 }

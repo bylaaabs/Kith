@@ -46,7 +46,7 @@ struct AvatarPresentacion: View {
 
     private var letras: some View {
         Text(iniciales)
-            .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
+            .font(.kith(size: size * 0.36, weight: .bold))
             .foregroundStyle(Red.sobreAccion)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Red.accion)
@@ -236,7 +236,7 @@ struct MenuSeguridad: View {
             Button("Bloquear y denunciar", systemImage: "hand.raised", role: .destructive) { accion(.bloquear) }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.body.weight(.semibold))
+                .font(.kith(.body).weight(.semibold))
                 .foregroundStyle(Red.textoSecundario)
                 .frame(width: Red.minTouch, height: Red.minTouch)
                 .contentShape(.rect)

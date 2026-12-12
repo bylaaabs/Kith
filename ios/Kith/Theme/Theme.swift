@@ -4,27 +4,75 @@ import SwiftUI
 enum Theme {
     static let appName = "kith"
 
-    static let background = Color(hex: 0x000000)
-    static let surface = Color(hex: 0x1C1C1E)
-    static let surface2 = Color(hex: 0x2C2C2E)
-    static let line = Color(hex: 0x38383A)
-    static let accent = Color(hex: 0x0EB0A4)
-    static let onAccent = Color(hex: 0x02221F)
-    /// Segundo lado del encaje ("lo que gana la otra persona").
-    static let accentAlt = Color(hex: 0xFF8A5B)
-    static let accentDeep = Color(hex: 0x0B5E8C)
-    /// Colores de los avatares a ciegas (derivados del acento).
+    // Marca Kith (#57 y #67): azul Nova sobre noche; la otra persona en blanco y cielo.
+    static let background = Color(hex: 0x050B14)   // noche de fondo, la de los fondos del kit
+    static let surface = Color(hex: 0x0A1828)
+    static let surface2 = Color(hex: 0x12243A)
+    static let line = Color(hex: 0xAAD8FF).opacity(0.22)
+    static let accent = Color(hex: 0x1193FF)       // azul Nova: tú y la acción. 6,2:1 sobre noche
+    static let onAccent = Color(hex: 0x03192E)     // texto sobre azul: 5,6:1 (el blanco no pasa AA)
+    /// Segundo lado del encaje ("lo que gana la otra persona"): cielo.
+    static let accentAlt = Color(hex: 0xAAD8FF)
+    static let accentDeep = Color(hex: 0x0B4C8F)
+    static let noche = Color(hex: 0x03192E)
+    static let cielo = Color(hex: 0xAAD8FF)
+    /// Colores de los avatares a ciegas: tonos del mismo azul.
     static let blindPalette: [Color] = [
-        accent, Color(hex: 0x2E6BFF), Color(hex: 0x7A5CFF), accentAlt, Color(hex: 0xF5C451), Color(hex: 0x3DDC97), accentDeep,
+        accent, Color(hex: 0x5FB4FF), cielo, Color(hex: 0x0B6FC4), Color(hex: 0x2E9BFF), Color(hex: 0x7FC4FF), accentDeep,
     ]
     static let textPrimary = Color.white
-    static let textSecondary = Color(white: 0.62)
+    static let textSecondary = Color(hex: 0xB4C6D9)   // bruma: 10:1 sobre noche
 
     static let margin: CGFloat = 20
-    static let buttonHeight: CGFloat = 50
+    static let buttonHeight: CGFloat = 52
     static let minTouch: CGFloat = 44
-    static let cornerRadius: CGFloat = 16
-    static let cardRadius: CGFloat = 20
+    static let cornerRadius: CGFloat = 18
+    static let cardRadius: CGFloat = 28
+}
+
+/// Fondos con la marca (kit de Antonio, #57). Rellenan la pantalla y quedan detrás del contenido.
+enum KithFondo: String {
+    case bienvenida = "FondoBienvenida"
+    case propuestas = "FondoPropuestas"
+    case match = "FondoMatch"
+    case faro = "FondoFaro"
+    case red = "FondoRed"
+}
+
+extension View {
+    func kithFondo(_ fondo: KithFondo) -> some View {
+        background {
+            Image(fondo.rawValue)
+                .resizable()
+                .scaledToFill()
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Allo (Josh Puckett, OFL) en toda la app, con Dynamic Type.
+extension Font {
+    static func kith(_ style: Font.TextStyle) -> Font {
+        let (size, weight): (CGFloat, Font.Weight) = switch style {
+        case .largeTitle: (34, .heavy)
+        case .title: (28, .heavy)
+        case .title2: (22, .bold)
+        case .title3: (20, .bold)
+        case .headline: (17, .semibold)
+        case .subheadline: (15, .regular)
+        case .callout: (16, .regular)
+        case .footnote: (13, .regular)
+        case .caption: (12, .regular)
+        case .caption2: (11, .regular)
+        default: (17, .regular)
+        }
+        return .custom("Allo", size: size, relativeTo: style).weight(weight)
+    }
+
+    static func kith(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom("Allo", size: size, relativeTo: style).weight(weight)
+    }
 }
 
 extension Color {
@@ -44,11 +92,12 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.onAccent)
             .background(Theme.accent.opacity(isEnabled ? 1 : 0.4), in: .capsule)
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .contentShape(.capsule)
     }
 }
@@ -56,10 +105,10 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.textPrimary)
-            .background(Theme.surface2, in: .capsule)
+            .kithGlass(in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.line))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(.capsule)
@@ -79,8 +128,9 @@ struct CardModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(16)
-            .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+            .padding(18)
+            .background(Theme.noche.opacity(0.72), in: .rect(cornerRadius: Theme.cardRadius, style: .continuous))
+            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.cardRadius)
                     .strokeBorder(highlighted ? Theme.accent : Theme.line, lineWidth: highlighted ? 1.5 : 1)
@@ -94,8 +144,27 @@ extension View {
     }
 
     func sectionLabel() -> some View {
-        font(.caption.weight(.semibold))
-            .textCase(.uppercase)
-            .foregroundStyle(Theme.accent)
+        font(.kith(.caption).weight(.semibold))
+            .foregroundStyle(Theme.cielo)
+    }
+
+    /// Cristal líquido del sistema en iOS 26; material en iOS 17-18; sólido si se pide reducir transparencia.
+    func kithGlass<S: Shape>(in shape: S) -> some View {
+        modifier(KithGlass(shape: shape))
+    }
+}
+
+private struct KithGlass<S: Shape>: ViewModifier {
+    let shape: S
+    @Environment(\.accessibilityReduceTransparency) private var solid
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if solid {
+            content.background(Theme.surface2, in: shape)
+        } else if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content.background(.ultraThinMaterial, in: shape)
+        }
     }
 }
