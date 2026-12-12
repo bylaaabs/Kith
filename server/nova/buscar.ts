@@ -26,13 +26,12 @@ type FilaNova = {
   latestEducation?: { school: string | null; fieldOfStudy: string | null } | null;
 };
 
-async function criteriosDesdeTexto(cliente: Client, peticion: string): Promise<RespuestaAgente> {
-  try {
-    return await llamar<RespuestaAgente>(cliente, "agent_search_criteria", { message: peticion });
-  } catch {
-    // El agente de Nova a veces corta la primera llamada ("aborted"); un segundo intento suele ir.
-    return await llamar<RespuestaAgente>(cliente, "agent_search_criteria", { message: peticion });
-  }
+async function criteriosDesdeTexto(cliente: Client, peticion: string, signal?: AbortSignal): Promise<RespuestaAgente> {
+  // El agente de Nova a veces corta la llamada ("aborted"): hasta 3 intentos.
+  const r = await llamar<Partial<RespuestaAgente>>(cliente, "agent_search_criteria", { message: peticion }, { timeoutMs: 60_000, reintentos: 2, signal });
+  // Si no entiende la petición (p. ej. un nombre propio) responde con un mensaje y sin criterios.
+  if (!r.criteria || typeof r.searchId !== "number") throw new Error(`Nova no pudo montar la búsqueda: ${(r.message ?? "sin criterios").slice(0, 120)}`);
+  return r as RespuestaAgente;
 }
 
 // El agente devuelve algunos campos con otra forma de la que acepta search_update.
@@ -50,14 +49,14 @@ const traza = (msg: string) => { if (process.env.NOVA_DEBUG) console.error(`[nov
 
 // Nova pone delante perfiles con poco encaje (p. ej. "CPO" también como Chief People Officer):
 // se piden 15, se ordenan por encaje y se quedan los que llegan al mínimo.
-export async function buscarFuera(cliente: Client, peticion: string, limite = 5, encajeMinimo = 50) {
+export async function buscarFuera(cliente: Client, peticion: string, limite = 5, encajeMinimo = 50, signal?: AbortSignal) {
   traza("criterios...");
-  const agente = await criteriosDesdeTexto(cliente, peticion);
+  const agente = await criteriosDesdeTexto(cliente, peticion, signal);
   traza(`criterios ok (search ${agente.searchId}); guardando...`);
   const { titulo, searchCriteria } = adaptar(agente.criteria);
-  await llamar(cliente, "search_update", { searchId: agente.searchId, title: titulo, searchCriteria });
+  await llamar(cliente, "search_update", { searchId: agente.searchId, title: titulo, searchCriteria }, { signal });
   traza("guardada; ejecutando...");
-  const r = await llamar<{ data: FilaNova[]; totalCount: number }>(cliente, "search_execute", { searchId: agente.searchId, limit: 15 });
+  const r = await llamar<{ data: FilaNova[]; totalCount: number }>(cliente, "search_execute", { searchId: agente.searchId, limit: 15 }, { signal });
 
   traza(`ejecutada: ${r.totalCount} resultados`);
   const perfiles = r.data.map((f): PerfilNova => ({
