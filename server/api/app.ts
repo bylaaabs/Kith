@@ -569,6 +569,28 @@ export async function crearApp(o: Opciones = {}) {
       return { ...(r.pregunta ? { pregunta: r.pregunta } : {}), terminado: r.terminado, ...(r.terminado ? { usuario: verUsuario(usuario(yo)!) } : {}) };
     }],
 
+    // Alta sin chat: la app manda el perfil entero de una vez. Mismo destino y misma limpieza que la entrevista.
+    ["POST", /^\/api\/perfil$/, ({ yo, body }) => {
+      const u = usuario(yo)!;
+      if (!Array.isArray(body.busca) || !Array.isArray(body.ofrece)) falla(400, "Faltan busca y ofrece: listas de frases.");
+      const lista = (x: unknown[]) => x.slice(0, MAX_ITEMS).map((t) => limpiar(String(t), u)).filter(Boolean);
+      const busca = lista(body.busca), ofrece = lista(body.ofrece);
+      if (!busca.length) falla(400, "Cuéntanos qué buscas ahora: sin enlaces ni datos de contacto.");
+      if (!ofrece.length) falla(400, "Cuéntanos en qué puedes ofrecer ayuda: sin enlaces ni datos de contacto.");
+      const regla = limpiar(String(body.regla ?? ""), u);
+      const rol = limpiar(String(body.rol ?? ""), u).slice(0, 80);
+      const ciudad = String(body.ciudad ?? "").trim().slice(0, 40);
+      // Si el perfil vino de Nova, su puesto y su ciudad mandan; si no, lo que diga la persona.
+      q(`UPDATE usuarios SET busca = ?, ofrece = ?, regla = ?,
+           puesto = CASE WHEN nova_importado = 1 AND puesto <> '' THEN puesto WHEN ? <> '' THEN ? ELSE puesto END,
+           ciudad = CASE WHEN nova_importado = 0 AND ? <> '' THEN ? ELSE ciudad END
+         WHERE id = ?`)
+        .run(JSON.stringify(busca), JSON.stringify(ofrece), regla || null, rol, rol, ciudad, ciudad, yo);
+      buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
+      const candidatos = (q("SELECT COUNT(*) AS n FROM usuarios WHERE kit > 0").get() as Fila).n as number;
+      return { usuario: verUsuario(usuario(yo)!), candidatos };
+    }],
+
     ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
 
     // Por ahora solo cambia la disponibilidad (franjas de HUECOS en huecos.ts).
