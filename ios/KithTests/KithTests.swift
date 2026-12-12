@@ -300,6 +300,6 @@ struct QuedadaTests {
         #expect(e.title == "Café a ciegas · Kith")
         #expect(e.alarms?.first?.relativeOffset == -1800)
         #expect(e.structuredLocation?.geoLocation != nil)
-        #expect(e.notes?.contains(q.pregunta) == true)
+        #expect(e.notes?.contains(q.pregunta) == false)  // antes del café, nada de la otra persona
     }
 }

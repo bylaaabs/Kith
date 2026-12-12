@@ -11,7 +11,6 @@ struct ProposalsView: View {
     @State private var pagina: String?
     @State private var salida: (id: String, arriba: Bool)?
     @State private var arrastre: CGFloat = 0
-    @State private var porQue: Propuesta?
     @State private var matchCon: Propuesta?
     @State private var avisoEvento = false
     @State private var abrirEvento = false
@@ -52,7 +51,6 @@ struct ProposalsView: View {
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }
-            .sheet(item: $porQue) { PorQueSheet(propuesta: $0) }
             .fullScreenCover(item: $matchCon) { p in
                 MatchView(propuesta: p, onElegir: { matchCon = nil; abrir(p) }, onCerrar: { matchCon = nil })
             }
@@ -132,7 +130,6 @@ struct ProposalsView: View {
         return ProposalCard(
             propuesta: p,
             busy: busy == p.id,
-            onPorQue: { porQue = p },
             onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
             .offset(y: saliendo ? (arriba ? -1000 : 0) : dy)
             .scaleEffect(saliendo && !arriba ? 0.85 : 1)
@@ -195,7 +192,6 @@ struct ProposalsView: View {
         #if DEBUG
         switch app.pantallaDebug {
         case "match": matchCon = baraja.first
-        case "porque": porQue = baraja.first
         case "evento": avisoEvento = true
         case "final":
             for i in (semana?.propuestas ?? []).indices { semana?.propuestas[i].estado = .match }

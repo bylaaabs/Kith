@@ -189,7 +189,7 @@ private struct FindView: View {
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.accent)
                 .multilineTextAlignment(.center)
-            Text(quedada?.otro.rol ?? "Buscando")
+            Text(quedada == nil ? "Buscando" : "Tu café a ciegas")
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
             Spacer()

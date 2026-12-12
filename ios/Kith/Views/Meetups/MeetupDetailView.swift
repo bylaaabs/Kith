@@ -49,7 +49,7 @@ struct MeetupDetailView: View {
             Text("¿Dónde os veis?").font(.largeTitle.weight(.bold)).padding(.top, 6)
             HStack(spacing: 8) {
                 BlindArt(semilla: q.propuestaId).frame(width: 24, height: 24).clipShape(.circle)
-                Text("Con \(q.otro.rol)").font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text("Con alguien a ciegas").font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
             }
         }
 
@@ -102,7 +102,7 @@ struct MeetupDetailView: View {
 
     @ViewBuilder
     private func confirmed(_ q: Quedada) -> some View {
-        QuedadaHero(quedada: q, mostrarPregunta: true, onAbrir: {}, onLlegado: { llegar(q) }, ocupado: busy)
+        QuedadaHero(quedada: q, onAbrir: {}, onLlegado: { llegar(q) }, ocupado: busy)
         if Formato.esHoy(q.hora) {
             Text("Cuando estés en el sitio, pulsa «He llegado». Os guiaremos el uno al otro con una flecha.")
                 .font(.footnote).foregroundStyle(Theme.textSecondary)
@@ -125,7 +125,7 @@ struct MeetupDetailView: View {
     @ViewBuilder
     private func arrived(_ q: Quedada) -> some View {
         Pill(text: q.otroLlegado ? "Los dos habéis llegado" : "Esperando a que llegue", systemImage: "location")
-        QuedadaHero(quedada: q, mostrarPregunta: true, onAbrir: {}, onLlegado: { finding = true })
+        QuedadaHero(quedada: q, onAbrir: {}, onLlegado: { finding = true })
     }
 
     @ViewBuilder

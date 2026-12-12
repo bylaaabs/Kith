@@ -36,9 +36,6 @@ struct EventView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Habéis agitado a la vez").sectionLabel()
                         BlindRow(ficha: ficha, detail: match.propuesta?.porqueParaTi)
-                        if let p = match.propuesta {
-                            Text("«\(p.pregunta)»").font(.callout)
-                        }
                         Button("Acercaos y haced tap", systemImage: "iphone.radiowaves.left.and.right") {
                             Task { await abrirEncuentro(match) }
                         }
@@ -155,7 +152,7 @@ private struct BlindRow: View {
         HStack(spacing: 12) {
             BlindAvatar()
             VStack(alignment: .leading, spacing: 2) {
-                Text(ficha.rol).font(.headline)
+                Text("Alguien a ciegas").font(.headline)
                 if let detail { Text(detail).font(.subheadline).foregroundStyle(Theme.textSecondary) }
             }
             Spacer(minLength: 0)

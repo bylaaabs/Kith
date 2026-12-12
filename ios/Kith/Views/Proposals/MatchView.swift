@@ -31,7 +31,7 @@ struct MatchView: View {
                 Text("¡Os queréis conocer los dos!")
                     .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
-                Text("\(propuesta.otro.rol) también ha dicho que sí. Os veis en persona y, al juntar los iPhone, sabréis quiénes sois.")
+                Text("La otra persona también ha dicho que sí. Os veis en persona y, al juntar los iPhone, sabréis quiénes sois.")
                     .font(.body)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)

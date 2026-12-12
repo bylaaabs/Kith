@@ -163,7 +163,7 @@ enum AccionesQuedada {
     static func enCalendario(_ q: Quedada) -> Bool { UserDefaults.standard.bool(forKey: clave(q.id)) }
     static func marcarEnCalendario(_ q: Quedada) { UserDefaults.standard.set(true, forKey: clave(q.id)) }
 
-    /// Evento sin el nombre del otro (aún no os conocéis): lugar con coordenadas, aviso 30 min antes y la pregunta.
+    /// Evento sin nada de la otra persona (aún no os conocéis): lugar con coordenadas y aviso 30 min antes.
     static func evento(_ q: Quedada, en store: EKEventStore) -> EKEvent? {
         guard let local = q.local, let inicio = Formato.fecha(q.hora) else { return nil }
         let e = EKEvent(eventStore: store)
@@ -176,8 +176,6 @@ enum AccionesQuedada {
         e.structuredLocation = lugar
         e.addAlarm(EKAlarm(relativeOffset: -30 * 60))
         e.notes = """
-        Para romper el hielo: «\(q.pregunta)»
-
         Al llegar, abre Kith y pulsa «He llegado»: os guiará el uno al otro.
         """
         return e
@@ -323,7 +321,7 @@ struct QuedadaHero: View {
                     Image(systemName: "eye.slash").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.9))
                 }
             VStack(alignment: .leading, spacing: 1) {
-                Text(quedada.otro.rol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Café a ciegas").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                 Text("A ciegas hasta que juntéis los iPhone")
                     .font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
             }
@@ -408,7 +406,7 @@ struct QuedadaFila: View {
             .frame(width: 64, height: 64)
             .clipShape(.rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 4) {
-                Text(quedada.otro.rol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Café a ciegas").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                 Text(detalle).font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
