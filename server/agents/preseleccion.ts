@@ -22,14 +22,18 @@ function solapan(a: Etapa, b: Etapa): boolean {
   return a.inicio <= fin(b) && b.inicio <= fin(a);
 }
 
+// Solo gente con una comunidad en común. Simétrico: si cualquiera de los dos no tiene comunidades, no se filtra.
+export function compartenComunidad(a: Persona, b: Persona): boolean {
+  if (!a.comunidades?.length || !b.comunidades?.length) return true;
+  return b.comunidades.some((c) => a.comunidades!.includes(c));
+}
+
 export function preseleccionar(quien: Persona, sala: Persona[], relaciones: Relacion[], max = 12): Candidato[] {
   const ciudad = palabras(quien.ciudad);
   const busca = new Set([...palabras(`${quien.campos.p09_reto_profesional} ${quien.campos.p11_conexiones_que_buscas}`)].filter((w) => !ciudad.has(w)));
   const quiereMentor = /mentor/i.test(quien.campos.p10_objetivos);
 
-  // Solo gente con una comunidad en común; si quien no tiene comunidades, no se filtra.
-  const mismaComunidad = (p: Persona) => !quien.comunidades?.length || (p.comunidades ?? []).some((c) => quien.comunidades!.includes(c));
-  const resultado = sala.filter((p) => p.id !== quien.id && mismaComunidad(p)).map((p): Candidato => {
+  const resultado = sala.filter((p) => p.id !== quien.id && compartenComunidad(quien, p)).map((p): Candidato => {
     const pistas: string[] = [];
     let puntos = 0;
 
