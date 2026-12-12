@@ -1,8 +1,13 @@
+import ARKit
 import Foundation
 import NearbyInteraction
 import simd
 
 /// Distancia y dirección al otro iPhone con NearbyInteraction (UWB).
+/// - iPhone 11-13 (chip U1): distancia y dirección solo con UWB.
+/// - iPhone 14 en adelante: `supportsDirectionMeasurement` es `false`; la dirección llega con ayuda de la
+///   cámara (`isCameraAssistanceEnabled` + una `ARSession` compartida con `setARSession`) cuando el
+///   algoritmo converge, es decir, después de mover un poco el iPhone.
 /// Sin UWB (simulador, iPhone antiguo) `supportsUWB` es `false` y la interfaz usa una distancia aproximada.
 @Observable
 final class NearbyFinder: NSObject {
@@ -10,12 +15,40 @@ final class NearbyFinder: NSObject {
     private(set) var angle: Double?
     private(set) var running = false
     private(set) var lastError: String?
+    /// La cámara aún no ha orientado la flecha: hay que mover un poco el iPhone.
+    private(set) var needsMovement = false
+
+    /// Cada lectura de distancia, en el momento en que llega (para el detector de tap).
+    @ObservationIgnored var onUpdate: ((Float?) -> Void)?
+    /// El otro iPhone ya no está (se perdió o cerró su sesión).
+    @ObservationIgnored var onLost: (() -> Void)?
+    /// Hay token propio nuevo (sesión nueva): hay que reenviarlo por Multipeer y al servidor.
+    @ObservationIgnored var onMyTokenChanged: ((String) -> Void)?
 
     @ObservationIgnored private var session: NISession?
+    @ObservationIgnored private var arSession: ARSession?
+    @ObservationIgnored private let arDelegate = ARBridge()
+    /// Token del otro con el que estamos midiendo y si llegó por Multipeer (manda sobre el del servidor).
+    @ObservationIgnored private(set) var peerToken: String?
+    @ObservationIgnored private var peerTokenFromPeer = false
+    @ObservationIgnored private var restarts = 0
 
     var supportsUWB: Bool {
         NISession.deviceCapabilities.supportsPreciseDistanceMeasurement
     }
+
+    /// Dirección solo con UWB (iPhone 11-13).
+    var supportsDirection: Bool {
+        NISession.deviceCapabilities.supportsDirectionMeasurement
+    }
+
+    /// iPhone 14 en adelante: la dirección necesita la cámara.
+    var usesCameraAssistance: Bool {
+        supportsUWB && !supportsDirection && NISession.deviceCapabilities.supportsCameraAssistance
+    }
+
+    /// Este iPhone puede enseñar flecha (por UWB o con ayuda de la cámara).
+    var providesDirection: Bool { supportsDirection || usesCameraAssistance }
 
     /// Token propio, en base64, para mandarlo al servidor o por Multipeer.
     var myTokenBase64: String? {
@@ -32,47 +65,137 @@ final class NearbyFinder: NSObject {
         s.delegate = self
         s.delegateQueue = .main
         session = s
+        if let token = myTokenBase64 { onMyTokenChanged?(token) }
     }
 
     /// Empieza a medir contra el token del otro (base64 de `NIDiscoveryToken`).
-    func run(peerTokenBase64: String) {
+    /// Si llega un token distinto al que usamos (el otro abrió una sesión nueva) vuelve a arrancar.
+    /// Un token del servidor no sustituye a uno recibido por Multipeer, que siempre es el más reciente.
+    func run(peerTokenBase64: String, fromPeer: Bool) {
+        if !fromPeer, peerTokenFromPeer, peerToken != nil { return }
+        if peerTokenBase64 == peerToken, running { return }
         prepare()
         guard let session,
               let data = Data(base64Encoded: peerTokenBase64),
               let token = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NIDiscoveryToken.self, from: data)
         else { return }
-        session.run(NINearbyPeerConfiguration(peerToken: token))
+        let config = NINearbyPeerConfiguration(peerToken: token)
+        if usesCameraAssistance {
+            config.isCameraAssistanceEnabled = true
+            attachARSession(to: session)
+            needsMovement = true
+        }
+        peerToken = peerTokenBase64
+        peerTokenFromPeer = fromPeer
+        distance = nil
+        angle = nil
+        session.run(config)
         running = true
+    }
+
+    /// Al volver a primer plano: si se cayó la sesión, la vuelve a arrancar con el último token del otro.
+    func resume() {
+        guard let token = peerToken else { return }
+        if session == nil || !running {
+            let fromPeer = peerTokenFromPeer
+            peerToken = nil
+            run(peerTokenBase64: token, fromPeer: fromPeer)
+        }
     }
 
     func stop() {
         session?.invalidate()
         session = nil
+        arSession?.pause()
+        arSession = nil
+        peerToken = nil
+        peerTokenFromPeer = false
         running = false
+        needsMovement = false
+        restarts = 0
         distance = nil
         angle = nil
     }
 
-    fileprivate func apply(distance: Float?, direction: simd_float3?) {
-        if let distance { self.distance = distance }
-        if let d = direction { angle = Bearing.arrowAngle(x: d.x, y: d.y, z: d.z) }
+    /// Según la documentación de `setARSession(_:)`: seguimiento del mundo con `worldAlignment = .gravity`,
+    /// sin colaboración, sin cara, sin mapa inicial y un delegado que no intenta relocalizar.
+    /// Se llama antes de `run` y una sola vez por `NISession`.
+    private func attachARSession(to session: NISession) {
+        guard arSession == nil, ARWorldTrackingConfiguration.isSupported else { return }
+        let ar = ARSession()
+        ar.delegate = arDelegate
+        let config = ARWorldTrackingConfiguration()
+        config.worldAlignment = .gravity
+        config.isCollaborationEnabled = false
+        config.userFaceTrackingEnabled = false
+        config.initialWorldMap = nil
+        session.setARSession(ar)
+        ar.run(config)
+        arSession = ar
     }
 
-    fileprivate func failed(_ message: String) {
-        lastError = message
+    fileprivate func apply(_ object: NINearbyObject) {
+        distance = object.distance
+        if let d = object.direction {
+            angle = Bearing.arrowAngle(x: d.x, y: d.y, z: d.z)
+        } else if usesCameraAssistance, let h = object.horizontalAngle {
+            angle = Double(h)
+        } else {
+            angle = nil
+        }
+        if angle != nil { needsMovement = false }
+        onUpdate?(object.distance)
+    }
+
+    fileprivate func removed(reason: NINearbyObject.RemovalReason, session: NISession) {
+        distance = nil
+        angle = nil
+        onLost?()
+        switch reason {
+        case .peerEnded:
+            // El otro cerró su sesión: su próximo token (nuevo) se aceptará aunque llegue del servidor.
+            running = false
+            peerToken = nil
+            peerTokenFromPeer = false
+        case .timeout:
+            if let config = session.configuration { session.run(config) }
+        @unknown default:
+            if let config = session.configuration { session.run(config) }
+        }
+    }
+
+    fileprivate func failed(_ error: any Error) {
+        lastError = error.localizedDescription
         running = false
         session = nil
+        arSession?.pause()
+        arSession = nil
+        let denied = (error as? NIError)?.code == .userDidNotAllow
+        guard !denied, restarts < 3, let token = peerToken else { return }
+        // Sesión nueva (y token propio nuevo, que se reenvía) contra el mismo token del otro.
+        restarts += 1
+        let fromPeer = peerTokenFromPeer
+        peerToken = nil
+        run(peerTokenBase64: token, fromPeer: fromPeer)
+    }
+
+    fileprivate func converged(_ status: NIAlgorithmConvergenceStatus) {
+        if case .notConverged = status { needsMovement = true } else if status == .converged { needsMovement = false }
     }
 }
 
 extension NearbyFinder: @preconcurrency NISessionDelegate {
     func session(_ session: NISession, didUpdate nearbyObjects: [NINearbyObject]) {
         guard let object = nearbyObjects.first else { return }
-        apply(distance: object.distance, direction: object.direction)
+        apply(object)
     }
 
     func session(_ session: NISession, didRemove nearbyObjects: [NINearbyObject], reason: NINearbyObject.RemovalReason) {
-        distance = nil
+        removed(reason: reason, session: session)
+    }
+
+    func session(_ session: NISession, didUpdateAlgorithmConvergence convergence: NIAlgorithmConvergence, for object: NINearbyObject?) {
+        converged(convergence.status)
     }
 
     func sessionWasSuspended(_ session: NISession) {}
@@ -82,6 +205,12 @@ extension NearbyFinder: @preconcurrency NISessionDelegate {
     }
 
     func session(_ session: NISession, didInvalidateWith error: any Error) {
-        failed(error.localizedDescription)
+        guard session === self.session else { return }
+        failed(error)
     }
+}
+
+/// Delegado de la `ARSession` compartida: NearbyInteraction pide que no intente relocalizar.
+private final class ARBridge: NSObject, ARSessionDelegate {
+    nonisolated func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool { false }
 }

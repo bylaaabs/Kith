@@ -91,6 +91,13 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var otroLlegado: Bool
     var otroNiToken: String?
     var pregunta: String
+    /// v1.2: "kith" (la propone el sistema al hacer match), "yo" u "otro".
+    var propuestaPor: String? = nil
+    /// v1.2: solo si la propone Kith; hacen falta los dos para confirmarla.
+    var yoAcepto: Bool? = nil
+    var otroAcepto: Bool? = nil
+
+    var propuestaPorKith: Bool { propuestaPor == "kith" }
 }
 
 nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {
@@ -127,6 +134,8 @@ nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
     var ofrece: [String]
     var regla: String?
     var novaImportado: Bool
+    /// v1.2: franjas como "lab-manana" o "fin-tarde" (ver `Franjas`).
+    var disponibilidad: [String]? = nil
 }
 
 // MARK: - Respuestas y peticiones
@@ -137,6 +146,8 @@ nonisolated struct Salud: Codable, Sendable {
     var version: String?
     var motor: String?          // "real" | "stub"
     var motivo: String?
+    /// El motor real falló o no está: responde el stub (no implica modo demo).
+    var motorDegradado: Bool? = nil
 }
 
 nonisolated struct ParejaDemo: Codable, Sendable {

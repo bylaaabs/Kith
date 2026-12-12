@@ -6,6 +6,7 @@ struct MeView: View {
     @State private var reviewing = false
     @State private var serverDraft = ""
     @State private var serverStatus: String?
+    @State private var preparacion = PreparacionDemo()
 
     var body: some View {
         @Bindable var app = app
@@ -28,12 +29,22 @@ struct MeView: View {
                     Text("Tu agente te pregunta si sigue valiendo lo que buscas. Nada más: sin chat.")
                 }
                 Section {
-                    TextField("http://localhost:8787", text: $serverDraft)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .onSubmit(guardarServidor)
-                    Button("Guardar y comprobar", action: guardarServidor)
+                    LabeledContent("URL") {
+                        TextField(AppModel.defaultServerURL, text: $serverDraft)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(guardarServidor)
+                    }
+                    Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
+                    if serverDraft != AppModel.defaultServerURL {
+                        Button("Usar la del build (\(AppModel.defaultServerURL))") {
+                            serverDraft = AppModel.defaultServerURL
+                            guardarServidor()
+                        }
+                        .font(.footnote)
+                    }
                     if let serverStatus {
                         Text(serverStatus).font(.footnote).foregroundStyle(Theme.textSecondary)
                     }
@@ -44,7 +55,22 @@ struct MeView: View {
                 } header: {
                     Text("Servidor")
                 } footer: {
-                    Text("En modo demo la app usa datos de ejemplo guardados en el iPhone y no necesita red. Se activa sola si el servidor no responde.")
+                    Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. En modo demo la app usa datos de ejemplo guardados en el iPhone y no necesita red; se activa sola si el servidor no responde al abrir.")
+                }
+                Section {
+                    Button {
+                        Task { await preparacion.preparar(ubicacion: app.ubicacion) }
+                    } label: {
+                        Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone para la demo", systemImage: "checklist")
+                    }
+                    .disabled(preparacion.preparando)
+                    ForEach(preparacion.pasos) { paso in
+                        LabeledContent(paso.nombre) {
+                            Text(paso.estado).font(.footnote).multilineTextAlignment(.trailing)
+                        }
+                    }
+                } footer: {
+                    Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demo. Acepta todos.")
                 }
                 DemoPairSection()
                 Section {
@@ -75,11 +101,11 @@ struct MeView: View {
             do {
                 let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
                 app.servidorDemo = salud.demo
-                serverStatus = salud.demo ? "Conectado (el servidor está en modo demo, motor \(salud.motor ?? "?"))." : "Conectado."
+                let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
+                serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
                 app.demoMode = false
             } catch {
-                serverStatus = "No responde. Sigue el modo demo."
-                app.activarDemoAutomatico()
+                serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."
             }
         }
     }

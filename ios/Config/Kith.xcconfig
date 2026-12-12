@@ -1,0 +1,8 @@
+// Ajustes de compilación de Kith. Los locales (no versionados) van en *.local.xcconfig.
+#include "Signing.xcconfig"
+
+// URL del servidor por defecto (Info.plist › KITH_SERVER_URL). En xcconfig "//" empieza un comentario:
+// se escribe "http:/$()/host:puerto". Para un iPhone de verdad, crea Config/Server.local.xcconfig con
+//   KITH_SERVER_URL = http:/$()/192.168.1.20:8787
+KITH_SERVER_URL = http:/$()/localhost:8787
+#include? "Server.local.xcconfig"

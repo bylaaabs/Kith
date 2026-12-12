@@ -5,8 +5,8 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
 configFiles:
-  Debug: Config/Signing.xcconfig
-  Release: Config/Signing.xcconfig
+  Debug: Config/Kith.xcconfig
+  Release: Config/Kith.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -36,6 +36,8 @@ targets:
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: "En iPhone 14 y posteriores Kith usa la cámara, sin grabar nada, para orientar la flecha hacia la persona con la que has quedado."
+        KITH_SERVER_URL: "$(KITH_SERVER_URL)"
         NSNearbyInteractionUsageDescription: "Kith usa la cercanía para guiarte hasta la persona con la que has quedado y detectar cuando juntáis los iPhone."
         NSLocalNetworkUsageDescription: "Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos."
         NSBonjourServices: [_kith-tap._tcp, _kith-tap._udp]

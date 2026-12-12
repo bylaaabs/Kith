@@ -164,6 +164,45 @@ struct ShakeDetectorTests {
         #expect(!burst(0.6))      // dentro de la pausa
         #expect(burst(3))
     }
+
+    /// Serie a 50 Hz: `f(t)` en g durante `segundos`.
+    private func serie(_ segundos: Double, _ f: (Double) -> Double) -> Bool {
+        var d = ShakeDetector()
+        var fired = false
+        for i in 0..<Int(segundos * 50) {
+            let t = Double(i) / 50
+            fired = d.add(magnitude: f(t), at: t) || fired
+        }
+        return fired
+    }
+
+    @Test func sacudidaNormalDispara() {
+        // ~4 Hz, picos de 1,8 g: |sin| da dos picos por ciclo.
+        #expect(serie(1.0) { 0.1 + 1.7 * abs(sin(2 * .pi * 2 * $0)) })
+    }
+
+    @Test func sacudidaSuaveDe1_5gDispara() {
+        #expect(serie(1.2) { 0.05 + 1.5 * abs(sin(2 * .pi * 1.8 * $0)) })
+    }
+
+    @Test func golpeEnLaMesaNoDispara() {
+        // Pico fuerte y rebote muy rápido que se apaga (muestras cada 20 ms).
+        let golpe: [Double] = [0.05, 3.2, 0.5, 2.1, 0.3, 1.5, 0.2, 0.9, 0.1, 0.4, 0.05, 0.05]
+        var d = ShakeDetector()
+        var fired = false
+        for (i, m) in golpe.enumerated() { fired = d.add(magnitude: m, at: Double(i) * 0.02) || fired }
+        #expect(!fired)
+    }
+
+    @Test func andarNoDispara() {
+        // Pasos a 2 Hz, aceleración del usuario de hasta ~0,7 g.
+        #expect(!serie(5) { 0.15 + 0.55 * abs(sin(2 * .pi * 1 * $0)) })
+    }
+
+    @Test func vibracionRapidaSinBajarNoCuenta() {
+        // Señal pegada por encima del umbral: sin histéresis contaría muchos picos.
+        #expect(!serie(1) { 1.6 + 0.2 * sin(2 * .pi * 10 * $0) })
+    }
 }
 
 struct TapDetectorTests {
@@ -178,6 +217,29 @@ struct TapDetectorTests {
 
     @Test func unaLecturaLejosReinicia() {
         #expect(run([0.05, 0.3, 0.05, nil, 0.05]) == [false, false, false, false, false])
+    }
+
+    @Test func lecturasPegadasDeUWBDisparan() {
+        // Con UWB a pocos centímetros la distancia se queda en 0,15-0,2 m y se repite.
+        #expect(run([0.6, 0.18, 0.18]) == [false, false, true])
+    }
+
+    @Test func perderAlOtroPegadoEsTap() {
+        var d = TapDetector()
+        _ = d.update(distance: 0.25)
+        let pegado = d.objectLost()
+        #expect(pegado)
+        var lejos = TapDetector()
+        _ = lejos.update(distance: 1.2)
+        let perdidoLejos = lejos.objectLost()
+        #expect(!perdidoLejos)
+    }
+
+    @Test func nombreMultipeerSiempreValido() {
+        #expect(PeerLink.displayName(for: "") == "kith-anon")
+        #expect(PeerLink.displayName(for: "R001") == "kith-R001")
+        let largo = PeerLink.displayName(for: String(repeating: "ñ😀a", count: 40))
+        #expect(largo.utf8.count <= 63 && !largo.isEmpty)
     }
 
     @Test func tapManualSinUWB() {
@@ -239,5 +301,64 @@ struct QuedadaTests {
         #expect(e.alarms?.first?.relativeOffset == -1800)
         #expect(e.structuredLocation?.geoLocation != nil)
         #expect(e.notes?.contains(q.pregunta) == true)
+    }
+}
+
+struct FranjasTests {
+    private let iso = ISO8601DateFormatter()
+    /// Jueves 10 dic 2026, 9:00 en Madrid.
+    private var jueves: Date { iso.date(from: "2026-12-10T08:00:00Z")! }
+
+    @Test func normalizaYResume() {
+        #expect(Franjas.todas.count == 6)
+        #expect(Franjas.normalizar(["fin-tarde", "x", "lab-manana", "fin-tarde"]) == ["lab-manana", "fin-tarde"])
+        #expect(Franjas.resumen(["lab-manana", "lab-tarde", "fin-comida"]) == "Entre semana: mañana y tarde · Fin de semana: comida")
+        #expect(Franjas.resumen([]) == "Sin franjas")
+    }
+
+    @Test func horaComoElServidor() {
+        // Mismos casos que server/api/api.test.ts.
+        #expect(iso.string(from: Franjas.horaParaQuedada(["lab-tarde", "fin-manana"], ["fin-manana", "lab-tarde"], desde: jueves)) == "2026-12-10T17:00:00Z")
+        #expect(iso.string(from: Franjas.horaParaQuedada(["fin-manana"], ["fin-manana", "lab-comida"], desde: jueves)) == "2026-12-12T09:00:00Z")
+        #expect(iso.string(from: Franjas.horaParaQuedada(["lab-comida"], ["fin-tarde"], desde: jueves)) == "2026-12-10T12:30:00Z")
+        #expect(iso.string(from: Franjas.horaParaQuedada([], [], desde: jueves)) == "2026-12-11T17:00:00Z")
+        let casiLas10 = iso.date(from: "2026-12-10T08:30:00Z")!
+        #expect(iso.string(from: Franjas.horaParaQuedada(["lab-manana"], ["lab-manana"], desde: casiLas10)) == "2026-12-11T09:00:00Z")
+    }
+
+    @Test func diaYHoraParaLaPropuesta() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        #expect(Formato.diaYHora("2026-12-10T17:00:00Z", ahora: jueves, calendario: cal) == "hoy 18:00")
+        #expect(Formato.diaYHora("2026-12-11T09:00:00Z", ahora: jueves, calendario: cal) == "mañana 10:00")
+        #expect(Formato.diaYHora("2026-12-12T17:00:00Z", ahora: jueves, calendario: cal) == "sábado 18:00")
+        #expect(Formato.diaYHora("2026-12-24T17:00:00Z", ahora: jueves, calendario: cal)?.hasPrefix("jueves, 24 dic") == true)
+    }
+
+    @Test func decodificaLosCamposNuevos() throws {
+        let u = try KithJSON.decoder().decode(Usuario.self, from: Data("""
+        { "id": "U1", "nombre": "A", "puesto": "", "empresa": "", "ciudad": "Madrid", "busca": [], "ofrece": [],
+          "nova_importado": false, "disponibilidad": ["lab-tarde"] }
+        """.utf8))
+        #expect(u.disponibilidad == ["lab-tarde"])
+        let viejo = try KithJSON.decoder().decode(Usuario.self, from: Data("""
+        { "id": "U1", "nombre": "A", "puesto": "", "empresa": "", "ciudad": "Madrid", "busca": [], "ofrece": [], "nova_importado": false }
+        """.utf8))
+        #expect(viejo.disponibilidad == nil)
+    }
+
+    @Test func demoMatchTraePropuestaDeKith() async throws {
+        let demo = DemoService()
+        let u = try await demo.guardarDisponibilidad(["lab-tarde", "zzz"])
+        #expect(u.disponibilidad == ["lab-tarde"])
+        let p = try await demo.responder(propuesta: "P1", acepta: true)
+        var q = try await demo.quedada(id: try #require(p.quedadaId))
+        #expect(q.estado == .propuesta)
+        #expect(q.propuestaPorKith)
+        #expect(q.local?.patrocinado == true)
+        #expect(q.hora != nil)
+        q = try await demo.confirmar(quedada: q.id)
+        #expect(q.estado == .confirmada)
+        #expect(q.yoAcepto == true)
     }
 }

@@ -13,6 +13,8 @@ struct EventView: View {
     @State private var match: RespuestaAgitar?
     @State private var noMatch = false
     @State private var meeting = false
+    @State private var quedadaEncuentro: Quedada?
+    @State private var abriendo = false
     @State private var encounter = Encounter()
 
     var body: some View {
@@ -37,8 +39,11 @@ struct EventView: View {
                         if let p = match.propuesta {
                             Text("«\(p.pregunta)»").font(.callout)
                         }
-                        Button("Acercaos y haced tap", systemImage: "iphone.radiowaves.left.and.right") { meeting = true }
-                            .buttonStyle(.kithPrimary)
+                        Button("Acercaos y haced tap", systemImage: "iphone.radiowaves.left.and.right") {
+                            Task { await abrirEncuentro(match) }
+                        }
+                        .buttonStyle(.kithPrimary)
+                        .disabled(abriendo)
                     }
                     .kithCard(highlighted: true)
                     .transition(.scale.combined(with: .opacity))
@@ -61,9 +66,17 @@ struct EventView: View {
         .sensoryFeedback(.impact(weight: .heavy), trigger: shakeCount)
         .onAppear {
             shake.onShake = { Task { await agitar() } }
+            if checkedIn { shake.start() }
+            app.mantenerPantalla(true)
         }
-        .onDisappear { shake.stop() }
-        .fullScreenCover(isPresented: $meeting) {
+        .onDisappear {
+            shake.stop()
+            app.mantenerPantalla(false)
+        }
+        .fullScreenCover(item: $quedadaEncuentro, onDismiss: { if checkedIn { shake.start() } }) { q in
+            EncounterFlowView(mode: .quedada(q), encounter: encounter)
+        }
+        .fullScreenCover(isPresented: $meeting, onDismiss: { if checkedIn { shake.start() } }) {
             EncounterFlowView(mode: .encuentro, encounter: encounter)
         }
     }
@@ -96,7 +109,7 @@ struct EventView: View {
 
     private func checkin() async {
         let id = evento.id
-        guard await app.intentar({ try await $0.checkin(evento: id) }) != nil else { return }
+        guard await app.intentar(sinFallbackDemo: true, { try await $0.checkin(evento: id) }) != nil else { return }
         withAnimation { checkedIn = true }
         shake.start()
         if let s = await app.intentar({ try await $0.sala(evento: id) }) { sala = s.propuestas }
@@ -109,10 +122,27 @@ struct EventView: View {
         defer { shaking = false }
         let id = evento.id
         let now = Date.now
-        guard let r = await app.intentar({ try await $0.agitar(evento: id, en: now) }) else { return }
+        guard let r = await app.intentar(sinFallbackDemo: true, { try await $0.agitar(evento: id, en: now) }) else { return }
         withAnimation(.snappy) {
             match = r.otro == nil ? nil : r
             noMatch = r.otro == nil
+        }
+    }
+}
+
+extension EventView {
+    /// El agitar ya crea una quedada (`propuesta.quedada_id`): el encuentro va en modo quedada, así el tap
+    /// usa su id y Multipeer solo conecta con el iPhone de esa quedada.
+    fileprivate func abrirEncuentro(_ match: RespuestaAgitar) async {
+        guard let qid = match.propuesta?.quedadaId else {
+            meeting = true
+            return
+        }
+        abriendo = true
+        defer { abriendo = false }
+        if let q = await app.intentar(sinFallbackDemo: true, { try await $0.quedada(id: qid) }) {
+            shake.stop()
+            quedadaEncuentro = q
         }
     }
 }

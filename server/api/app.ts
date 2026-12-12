@@ -1,4 +1,4 @@
-// Servidor HTTP de Kith: contrato v1 de shared/api.md.
+// Servidor HTTP de Kith: contrato v1.2 de shared/api.md.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { abrirDB, type DB } from "./db.ts";
@@ -6,6 +6,7 @@ import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
   db?: string;               // ruta del SQLite (":memory:" en los tests)
@@ -14,7 +15,8 @@ export type Opciones = {
   ventanaTapMs?: number;     // los dos taps deben llegar en menos de esto
   ventanaAgitarMs?: number;  // dos agitados emparejan si están a ± esto
   esperaAgitarMs?: number;   // cuánto espera un agitado a que llegue otro
-  kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit en la sala
+  kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit (por defecto solo en demo)
+  esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
   motorTimeoutMs?: number;
   ahora?: () => number;
 };
@@ -27,7 +29,7 @@ class ErrorHttp extends Error {
 }
 const falla = (codigo: number, mensaje: string): never => { throw new ErrorHttp(codigo, mensaje); };
 
-export const VERSION = "1";
+export const VERSION = "1.2";
 const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 
@@ -50,9 +52,12 @@ export async function crearApp(o: Opciones = {}) {
     retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 4000),
     ventanaTap: o.ventanaTapMs ?? 30000,
     ventanaAgitar: o.ventanaAgitarMs ?? 3000,
-    esperaAgitar: o.esperaAgitarMs ?? 3000,
-    kitAgita: o.kitAgita ?? process.env.KIT_AGITA !== "0",
+    esperaAgitar: o.esperaAgitarMs ?? 6000,
+    esperaPropuesta: o.esperaPropuestaMs ?? 6000,
+    kitAgita: false,
   };
+  // Con dos iPhone reales, agitar solo empareja a quien agita: el kit entra solo en demo o con KIT_AGITA=1.
+  cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
   const q = (sql: string) => db.prepare(sql);
 
@@ -90,11 +95,19 @@ export async function crearApp(o: Opciones = {}) {
   // Persona del kit que nadie maneja desde un móvil: contesta sola.
   const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
 
+  // Guardada si la hay; las personas del kit tienen una fija por su id.
+  function disponibilidadDe(id: string): string[] {
+    const u = usuario(id);
+    const guardada = normalizarDisponibilidad(json(u?.disponibilidad, null));
+    return guardada.length || !u?.kit ? guardada : disponibilidadPorDefecto(id);
+  }
+
   function verUsuario(u: Fila) {
     return {
       id: u.id, nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad,
       ...(u.foto_url ? { foto_url: u.foto_url } : {}),
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
+      disponibilidad: disponibilidadDe(u.id),
     };
   }
   function ficha(otroId: string, yo: string) {
@@ -150,7 +163,8 @@ export async function crearApp(o: Opciones = {}) {
       locales: sugeridos(yo, otro),
       ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
-      ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo } : {}),
+      ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo, propuesta_por: x.propuesta_por === "kith" ? "kith" : x.propuesta_por === yo ? "yo" : "otro" } : {}),
+      ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
       pregunta: prop?.pregunta ?? "",
@@ -224,9 +238,27 @@ export async function crearApp(o: Opciones = {}) {
     q("INSERT INTO quedadas (id, propuesta_id, a, b, estado, local, creada) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(id, p.id, p.a, p.b, extra.estado ?? "eligiendo", extra.local ?? null, ahora());
     q("UPDATE propuestas SET quedada_id = ? WHERE id = ?").run(id, p.id);
+    if (!extra.estado) kithPropone(id);
     const auto = [p.a, p.b].find(esAuto);
     if (auto && !extra.estado) programar(() => kitPropone(id, auto));
     return id;
+  }
+
+  // Al hacer match, Kith ya trae sitio y hora: la primera franja común de los dos y el mejor local
+  // (patrocinados primero, dentro de la distancia máxima). Los dos tienen que aceptar.
+  function kithPropone(quedadaId: string) {
+    const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
+    const l = sugeridos(x.a, x.b)[0];
+    if (!l) return;
+    const { hora } = horaParaQuedada(disponibilidadDe(x.a), disponibilidadDe(x.b), ahora());
+    q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = 'kith', estado = 'propuesta', acepta_a = 0, acepta_b = 0 WHERE id = ?")
+      .run(l.id, hora, quedadaId);
+  }
+  function aceptarKith(quedadaId: string, quien: string) {
+    const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila | undefined;
+    if (!x || x.estado !== "propuesta" || x.propuesta_por !== "kith") return;
+    q(`UPDATE quedadas SET acepta_${x.a === quien ? "a" : "b"} = 1 WHERE id = ?`).run(x.id);
+    q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ? AND acepta_a = 1 AND acepta_b = 1").run(x.id);
   }
 
   // Hora que propone el kit: dentro de ~2 h, en punto o y media.
@@ -235,8 +267,10 @@ export async function crearApp(o: Opciones = {}) {
     d.setUTCMinutes(d.getUTCMinutes() < 30 ? 30 : 60, 0, 0);
     return d.toISOString();
   }
+  // La persona del kit acepta lo que propone Kith o, si no hay propuesta, propone ella.
   function kitPropone(quedadaId: string, kit: string) {
     const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
+    if (x?.estado === "propuesta" && x.propuesta_por === "kith") return aceptarKith(quedadaId, kit);
     if (!x || x.estado !== "eligiendo") return;
     const l = sugeridos(otroDe(x, kit), kit)[0];
     if (!l) return;
@@ -259,7 +293,16 @@ export async function crearApp(o: Opciones = {}) {
   }
 
   // ---------- Tap ----------
+  // Cuándo se conectó cada par (también si ya había conexión de un ensayo): el segundo iPhone que
+  // sigue preguntando dentro de la ventana recibe "conectados" aunque su fila de taps ya no exista.
+  const conectadosEn = new Map<string, { en: number; conexion: string }>();
+  const clavePar = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
   function conectar(yo: string, otro: string) {
+    const c = conectarEnBD(yo, otro);
+    conectadosEn.set(clavePar(yo, otro), { en: ahora(), conexion: c.id });
+    return c;
+  }
+  function conectarEnBD(yo: string, otro: string) {
     q("DELETE FROM taps WHERE (de = ? AND a = ?) OR (de = ? AND a = ?)").run(yo, otro, otro, yo);
     const x = q(`SELECT * FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
                  ORDER BY creada DESC LIMIT 1`).get(yo, otro, otro, yo) as Fila | undefined;
@@ -289,6 +332,11 @@ export async function crearApp(o: Opciones = {}) {
     if (con?.startsWith("Q")) otro = otroDe(quedadaDe(con, yo), yo); // sin Multipeer (persona del kit): el id de la quedada
     if (!otro || otro === yo || !usuario(otro)) falla(400, "No sé con quién has hecho tap.");
     const t = ahora();
+    const mem = conectadosEn.get(clavePar(yo, otro));
+    if (mem && t - mem.en < cfg.ventanaTap) {
+      const c = q("SELECT * FROM conexiones WHERE id = ?").get(mem.conexion) as Fila | undefined;
+      if (c) return { estado: "conectados", conexion: verConexion(c, yo) };
+    }
     const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
@@ -330,12 +378,15 @@ export async function crearApp(o: Opciones = {}) {
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
+      // Nadie llegó: se cierra la fila para que un agitado tardío no se empareje con alguien que ya se fue.
+      q("UPDATE agitados SET con = '-' WHERE id = ? AND con IS NULL").run(fila);
     }
-    for (let i = 0; i < 100; i++) { // espera a que el otro lado termine de crear la propuesta
+    const finPropuesta = Date.now() + cfg.esperaPropuesta;
+    while (Date.now() < finPropuesta) { // espera a que el otro lado termine de crear la propuesta
       const f = q("SELECT con, propuesta_id FROM agitados WHERE id = ?").get(fila) as Fila;
-      if (!f.con) return {};
+      if (!f.con || f.con === "-") return {};
       if (f.propuesta_id) return { otro: ficha(f.con, yo), propuesta: verPropuesta(propuestaDe(f.propuesta_id, yo), yo) };
-      await dormir(20);
+      await dormir(50);
     }
     return {};
   }
@@ -343,7 +394,7 @@ export async function crearApp(o: Opciones = {}) {
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
   const rutas: Ruta[] = [
-    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo || motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
+    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
 
     ["POST", /^\/api\/demo\/entrar$/, ({ body }) => {
       const u = usuario(String(body.persona_id ?? ""));
@@ -369,9 +420,10 @@ export async function crearApp(o: Opciones = {}) {
       if (!u) {
         const id = nuevoId("U");
         const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
-        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        const disp = normalizarDisponibilidad(body.disponibilidad);
+        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
-            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0);
+            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null);
         u = usuario(id)!;
       }
       const token = randomUUID();
@@ -390,6 +442,13 @@ export async function crearApp(o: Opciones = {}) {
     }],
 
     ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
+
+    // Por ahora solo cambia la disponibilidad (franjas de HUECOS en huecos.ts).
+    ["PUT", /^\/api\/yo$/, ({ yo, body }) => {
+      if (!Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
+      q("UPDATE usuarios SET disponibilidad = ? WHERE id = ?").run(JSON.stringify(normalizarDisponibilidad(body.disponibilidad)), yo);
+      return verUsuario(usuario(yo)!);
+    }],
 
     ["POST", /^\/api\/repaso$/, ({ yo, body }) => {
       const texto = String(body.texto ?? "").trim();
@@ -438,6 +497,10 @@ export async function crearApp(o: Opciones = {}) {
       const x = quedadaDe(params[0], yo);
       if (x.estado === "confirmada") return verQuedada(x, yo);
       if (x.estado !== "propuesta") falla(409, "Aún no hay sitio y hora que confirmar.");
+      if (x.propuesta_por === "kith") {
+        aceptarKith(x.id, yo);
+        return verQuedada(quedadaDe(x.id, yo), yo);
+      }
       if (x.propuesta_por === yo) falla(409, "La tiene que confirmar la otra persona.");
       q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
       return verQuedada(quedadaDe(x.id, yo), yo);
@@ -523,7 +586,7 @@ export async function crearApp(o: Opciones = {}) {
     };
     try {
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST" });
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT" });
         return res.end();
       }
       const url = new URL(req.url ?? "/", "http://kith");
@@ -540,7 +603,7 @@ export async function crearApp(o: Opciones = {}) {
           if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
           yo = fila.usuario;
         }
-        const body = req.method === "POST" ? await leerCuerpo(req) : {};
+        const body = req.method === "POST" || req.method === "PUT" ? await leerCuerpo(req) : {};
         return enviar(200, await fn({ yo, body, params: m.slice(1).map(decodeURIComponent), query: url.searchParams }));
       }
       enviar(encontrada ? 405 : 404, { error: encontrada ? "Método no permitido." : "Ruta no encontrada." });

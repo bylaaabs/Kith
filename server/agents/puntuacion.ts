@@ -1,5 +1,6 @@
 // Pasos 1-2: valor en cada sentido (lo que busca A frente a lo que ofrece B, y al revés) y valor mutuo.
 import type { Persona, Relacion } from "./personas.ts";
+import { criteriosDe, encajeNova, type Encaje } from "./nova.ts";
 import { esDominio, dominioDeArea, type Etiquetas, type Item, type Etiqueta } from "./etiquetas.ts";
 
 export const CONFIG = {
@@ -11,7 +12,8 @@ export const CONFIG = {
   topK: 6,              // candidatos por persona que pasan a Claude y que cuentan para la demanda
   capacidad: 3,         // propuestas por semana
   capEstrella: 2,       // capacidad de los más demandados
-  lambda: 0.3,          // penalización por demanda: w' = w / (1 + λ·log(1 + demanda))
+  lambda: 0.3,
+  pesoNova: Number(process.env.KITH_PESO_NOVA ?? 0.35), // peso del encaje con los criterios de Nova en s(A←B) (la mitad si son de reglas)          // penalización por demanda: w' = w / (1 + λ·log(1 + demanda))
 };
 export type Config = typeof CONFIG;
 
@@ -41,7 +43,7 @@ export function crearComunidad(perfiles: Perfil[], relaciones: Relacion[], pesos
 }
 
 export type Cobertura = { busca: Item; ofrece: Item; valor: number };
-export type Valor = { s: number; cubiertas: Cobertura[]; extras: string[] };
+export type Valor = { s: number; cubiertas: Cobertura[]; extras: string[]; nova?: Encaje };
 
 const PESO_OFRECE = { 1: 0.65, 2: 0.85, 3: 1 } as const;
 const DEPENDE_DOMINIO = new Set<Etiqueta>(["mentoria", "empleo", "talento", "entrevistas", "revisar_cv", "aprender_sector", "liderazgo"]);
@@ -99,7 +101,14 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
   }
   // Pocos datos del otro lado: penalización suave (como el 1/n de OkCupid).
   if (B.et.ofrece.length <= 1) s *= 0.8;
-  return { s: Math.round(s * 1000) / 1000, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras };
+  // Nova: ¿encaja B con lo que A busca, tal como lo entiende el agente de búsqueda de Nova?
+  const crit = criteriosDe(A.persona);
+  const nova = encajeNova(crit, B.persona);
+  if (nova.dimensiones) {
+    const w = cfg.pesoNova * (crit.fuente === "nova" ? 1 : 0.5);
+    s = (1 - w) * s + w * nova.e;
+  }
+  return { s: Math.round(s * 1000) / 1000, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras, nova };
 }
 
 export type Par = {

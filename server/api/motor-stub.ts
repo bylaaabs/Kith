@@ -89,9 +89,9 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   }
 
   const PREGUNTAS = [
-    "¿Qué buscas ahora mismo en tu carrera? Dímelo en una frase.",
-    "¿Y en qué podrías ayudar tú a otra persona?",
-    "Última: ¿cómo te gusta que te escriba alguien que no conoces?",
+    "Si mañana pudieras tomarte un café con alguien que te desbloquee algo, ¿quién sería y para qué?",
+    "Y al revés: ¿en qué te suele pedir consejo la gente? Lo que a ti te sale fácil y a otros les cuesta.",
+    "Última: cuando te escribe alguien que no conoces, ¿qué hace que le contestes?",
   ];
 
   return {

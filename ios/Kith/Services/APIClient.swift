@@ -71,6 +71,11 @@ nonisolated struct APIClient: KithService {
 
     func yo() async throws -> Usuario { try await get("/api/yo") }
 
+    func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario {
+        struct In: Encodable { let disponibilidad: [String] }
+        return try await request("PUT", "/api/yo", body: In(disponibilidad: franjas), as: Usuario.self)
+    }
+
     func repaso(texto: String) async throws -> Usuario {
         struct In: Encodable { let texto: String }
         return try await post("/api/repaso", In(texto: texto))
@@ -125,7 +130,10 @@ nonisolated struct APIClient: KithService {
         struct In: Encodable { let en: String }
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return try await post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en)))
+        // El servidor espera hasta 6 s a que agite el otro y otros 6 s a que exista la propuesta.
+        var largo = self
+        largo.timeout = max(timeout, 16)
+        return try await largo.post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en)))
     }
 
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo {

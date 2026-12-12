@@ -3,3 +3,4 @@ build/
 DerivedData/
 Config/Signing.local.xcconfig
 xcuserdata/
+Config/Server.local.xcconfig

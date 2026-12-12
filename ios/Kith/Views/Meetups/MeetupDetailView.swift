@@ -10,6 +10,8 @@ struct MeetupDetailView: View {
     @State private var hora: String?
     @State private var busy = false
     @State private var finding = false
+    /// "Cambiar" sobre la propuesta de Kith: se abre el selector de siempre.
+    @State private var cambiando = false
     @State private var encounter = Encounter()
 
     var body: some View {
@@ -44,8 +46,36 @@ struct MeetupDetailView: View {
 
     @ViewBuilder
     private func chooser(_ q: Quedada) -> some View {
+        if q.estado == .propuesta, q.propuestaPorKith, !cambiando {
+            VStack(alignment: .leading, spacing: 10) {
+                PasosQuedada(actual: .sitio)
+                Text("Ya tenéis plan").font(.largeTitle.weight(.bold)).padding(.top, 6)
+                HStack(spacing: 8) {
+                    BlindArt(semilla: q.propuestaId).frame(width: 24, height: 24).clipShape(.circle)
+                    Text("Con \(q.otro.rol)").font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                }
+            }
+            PropuestaKithCard(
+                quedada: q, ocupado: busy,
+                onAceptar: { Task { await act { try await $0.confirmar(quedada: q.id) } } },
+                onCambiar: { withAnimation(.snappy) { cambiando = true } })
+            Text("Elegido con vuestra disponibilidad y a mitad de camino. Si aceptáis los dos, queda confirmada.")
+                .font(.footnote).foregroundStyle(Theme.textSecondary)
+        } else {
+            picker(q)
+        }
+    }
+
+    @ViewBuilder
+    private func picker(_ q: Quedada) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             PasosQuedada(actual: .sitio)
+            if q.propuestaPorKith, cambiando {
+                Button("Volver a la propuesta de Kith", systemImage: "chevron.left") { withAnimation(.snappy) { cambiando = false } }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(minHeight: Theme.minTouch)
+            }
             Text("¿Dónde os veis?").font(.largeTitle.weight(.bold)).padding(.top, 6)
             HStack(spacing: 8) {
                 BlindArt(semilla: q.propuestaId).frame(width: 24, height: 24).clipShape(.circle)
@@ -53,7 +83,7 @@ struct MeetupDetailView: View {
             }
         }
 
-        if q.estado == .propuesta, q.propuestaPorMi != true, let local = q.local {
+        if q.estado == .propuesta, q.propuestaPorMi != true, !q.propuestaPorKith, let local = q.local {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Te propone").sectionLabel()
                 LocalCard(local: local, selected: true)
@@ -142,6 +172,11 @@ struct MeetupDetailView: View {
     private func cargar() async {
         guard let q = await app.intentar({ [quedadaId] in try await $0.quedada(id: quedadaId) }) else { return }
         quedada = q
+        if app.cambiarQuedada {
+            app.cambiarQuedada = false
+            cambiando = true
+        }
+        if q.propuestaPor == "yo" { cambiando = false }
         if localId == nil { localId = q.local?.id ?? q.locales.first?.id }
         if hora == nil { hora = q.hora }
     }
@@ -149,7 +184,7 @@ struct MeetupDetailView: View {
     private func act(_ op: @escaping @Sendable (any KithService) async throws -> Quedada) async {
         busy = true
         defer { busy = false }
-        if let q = await app.intentar(op) {
+        if let q = await app.intentar(sinFallbackDemo: true, op) {
             withAnimation(.snappy) { quedada = q }
         }
     }
