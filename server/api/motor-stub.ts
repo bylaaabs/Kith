@@ -1,0 +1,117 @@
+// Motor sin IA ni red: propuestas plausibles con la preselección del motor (server/agents/preseleccion.ts).
+// Lo usa el servidor en modo demo, si no existe server/agents/index.ts o si el motor real falla.
+import { preseleccionar } from "../agents/preseleccion.ts";
+import type { Persona, Relacion } from "../agents/personas.ts";
+
+export type Cita = { campo: string; texto: string };
+export type PropuestaMotor = {
+  a: string; b: string; puntuacion: number; puntuacion_a: number; puntuacion_b: number;
+  porque_para_a: string; porque_para_b: string; pregunta: string; citas: Cita[]; verificada: boolean;
+};
+export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" };
+export type Turno = { quien: "agente" | "yo"; texto: string };
+export type PerfilEntrevista = { busca: string[]; ofrece: string[]; regla?: string };
+export type PerfilTexto = { nombre?: string; puesto?: string; empresa?: string; ciudad?: string; texto?: string; [k: string]: unknown };
+
+export interface Motor {
+  etiquetar(p: PerfilTexto): Promise<unknown>;
+  proponerSemana(ids?: string[]): Promise<Map<string, PropuestaMotor[]>>;
+  proponerPara(id: string): Promise<PropuestaMotor[]>;
+  turnoEntrevista(historial: Turno[], perfilNova?: PerfilTexto): Promise<{ pregunta?: string; terminado: boolean; perfil?: PerfilEntrevista }>;
+  importarNova(consulta: string): Promise<PerfilTexto | null>;
+  registrarSenal(s: Senal): void;
+}
+
+export type Fuente = { personas: () => Persona[]; relaciones: Relacion[] };
+
+const POR_SEMANA = 3;
+
+// Trozo literal (máx. 25 palabras) de un campo: así la cita se puede verificar.
+function trozo(texto: string): string {
+  const frase = texto.split(/(?<=[.!?])\s/)[0] ?? texto;
+  return frase.split(/\s+/).slice(0, 25).join(" ").trim();
+}
+
+function cita(p: Persona, campos: (keyof Persona["campos"])[]): Cita | null {
+  const campo = campos.find((c) => p.campos[c]);
+  return campo ? { campo, texto: trozo(p.campos[campo]) } : null;
+}
+
+// Las pistas de la preselección vienen en tercera persona; aquí se le habla a quien recibe la propuesta.
+const A_TI: [RegExp, string][] = [
+  [/^lo que busca encaja/, "lo que buscas encaja"], [/una de sus empresas objetivo/, "una de tus empresas objetivo"],
+  [/^busca mentor/, "buscas mentor"], [/coincidieron en/, "coincidisteis en"],
+];
+
+function porque(pistas: string[], otro: Persona): string {
+  let base = pistas.find((p) => !p.startsWith("ya se conocen")) ?? "os mueve algo parecido";
+  for (const [re, por] of A_TI) base = base.replace(re, por);
+  const ofrece = otro.campos.p22_puede_ayudar ? ` Puede ayudarte con: ${otro.campos.p22_puede_ayudar.split(";")[0].trim().toLowerCase()}.` : "";
+  return `${base[0].toUpperCase()}${base.slice(1)}.${ofrece}`;
+}
+
+function pregunta(a: Persona, b: Persona): string {
+  const reto = trozo(a.campos.p09_reto_profesional || a.campos.p11_conexiones_que_buscas).split(/\s+/).slice(0, 10).join(" ").replace(/[.,;:]$/, "");
+  const tema = trozo(b.campos.p22_tema_mentoria || b.campos.rol_actual || "");
+  if (reto && tema) return `Tú sabes de "${tema}". Yo ando con esto: "${reto}…". ¿Por dónde empezarías?`;
+  return tema ? `¿Qué es lo más útil que has aprendido sobre "${tema}"?` : "¿En qué estás ahora mismo que te quite el sueño?";
+}
+
+export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
+  const senales: Senal[] = [];
+  const pasados = new Set<string>();
+
+  function propuestas(id: string, sala?: Set<string>): PropuestaMotor[] {
+    const todas = fuente.personas();
+    const quien = todas.find((p) => p.id === id);
+    if (!quien) return [];
+    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !pasados.has(`${id}>${p.id}`));
+    return preseleccionar(quien, candidatas, fuente.relaciones, 30)
+      .map((c) => {
+        const vuelta = preseleccionar(c.persona, [quien], fuente.relaciones, 1)[0];
+        const pb = vuelta?.puntos ?? 0;
+        return { c, vuelta, pa: c.puntos, pb };
+      })
+      // "Ganan los dos": primero quien suma para ambos.
+      .sort((x, y) => Math.min(y.pa, y.pb) - Math.min(x.pa, x.pb) || y.pa + y.pb - (x.pa + x.pb))
+      .slice(0, POR_SEMANA)
+      .map(({ c, vuelta, pa, pb }) => {
+        const b = c.persona;
+        const citas = [cita(b, ["p22_tema_mentoria", "trayectoria", "rol_actual"]), cita(quien, ["p11_conexiones_que_buscas", "p09_reto_profesional"])]
+          .filter((x): x is Cita => x !== null);
+        return {
+          a: id, b: b.id, puntuacion: Math.min(pa, pb) + (pa + pb) / 10, puntuacion_a: pa, puntuacion_b: pb,
+          porque_para_a: porque(c.pistas, b), porque_para_b: porque(vuelta?.pistas ?? [], quien),
+          pregunta: pregunta(quien, b), citas, verificada: true,
+        };
+      });
+  }
+
+  const PREGUNTAS = [
+    "¿Qué buscas ahora mismo en tu carrera? Dímelo en una frase.",
+    "¿Y en qué podrías ayudar tú a otra persona?",
+    "Última: ¿cómo te gusta que te escriba alguien que no conoces?",
+  ];
+
+  return {
+    senales,
+    async etiquetar() { return {}; },
+    async proponerPara(id) { return propuestas(id); },
+    async proponerSemana(ids) {
+      const sala = ids ? new Set(ids) : undefined;
+      const lista = ids ?? fuente.personas().map((p) => p.id);
+      return new Map(lista.map((id) => [id, propuestas(id, sala)]));
+    },
+    async turnoEntrevista(historial) {
+      const resp = historial.filter((t) => t.quien === "yo").map((t) => t.texto.trim());
+      if (resp.length < PREGUNTAS.length) return { pregunta: PREGUNTAS[resp.length], terminado: false };
+      const lista = (s: string) => s.split(/[;,]| y /).map((x) => x.trim()).filter(Boolean);
+      return { terminado: true, perfil: { busca: lista(resp[0]), ofrece: lista(resp[1]), regla: resp[2] } };
+    },
+    async importarNova() { return null; },
+    registrarSenal(s) {
+      senales.push(s);
+      if (s.tipo === "pasa") pasados.add(`${s.de}>${s.a}`);
+    },
+  };
+}
