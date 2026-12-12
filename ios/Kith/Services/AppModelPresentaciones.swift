@@ -119,6 +119,7 @@ extension AppModel {
         presentaciones = []
         selectedTab = .red
         avisoDemo = aviso
+        recargas += 1
         // Otra persona: las pestañas se montan de cero (MainTabView va con `generacionSesion`).
         generacionSesion += 1
         UINotificationFeedbackGenerator().notificationOccurred(.success)
