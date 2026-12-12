@@ -85,6 +85,9 @@ function historialValido(h: unknown): { quien: "agente" | "yo"; texto: string }[
     return { quien: t.quien as "agente" | "yo", texto: t.texto };
   });
 }
+// Día del calendario en Madrid ("2026-12-13"): se compara como texto.
+const DIA_MADRID = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
+const diaMadrid = (ms: number) => DIA_MADRID.format(ms);
 const json = (s: string | null | undefined, def: any = []) => { try { return s ? JSON.parse(s) : def; } catch { return def; } };
 
 export async function crearApp(o: Opciones = {}) {
@@ -173,6 +176,9 @@ export async function crearApp(o: Opciones = {}) {
     (ultimoUso.get(id) ?? 0) > ahora() - ACTIVO_MS || !!q("SELECT 1 FROM tokens WHERE usuario = ? AND creado > ? LIMIT 1").get(id, ahora() - ACTIVO_MS);
   // Persona del kit que nadie maneja desde un móvil: contesta sola.
   const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
+  // La persona del kit llega y hace tap sola solo en demo o con los atajos de ensayo. En el servidor real
+  // no se finge que su iPhone está ahí: la quedada dice `otro_sin_movil` y el tap lo confirma quien sí ha llegado.
+  const kitSeMueveSolo = () => cfg.demo || cfg.atajosDemo;
 
   // Guardada si la hay; las personas del kit tienen una fija por su id.
   function disponibilidadDe(id: string): string[] {
@@ -313,6 +319,9 @@ export async function crearApp(o: Opciones = {}) {
   // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
   const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
 
+  // La otra persona no lleva Kith en un iPhone: persona del kit que nadie maneja (o del kit en un café directo).
+  const sinMovil = (x: Fila, otro: string) => !!usuario(otro)?.kit && (!controlado(otro) || esDirecta(x));
+
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
     const yoLlego = !!(soyA ? x.llegado_a : x.llegado_b), otroLlego = !!(soyA ? x.llegado_b : x.llegado_a);
@@ -329,6 +338,7 @@ export async function crearApp(o: Opciones = {}) {
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
       a_ciegas: !esDirecta(x),
+      otro_sin_movil: sinMovil(x, otro),
       pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
     };
   }
@@ -539,8 +549,13 @@ export async function crearApp(o: Opciones = {}) {
     if (!enQuedada && !juntosEnEvento(yo, otro)) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
     const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
     // En un café directo de una presentación la otra persona es del kit y toca sola, aunque alguien la vea desde un móvil.
-    const kitEnDirecta = con.startsWith("Q") && !!usuario(otro)?.kit && esDirecta(quedadaDe(con, yo));
-    if ((enQuedada && esAuto(otro)) || kitEnDirecta || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
+    const xq = con.startsWith("Q") ? quedadaDe(con, yo) : undefined;
+    const kitEnDirecta = !!xq && !!usuario(otro)?.kit && esDirecta(xq);
+    // Sin su iPhone, el tap lo confirma quien está allí: fuera de la demo, solo tras marcar «He llegado».
+    const yoLlegue = !!xq && !!(xq.a === yo ? xq.llegado_a : xq.llegado_b);
+    const sinSuMovil = (enQuedada && esAuto(otro)) || kitEnDirecta;
+    if (sinSuMovil && !kitSeMueveSolo() && !yoLlegue && xq?.estado !== "conectados") falla(409, "Marca «He llegado» antes de conectar.");
+    if (sinSuMovil || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
     q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
     return { estado: "esperando" };
   }
@@ -800,12 +815,17 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/quedadas\/([^/]+)\/llegado$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
+      // Tras el tap la app aún puede subir un token nuevo: no es un error, la quedada ya terminó.
+      if (x.estado === "conectados") return verQuedada(x, yo);
+      if (x.estado === "cancelada") falla(409, "Este café se ha cancelado.");
       if (!["confirmada", "llegado"].includes(x.estado)) falla(409, "La quedada no está confirmada.");
+      // Solo el día del café (hora de Madrid). Los ensayos de la demo pueden adelantarlo.
+      if (!cfg.atajosDemo && x.hora && diaMadrid(ahora()) < diaMadrid(Date.parse(x.hora))) falla(409, "Tu café aún no es hoy: «He llegado» se abre ese día.");
       if (body.ni_token != null && (typeof body.ni_token !== "string" || body.ni_token.length > 4000)) falla(400, "ni_token tiene que ser texto de menos de 4000 caracteres.");
       const lado = x.a === yo ? "a" : "b";
       q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
       const otro = otroDe(x, yo), ladoOtro = lado === "a" ? "b" : "a";
-      if (esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
+      if (kitSeMueveSolo() && esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
 
@@ -986,7 +1006,7 @@ export async function crearApp(o: Opciones = {}) {
       const humano = otroDe(x, auto), ladoAuto = x.a === auto ? "a" : "b";
       if (x.estado === "eligiendo" || (x.estado === "propuesta" && x.propuesta_por === "kith")) programar(() => kitPropone(x.id, auto));
       else if (x.estado === "propuesta" && x.propuesta_por === humano) programar(() => autoConfirma(x.id, humano));
-      else if (x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
+      else if (kitSeMueveSolo() && x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
     }
   }
   reconciliar();

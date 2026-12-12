@@ -56,6 +56,7 @@ type Quedada = {
   yo_llegado: boolean, otro_llegado: boolean
   otro_ni_token?: string              // base64 del NIDiscoveryToken del otro, solo cuando los dos han llegado
   a_ciegas: boolean                   // v1.4: por defecto true; false en las quedadas directas de una presentación (la otra persona ya se ve)
+  otro_sin_movil: boolean             // v1.5: la otra persona no lleva Kith en un iPhone (persona del kit). La app no la busca: pasa a cara a cara y el tap lo confirma quien está allí
   pregunta: string
 }
 type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: string, empresa: string, ciudad: string }
@@ -109,9 +110,9 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
 | `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith; pasa a `propuesta_por: "yo"` y la confirma el otro). `local_id` tiene que ser uno de `GET /api/locales?quedada=:id`; `hora`, ISO 8601 futura (máximo 30 días) dentro de 9-12, 13-16 o 17-20 hora de Madrid. Si no, `400` |
 | `POST /api/quedadas/:id/confirmar` | | `Quedada`. Si `propuesta_por = "kith"`, marca `yo_acepto` y pasa a `confirmada` cuando han aceptado los dos. Si la propuso una persona, la confirma la otra (409 si la confirma quien la propuso) |
-| `POST /api/quedadas/:id/llegado` | `{ ni_token?: string }` | `Quedada` |
+| `POST /api/quedadas/:id/llegado` | `{ ni_token?: string }` | `Quedada`. Solo el día del café (hora de Madrid; 409 antes, salvo con `DEMO=1`/`ATAJOS_DEMO=1`). Con la quedada `conectados` devuelve la quedada sin cambios (la app puede subir un token tarde); `cancelada`, 409. La persona del kit solo «llega» sola con `DEMO=1`/`ATAJOS_DEMO=1` |
 | `POST /api/quedadas/:id/cancelar` | | `Quedada` con `estado: "cancelada"`. La puede cancelar cualquiera de los dos mientras no estén `conectados` (409 si ya lo están). Los dos ven solo "cancelada": no se dice quién, y se borran llegadas y tokens de NearbyInteraction. Cancelar otra vez es inocuo. La propuesta sigue en `match`, pero el par puede volver a quedar con otro match |
-| `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada |
+| `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (si el otro es del kit, `otro_sin_movil`, conecta al momento; fuera de la demo solo si ya has marcado «He llegado», si no 409) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada |
 | `GET /api/red` | | `Conexion[]` |
 | `POST /api/conexiones/:id/valoracion` | `{ servido: boolean }` | `Conexion` |
 | `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes, lat, lon, radio_m }` o `null` (geocerca del evento: centro y radio en metros) |
