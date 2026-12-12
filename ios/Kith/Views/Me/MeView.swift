@@ -73,6 +73,7 @@ struct MeView: View {
                 } footer: {
                     Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
                 }
+                if app.servidorDemo { DemoPresentacionesSection() }
                 DemoPairSection()
             }
             .scrollContentBackground(.hidden)

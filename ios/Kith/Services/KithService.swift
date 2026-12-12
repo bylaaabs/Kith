@@ -38,8 +38,10 @@ nonisolated protocol KithService: Sendable {
     func adelantar(conexion id: String?) async throws
     /// v1.3: nombre y correo al final del alta de demo. `comunidad`: "nova" o "claude-community-madrid" (nil: la del alta).
     func registro(nombre: String, email: String, comunidad: String?) async throws
-    /// Solo demo: entra como la persona del kit que hace ese papel (Carla = R032) y devuelve su sesión.
+    /// Solo demo: entra como la persona del kit que hace ese papel (Carla = R037) y devuelve su sesión.
     func verComo(papel: PapelPresentacion) async throws -> Sesion
+    /// Solo demo: entra como una persona del kit (Ana = R031, Bruno = R038) y devuelve su sesión.
+    func entrarDemo(persona id: String) async throws -> Sesion
 }
 
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
@@ -57,6 +59,7 @@ extension KithService {
         try await registro(nombre: nombre, email: email, comunidad: nil)
     }
     func verComo(papel: PapelPresentacion) async throws -> Sesion { throw KithError.servidor("Solo disponible en la demo.") }
+    func entrarDemo(persona id: String) async throws -> Sesion { throw KithError.servidor("Solo disponible en la demo.") }
 }
 
 nonisolated enum KithError: LocalizedError, Sendable {

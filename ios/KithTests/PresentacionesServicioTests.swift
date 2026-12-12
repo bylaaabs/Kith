@@ -130,14 +130,14 @@ struct PresentacionesServicioTests {
         app.servidorDemo = true
         let ana = try KithJSON.decoder().decode(Sesion.self, from: Data("{ \"token\": \"t-ana\", \"usuario\": \(usuarioJSON("R007")) }".utf8))
         app.guardarSesion(ana)
-        let carla = "{ \"token\": \"t-carla\", \"usuario\": \(usuarioJSON("R032")) }"
+        let carla = "{ \"token\": \"t-carla\", \"usuario\": \(usuarioJSON("R037")) }"
         let lista = "[" + presentacion(papel: "te_presentan", estado: "propuesta") + "]"
         ServidorFalso.respuesta = { _, ruta in ruta == "/api/demo/entrar" ? (200, carla) : (200, lista) }
         await app.verComo(.tePresentan)
         #expect(ServidorFalso.peticiones.first?.ruta == "/api/demo/entrar")
-        #expect(ServidorFalso.peticiones.first?.cuerpo["persona_id"] as? String == "R032")
+        #expect(ServidorFalso.peticiones.first?.cuerpo["persona_id"] as? String == "R037")
         #expect(app.papelVisto == .tePresentan)
-        #expect(app.usuario?.id == "R032")
+        #expect(app.usuario?.id == "R037")
         #expect(app.token == "t-carla")
         #expect(app.presentaciones.first?.papel == .tePresentan)
         // Repetirlo no pisa la sesión original.

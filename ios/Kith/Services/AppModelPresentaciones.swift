@@ -38,7 +38,7 @@ extension AppModel {
         return true
     }
 
-    /// "Ver como Carla" (atajo oculto en Yo, solo demo): cambia la sesión a Carla (R032) y recarga sus presentaciones.
+    /// "Ver como Carla" (atajo oculto en Yo, solo demo): cambia la sesión a Carla (R037) y recarga sus presentaciones.
     /// Guarda la sesión original para `volverAMiPapel`. Con cualquier otro papel equivale a volver.
     func verComo(_ papel: PapelPresentacion) async {
         guard papel == .tePresentan else { await volverAMiPapel(); return }
@@ -49,6 +49,21 @@ extension AppModel {
         papelVisto = papel
         presentaciones = []
         await cargarPresentaciones()
+    }
+
+    /// Solo demo: entra como una persona del kit (Ana o Bruno) y salta a Tus kith. `true` si ha ido bien.
+    @discardableResult
+    func entrarComo(persona id: String) async -> Bool {
+        guard servidorDemo else { errorMessage = "Solo disponible en la demo."; return false }
+        guard let sesion = await intentar({ try await $0.entrarDemo(persona: id) }) else { return false }
+        sesionOriginal = nil
+        papelVisto = nil
+        guardarSesion(sesion)
+        presentaciones = []
+        paso = .listo
+        selectedTab = .red
+        recargas += 1
+        return true
     }
 
     /// Deja de ver como otra persona y vuelve a la sesión de antes.
