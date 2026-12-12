@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizarCriterios, encajeNova, criteriosReglas, type CriteriosNova } from "./nova.ts";
+import { normalizarCriterios, encajeNova, criteriosReglas, tablaCriterios, type CriteriosNova } from "./nova.ts";
 import { dataset, type Persona } from "./personas.ts";
 import { etiquetasRapidas } from "./etiquetas.ts";
 import { crearComunidad, valor, CONFIG } from "./puntuacion.ts";
@@ -44,8 +44,18 @@ test("Nova mueve la puntuación: quien encaja con sus criterios sube", () => {
   const ps = dataset().personas;
   const com = crearComunidad(ps.map((p) => ({ persona: p, et: etiquetasRapidas(p) })), []);
   const A = com.perfiles.get("R004")!;
-  const conNova = valor(A, com.perfiles.get("R001")!, com);
-  const sinNova = valor(A, com.perfiles.get("R001")!, com, { ...CONFIG, pesoNova: 0 });
-  assert.ok(conNova.nova, "valor lleva el encaje de Nova");
-  assert.notEqual(conNova.s, sinNova.s);
+  const B = com.perfiles.get("R001")!; // arquitecta
+  // Criterios propios en memoria (sin guardarCriterios, que escribiría en la caché versionada):
+  // los reales de R004 en cache/nova-criterios.json están vacíos, así que el test no puede depender de ellos.
+  const tabla = tablaCriterios();
+  const antes = tabla["R004"];
+  tabla["R004"] = { ...vacio, roles: ["Arquitecto"], ubicaciones: [B.persona.ciudad] };
+  try {
+    const conNova = valor(A, B, com);
+    const sinNova = valor(A, B, com, { ...CONFIG, pesoNova: 0 });
+    assert.ok(conNova.nova && conNova.nova.dimensiones > 0, "valor lleva el encaje de Nova");
+    assert.ok(conNova.s > sinNova.s, `con Nova sube: ${conNova.s} > ${sinNova.s}`);
+  } finally {
+    if (antes) tabla["R004"] = antes; else delete tabla["R004"];
+  }
 });
