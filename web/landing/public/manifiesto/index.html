@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kith · Manifiesto anti-ruido</title>
+<meta name="description" content="Una IA puede escribirte mil mensajes. No puede haberte visto. Hasta 3 propuestas a ciegas por semana y solo conectas en persona.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Manifiesto anti-ruido · Kith">
+<meta property="og:description" content="Solo conoces a alguien cuando lo has visto. Prototipo del hackathon Nova × Claude.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='12' cy='16' r='6' fill='none' stroke='%230EB0A4' stroke-width='3'/%3E%3Ccircle cx='20' cy='16' r='6' fill='none' stroke='%23F6F8FB' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<script>
+  (function (r) {
+    r.classList.add("js");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) r.classList.add("anim");
+    setTimeout(function () { if (!window.__mOk) r.classList.remove("anim"); }, 4000);
+  })(document.documentElement);
+</script>
+<style>
+  :root {
+    --bg: #000; --text: #f6f8fb; --teal: #0eb0a4; --muted: #9aa4b2;
+    --s1: #0d1117; --s2: #151b23; --line: rgba(246, 248, 251, .09);
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --pad: clamp(20px, 5vw, 48px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 400 16px/1.55 "DM Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a { color: inherit; }
+  h1, h2, h3 { font-weight: 700; letter-spacing: -.03em; line-height: 1.02; }
+  .wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--pad); }
+  .teal { color: var(--teal); }
+  .eyebrow { font: 500 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow b { color: var(--teal); font-weight: 500; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Tachado: una línea que se dibuja con scaleX */
+  .x { position: relative; display: inline-block; }
+  .x::after {
+    content: ""; position: absolute; left: -2%; right: -2%; top: 52%; height: .09em; min-height: 2px;
+    background: currentColor; transform-origin: left center; transform: scaleX(1);
+    transition: transform .6s var(--ease);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 52px; padding: 0 22px; border-radius: 10px; font-weight: 700; font-size: 16px;
+    text-decoration: none; background: var(--teal); color: #000;
+    transition: transform .16s cubic-bezier(.23, 1, .32, 1), filter .2s;
+  }
+  .btn:active { transform: scale(.97); }
+  @media (hover: hover) { .btn:hover { filter: brightness(1.08); } }
+  .link { color: var(--muted); font-weight: 500; text-decoration: none; padding: 12px 4px; }
+  .link:hover { color: var(--text); }
+
+  /* Barra */
+  .bar { position: relative; z-index: 5; }
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; letter-spacing: -.02em; text-decoration: none; }
+  .logo svg { width: 30px; height: 30px; }
+  .bar .sign { font-size: 14px; font-weight: 700; color: var(--teal); text-decoration: none; padding: 10px 2px; }
+
+  /* Hero */
+  .hero { padding-bottom: clamp(56px, 10vw, 120px); }
+  .hero .wrap { display: grid; gap: 0; }
+  .inbox {
+    position: relative; height: 262px; border: 1px solid var(--line); border-radius: 16px; background: var(--s1);
+    overflow: hidden; font-family: var(--mono);
+    -webkit-mask-image: linear-gradient(#000 55%, transparent 96%); mask-image: linear-gradient(#000 55%, transparent 96%);
+  }
+  .inbox-top {
+    position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center;
+    height: 36px; padding: 0 14px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--s1);
+  }
+  .inbox-top b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; display: inline-block; min-width: 3ch; text-align: right; }
+  .inbox-list { list-style: none; padding: 0; will-change: transform; }
+  .msg {
+    height: 58px; padding: 9px 14px; border-bottom: 1px solid var(--line);
+    display: grid; grid-template-columns: 26px 1fr; column-gap: 10px; align-content: center;
+    opacity: .42; transition: opacity .5s;
+  }
+  .msg i { grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; background: var(--s2); border: 1px solid var(--line); align-self: center; }
+  .msg b { font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg span { font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .msg .x { display: block; min-width: 0; }
+  .msg .x::after { height: 1.5px; top: 55%; left: 0; right: 0; color: var(--muted); }
+
+  .hero-copy { position: relative; z-index: 2; margin-top: -8px; }
+  .hero h1 { font-size: clamp(36px, 10.4vw, 86px); margin: 12px 0 14px; }
+  .hero h1 .w { display: inline-block; }
+  .lead { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 46ch; }
+  .lead strong { color: var(--text); font-weight: 500; }
+  .ctas { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
+  .count { min-height: 1.5em; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .count b { color: var(--text); }
+
+  @media (min-width: 900px) {
+    .hero { padding-top: 40px; }
+    .hero .wrap { grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; }
+    .inbox { order: 2; height: 540px; }
+    .hero-copy { margin-top: 0; }
+  }
+
+  /* Cifras */
+  .data { padding-block: clamp(72px, 12vw, 160px); border-top: 1px solid var(--line); }
+  .data h2 { font-size: clamp(32px, 6.4vw, 72px); max-width: 15ch; margin-top: 14px; }
+  .data h2 .dim { color: var(--muted); }
+  .stats { margin-top: clamp(40px, 7vw, 80px); border-top: 1px solid var(--line); }
+  .stat { display: grid; gap: 4px 40px; padding: 26px 0 28px; border-bottom: 1px solid var(--line); }
+  .stat .n { font-size: clamp(64px, 17vw, 168px); font-weight: 700; letter-spacing: -.06em; line-height: .9; font-variant-numeric: tabular-nums; }
+  .stat .n small { font-size: .26em; letter-spacing: -.02em; color: var(--muted); font-weight: 500; margin-left: .3em; }
+  .stat p { font-size: clamp(17px, 2.2vw, 22px); max-width: 30ch; align-self: end; }
+  .stat p .x { color: var(--muted); }
+  .stat.hot .n { color: var(--teal); }
+  .src { margin-top: 18px; font-size: 13px; color: var(--muted); }
+  @media (min-width: 760px) { .stat { grid-template-columns: minmax(0, 1.1fr) 1fr; align-items: end; } }
+
+  /* Ruido -> persona */
+  .vs { border-top: 1px solid var(--line); }
+  .stage { position: relative; padding-block: 72px; }
+  .vs-cap { position: relative; z-index: 3; max-width: 680px; margin-inline: auto; padding-inline: var(--pad); text-align: center; }
+  .vs-cap h2 { font-size: clamp(30px, 6vw, 64px); }
+  .vs-cap .b { display: block; }
+  .noise {
+    position: relative; height: 320px; overflow: hidden; margin-top: 32px;
+    font: 400 12px/1.55 var(--mono); color: #5d6571; padding-inline: 12px; text-align: justify; word-break: break-word;
+    -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  }
+  .noise p + p { margin-top: 2px; }
+  .noise em { font-style: normal; color: var(--muted); }
+  .card-zone { position: relative; z-index: 3; display: grid; place-items: center; margin-top: -40px; padding-inline: var(--pad); }
+  .card {
+    width: min(100%, 380px); background: var(--s1); border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
+    border-radius: 22px; padding: 20px; box-shadow: 0 30px 80px -20px rgba(14, 176, 164, .28);
+  }
+  .card-top { display: flex; justify-content: space-between; font: 500 11px/1 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .who { display: flex; gap: 12px; align-items: center; margin: 18px 0 16px; }
+  .face { width: 46px; height: 46px; border-radius: 50%; flex: none; border: 1px dashed rgba(14, 176, 164, .6); background: radial-gradient(circle at 50% 38%, #2a333f 0 22%, transparent 23%), radial-gradient(ellipse at 50% 100%, #2a333f 0 45%, transparent 46%), var(--s2); }
+  .who b { display: block; font-size: 16px; }
+  .who span { font-size: 13px; color: var(--muted); }
+  .why { padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+  .why small { display: block; font: 500 10.5px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .why.q { color: var(--teal); font-weight: 500; font-size: 15px; }
+  .place { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--s2); font-size: 13px; color: var(--muted); }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .acts span { display: grid; place-items: center; height: 42px; border-radius: 10px; font-weight: 700; font-size: 14px; border: 1px solid var(--line); color: var(--muted); }
+  .acts span + span { background: var(--teal); color: #000; border-color: var(--teal); }
+  .tapnote { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+  /* Con JS y movimiento: escenario fijo mientras se recorre la sección */
+  html.anim .vs { height: 260vh; height: 260svh; }
+  html.anim .stage { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0; overflow: hidden; display: grid; }
+  html.anim .stage > * { grid-area: 1 / 1; }
+  html.anim .noise { height: auto; margin: 0; inset: 0; position: absolute; padding-top: 8vh; will-change: transform, opacity; }
+  html.anim .vs-cap { align-self: start; padding-top: max(56px, 9vh); width: 100%; }
+  html.anim .vs-cap .b { position: absolute; inset: max(56px, 9vh) var(--pad) auto; }
+  html.anim .vs-cap .b2 { opacity: 0; }
+  html.anim .card-zone { margin: 0; align-self: end; padding-bottom: max(88px, 11vh); }
+  html.anim .card { opacity: 0; will-change: transform, opacity; }
+  @media (min-width: 900px) {
+    .vs-cap { max-width: 1000px; }
+    .vs-cap h2 { font-size: clamp(36px, 4.4vw, 60px); }
+    .noise { font-size: 14px; line-height: 1.7; }
+    html.anim .card-zone { padding-bottom: max(28px, 5vh); }
+  }
+
+  /* Manifiesto */
+  .mani { padding-block: clamp(80px, 12vw, 160px); border-top: 1px solid var(--line); }
+  .mani-head h2 { font-size: clamp(34px, 7vw, 80px); margin-top: 14px; max-width: 13ch; }
+  .rules { list-style: none; padding: 0; margin-top: clamp(40px, 7vw, 88px); counter-reset: r; }
+  .rule { display: grid; grid-template-columns: auto 1fr; gap: 0 clamp(16px, 3vw, 40px); padding: clamp(28px, 4vw, 44px) 0; border-top: 1px solid var(--line); }
+  .rule::before {
+    counter-increment: r; content: counter(r) "."; grid-row: span 3;
+    font: 700 clamp(40px, 9vw, 104px)/.85 "DM Sans", sans-serif; letter-spacing: -.06em; color: var(--teal);
+    min-width: 1.2ch;
+  }
+  .rule .old { font: 400 13px/1.4 var(--mono); color: var(--muted); }
+  .rule h3 { font-size: clamp(26px, 5vw, 56px); margin: 8px 0 12px; max-width: 18ch; }
+  .rule p { color: var(--muted); max-width: 52ch; font-size: clamp(15px, 1.8vw, 18px); }
+  .rule p b { color: var(--text); font-weight: 500; }
+
+  /* Sitios */
+  .sites { padding-block: clamp(72px, 10vw, 128px); border-top: 1px solid var(--line); }
+  .sites h2 { font-size: clamp(30px, 5.4vw, 60px); max-width: 16ch; margin-top: 14px; }
+  .duo { display: grid; gap: 14px; margin-top: 36px; }
+  .duo article { background: var(--s1); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+  .duo h3 { font-size: 22px; letter-spacing: -.02em; margin: 10px 0 8px; line-height: 1.15; }
+  .duo p { color: var(--muted); }
+  .pro { margin-top: 18px; color: var(--muted); font-size: 15px; }
+  .pro b { color: var(--text); }
+  @media (min-width: 760px) { .duo { grid-template-columns: 1fr 1fr; } }
+
+  /* Cierre + alta */
+  .close { padding-block: clamp(80px, 12vw, 160px) clamp(64px, 9vw, 120px); border-top: 1px solid var(--line); }
+  .motto { font-size: clamp(40px, 10vw, 128px); line-height: .98; max-width: 12ch; letter-spacing: -.045em; }
+  .motto .w { display: inline-block; }
+  .signup { display: grid; gap: 32px; margin-top: clamp(56px, 9vw, 112px); }
+  .signup h2 { font-size: clamp(28px, 4.6vw, 48px); }
+  .signup .lead { margin-top: 12px; }
+  @media (min-width: 900px) { .signup { grid-template-columns: .8fr 1.2fr; gap: 64px; align-items: start; } .signup-head { position: sticky; top: 32px; } }
+  .close [data-alta] {
+    --alta-bg: #0d1117; --alta-field: #000; --alta-line: rgba(246, 248, 251, .12); --alta-text: #f6f8fb;
+    --alta-muted: #9aa4b2; --alta-accent: #0eb0a4; --alta-accent-text: #000; --alta-radius: 18px;
+  }
+  .alta-hecho h3 { font-size: clamp(36px, 7vw, 56px); letter-spacing: -.03em; }
+  .alta-hecho p { font-size: 17px; }
+  .alta-hecho .x { color: var(--text); }
+  .firma { margin-top: 10px; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+  .firma span { font-size: 26px; font-weight: 700; color: var(--teal); letter-spacing: -.02em; }
+  .firma i { display: block; width: 180px; height: 2px; background: var(--teal); transform-origin: left; transition: transform .9s var(--ease) .9s; }
+  .firma small { font: 400 11px/1 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+
+  footer { border-top: 1px solid var(--line); padding: 40px 0 calc(96px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
+  footer .wrap { display: grid; gap: 20px; }
+  footer .rings { width: 64px; height: 40px; }
+  @media (min-width: 760px) { footer { padding-bottom: 48px; } footer .wrap { grid-template-columns: auto 1fr auto; align-items: center; gap: 28px; } }
+  footer a { color: var(--teal); font-weight: 700; text-decoration: none; }
+
+  /* CTA flotante en móvil */
+  .float {
+    position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20;
+    transform: translate(-50%, 160%); transition: transform .45s var(--ease);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .6); display: none; white-space: nowrap;
+  }
+  html.js .float { display: inline-flex; }
+  .float.on { transform: translate(-50%, 0); }
+  @media (min-width: 900px) { html.js .float { display: none; } }
+
+  /* Estados iniciales del movimiento (solo con JS y sin reduced-motion) */
+  html.anim .msg { opacity: 0; transform: translateY(-8px); transition: opacity .35s, transform .35s var(--ease); }
+  html.anim .msg.on { opacity: 1; transform: none; }
+  html.anim .msg.on.k { opacity: .42; transition-duration: .6s; }
+  html.anim .msg .x::after { transform: scaleX(0); transition-duration: .32s; }
+  html.anim .msg.k .x::after { transform: scaleX(1); }
+  html.anim .inbox-list { transition: transform .38s var(--ease); }
+  html.anim .hero h1 .w { opacity: 0; transform: translateY(.35em); transition: opacity .55s, transform .7s var(--ease); transition-delay: calc(var(--i) * 55ms); }
+  html.anim .hero.go h1 .w { opacity: 1; transform: none; }
+  html.anim .hero .lead, html.anim .hero .ctas, html.anim .hero .eyebrow { opacity: 0; transform: translateY(10px); transition: opacity .6s, transform .7s var(--ease); }
+  html.anim .hero.go .eyebrow { opacity: 1; transform: none; }
+  html.anim .hero.go .lead { opacity: 1; transform: none; transition-delay: .45s; }
+  html.anim .hero.go .ctas { opacity: 1; transform: none; transition-delay: .55s; }
+
+  html.anim .rv { opacity: 0; transform: translateY(22px); transition: opacity .7s, transform .9s var(--ease); }
+  html.anim .rv.in { opacity: 1; transform: none; }
+  html.anim .rv .x::after { transform: scaleX(0); }
+  html.anim .rv.in .x::after { transform: scaleX(1); transition-delay: .45s; }
+  html.anim .rule .old { transition: opacity .6s .9s; }
+  html.anim .rule.rv:not(.in) .old { opacity: 1; }
+  html.anim .rule.rv.in .old { opacity: .8; }
+  html.anim .rule h3, html.anim .rule p { opacity: 0; transform: translateY(14px); transition: opacity .6s, transform .8s var(--ease); }
+  html.anim .rule.in h3 { opacity: 1; transform: none; transition-delay: .75s; }
+  html.anim .rule.in p { opacity: 1; transform: none; transition-delay: .9s; }
+  html.anim .motto .w { opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .8s var(--ease); transition-delay: calc(var(--i) * 70ms); }
+  html.anim .motto.in .w { opacity: 1; transform: none; }
+  html.anim .firma i { transform: scaleX(0); }
+  html.anim .firma.on i { transform: scaleX(1); }
+  html.anim .alta-hecho .x::after { transform: scaleX(0); transition-delay: .5s; }
+  html.anim .alta-hecho.on .x::after { transform: scaleX(1); }
+</style>
+<link rel="stylesheet" href="/shared/alta.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Kith, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="7" fill="none" stroke="#0EB0A4" stroke-width="3"/><circle cx="20" cy="16" r="7" fill="none" stroke="#F6F8FB" stroke-width="3"/></svg>
+      <span data-brand>Kith</span>
+    </a>
+    <a class="sign" href="#alta">Firmar</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap">
+      <div class="inbox" aria-hidden="true">
+        <div class="inbox-top"><span>Bandeja de entrada</span><span><b data-unread>297</b> sin leer</span></div>
+        <ul class="inbox-list" data-inbox>
+          <li class="msg"><i></i><b>Visionario · Speaker · Experto en IA</b><span class="x">Hola, {nombre}! He visto tu perfil y me encantaría conectar para explorar sinergias</span></li>
+          <li class="msg"><i></i><b>Alguien que no conoces</b><span class="x">Espero que estés genial. ¿Tienes 15 min esta semana?</span></li>
+          <li class="msg"><i></i><b>Growth · Ninja del B2B</b><span class="x">Me ha impresionado mucho tu trayectoria en {sector}. Me encantaría…</span></li>
+          <li class="msg"><i></i><b>Otra persona que no conoces</b><span class="x">Solo quería volver a subir este mensaje a lo alto de tu bandeja</span></li>
+          <li class="msg"><i></i><b>CEO de algo · 3.er grado</b><span class="x">Creo que podríamos aportarnos mucho valor mutuamente</span></li>
+          <li class="msg"><i></i><b>Apasionado/a de la innovación</b><span class="x">Espero que este mensaje te encuentre bien. Te escribo porque…</span></li>
+          <li class="msg"><i></i><b>Alguien que no conoces</b><span class="x">Hola de nuevo, {nombre}. ¿Pudiste ver mi mensaje anterior?</span></li>
+          <li class="msg"><i></i><b>Fundador/a en modo sigilo</b><span class="x">¿Un café virtual rápido? Prometo que son solo 15 min</span></li>
+          <li class="msg"><i></i><b>Recruiter de {empresa}</b><span class="x">Tu perfil encaja perfectamente con una oportunidad única</span></li>
+          <li class="msg"><i></i><b>Visionario · Speaker · Experto en IA</b><span class="x">Hola, {nombre}! Me encantaría añadirte a mi red profesional</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-copy">
+        <p class="eyebrow"><b>Manifiesto anti-ruido</b> · beta</p>
+        <h1 id="h1" data-split>Una IA puede escribirte mil mensajes. <span class="teal">No puede haberte visto.</span></h1>
+        <p class="lead"><span data-brand>Kith</span> te propone <strong>hasta 3 personas por semana, a ciegas</strong>. Os conocéis en persona o no os conocéis.</p>
+        <div class="ctas">
+          <a class="btn" href="#alta">Firmar y entrar en la beta</a>
+          <a class="link" href="#manifiesto">Leer el manifiesto</a>
+        </div>
+        <p class="count" data-contador aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="data" aria-labelledby="h-data">
+    <div class="wrap">
+      <p class="eyebrow rv">El problema</p>
+      <h2 id="h-data" class="rv">Escribir un mensaje ya no cuesta nada. <span class="dim">Por eso ya no vale nada.</span></h2>
+      <div class="stats">
+        <div class="stat rv"><div class="n">91<small>de 200</small></div><p>reciben a menudo mensajes que parecen escritos por una IA.</p></div>
+        <div class="stat rv"><div class="n">22<small>de 32</small></div><p>de quienes contratan reciben más de 20 mensajes de desconocidos al mes.</p></div>
+        <div class="stat rv"><div class="n">63<small>frente a 20</small></div><p>eligen a antiguos compañeros como el canal más útil. 20 eligen <span class="x">LinkedIn</span>.</p></div>
+        <div class="stat rv"><div class="n">196<small>de 415</small></div><p>relaciones en las que no se atreverían a pedir ayuda. Y eso que ya se conocen.</p></div>
+        <div class="stat hot rv"><div class="n">13×</div><p>más probabilidad de que te contraten si llegas por alguien que te conoce, según Nova.</p></div>
+      </div>
+      <p class="src">Encuesta de networking del kit de Nova: 200 profesionales en España, anonimizada. El dato de 13× es de Nova.</p>
+    </div>
+  </section>
+
+  <section class="vs" id="ruido" aria-labelledby="h-vs">
+    <div class="stage" data-stage>
+      <div class="noise" data-noise aria-hidden="true">
+        <p>Hola, {nombre}! He visto tu perfil y me encantaría conectar · Espero que estés genial · <em>¿Tienes 15 min esta semana?</em> · Me encantaría explorar sinergias · Creo que podríamos aportarnos valor mutuamente · Solo quería volver a subir este mensaje · Hola de nuevo, {nombre} · ¿Pudiste ver mi mensaje anterior? · <em>Espero que este mensaje te encuentre bien</em> · Tu perfil encaja con una oportunidad única · Te escribo porque me ha impresionado tu trayectoria en {sector} ·</p>
+        <p>¿Un café virtual rápido? · Prometo que son 15 min · Como líder apasionado/a por la innovación seguro que te interesa · <em>Me encantaría añadirte a mi red</em> · Hola, {nombre}! · Estamos revolucionando el sector · ¿Hablamos? · Te dejo mi calendario por aquí · Sé que estás muy liado/a pero · Una pregunta rápida · <em>Espero que estés genial</em> · He visto que compartimos conexiones · Me encantaría conocer tu opinión ·</p>
+        <p>Hola, {nombre}! He visto tu perfil · Potencia tu marca personal · <em>¿Tienes 15 min esta semana?</em> · Exploremos sinergias · Solo quería hacer seguimiento · Te escribo de nuevo por si se perdió · Felicidades por tu logro · Me encantaría conectar · Espero que estés genial · Hola de nuevo · <em>¿Pudiste ver mi mensaje anterior?</em> · Una oportunidad que no puedes dejar pasar · ¿Te viene bien el jueves? · ¿Y el viernes? ·</p>
+        <p>Espero que este mensaje te encuentre bien · <em>Me encantaría explorar sinergias</em> · Hola, {nombre}! · 15 min · Creo que encajamos · Mi equipo está revolucionando · Te escribo porque · Hola de nuevo, {nombre} · <em>Solo quería volver a subir este mensaje</em> · ¿Un café virtual? · Me ha impresionado tu trayectoria · Espero que estés genial · ¿Tienes 15 min? · Conectemos · Sinergias · Valor mutuo ·</p>
+        <p>Hola, {nombre}! He visto tu perfil y me encantaría conectar · <em>Espero que estés genial</em> · ¿Tienes 15 min esta semana? · Me encantaría explorar sinergias · Creo que podríamos aportarnos valor mutuamente · Solo quería volver a subir este mensaje · <em>Hola de nuevo, {nombre}</em> · ¿Pudiste ver mi mensaje anterior? · Espero que este mensaje te encuentre bien · Tu perfil encaja con una oportunidad única ·</p>
+        <p>¿Un café virtual rápido? · <em>Prometo que son 15 min</em> · Me encantaría añadirte a mi red · Estamos revolucionando el sector · ¿Hablamos? · Te dejo mi calendario · Una pregunta rápida · He visto que compartimos conexiones · <em>Espero que estés genial</em> · Hola, {nombre}! · Exploremos sinergias · Solo quería hacer seguimiento · Me encantaría conectar · ¿Te viene bien el jueves? ·</p>
+      </div>
+
+      <div class="vs-cap">
+        <h2 id="h-vs">
+          <span class="b b1" data-cap-a>Tu bandeja hoy: 300 mensajes y <span class="x">ninguna persona</span>.</span>
+          <span class="b b2" data-cap-b><span class="sr">Y con <span data-brand>Kith</span>: </span><span class="teal">Una propuesta.</span> Una persona, dos porqués y una pregunta.</span>
+        </h2>
+      </div>
+
+      <div class="card-zone">
+        <div class="card" data-card role="img" aria-label="Ejemplo de propuesta a ciegas: Product Manager senior de fintech en Madrid, con el porqué para cada uno, una primera pregunta y un café a 400 metros de los dos">
+          <div class="card-top"><span>Esta semana</span><span>1 de 3</span></div>
+          <div class="who"><div class="face"></div><div><b>Product Manager · Senior</b><span>Fintech · Madrid</span></div></div>
+          <p class="why"><small>Por qué para ti</small>Pasó de consultoría a producto hace dos años: justo el salto que quieres dar.</p>
+          <p class="why"><small>Por qué para la otra persona</small>Busca a alguien que haya montado equipos de datos. Tú lo has hecho dos veces.</p>
+          <p class="why q"><small>Primera pregunta</small>«¿Qué te habría gustado saber antes de tu primer año en producto?»</p>
+          <div class="place">Café a 400 m de los dos · jueves, 9:00</div>
+          <div class="acts"><span>Pasar</span><span>Quedar</span></div>
+          <p class="tapnote">Nombre y foto: cuando os veáis y hagáis tap.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mani" id="manifiesto" aria-labelledby="h-mani">
+    <div class="wrap">
+      <div class="mani-head">
+        <p class="eyebrow rv">El manifiesto</p>
+        <h2 id="h-mani" class="rv">Siete reglas. Ninguna es negociable.</h2>
+      </div>
+      <ol class="rules">
+        <li class="rule rv">
+          <span class="old"><span class="x">«¿Tienes 15 min esta semana?»</span></span>
+          <h3>Nadie te escribe en frío.</h3>
+          <p>Llegas con un motivo y con una <b>primera pregunta</b> pensada para los dos. Nada de «¿hablamos?».</p>
+        </li>
+        <li class="rule rv">
+          <span class="old"><span class="x">«Me encantaría explorar sinergias»</span></span>
+          <h3>Solo hay propuesta si ganáis los dos.</h3>
+          <p>Cada propuesta trae dos porqués: <b>el tuyo y el de la otra persona</b>. Si falta uno, no hay propuesta.</p>
+        </li>
+        <li class="rule rv">
+          <span class="old"><span class="x">297 sin leer</span></span>
+          <h3>Tres por semana, no trescientas.</h3>
+          <p>Hasta <b>3 propuestas a ciegas</b>: sector, seniority y ciudad. Aceptas o pasas. Si aceptáis los dos, un sitio cerca de los dos y una hora.</p>
+        </li>
+        <li class="rule rv">
+          <span class="old"><span class="x">Foto de perfil con buena luz</span></span>
+          <h3>Nombre y foto, solo cara a cara.</h3>
+          <p>Al llegar, <b>Buscar</b> te lleva hasta la otra persona con una flecha y la distancia. Acercáis los móviles, <b>tap</b>, y aparecen el nombre y la foto.</p>
+        </li>
+        <li class="rule rv">
+          <span class="old"><span class="x">[ + Conectar ]</span></span>
+          <h3>No hay botón de conectar.</h3>
+          <p>Solo se conecta en persona y con el tap la conexión queda verificada. <b>Tu red solo tiene gente que has visto.</b></p>
+        </li>
+        <li class="rule rv">
+          <span class="old"><span class="x">Recomendado por 40 personas que no te conocen</span></span>
+          <h3>Lo que opinas se queda entre nosotros.</h3>
+          <p>Después, una valoración privada de dos toques: <b>¿os ha servido?</b> Con eso mejoran tus siguientes propuestas.</p>
+        </li>
+        <li class="rule rv">
+          <span class="old"><span class="x">Formulario de 40 campos</span></span>
+          <h3>Ni formularios largos ni chat.</h3>
+          <p>Importas tu perfil de Nova y haces una <b>mini entrevista por voz</b>: qué buscas, qué ofreces y cómo te gusta que te escriban. Luego, un repaso de 30 segundos a la semana. Nada más.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sites" aria-labelledby="h-sites">
+    <div class="wrap">
+      <p class="eyebrow rv">Locales y eventos</p>
+      <h2 id="h-sites" class="rv">Las quedadas pasan en sitios de verdad.</h2>
+      <div class="duo">
+        <article class="rv"><p class="eyebrow">Si tienes un local</p><h3>Tu barra como punto de encuentro.</h3><p>Apareces como sitio de quedada cuando estás cerca de los dos. Pagas por salir y se marca como patrocinado. Sin trampas.</p></article>
+        <article class="rv"><p class="eyebrow">Si organizas eventos</p><h3>Agitas el móvil y ya sabes a quién buscar.</h3><p>En modo evento, la sala hace de local: cada asistente descubre a quién tiene que conocer y Buscar le lleva hasta esa persona.</p></article>
+      </div>
+      <p class="pro rv">¿Quieres más? <b>Pro, 9 €/mes</b>: más propuestas y prioridad.</p>
+    </div>
+  </section>
+
+  <section class="close" id="alta" aria-labelledby="h-alta">
+    <div class="wrap">
+      <p class="motto" data-split data-reveal-motto>Solo conoces a alguien cuando <span class="teal">lo has visto.</span></p>
+      <div class="signup">
+        <div class="signup-head rv">
+          <h2 id="h-alta">Firma el manifiesto.</h2>
+          <p class="lead">Traducción: apúntate a la beta. Empezamos este fin de semana con la gente del hackathon Nova × Claude en Madrid. Dinos qué buscas y qué ofreces, y te buscamos a alguien.</p>
+          <p class="count" data-contador aria-live="polite"></p>
+        </div>
+        <div data-alta data-boton="Firmar y entrar en la beta"><template><h3>Firmado.</h3><p>Tu primera propuesta no empezará por <span class="x">«Espero que estés genial»</span>.</p><p class="firma" aria-hidden="true"><span data-firma></span><i></i><small>Firma</small></p></template></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <svg class="rings" viewBox="0 0 64 40" aria-hidden="true"><circle cx="22" cy="20" r="14" fill="none" stroke="#0EB0A4" stroke-width="4"/><circle cx="42" cy="20" r="14" fill="none" stroke="#F6F8FB" stroke-width="4"/></svg>
+    <p><span data-brand>Kith</span> es un prototipo hecho en el hackathon Nova × Claude (Madrid, diciembre de 2026). No es un producto oficial de Nova.</p>
+    <a href="#alta">Firmar el manifiesto</a>
+  </div>
+</footer>
+
+<a class="btn float" href="#alta" data-float tabindex="-1">Firmar el manifiesto</a>
+
+<script src="/shared/alta.js"></script>
+<script>
+(() => {
+  const d = document, root = d.documentElement;
+  const anim = () => root.classList.contains("anim");
+  const $ = (s, c = d) => c.querySelector(s);
+  const $$ = (s, c = d) => [...c.querySelectorAll(s)];
+
+  // Partir en palabras (titular del hero y lema final)
+  $$("[data-split]").forEach((el) => {
+    let i = 0;
+    const walk = (node) => {
+      [...node.childNodes].forEach((n) => {
+        if (n.nodeType === 3) {
+          const frag = d.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach((t) => {
+            if (!t) return;
+            if (/^\s+$/.test(t)) return frag.append(t);
+            const s = d.createElement("span");
+            s.className = "w"; s.style.setProperty("--i", i++); s.textContent = t;
+            frag.append(s);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) walk(n);
+      });
+    };
+    walk(el);
+  });
+
+  // Hero: la bandeja se llena, se tacha y aparece el titular
+  const hero = $(".hero"), list = $("[data-inbox]"), unread = $("[data-unread]");
+  const items = [...list.children];
+  let count = 297;
+  const bump = () => { unread.textContent = ++count; };
+  if (anim()) {
+    const H = items[0].offsetHeight;
+    const N = items.length;
+    list.style.transition = "none";
+    list.style.transform = `translateY(${-N * H}px)`;
+    list.offsetHeight;
+    list.style.transition = "";
+    let k = 0;
+    const step = () => {
+      k++;
+      const idx = N - k;
+      items[idx].classList.add("on");
+      list.style.transform = `translateY(${-idx * H}px)`;
+      bump();
+      if (k < N) setTimeout(step, Math.max(70, 200 - k * 16));
+      else setTimeout(strike, 320);
+    };
+    const strike = () => {
+      items.forEach((it, i) => setTimeout(() => it.classList.add("k"), i * 55));
+      setTimeout(() => hero.classList.add("go"), 380);
+    };
+    setTimeout(step, 250);
+  } else {
+    items.forEach((it) => it.classList.add("on", "k"));
+    hero.classList.add("go");
+  }
+  // La bandeja nunca deja de llenarse
+  let heroVisible = true;
+  setInterval(() => { if (heroVisible && !d.hidden) bump(); }, 2600);
+
+  // Aparición al hacer scroll
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
+  $$(".rv, [data-reveal-motto]").forEach((el) => anim() ? io.observe(el) : el.classList.add("in"));
+
+  // Ruido -> persona, ligado al scroll (sticky nativo, sin bloquear el scroll)
+  const sec = $("#ruido"), noise = $("[data-noise]"), card = $("[data-card]");
+  if (anim()) {
+    const ps = [...noise.children];
+    for (let i = 0; noise.scrollHeight < innerHeight * 1.25 && i < 40; i++) noise.append(ps[i % ps.length].cloneNode(true));
+  }
+  const capA = $("[data-cap-a]"), capB = $("[data-cap-b]");
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let ticking = false, vsOn = false;
+  const upd = () => {
+    ticking = false;
+    if (!anim()) return;
+    const r = sec.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
+    const a = ss(0.18, 0.52, p), b = ss(0.42, 0.78, p);
+    noise.style.opacity = (1 - a * 0.93).toFixed(3);
+    noise.style.transform = `translate3d(0, ${(-p * 8).toFixed(2)}vh, 0) scale(${(1 - a * 0.06).toFixed(4)})`;
+    capA.style.opacity = (1 - ss(0.3, 0.46, p)).toFixed(3);
+    capB.style.opacity = ss(0.46, 0.62, p).toFixed(3);
+    card.style.opacity = b.toFixed(3);
+    card.style.transform = `translate3d(0, ${((1 - b) * 56).toFixed(1)}px, 0) scale(${(0.94 + b * 0.06).toFixed(4)})`;
+  };
+  const onScroll = () => { if (vsOn && !ticking) { ticking = true; requestAnimationFrame(upd); } };
+  new IntersectionObserver((es) => { vsOn = es[0].isIntersecting; if (vsOn) upd(); }).observe(sec);
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll, { passive: true });
+
+  // CTA flotante: después del hero y antes del alta
+  const float = $("[data-float]"), alta = $("#alta");
+  let pastHero = false, atAlta = false;
+  const setFloat = () => float.classList.toggle("on", pastHero && !atAlta);
+  new IntersectionObserver((es) => { heroVisible = es[0].isIntersecting; pastHero = !heroVisible && es[0].boundingClientRect.top < 0; setFloat(); }).observe(hero);
+  new IntersectionObserver((es) => { atAlta = es[0].isIntersecting || es[0].boundingClientRect.top < 0; setFloat(); }, { rootMargin: "0px 0px -20% 0px" }).observe(alta);
+
+  // Remate al firmar
+  d.addEventListener("alta:hecha", (e) => {
+    const done = $(".alta-hecho", e.target);
+    if (!done) return;
+    const name = String((e.detail && e.detail.nombre) || "").trim().slice(0, 40);
+    const f = $("[data-firma]", done);
+    if (f) f.textContent = name || "Tú";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      done.classList.add("on");
+      $(".firma", done)?.classList.add("on");
+    }));
+    done.scrollIntoView({ block: "center", behavior: anim() ? "smooth" : "auto" });
+    float.classList.remove("on");
+  });
+
+  window.__mOk = true;
+})();
+</script>
+</body>
+</html>
