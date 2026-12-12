@@ -403,3 +403,63 @@ test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre
     await app.cerrar();
   }
 });
+
+test("quedada: huecos del par, cambiar una confirmada, cancelar, hora pasada al aceptar y quedada pasada", async () => {
+  let t = Date.parse("2026-12-10T08:00:00Z"); // jueves
+  const { app, llamar } = await arrancar({ ahora: () => t });
+  try {
+    const a = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-h1", nombre: "A", disponibilidad: ["lab-tarde", "fin-manana"] })).json;
+    const b = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-h2", nombre: "B", disponibilidad: ["lab-tarde"] })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    const id = par.quedada_id;
+    let qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    // Huecos: 14 días, en orden, y las tardes entre semana son comunes; las mañanas de fin de semana solo de A.
+    assert.ok(qa.huecos.length > 10);
+    assert.deepEqual(qa.huecos.map((h: any) => h.hora), [...qa.huecos.map((h: any) => h.hora)].sort());
+    assert.ok(qa.huecos.some((h: any) => h.comun) && qa.huecos.some((h: any) => !h.comun));
+    assert.equal(qa.huecos.find((h: any) => h.comun).hora, qa.hora, "lo que propone Kith es el primer hueco común");
+
+    // Los dos aceptan → confirmada. Cambiarla vuelve a propuesta y la tiene que confirmar el otro.
+    await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, b.token)).json.estado, "confirmada");
+    const nueva = qa.huecos.filter((h: any) => h.comun)[2].hora;
+    qa = (await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva })).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.propuesta_por, "yo");
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token)).status, 409);
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, b.token)).json.estado, "confirmada");
+
+    // Con alguien llegado ya no se cambia.
+    await llamar("POST", `/api/quedadas/${id}/llegado`, a.token, {});
+    const r = await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[0].id, hora: nueva });
+    assert.equal(r.status, 409);
+
+    // Pasan más de 3 h sin que llegue el otro: "pasada", y se puede volver a quedar.
+    t = Date.parse(nueva) + 4 * 3600_000;
+    qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(qa.pasada, true);
+    const otraVez = qa.huecos[0].hora;
+    qa = (await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[0].id, hora: otraVez })).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.yo_llegado, false);
+    assert.equal(qa.pasada, undefined);
+
+    // A la acepta cuando la hora ya ha pasado: 409 y Kith propone otra en el futuro.
+    t = Date.parse(otraVez) + 60_000;
+    const tarde = await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    assert.equal(tarde.status, 409);
+    qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.propuesta_por, "kith");
+    assert.ok(Date.parse(qa.hora) > t);
+
+    // Cancelar: los dos ven cancelada, sin huecos, y ya no se puede llegar.
+    qa = (await llamar("POST", `/api/quedadas/${id}/cancelar`, b.token)).json;
+    assert.equal(qa.estado, "cancelada");
+    assert.equal(qa.huecos, undefined);
+    assert.equal((await llamar("GET", `/api/quedadas/${id}`, a.token)).json.estado, "cancelada");
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/llegado`, a.token, {})).status, 409);
+  } finally {
+    await app.cerrar();
+  }
+});

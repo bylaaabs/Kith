@@ -57,6 +57,8 @@ type Quedada = {
   otro_ni_token?: string              // base64 del NIDiscoveryToken del otro, solo cuando los dos han llegado
   a_ciegas: boolean                   // v1.4: por defecto true; false en las quedadas directas de una presentación (la otra persona ya se ve)
   pregunta: string
+  huecos?: { hora: string, comun: boolean }[] // v1.5: horas que se pueden proponer (franjas de los dos, 14 días, en orden; `comun` = les va bien a los dos). Solo mientras se puede cambiar
+  pasada?: boolean                    // v1.5: confirmada (o con solo uno llegado) y la hora pasó hace más de 3 h: "No llegasteis a veros"
 }
 type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: string, empresa: string, ciudad: string }
 type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: string,
@@ -107,8 +109,8 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
 | `GET /api/quedadas` | | `Quedada[]` |
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
-| `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith; pasa a `propuesta_por: "yo"` y la confirma el otro). `local_id` tiene que ser uno de `GET /api/locales?quedada=:id`; `hora`, ISO 8601 futura (máximo 30 días) dentro de 9-12, 13-16 o 17-20 hora de Madrid. Si no, `400` |
-| `POST /api/quedadas/:id/confirmar` | | `Quedada`. Si `propuesta_por = "kith"`, marca `yo_acepto` y pasa a `confirmada` cuando han aceptado los dos. Si la propuso una persona, la confirma la otra (409 si la confirma quien la propuso) |
+| `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith y, v1.5, sobre una `confirmada` mientras nadie haya llegado o una `pasada`; pasa a `propuesta` con `propuesta_por: "yo"`, se borran los "sí" y las llegadas, y la confirma el otro. Con alguien llegado, 409). `local_id` tiene que ser uno de `GET /api/locales?quedada=:id`; `hora`, ISO 8601 futura (máximo 30 días) dentro de 9-12, 13-16 o 17-20 hora de Madrid. Si no, `400` |
+| `POST /api/quedadas/:id/confirmar` | | `Quedada`. Si `propuesta_por = "kith"`, marca `yo_acepto` y pasa a `confirmada` cuando han aceptado los dos. Si la propuso una persona, la confirma la otra (409 si la confirma quien la propuso). v1.5: si la hora ya ha pasado, **409** y Kith propone otra (`propuesta_por: "kith"`, hay que aceptarla de nuevo) |
 | `POST /api/quedadas/:id/llegado` | `{ ni_token?: string }` | `Quedada` |
 | `POST /api/quedadas/:id/cancelar` | | `Quedada` con `estado: "cancelada"`. La puede cancelar cualquiera de los dos mientras no estén `conectados` (409 si ya lo están). Los dos ven solo "cancelada": no se dice quién, y se borran llegadas y tokens de NearbyInteraction. Cancelar otra vez es inocuo. La propuesta sigue en `match`, pero el par puede volver a quedar con otro match |
 | `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada |

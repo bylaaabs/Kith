@@ -9,7 +9,7 @@ import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
 import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
-import { disponibilidadPorDefecto, horaParaQuedada, horaValida, normalizarDisponibilidad } from "./huecos.ts";
+import { disponibilidadPorDefecto, horaParaQuedada, horaValida, huecosDelPar, normalizarDisponibilidad } from "./huecos.ts";
 import { configLimites, crearLimites, ipDe, textoEspera, type ConfigLimites, type Veredicto } from "./limites.ts";
 import { crearPresupuesto, lectorGastoAgentes, TOPE_USUARIO_USD } from "./gasto.ts";
 import { AUDIENCIAS_POR_DEFECTO, clavesDeApple, ErrorApple, verificarIdentityToken, type ObtenerClaves } from "./apple.ts";
@@ -330,8 +330,15 @@ export async function crearApp(o: Opciones = {}) {
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
       a_ciegas: !esDirecta(x),
       pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
+      ...(pasada(x) ? { pasada: true } : {}),
+      ...(["eligiendo", "propuesta", "confirmada"].includes(x.estado) || pasada(x)
+        ? { huecos: huecosDelPar(disponibilidadDe(yo), disponibilidadDe(otro), ahora()) } : {}),
     };
   }
+  // Confirmada (o con solo uno llegado) y la hora pasó hace más de 3 h: no llegasteis a veros.
+  const PASADA_MS = 3 * 3600_000;
+  const pasada = (x: Fila) => ["confirmada", "llegado"].includes(x.estado) && !(x.llegado_a && x.llegado_b)
+    && typeof x.hora === "string" && Date.parse(x.hora) + PASADA_MS < ahora();
   function verConexion(c: Fila, yo: string) {
     const mio = c.a === yo ? c.servido_a : c.servido_b;
     const comunidad = comunidadEnComun(db, yo, otroDe(c, yo));
@@ -773,13 +780,19 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/quedadas\/([^/]+)\/proponer$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
-      if (!["eligiendo", "propuesta"].includes(x.estado)) falla(409, "Esta quedada ya está cerrada.");
+      // También sobre una confirmada mientras nadie haya llegado (vuelve a propuesta y la confirma el otro),
+      // y sobre una que ya pasó sin veros ("Volver a quedar").
+      const confirmadaSinLlegar = x.estado === "confirmada" && !x.llegado_a && !x.llegado_b;
+      if (!["eligiendo", "propuesta"].includes(x.estado) && !confirmadaSinLlegar && !pasada(x)) {
+        falla(409, x.estado === "llegado" ? "Ya habéis llegado: ahora toca encontraros." : "Esta quedada ya está cerrada.");
+      }
       if (typeof body.local_id !== "string" || typeof body.hora !== "string" || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
       // Solo los sitios que Kith sugiere para este par (GET /api/locales?quedada=) y una hora dentro de las franjas.
       const l = sugeridos(x.a, x.b).find((s) => s.id === body.local_id);
       if (!l) falla(400, "Ese sitio no está entre los que Kith sugiere para vosotros.");
       if (!horaValida(body.hora, ahora())) falla(400, "Elige una hora de las próximas semanas, entre 9-12, 13-16 o 17-20 (hora de Madrid).");
-      q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta' WHERE id = ?").run(l!.id, new Date(Date.parse(body.hora)).toISOString(), yo, x.id);
+      q(`UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta', acepta_a = 0, acepta_b = 0,
+           llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL WHERE id = ?`).run(l!.id, new Date(Date.parse(body.hora)).toISOString(), yo, x.id);
       const otro = otroDe(x, yo);
       if (esAuto(otro)) programar(() => autoConfirma(x.id, yo));
       return verQuedada(quedadaDe(x.id, yo), yo);
@@ -789,6 +802,13 @@ export async function crearApp(o: Opciones = {}) {
       const x = quedadaDe(params[0], yo);
       if (x.estado === "confirmada") return verQuedada(x, yo);
       if (x.estado !== "propuesta") falla(409, "Aún no hay sitio y hora que confirmar.");
+      // Una propuesta aceptada tarde, con la hora ya pasada: Kith busca otra y la tenéis que aceptar los dos.
+      if (typeof x.hora === "string" && Date.parse(x.hora) < ahora()) {
+        kithPropone(x.id);
+        const otro = otroDe(x, yo);
+        if (esAuto(otro)) programar(() => kitPropone(x.id, otro));
+        falla(409, "Esa hora ya ha pasado. Kith os propone otra.");
+      }
       if (x.propuesta_por === "kith") {
         aceptarKith(x.id, yo);
         return verQuedada(quedadaDe(x.id, yo), yo);
