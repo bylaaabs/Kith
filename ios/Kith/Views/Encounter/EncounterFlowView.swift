@@ -114,7 +114,7 @@ struct EncounterFlowView: View {
         // Cada token propio nuevo se sube al servidor, por si Multipeer no llega a conectar.
         encounter.onMyToken = { token in
             guard let qid, !app.demoMode else { return }
-            Task { _ = try? await app.service.llegado(quedada: qid, niToken: token) }
+            Task { _ = try? await app.servicioEncuentro.llegado(quedada: qid, niToken: token) }
         }
         encounter.start(
             myId: u?.id ?? "yo",
@@ -151,7 +151,7 @@ struct EncounterFlowView: View {
         let deadline = Date.now.addingTimeInterval(30)
         while Date.now < deadline, !Task.isCancelled {
             do {
-                let r = try await app.service.tap(con: otroId)
+                let r = try await app.servicioEncuentro.tap(con: otroId)
                 if r.estado == .conectados, let c = r.conexion {
                     revealCount += 1
                     withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }

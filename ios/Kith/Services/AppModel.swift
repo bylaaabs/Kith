@@ -101,6 +101,14 @@ final class AppModel {
         #endif
     }
 
+    /// Para lo que pasa entre dos iPhone (tap, Buscar, agitar): el servidor real aunque otra pantalla
+    /// haya caído en demo automático. Solo el modo demo elegido a mano usa los datos de ejemplo.
+    var servicioEncuentro: any KithService {
+        if demoManual || token == nil { return service }
+        guard let url = URL(string: serverURL) else { return service }
+        return APIClient(baseURL: url, token: token)
+    }
+
     var service: any KithService {
         if demoMode { return demo }
         guard let url = URL(string: serverURL) else { return demo }
@@ -154,8 +162,8 @@ final class AppModel {
         var intento = 0
         while true {
             do {
-                return try await op(service)
-            } catch KithError.sinRespuesta where !demoMode {
+                return try await op(sinFallbackDemo ? servicioEncuentro : service)
+            } catch KithError.sinRespuesta where sinFallbackDemo || !demoMode {
                 let maximo = sinFallbackDemo ? reintentos : 1
                 if intento < maximo, !Task.isCancelled {
                     intento += 1
