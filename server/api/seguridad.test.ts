@@ -58,6 +58,35 @@ test("tap: en una quedada confirmada la persona del kit sí contesta sola (demo 
   } finally { await app.cerrar(); }
 });
 
+test("stub: las propuestas de todo el kit no sacan empresas ni nombres ni referencias (P26)", async () => {
+  const { crearMotorStub } = await import("./motor-stub.ts");
+  const { dataset } = await import("./kit.ts");
+  const { identificables, esAnonimo } = await import("../agents/match.ts");
+  const motor = crearMotorStub({ personas: () => dataset.personas, relaciones: dataset.relaciones });
+  const porId = new Map(dataset.personas.map((p) => [p.id, p]));
+  let n = 0;
+  for (const p of dataset.personas) {
+    for (const pm of await motor.proponerPara(p.id)) {
+      n++;
+      const visible = [pm.porque_para_a, pm.porque_para_b, pm.pregunta, ...pm.citas.map((c) => c.texto)].join(" \n ");
+      const prohibidos = identificables(p, porId.get(pm.b)!);
+      assert.ok(esAnonimo(visible, prohibidos), `${p.id}>${pm.b} filtra identidad: ${visible}`);
+      assert.doesNotMatch(visible, /\(P\d+\)/, "referencia interna P26");
+    }
+  }
+  assert.ok(n > 50, `solo ${n} propuestas generadas`);
+});
+
+test("identificables: un usuario real también queda protegido (nombre completo y empresa)", async () => {
+  const { identificables, esAnonimo } = await import("../agents/match.ts");
+  const { dataset } = await import("./kit.ts");
+  const real = { ...dataset.personas[0], nombre: "Ana Quintero", empresaActual: { empresa_id: "X", empresa: "Kubbo", puesto: "CTO", inicio: "2020-01", fin: null, actual: true }, historial: [] };
+  const prohibidos = identificables(real);
+  assert.ok(!esAnonimo("Trabaja en Kubbo", prohibidos));
+  assert.ok(!esAnonimo("Habla con Quintero", prohibidos));
+  assert.ok(esAnonimo("Busca socio técnico", prohibidos));
+});
+
 test("demo/entrar solo con personas del kit y demo/pareja exige token de uno de los dos", async () => {
   const { app, llamar, alta } = await arrancar();
   try {
