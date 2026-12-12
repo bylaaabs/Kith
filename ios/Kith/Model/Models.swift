@@ -75,13 +75,25 @@ nonisolated struct Local: Codable, Hashable, Identifiable, Sendable {
     var id: String
     var nombre: String
     var barrio: String
-    var minutosA: Int
-    var minutosB: Int
+    /// Minutos andando desde ti y desde la otra persona. `nil` si el servidor no sabe por dónde anda (sin zona): no se inventan.
+    var minutosA: Int?
+    var minutosB: Int?
     var patrocinado: Bool
     var oferta: String?
     var fotoUrl: String?
     var lat: Double
     var lon: Double
+}
+
+nonisolated extension Local {
+    /// "8 min para los dos", "5 min desde ti" o `nil` si no hay minutos de verdad.
+    var textoMinutos: String? {
+        switch (minutosA, minutosB) {
+        case let (a?, b?): "\(max(a, b)) min para los dos"
+        case let (a?, nil): "\(a) min desde ti"
+        default: nil
+        }
+    }
 }
 
 nonisolated enum EstadoQuedada: String, Codable, Sendable {
