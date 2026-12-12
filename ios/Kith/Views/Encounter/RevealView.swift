@@ -233,6 +233,9 @@ struct RatingView: View {
     let conexion: Conexion
     let onDone: () -> Void
     @State private var sent: Bool?
+    /// Se está guardando esta respuesta (la confirmación solo sale cuando el servidor la ha guardado).
+    @State private var enviando: Bool?
+    @State private var fallo: String?
 
     private var nombre: String {
         conexion.otra.nombre.split(separator: " ").first.map(String.init) ?? "la otra persona"
@@ -255,13 +258,24 @@ struct RatingView: View {
                 .multilineTextAlignment(.center)
             Group {
                 if sent == nil {
-                    HStack(spacing: 12) {
-                        Button("No tanto") { Task { await valorar(false) } }
-                            .buttonStyle(.kithSecundarioClaro)
-                            .accessibilityAddTraits(sent == false ? .isSelected : [])
-                        Button("Sí, mucho") { Task { await valorar(true) } }
-                            .buttonStyle(.kithPrimarySobreClaro)
-                            .accessibilityAddTraits(sent == true ? .isSelected : [])
+                    VStack(spacing: 10) {
+                        HStack(spacing: 12) {
+                            Button { Task { await valorar(false) } } label: {
+                                if enviando == false { ProgressView().tint(.white) } else { Text("No tanto") }
+                            }
+                            .buttonStyle(RespuestaCristal())
+                            Button { Task { await valorar(true) } } label: {
+                                if enviando == true { ProgressView().tint(Theme.noche) } else { Text("Sí, mucho") }
+                            }
+                            .buttonStyle(BotonBlancoKith())
+                        }
+                        .disabled(enviando != nil)
+                        if let fallo {
+                            Label(fallo, systemImage: "exclamationmark.circle.fill")
+                                .font(.kithTexto(15, .semibold))
+                                .foregroundStyle(.white)
+                                .transition(.opacity)
+                        }
                     }
                     .transition(.opacity)
                 } else {
@@ -275,25 +289,59 @@ struct RatingView: View {
             }
             .contentTransition(.opacity)
             .animation(.smooth(duration: 0.25), value: sent)
-            .sensoryFeedback(.selection, trigger: sent)
+            .animation(.smooth(duration: 0.25), value: fallo)
+            .sensoryFeedback(.success, trigger: sent) { _, nuevo in nuevo != nil }
+            .sensoryFeedback(.warning, trigger: fallo) { _, nuevo in nuevo != nil }
             Spacer(minLength: 8)
-            Button("Más tarde", action: onDone)
-                .font(.kithTexto(17, .semibold))
-                .foregroundStyle(.white)
-                .frame(minHeight: Theme.minTouch)
-                .opacity(sent == nil ? 1 : 0)
+            Button(action: onDone) {
+                Text("Más tarde")
+                    .font(.kithTexto(17, .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: Theme.minTouch)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.softPlain)
+            .opacity(sent == nil ? 1 : 0)
+            .disabled(sent != nil)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
     }
 
+    /// Solo da las gracias cuando el servidor lo ha guardado; si falla, lo dice y deja volver a probar.
     private func valorar(_ servido: Bool) async {
-        guard sent == nil else { return }
-        sent = servido
+        guard sent == nil, enviando == nil else { return }
+        enviando = servido
+        fallo = nil
         let id = conexion.id
-        _ = await app.intentar(reintentos: 0, silencioso: true) { try await $0.valorar(conexion: id, servido: servido) }
-        if !reduceMotion { try? await Task.sleep(for: .milliseconds(600)) }
+        let r = await app.intentar(reintentos: 1, silencioso: true) { try await $0.valorar(conexion: id, servido: servido) }
+        enviando = nil
+        guard r != nil else {
+            fallo = "No se ha guardado. Prueba otra vez."
+            return
+        }
+        sent = servido
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 900 : 1100))
         onDone()
+    }
+}
+
+/// Respuesta secundaria sobre el azul: cápsula de cristal con texto blanco (la principal es `BotonBlancoKith`).
+private struct RespuestaCristal: ButtonStyle {
+    @Environment(\.isEnabled) private var activo
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.kith(.headline))
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .foregroundStyle(.white)
+            .background(Color.white.opacity(0.16), in: .capsule)
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.5), lineWidth: 1))
+            .opacity(activo ? 1 : 0.6)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, p in p }
+            .contentShape(.capsule)
     }
 }
