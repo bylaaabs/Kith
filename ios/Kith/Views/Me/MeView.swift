@@ -275,9 +275,9 @@ struct WeeklyReviewView: View {
                 Button {
                     Task { await enviar() }
                 } label: {
-                    if sending { ProgressView().tint(.white) } else { Text("Enviar") }
+                    if sending { ProgressView().tint(Theme.noche) } else { Text("Enviar") }
                 }
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(BotonBlancoKith())
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || sending)
             }
             Spacer()

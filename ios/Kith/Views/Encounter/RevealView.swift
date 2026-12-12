@@ -83,7 +83,7 @@ struct RevealView: View {
                 Spacer()
                 VStack(spacing: 4) {
                     Button("Listo", action: onListo)
-                        .buttonStyle(.kithPrimarySobreClaro)
+                        .buttonStyle(BotonBlancoKith())
                     Text("Ya está en Tus kith.")
                         .font(.kithTexto(15, .semibold))
                         .foregroundStyle(Color.white.opacity(0.9))
@@ -260,7 +260,7 @@ struct RatingView: View {
                             .buttonStyle(.kithSecundarioClaro)
                             .accessibilityAddTraits(sent == false ? .isSelected : [])
                         Button("Sí, mucho") { Task { await valorar(true) } }
-                            .buttonStyle(.kithPrimarySobreClaro)
+                            .buttonStyle(BotonBlancoKith())
                             .accessibilityAddTraits(sent == true ? .isSelected : [])
                     }
                     .transition(.opacity)

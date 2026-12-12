@@ -106,7 +106,7 @@ struct PresentacionAcciones: View {
     }
 
     /// El texto del botón, o la rueda mientras su acción espera al servidor.
-    @ViewBuilder private func etiqueta(_ a: PresentacionAccion, _ titulo: String, rueda: Color = .white) -> some View {
+    @ViewBuilder private func etiqueta(_ a: PresentacionAccion, _ titulo: String, rueda: Color = Theme.noche) -> some View {
         if enVuelo == a {
             ProgressView().tint(rueda).accessibilityLabel("Enviando")
         } else {

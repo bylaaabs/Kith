@@ -124,7 +124,7 @@ struct NetworkView: View {
                 .foregroundStyle(Theme.blancoSuave)
                 .multilineTextAlignment(.center)
             Button("Ver mi café de esta semana") { app.selectedTab = .propuestas }
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(BotonBlancoKith())
                 .padding(.horizontal, 24)
                 .padding(.top, 6)
         }
