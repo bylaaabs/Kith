@@ -91,6 +91,9 @@ test("recorrido completo con dos móviles: propuesta → match → quedada → l
     assert.equal(tapB.conexion.origen, "quedada");
     assert.equal((await llamar("POST", "/api/tap", ta, { con: idB })).json.estado, "conectados", "el primero se entera al repetir");
     assert.equal((await llamar("GET", `/api/quedadas/${qid}`, ta)).json.estado, "conectados");
+    const tarde = await llamar("POST", `/api/quedadas/${qid}/cancelar`, tb);
+    assert.equal(tarde.status, 409, "ya conectados, el café cuenta y no se cancela");
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, ta)).json.estado, "conectados");
 
     const red = (await llamar("GET", "/api/red", ta)).json.filter((c: any) => c.origen === "quedada"); // la demo siembra más encuentros
     assert.equal(red.length, 1);
