@@ -9,6 +9,9 @@ struct NetworkView: View {
     @State private var rating: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
+    /// Gracias con rasgo (v1.5): recibidas y enviadas. `nil` hasta que llegan (o si el servidor no las tiene).
+    @State private var gracias: GraciasLista?
+    @State private var graciasPara: Conexion?
     /// Hitos ya celebrados (una vez cada uno), separados por comas. Lo comparte con la unión de las presentaciones.
     @AppStorage("kith.celebrados") private var celebrados = ""
     @State private var hito: Hito?
@@ -16,44 +19,7 @@ struct NetworkView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Tus kith")
-                            .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
-                            .accessibilityAddTraits(.isHeader)
-                        if let n = conexiones?.count, n > 0 {
-                            Text(n == 1 ? "1 persona con la que ya has tomado café" : "\(n) personas con las que ya has tomado café")
-                                .font(.kithTexto(15, .semibold))
-                                .foregroundStyle(Theme.blancoSuave)
-                                .contentTransition(.numericText())
-                        }
-                    }
-                    .padding(.trailing, Theme.minTouch + 8)
-                    .padding(.bottom, 4)
-                    if let hito {
-                        TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                    }
-                    PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
-                        .padding(.bottom, 8)
-                    if let conexiones {
-                        if conexiones.isEmpty {
-                            vacio
-                        } else {
-                            ForEach(Array(conexiones.enumerated()), id: \.element.id) { indice, c in
-                                ConnectionRow(conexion: c) { rating = c }
-                                    .entradaKith(min(0.06 * Double(indice), 0.3))
-                            }
-                        }
-                    } else {
-                        ForEach(0..<2, id: \.self) { _ in FilaFantasma() }
-                    }
-                }
-                .padding(.horizontal, Theme.margin)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-            }
+            lista
             .foregroundStyle(.white)
             .kithFondo(.red)
             .barraKith()
@@ -88,12 +54,61 @@ struct NetworkView: View {
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)
             }
-            .sheet(item: $rating, onDismiss: { Task { await cargar() } }) { c in
+            .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
                 RatingView(conexion: c) { rating = nil }
                     .presentationDetents([.medium])
                     .presentationBackground { FondoKith(fondo: .red) }
             }
+            .modifier(HojaGracias(conexion: $graciasPara, pendiente: gracias?.pendiente?.id) { await cargar(); await recargarGraciasLuego() })
         }
+    }
+
+    private var lista: some View {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Tus kith")
+                    .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                    .accessibilityAddTraits(.isHeader)
+                if let n = conexiones?.count, n > 0 {
+                    Text(n == 1 ? "1 persona con la que ya has tomado café" : "\(n) personas con las que ya has tomado café")
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.blancoSuave)
+                        .contentTransition(.numericText())
+                }
+            }
+            .padding(.trailing, Theme.minTouch + 8)
+            .padding(.bottom, 4)
+            if let hito {
+                TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+            if let pendiente = gracias?.pendiente {
+                GraciasRecibidaCard(gracias: pendiente) { await reaccionar($0) }
+                    .id(pendiente.id)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
+            PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
+                .padding(.bottom, 8)
+            if let conexiones {
+                if conexiones.isEmpty {
+                    vacio
+                } else {
+                    ForEach(Array(conexiones.enumerated()), id: \.element.id) { indice, c in
+                        ConnectionRow(conexion: c, enviada: gracias?.enviada(conexion: c.id),
+                                      recibida: gracias?.recibida(conexion: c.id),
+                                      onGracias: { graciasPara = c }) { rating = c }
+                            .entradaKith(min(0.06 * Double(indice), 0.3))
+                    }
+                }
+            } else {
+                ForEach(0..<2, id: \.self) { _ in FilaFantasma() }
+            }
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 8)
+        .padding(.bottom, 24)
+    }
     }
 
     #if DEBUG
@@ -136,7 +151,31 @@ struct NetworkView: View {
     private func cargar() async {
         if let c = await app.intentar({ try await $0.red() }) { conexiones = c }
         await app.cargarPresentaciones()
+        await cargarGracias()
         revisarHitos()
+    }
+
+    private func cargarGracias() async {
+        guard let g = await app.cargarGracias(), g != gracias else { return }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2)) { gracias = g }
+    }
+
+    /// Las gracias de vuelta (en la demo, la persona del kit contesta a los 3 s) llegan sin tener que tirar para refrescar.
+    private func recargarGraciasLuego() async {
+        try? await Task.sleep(for: .seconds(3.5))
+        await cargarGracias()
+    }
+
+    /// «Me ha alegrado el día»: la tarjeta enseña «Se lo hemos dicho» un momento y luego deja sitio a la siguiente.
+    private func reaccionar(_ g: Gracias) async -> Gracias? {
+        guard let r = await app.reaccionar(gracias: g.id) else { return nil }
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            guard var lista = gracias, let i = lista.recibidas.firstIndex(where: { $0.id == r.id }) else { return }
+            lista.recibidas[i] = r
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35)) { gracias = lista }
+        }
+        return r
     }
 
     /// Presentaciones que esperan algo de ti (presentar, responder o ver la respuesta).
@@ -171,6 +210,21 @@ struct NetworkView: View {
         }
         celebrados = nuevos.sorted().joined(separator: ",")
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.2)) { hito = candidato }
+    }
+}
+
+/// Hoja para dar las gracias desde una fila, y el aviso háptico cuando llegan unas nuevas.
+private struct HojaGracias: ViewModifier {
+    @Binding var conexion: Conexion?
+    let pendiente: String?
+    let alCerrar: () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $conexion, onDismiss: { Task { await alCerrar() } }) { c in
+                GraciasComposer(conexion: c) { }
+            }
+            .sensoryFeedback(Haptics.presentado, trigger: pendiente) { antes, ahora in antes == nil && ahora != nil }
     }
 }
 
@@ -248,6 +302,9 @@ private struct FilaFantasma: View {
 /// Fila de un kith: nombre, puesto y empresa, dónde y cuándo. Todo en Allo vía Font.kith, blanco sobre cristal.
 private struct ConnectionRow: View {
     let conexion: Conexion
+    var enviada: Gracias? = nil
+    var recibida: Gracias? = nil
+    var onGracias: () -> Void = {}
     let onRate: () -> Void
 
     var body: some View {
@@ -263,11 +320,23 @@ private struct ConnectionRow: View {
                     .font(.kithDato(13, .semibold, relativeTo: .caption)).foregroundStyle(Theme.blancoSuave)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 ComunidadChip(comunidad: conexion.comunidad, prefijo: "Os conocisteis en").padding(.top, 4)
+                if let recibida { GraciasRecibidaFila(gracias: recibida).padding(.top, 4) }
+                if let enviada { GraciasEnviadaFila(gracias: enviada).padding(.top, 2) }
             }
             Spacer(minLength: 0)
             if conexion.servido == nil {
                 Button(action: onRate) {
                     Text("Valorar")
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.noche)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: Theme.minTouch)
+                        .background(Color.white, in: .capsule)
+                }
+                .buttonStyle(.softPlain)
+            } else if conexion.servido == true, enviada == nil {
+                Button(action: onGracias) {
+                    Text("Dar las gracias")
                         .font(.kithTexto(15, .semibold))
                         .foregroundStyle(Theme.noche)
                         .padding(.horizontal, 14)

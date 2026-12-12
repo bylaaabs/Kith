@@ -227,12 +227,15 @@ extension RevealView {
 }
 
 /// Valoración privada de 2 toques: alimenta el emparejamiento, el otro no la ve. Va después del café, desde Tus kith.
+/// Si te sirvió, ofrece dar las gracias con un rasgo (`GraciasComposer`).
 struct RatingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let conexion: Conexion
     let onDone: () -> Void
     @State private var sent: Bool?
+    /// Te sirvió: se ofrece dar las gracias (curso.md, momento 9).
+    @State private var verGracias = false
 
     private var nombre: String {
         conexion.otra.nombre.split(separator: " ").first.map(String.init) ?? "la otra persona"
@@ -249,10 +252,12 @@ struct RatingView: View {
                 .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
-            Text("Es privado: \(nombre) no lo verá. Sirve para afinar tus próximos cafés.")
-                .font(.kithTexto(16, .semibold))
-                .foregroundStyle(Color.white.opacity(0.9))
-                .multilineTextAlignment(.center)
+            if sent != true {
+                Text("Es privado: \(nombre) no lo verá. Sirve para afinar tus próximos cafés.")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+            }
             Group {
                 if sent == nil {
                     HStack(spacing: 12) {
@@ -262,6 +267,20 @@ struct RatingView: View {
                         Button("Sí, mucho") { Task { await valorar(true) } }
                             .buttonStyle(.kithPrimarySobreClaro)
                             .accessibilityAddTraits(sent == true ? .isSelected : [])
+                    }
+                    .transition(.opacity)
+                } else if sent == true {
+                    VStack(spacing: 6) {
+                        Text("¿Le das las gracias?")
+                            .font(.kithDisplay(20, .bold, relativeTo: .title3))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                        Button("Dar las gracias") { verGracias = true }
+                            .buttonStyle(BotonBlancoKith())
+                        Button("Ahora no", action: onDone)
+                            .font(.kithTexto(17, .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
                     }
                     .transition(.opacity)
                 } else {
@@ -277,15 +296,20 @@ struct RatingView: View {
             .animation(.smooth(duration: 0.25), value: sent)
             .sensoryFeedback(.selection, trigger: sent)
             Spacer(minLength: 8)
-            Button("Más tarde", action: onDone)
-                .font(.kithTexto(17, .semibold))
-                .foregroundStyle(.white)
-                .frame(minHeight: Theme.minTouch)
-                .opacity(sent == nil ? 1 : 0)
+            if sent != true {
+                Button("Más tarde", action: onDone)
+                    .font(.kithTexto(17, .semibold))
+                    .foregroundStyle(.white)
+                    .frame(minHeight: Theme.minTouch)
+                    .opacity(sent == nil ? 1 : 0)
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
+        .sheet(isPresented: $verGracias) {
+            GraciasComposer(conexion: conexion) { onDone() }
+        }
     }
 
     private func valorar(_ servido: Bool) async {
@@ -293,6 +317,8 @@ struct RatingView: View {
         sent = servido
         let id = conexion.id
         _ = await app.intentar(reintentos: 0, silencioso: true) { try await $0.valorar(conexion: id, servido: servido) }
+        // Te sirvió: se queda abierta con «¿Le das las gracias?» hasta que elijas.
+        if servido { return }
         if !reduceMotion { try? await Task.sleep(for: .milliseconds(600)) }
         onDone()
     }
