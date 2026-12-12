@@ -6,3 +6,4 @@ node_modules/
 server/data/kith.db*
 !.env.example
 /datos/
+web/landing/*.db*

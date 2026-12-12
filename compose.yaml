@@ -1,4 +1,4 @@
-# Despliegue en laaabs-2: `docker compose up -d --build`. Guía completa en docs/despliegue.md.
+# Despliegue en laaabs-2 (API de Kith + landing): `docker compose up -d --build`. Guía completa en docs/despliegue.md.
 # Con el túnel de Cloudflare (https, sin abrir puertos): `docker compose --profile tunel up -d --build`.
 services:
   kith:
@@ -15,6 +15,23 @@ services:
       - "${BIND:-0.0.0.0}:${PORT:-8787}:8787"
     volumes:
       - ./datos:/datos
+
+  # Landing con alta (web/landing). Misma imagen; altas en ./datos/altas.db.
+  landing:
+    image: kith-server
+    restart: unless-stopped
+    command: ["node", "web/landing/server.ts"]
+    environment:
+      PORT: "8788"
+      LANDING_DB: /datos/altas.db
+    ports:
+      - "${BIND:-0.0.0.0}:${LANDING_PORT:-8788}:8788"
+    volumes:
+      - ./datos:/datos
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    depends_on:
+      - kith
 
   tunel:
     profiles: ["tunel"]
