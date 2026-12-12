@@ -24,24 +24,21 @@ struct MatchView: View {
     var body: some View {
         VStack(spacing: 28) {
             Spacer()
-            ZStack {
-                Circle()
-                    .strokeBorder(Theme.accent, lineWidth: 10)
-                    .frame(width: 130, height: 130)
-                    .offset(x: juntos ? -38 : -170)
-                Circle()
-                    .strokeBorder(Theme.accentAlt, lineWidth: 10)
-                    .frame(width: 130, height: 130)
-                    .offset(x: juntos ? 38 : 170)
-                    .blendMode(.screen)
-            }
+            Image("SimboloCristal")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 150, height: 160)
+                .scaleEffect(juntos ? 1 : 0.4)
+                .rotationEffect(.degrees(juntos ? 0 : -25))
+                .opacity(juntos ? 1 : 0)
+                .shadow(color: Theme.accent.opacity(juntos ? 0.5 : 0), radius: 40, y: 12)
             .scaleEffect(propuestaKith == nil ? 1 : 0.6)
             .frame(height: propuestaKith == nil ? 150 : 90)
             .accessibilityHidden(true)
 
             VStack(spacing: 10) {
                 Text("¡Os queréis conocer los dos!")
-                    .font(propuestaKith == nil ? .largeTitle.weight(.bold) : .title.weight(.bold))
+                    .font(propuestaKith == nil ? .kith(.largeTitle) : .kith(.title))
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
                 Text(propuestaKith == nil

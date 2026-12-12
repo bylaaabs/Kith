@@ -5,11 +5,10 @@ struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: "eye.slash")
-            .font(.system(size: size * 0.38, weight: .medium))
-            .foregroundStyle(Theme.textSecondary)
+        Image("AvatarCiego")
+            .resizable()
+            .scaledToFit()
             .frame(width: size, height: size)
-            .background(Theme.surface2, in: .circle)
             .accessibilityLabel("Perfil a ciegas")
     }
 }
