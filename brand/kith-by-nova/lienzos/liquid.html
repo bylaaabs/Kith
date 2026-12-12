@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<script>
+const q=new URLSearchParams(location.search);const Hs=q.get('h'),Ts=q.get('t'),Wd=+q.get('w'),Ht=+q.get('hh'),mat=+(q.get('m')||1),bl=+(q.get('b')||0.02);
+const glc=document.createElement('canvas');glc.width=Wd;glc.height=Ht;document.body.appendChild(glc);const gl=glc.getContext('webgl',{preserveDrawingBuffer:true});
+const vs=`attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;uv.y=1.-uv.y;gl_Position=vec4(p,0,1);}`;
+const fs=`precision highp float;varying vec2 uv;uniform sampler2D H;uniform sampler2D H2;uniform sampler2D T;uniform float mat;uniform vec2 px;uniform float asp;
+float hgt(vec2 u){float b=texture2D(H,u).r;float t=clamp((b-.5)*2.,0.,1.);float e=sqrt(1.-(1.-t)*(1.-t));float d=smoothstep(.25,1.,texture2D(H2,u).r);return e*(.4+.6*d);}
+vec3 bg(vec2 u){vec3 n=vec3(.012,.098,.18);vec2 a=vec2(.32,.35);vec2 dd=(u-a);dd.x*=asp;float g=exp(-pow(length(dd)*1.6,2.));vec3 c=mix(n,vec3(.03,.2,.42),g);vec2 uu=u;uu.x*=asp;vec2 gr=fract(uu*16.)-.5;c+=smoothstep(.08,.045,length(gr))*vec3(.2,.4,.65)*.25;return c;}
+void main(){float b=texture2D(H,uv).r;float h=hgt(uv);
+ float hx=hgt(uv+vec2(px.x,0.))-hgt(uv-vec2(px.x,0.));float hy=hgt(uv+vec2(0.,px.y))-hgt(uv-vec2(0.,px.y));
+ vec3 n=normalize(vec3(-hx*9.,-hy*9.,1.));float inside=smoothstep(.47,.53,b);
+ float sh=texture2D(H2,uv-vec2(.012/asp,.03)).r;float sh2=texture2D(H2,uv-vec2(.024/asp,.06)).r;
+ vec3 base=bg(uv);base*=1.-.5*smoothstep(.2,.7,sh)*(1.-inside);base+=vec3(.1,.45,1.)*.2*smoothstep(.25,.6,sh2)*(1.-smoothstep(.3,.75,sh))*(1.-inside);
+ vec2 ru=uv+n.xy*vec2(1./asp,1.)*(-.09)*(1.+.6*h);vec3 refr=bg(ru)*1.3+vec3(.03,.06,.1);
+ float tint=smoothstep(.15,.85,texture2D(T,uv).r);vec3 blue=vec3(.067,.576,1.);vec3 col;
+ if(mat<.5){vec3 clear=refr*1.2+vec3(.18,.22,.28)*h+vec3(.07,.09,.12);vec3 tb=mix(refr*vec3(.3,.7,1.4),blue,.6)+blue*.3*h;col=mix(clear,tb,tint);}
+ else{vec3 milk=mix(vec3(.80,.87,.95),vec3(1.),h*.8);vec3 tb=mix(vec3(.05,.42,.86),vec3(.35,.72,1.),h);col=mix(milk,tb,tint);col*=.78+.22*clamp(dot(n,normalize(vec3(-.5,-.6,.65))),0.,1.)*1.3;}
+ vec3 L=normalize(vec3(-.55,-.65,.55));vec3 Hh=normalize(L+vec3(0.,0.,1.));
+ float sp=smoothstep(.965,.985,dot(n,Hh))*1.1+pow(max(dot(n,Hh),0.),18.)*.22;float fr=pow(1.-n.z,2.2);
+ float caust=pow(max(dot(n.xy,normalize(vec2(.55,.65))),0.),2.)*(1.-n.z*n.z);
+ col+=sp+fr*vec3(.55,.75,1.)*.5+caust*vec3(.6,.85,1.)*(mat>.5?.25:.9);
+ col*=1.-.3*pow(max(dot(n.xy,normalize(vec2(-.55,-.65))),0.),1.5)*(1.-n.z);
+ gl_FragColor=vec4(mix(base,col,inside),1.);}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))document.title='ERR '+gl.getShaderInfoLog(o);return o;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+function tex(cv,u,name){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR));[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE));gl.uniform1i(gl.getUniformLocation(pr,name),u);}
+function blurred(img,b){const c=document.createElement('canvas');c.width=Wd;c.height=Ht;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,Wd,Ht);x.filter='blur('+b+'px)';x.drawImage(img,0,0,Wd,Ht);return c;}
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=s;});
+Promise.all([load(Hs),load(Ts)]).then(([hi,ti])=>{const B=Math.min(Wd,Ht)*bl;tex(blurred(hi,B),0,'H');tex(blurred(hi,B*3.2),1,'H2');tex(blurred(ti,B*1.8),2,'T');
+ gl.uniform1f(gl.getUniformLocation(pr,'mat'),mat);gl.uniform2f(gl.getUniformLocation(pr,'px'),1.5/Wd,1.5/Ht);gl.uniform1f(gl.getUniformLocation(pr,'asp'),Wd/Ht);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);document.title='done';});
+</script></body></html>
