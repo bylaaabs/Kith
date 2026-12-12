@@ -36,7 +36,7 @@ export type Opciones = {
 };
 
 type Fila = Record<string, any>;
-type Ctx = { yo: string; body: Fila; params: string[]; query: URLSearchParams };
+type Ctx = { yo: string; body: Fila; params: string[]; query: URLSearchParams; token?: string };
 class ErrorHttp extends Error {
   codigo: number;
   reintentarS?: number;
@@ -762,6 +762,12 @@ export async function crearApp(o: Opciones = {}) {
 
     ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
 
+    // Cerrar sesión: el token deja de valer en el servidor (los otros iPhone de la misma cuenta siguen dentro).
+    ["POST", /^\/api\/salir$/, ({ token }) => {
+      q("DELETE FROM tokens WHERE token = ?").run(token ?? "");
+      return { ok: true };
+    }],
+
     // Por ahora solo cambia la disponibilidad (franjas de HUECOS en huecos.ts).
     ["PUT", /^\/api\/yo$/, ({ yo, body }) => {
       if (!Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
@@ -972,9 +978,10 @@ export async function crearApp(o: Opciones = {}) {
           } else if (metodo === "POST" && url.pathname === "/api/demo/entrar") pasa(limites.hora(`demo:${ip}`, limites.cfg.demoIpHora), "entradas de demo desde esta conexión");
         }
         let yo = "";
+        let token: string | undefined;
         if (!publica) {
           // Solo "Authorization: Bearer <token>": un token pelado o con otro esquema no vale.
-          const token = (req.headers.authorization ?? "").match(/^Bearer +(\S+)$/i)?.[1];
+          token = (req.headers.authorization ?? "").match(/^Bearer +(\S+)$/i)?.[1];
           const fila = token ? (q("SELECT usuario FROM tokens WHERE token = ?").get(token) as Fila | undefined) : undefined;
           if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
           yo = fila.usuario;
@@ -985,7 +992,7 @@ export async function crearApp(o: Opciones = {}) {
         try { params = m.slice(1).map(decodeURIComponent); } catch { return falla(400, "La dirección no es válida."); }
         const body = req.method === "POST" || req.method === "PUT" ? await leerCuerpo(req) : {};
         if (!publica) limitarRuta(metodo, url.pathname, yo, body);
-        return enviar(200, await fn({ yo, body, params, query: url.searchParams }));
+        return enviar(200, await fn({ yo, body, params, query: url.searchParams, token }));
       }
       enviar(encontrada ? 405 : 404, { error: encontrada ? "Método no permitido." : "Ruta no encontrada." });
     } catch (e) {
