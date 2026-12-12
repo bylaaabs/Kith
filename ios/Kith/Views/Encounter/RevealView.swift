@@ -291,7 +291,6 @@ struct RatingView: View {
             }
             .animation(.smooth(duration: 0.25), value: guardado)
             .animation(.smooth(duration: 0.25), value: fallo)
-            .sensoryFeedback(.selection, trigger: enviando) { _, nuevo in nuevo != nil }
             .sensoryFeedback(.success, trigger: guardado) { _, nuevo in nuevo != nil }
             .sensoryFeedback(.warning, trigger: fallos)
             Spacer(minLength: 8)

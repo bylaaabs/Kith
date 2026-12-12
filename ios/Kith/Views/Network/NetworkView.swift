@@ -97,7 +97,6 @@ struct NetworkView: View {
             .sensoryFeedback(.success, trigger: pendientes) { antes, ahora in ahora > antes }
             .sensoryFeedback(Haptics.presentado, trigger: hito) { _, nuevo in nuevo != nil }
             .sensoryFeedback(.success, trigger: resaltado) { _, nuevo in nuevo != nil }
-            .sensoryFeedback(Haptics.pulsar, trigger: detalle) { _, nueva in nueva != nil }
             .onChange(of: app.valorarPendiente) { abrirPendientes() }
             .onChange(of: app.kithNuevo) { abrirPendientes() }
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
