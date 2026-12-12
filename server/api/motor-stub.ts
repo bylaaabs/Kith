@@ -19,7 +19,7 @@ export type PerfilTexto = { nombre?: string; puesto?: string; empresa?: string; 
 export interface Motor {
   etiquetar(p: PerfilTexto): Promise<unknown>;
   proponerSemana(ids?: string[]): Promise<Map<string, PropuestaMotor[]>>;
-  proponerPara(id: string): Promise<PropuestaMotor[]>;
+  proponerPara(id: string, opts?: { excluir?: string[]; cuantas?: number }): Promise<PropuestaMotor[]>;
   turnoEntrevista(historial: Turno[], perfilNova?: PerfilTexto): Promise<{ pregunta?: string; terminado: boolean; perfil?: PerfilEntrevista }>;
   importarNova(consulta: string): Promise<PerfilTexto | null>;
   // Personas de Nova Recruiter como candidatos (id NV-…): sin sesión de Nova o en demo, ninguna.

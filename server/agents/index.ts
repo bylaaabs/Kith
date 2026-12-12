@@ -7,7 +7,7 @@ import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, ty
 import { etiquetar as etiquetarPersona, etiquetasRapidas, hashPerfil, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
-import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
+import { propuestaPlantilla, explicarConClaude, verificarPar, arranque, VARIANTES_PLANTILLA, type PropuestaMotor } from "./match.ts";
 import { parsearPrevia } from "./previa.ts";
 import { candidatosNova, poolNova, perfilDeCandidato, esNova, type CandidatoNova } from "./nova-pool.ts";
 import { pedirCriterios, personaQueFalta, criteriosDe, hayNova } from "./nova.ts";
@@ -183,18 +183,83 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
   const com = await comunidad(opts.extra, false);
   const yo = com.perfiles.get(id);
   if (!yo) throw new Error(`No conozco a ${id}: pásalo en extra`);
-  if (usarClaude && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
+  // Etiquetar con Claude cuesta ~2 s antes de poder proponer, pero las reglas solas eligen peor a quien busca algo de nicho
+  // (cofundador técnico para logística salía con restaurante y cuidados a domicilio). KITH_ETIQUETAR_CLAUDE=0 lo salta: ~4 s en vez de ~6,5 s.
+  if (usarClaude && process.env.KITH_ETIQUETAR_CLAUDE !== "0" && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
   const excluir = new Set(opts.excluir ?? []);
   const demanda = calcularDemanda(todosLosPares(com));
-  const candidatos = [...com.perfiles.values()]
+  const todos = [...com.perfiles.values()]
     .filter((o) => !excluir.has(o.persona.id))
     .map((o) => mutuo(yo, o, com))
-    .filter((p): p is Par => !!p?.pasa)
-    .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
+    .filter((p): p is Par => !!p);
+  const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
+  // Primero los que pasan el umbral; si no hay bastantes, el resto por orden, para no quedarse nunca con 0 propuestas.
+  const pool = [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, id));
   const cuantas = opts.cuantas ?? CONFIG.capacidad;
-  const top = candidatos.slice(0, usarClaude ? cuantas + 2 : cuantas);
-  const props = await Promise.all(top.map((p) => explicar(orientar(p, id), com, usarClaude, false, opts.cliente)));
-  return props.filter((p) => p.verificada).sort((x, y) => y.puntuacion - x.puntuacion).slice(0, cuantas).map((p) => girar(p, id));
+  const vistas: PropuestaMotor[] = [];
+  const usadas: Par[] = [];
+  let desde = 0;
+  if (usarClaude) {
+    // Tandas de 10 hasta tener `cuantas` textos de Claude buenos (máximo 3 tandas).
+    for (let tanda = 0; tanda < 3 && desde < pool.length; tanda++) {
+      const lote = pool.slice(desde, desde + TANDA);
+      desde += lote.length;
+      usadas.push(...lote);
+      const faltan = cuantas - vistas.filter((p) => p.verificada && p.fuente === "claude").length;
+      vistas.push(...await primerasVerificadas(lote.map((p) => explicar(p, com, true, false, opts.cliente)), faltan));
+      if (vistas.filter((p) => p.verificada && p.fuente === "claude").length >= cuantas) break;
+    }
+  }
+  for (const p of vistas) if (!p.verificada) console.warn(`[motor] ${p.a}-${p.b}: ${p.relleno ? "de relleno" : "descartada"} (${(p.fallos ?? []).join("; ")})`);
+  // Orden de preferencia: Claude bueno, Claude de encaje justo (relleno), plantilla positiva.
+  const rango = (p: PropuestaMotor) => (p.fuente === "claude" ? (p.verificada ? 2 : p.relleno ? 1 : -1) : p.verificada ? 0 : -1);
+  const elegidas = vistas.filter((p) => rango(p) >= 0).sort((x, y) => rango(y) - rango(x) || y.puntuacion - x.puntuacion).slice(0, cuantas);
+  // Si aún faltan, plantilla positiva con el resto del pool (instantánea y verificada).
+  const yaB = new Set(elegidas.map((p) => p.b));
+  for (const par of pool) {
+    if (elegidas.length >= cuantas) break;
+    if (yaB.has(par.b)) continue;
+    const pl = await explicar(par, com, false, false);
+    if (!pl.verificada) continue;
+    elegidas.push(pl);
+    usadas.push(par);
+    yaB.add(par.b);
+  }
+  const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => y.puntuacion - x.puntuacion);
+  return variarPlantillas(finales, usadas.length ? usadas : pool, com).map((p) => girar(p, id));
+}
+
+const TANDA = 10;
+
+// Espera a todas, o (con Claude) solo hasta tener `n` textos de Claude verificados: las demás llamadas siguen en segundo plano
+// y se descartan, así que una pareja lenta o rechazada no retrasa la respuesta.
+function primerasVerificadas(tareas: Promise<PropuestaMotor>[], n: number): Promise<PropuestaMotor[]> {
+  return new Promise((resolver) => {
+    const hechas: PropuestaMotor[] = [];
+    let pendientes = tareas.length;
+    for (const t of tareas) t.then((p) => {
+      hechas.push(p);
+      pendientes--;
+      if (pendientes === 0 || hechas.filter((x) => x.verificada && x.fuente === "claude").length >= n) resolver([...hechas]);
+    }, () => { pendientes--; if (pendientes === 0) resolver([...hechas]); });
+  });
+}
+
+// Tres porqués de plantilla seguidos no deben empezar igual: si dos arrancan igual, el segundo cambia de estructura.
+function variarPlantillas(props: PropuestaMotor[], pares: Par[], com: Comunidad): PropuestaMotor[] {
+  const usados = new Set<string>();
+  return props.map((p) => {
+    let actual = p;
+    if (p.fuente === "plantilla") {
+      const par = pares.find((x) => x.a === p.a && x.b === p.b);
+      for (let v = 0; par && usados.has(arranque(actual.porque_para_a)) && v < VARIANTES_PLANTILLA; v++) {
+        const otra = propuestaPlantilla(par, com.perfiles.get(par.a)!, com.perfiles.get(par.b)!, v);
+        if (otra.verificada) actual = otra;
+      }
+    }
+    usados.add(arranque(actual.porque_para_a));
+    return actual;
+  });
 }
 
 // --- Señales: guarda y ajusta pesos por persona y etiqueta (Beta simple, por sentido) ---------

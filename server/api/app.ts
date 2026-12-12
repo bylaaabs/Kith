@@ -315,12 +315,21 @@ export async function crearApp(o: Opciones = {}) {
     (q("SELECT COUNT(*) AS n FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").get(id, id, semanaISO(ahora())) as Fila).n as number;
 
   const generando = new Map<string, Promise<void>>();
+  // Empieza a calcular las propuestas sin esperar a que se pidan. GET /api/propuestas se engancha a este mismo cálculo.
+  function precalcularPropuestas(yo: string) {
+    if (generando.has(yo)) return;
+    const tarea = asegurarSemana(yo).finally(() => generando.delete(yo));
+    generando.set(yo, tarea);
+    tarea.catch((e) => console.warn(`[propuestas] no se pudieron precalcular para ${yo}: ${(e as Error).message}`)); // si falla, GET lo reintenta
+  }
   async function asegurarSemana(yo: string) {
     const semana = semanaISO(ahora());
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
     const ya = new Set(actuales.map((p) => otroDe(p, yo)));
-    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
+    // Los que ya tienen el tope esta semana no cuentan: el motor propone entre el resto y nunca se queda corto por ellos.
+    const llenos = (q("SELECT x AS id FROM (SELECT a AS x FROM propuestas WHERE semana = ? AND evento IS NULL UNION ALL SELECT b FROM propuestas WHERE semana = ? AND evento IS NULL) GROUP BY x HAVING COUNT(*) >= ?").all(semana, semana, POR_SEMANA) as Fila[]).map((f) => f.id as string);
+    const lista = (await motor.proponerPara(yo, { excluir: [...ya, ...llenos], cuantas: POR_SEMANA - actuales.length })).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
     let hueco = POR_SEMANA - actuales.length;
     for (const pm of lista) {
       if (hueco <= 0) break;
@@ -593,6 +602,7 @@ export async function crearApp(o: Opciones = {}) {
          WHERE id = ?`)
         .run(JSON.stringify(busca), JSON.stringify(ofrece), regla || null, rol, rol, ciudad, ciudad, yo);
       buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
+      precalcularPropuestas(yo); // en segundo plano: cuando la app pida /api/propuestas, ya estarán (o casi)
       const candidatos = (q("SELECT COUNT(*) AS n FROM usuarios WHERE kit > 0").get() as Fila).n as number;
       return { usuario: verUsuario(usuario(yo)!), candidatos };
     }],
