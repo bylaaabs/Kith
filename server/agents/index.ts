@@ -183,8 +183,9 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
   const com = await comunidad(opts.extra, false);
   const yo = com.perfiles.get(id);
   if (!yo) throw new Error(`No conozco a ${id}: pásalo en extra`);
-  // Etiquetar con Claude cuesta ~2 s antes de poder proponer: por defecto el usuario nuevo se etiqueta con reglas (KITH_ETIQUETAR_CLAUDE=1 lo activa).
-  if (usarClaude && process.env.KITH_ETIQUETAR_CLAUDE === "1" && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
+  // Etiquetar con Claude cuesta ~2 s antes de poder proponer, pero las reglas solas eligen peor a quien busca algo de nicho
+  // (cofundador técnico para logística salía con restaurante y cuidados a domicilio). KITH_ETIQUETAR_CLAUDE=0 lo salta: ~4 s en vez de ~6,5 s.
+  if (usarClaude && process.env.KITH_ETIQUETAR_CLAUDE !== "0" && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude, cliente: opts.cliente });
   const excluir = new Set(opts.excluir ?? []);
   const demanda = calcularDemanda(todosLosPares(com));
   const candidatos = [...com.perfiles.values()]
@@ -193,7 +194,7 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
     .filter((p): p is Par => !!p?.pasa)
     .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
   const cuantas = opts.cuantas ?? CONFIG.capacidad;
-  const top = candidatos.slice(0, usarClaude ? cuantas + 3 : cuantas);
+  const top = candidatos.slice(0, usarClaude ? cuantas + 7 : cuantas);
   const pares = top.map((p) => orientar(p, id));
   const props = await primerasVerificadas(pares.map((p) => explicar(p, com, usarClaude, false, opts.cliente)), usarClaude ? cuantas : Infinity);
   // Con Claude, antes los textos de Claude que los de plantilla (los extra existen para sustituir a los que no pasan el filtro).

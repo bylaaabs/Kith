@@ -102,6 +102,17 @@ const significativas = (s: string) => new Set(normalizarTexto(s).split(/[^a-z0-9
 
 export { identificables, esAnonimo };
 
+// Un porqué solo cuenta lo que suma: si dice lo que la otra persona no tiene o por qué no encaja, ese candidato no se propone.
+export const ENCAJE_NEGATIVO = /\bno\s+(encaja|es\s+(la|una|tu|su)\b|ha\s+(hecho|pasado|trabajado)|viene\s+de|tiene|cubre|aporta|trabaja|est[aá]\s+en|es\s+exactamente|es\s+logística|es\s+lo\s+que)|\b(aport(a|ar[ií]as|an)\s+(muy\s+)?poco|poco\s+que\s+ver|lejos\s+de\s+lo|as[ií]\s+que\s+no|aunque\s+no|pero\s+no|sin\s+embargo\s+no|otro\s+mundo|no\s+es\s+su\s+campo|queda\s+lejos)\b/iu;
+// "Ya has levantado una startup…" / "Llegas al sector desde…": el texto describe a la otra persona en segunda persona, como si fuera quien lee.
+// Segunda persona de verbos de hechos suyos, en las primeras palabras y sin condicional ("Si llevas años..." vale).
+const VERBOS_2P = /^(has|llevas|trabajas|eres|tienes|vienes|haces|sabes|conoces|lideras|diriges|ofreces|est[aá]s|llegas|dirigiste|fundaste|levantaste|llegaste|pasaste|hiciste|montaste|cerraste|creaste|lanzaste|trabajaste|fuiste|llevaste)$/iu;
+export const LADOS_CRUZADOS = { test: (t: string) => {
+  const palabras = t.trim().split(/\s+/).slice(0, 4);
+  if (/^(si|cuando|como|porque|aunque|para|quieres|buscas|necesitas)$/iu.test(palabras[0] ?? "")) return false;
+  return palabras.slice(0, 3).some((w) => VERBOS_2P.test(w.replace(/[^\p{L}]/gu, ""))) || /^\s*t[uú]\s+(has|llevas|eres|trabajas|tienes|lideras|diriges|vienes|llegas)\b/iu.test(t);
+} };
+
 // Comprueba: (a) citas literales en su campo; (b) cada porqué habla del otro (cita suya y palabras de su ficha);
 // (c) nada identificable (nombre, empresa) antes del tap; (d) los dos porqués y la pregunta presentes.
 export function verificarPar(t: Textos, A: Persona, B: Persona, opts: { exigirCita?: boolean } = {}): { ok: boolean; fallos: string[]; citas: CitaMotor[] } {
@@ -124,6 +135,10 @@ export function verificarPar(t: Textos, A: Persona, B: Persona, opts: { exigirCi
   };
   if (!hablaDe(t.porque_para_a ?? "", B)) fallos.push("el porqué para A no habla de B");
   if (!hablaDe(t.porque_para_b ?? "", A)) fallos.push("el porqué para B no habla de A");
+  for (const [lado, texto] of [["A", t.porque_para_a], ["B", t.porque_para_b]] as const) {
+    if (ENCAJE_NEGATIVO.test(texto ?? "")) fallos.push(`el porqué para ${lado} habla de lo que no encaja`);
+    if (LADOS_CRUZADOS.test(texto ?? "")) fallos.push(`el porqué para ${lado} habla de la otra persona como si fueras tú`);
+  }
   const prohibidos = identificables(A, B);
   const visibles = [t.porque_para_a, t.porque_para_b, t.pregunta, ...citas.map((c) => c.texto)].join(" \n ");
   const delata = problemas(visibles, prohibidos);
@@ -287,24 +302,30 @@ export function propuestaPlantilla(par: Par, A: Perfil, B: Perfil, variante?: nu
 const SalidaPar = z.object({
   puntuacion_a: z.number().int(),
   puntuacion_b: z.number().int(),
-  porque_para_a: z.string(),
-  porque_para_b: z.string(),
+  // Lo que LEE cada persona: a_lee_sobre_b habla de B en tercera persona y de A en segunda.
+  a_lee_sobre_b: z.string(),
+  b_lee_sobre_a: z.string(),
   pregunta: z.string(),
   citas: z.array(z.object({ de: z.enum(["A", "B"]), campo: z.enum(CAMPOS_CITABLES), texto: z.string() })),
 });
 
 const SISTEMA_PAR = `Eres el motor de emparejamiento de una comunidad profesional: propone cafés a ciegas solo si ganan los dos.
-Recibes dos perfiles anónimos, A y B. Evalúa en cada sentido:
-- puntuacion_a (1-5): cuánto le aporta B a A, según lo que A busca. puntuacion_b (1-5): cuánto le aporta A a B.
-- porque_para_a: 1-2 frases dirigidas a A (de tú) que dicen qué le aporta B, mencionando algo concreto del perfil de B.
-- porque_para_b: igual, dirigido a B, sobre lo que le aporta A.
+Recibes dos perfiles anónimos, A y B. Devuelves:
+- puntuacion_a (1-5): cuánto le aporta B a A, según lo que A busca. puntuacion_b (1-5): cuánto le aporta A a B. Sé honesto aquí, y solo aquí.
+- a_lee_sobre_b: el texto que lee A. La primera frase habla SOLO de B, en tercera persona ("Tiene", "Lleva", "Ha pasado por", "Sabe de"); nunca cuentes cosas de B en segunda persona. La segunda frase es una sugerencia para A ("Pregúntale...", "Cuéntale...").
+- b_lee_sobre_a: el texto que lee B, igual pero al revés: la primera frase habla solo de A en tercera persona y la segunda es una sugerencia para B.
 - pregunta: lo primero que A puede preguntarle a B al sentarse, específica de los dos y que cumpla lo que B pide para contestar (p25_que_te_hace_contestar).
 - citas: LITERALES, copiadas carácter a carácter (4-20 palabras): al menos una de A y una de B, con el campo exacto.
-Prohibido antes del encuentro: nombres de personas y nombres de empresas, en cualquier texto. Sé honesto: si a un lado no le aporta, pon 1-2.
-Los porqués y la pregunta los lee la persona en la app: nunca escribas "A" ni "B"; habla de tú y llama al otro "esta persona" o por su rol ("una PM senior de pagos"). Empieza por lo que sí aporta; si no es exactamente lo que busca, dilo al final y en pocas palabras.
-Escribe en español neutro, sin adjetivos vacíos.
-Voz: la de una persona que te cuenta por qué os sentáis a tomar un café. Tuteo, frases cortas, dos como mucho: primero por qué te conviene, luego qué puedes preguntarle. Sin tecnicismos y sin las palabras "networking", "conectar", "match", "perfil", "la IA" ni "el algoritmo". Sin exclamaciones ni emojis. No empieces siempre igual: evita arrancar con "Esta persona" (alterna con "Tiene...", "Lleva...", "Ya ha...", "Si buscas...").
-Anonimato, obligatorio: nada que identifique a nadie antes del encuentro. Prohibido: nombres, empresas, universidades, URL, emails, teléfonos, edad (ni "joven") y género. Al hablar de la otra persona usa "esta persona" o su ámbito ("alguien de producto en pagos"); nunca ella/él ni oficios, adjetivos o participios con género ("diseñadora", "interesado": di "diseño", "con interés"). Las citas literales que tengan alguna de esas marcas no las uses.`;
+
+Cada texto lleva dos frases: primero lo que esa persona puede aportarte y por qué os conviene sentaros (algo concreto de su ficha); luego qué puedes preguntarle o contarle.
+Los textos son solo para vender el café: cuentan lo que SÍ aporta. Nunca escribas lo que la otra persona no tiene, no ha hecho o no es, ni por qué no encaja ("no ha hecho", "no viene de", "aporta poco", "no es la persona", "no encaja", "así que no", "aunque no", "pero no"). Si aporta poco, baja la puntuación y escribe igualmente el texto con lo que sí hay.
+
+Ejemplo (A busca pasar de consultoría a producto en fintech; B lleva producto en pagos y vino de ventas):
+- a_lee_sobre_b correcto: "Lleva años en producto de pagos y llegó desde ventas, así que conoce el salto que quieres dar. Pregúntale qué le habría gustado saber en tu mismo punto."
+- a_lee_sobre_b incorrecto: "Ya has llevado producto de pagos y llegaste desde ventas." (habla de B como si fuera A) o "No ha hecho el salto desde consultoría." (negativo).
+
+Voz: la de una persona que te cuenta por qué os sentáis a tomar un café. Tuteo, frases cortas. Sin tecnicismos y sin las palabras "networking", "conectar", "match", "perfil", "la IA" ni "el algoritmo". Sin exclamaciones ni emojis. No empieces siempre igual: alterna "Tiene...", "Lleva...", "Ya ha...", "Si buscas...". Nunca escribas "A" ni "B" en los textos: llama al otro "esta persona" o por su ámbito ("alguien de producto en pagos"). Español neutro, sin adjetivos vacíos.
+Anonimato, obligatorio: nada que identifique a nadie antes del encuentro. Prohibido: nombres, empresas, universidades, URL, emails, teléfonos, edad (ni "joven") y género. Nunca ella/él ni oficios, adjetivos o participios con género ("diseñadora", "interesado": di "diseño", "con interés"). Esto incluye cofundador/a, socio/a, mentor/a, fundador/a: di "para cofundar", "con quien montarlo", "mentoría", "ha fundado". Las citas literales que tengan alguna de esas marcas no las uses.`;
 
 function fichaAnonima(p: Persona): string {
   const prohibidos = identificables(p);
@@ -317,7 +338,7 @@ async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) 
     model: MODELO_TEXTO,
     max_tokens: 3000,
     // Texto corto: sin razonamiento previo (Haiku 5.5 lo admite) y esfuerzo bajo; con Haiku el porqué sale en 2-3 s en vez de 10.
-    ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
+    ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : MODELO_TEXTO.includes("sonnet-5-5") ? { thinking: { type: "between_tools" as const } } : {}),
     output_config: { effort: "low" as const, format: zodOutputFormat(SalidaPar) },
     system: SISTEMA_PAR,
     messages: [{ role: "user", content: `PERSONA A:\n${fichaAnonima(A.persona)}\n\nPERSONA B:\n${fichaAnonima(B.persona)}\n\nCoincidencias que ve el motor: ${pistas}` }],
@@ -325,9 +346,10 @@ async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) 
   if (!r.parsed_output) throw new Error(`Sin JSON (stop_reason: ${r.stop_reason})`);
   const o = r.parsed_output;
   const citas = o.citas.map((c) => ({ persona_id: c.de === "A" ? A.persona.id : B.persona.id, campo: c.campo, texto: c.texto }));
-  return { ...o, citas };
+  return { puntuacion_a: o.puntuacion_a, puntuacion_b: o.puntuacion_b, porque_para_a: o.a_lee_sobre_b, porque_para_b: o.b_lee_sobre_a, pregunta: o.pregunta, citas };
 }
 
+export const UMBRAL_ENCAJE = Number(process.env.KITH_UMBRAL_ENCAJE ?? 3);
 const acotar = (n: number) => Math.min(5, Math.max(1, n));
 
 export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente: Anthropic = clienteClaude()): Promise<PropuestaMotor> {
@@ -342,6 +364,10 @@ export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente:
     { porque_para_a: p1.porque_para_a, porque_para_b: p1.porque_para_b, pregunta: p1.pregunta, citas: p1.citas },
     { porque_para_a: p2.porque_para_b, porque_para_b: p2.porque_para_a, pregunta: p1.pregunta, citas: p2.citas },
   ];
+  // Encaje flojo para cualquiera de los dos: no se propone (ni con plantilla). Mejor menos propuestas que una mala.
+  if (llmA < UMBRAL_ENCAJE || llmB < UMBRAL_ENCAJE - 1) {
+    return { ...propuestaPlantilla(par, A, B), verificada: false, fuente: "claude", fallos: [`encaje flojo según Claude (${llmA.toFixed(1)} / ${llmB.toFixed(1)})`] };
+  }
   const rechazos: string[][] = [];
   for (const t of opciones) {
     const v = verificarPar(t, A.persona, B.persona);
