@@ -8,6 +8,8 @@ struct BarraKith: ViewModifier {
     var alMantener: (() -> Void)?
     /// En Yo, el botón de la derecha abre Ajustes; en el resto, lleva a Yo.
     var ajustes: (() -> Void)?
+    /// Cuenta los toques que abren Ajustes (mantener el logo o el engranaje) para la háptica.
+    @State private var abreAjustes = 0
 
     func body(content: Content) -> some View {
         content
@@ -37,14 +39,19 @@ struct BarraKith: ViewModifier {
     private var logo: some View {
         KithWordmark(tinta: .white, alto: 26)
             .contentShape(.rect)
-            .onLongPressGesture(minimumDuration: 0.8) { alMantener?() }
+            .onLongPressGesture(minimumDuration: 0.8) {
+                guard let alMantener else { return }
+                abreAjustes += 1
+                alMantener()
+            }
+            .sensoryFeedback(Haptics.confirmar, trigger: abreAjustes)
             .accessibilityAddTraits(.isHeader)
     }
 
     /// Círculo de cristal blanco: tu inicial (lleva a Yo) o el engranaje en Yo (abre Ajustes).
     private var boton: some View {
         Button {
-            if let ajustes { ajustes() } else { app.selectedTab = .yo }
+            if let ajustes { abreAjustes += 1; ajustes() } else { app.selectedTab = .yo }
         } label: {
             ZStack {
                 Circle().fill(Color.white.opacity(0.18))
