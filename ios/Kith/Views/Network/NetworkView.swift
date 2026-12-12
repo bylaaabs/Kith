@@ -71,7 +71,7 @@ struct NetworkView: View {
                 .padding(.top, 8)
             }
             .refreshable { await cargar() }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
             #if DEBUG
             .task { await prepararCaptura() }
             #endif

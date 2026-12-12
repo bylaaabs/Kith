@@ -92,7 +92,7 @@ struct MeetupsView: View {
             .barraKith()
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
             .refreshable { await cargar() }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
             .task(id: hayEspera && path.isEmpty) {
                 while hayEspera, path.isEmpty, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(2))

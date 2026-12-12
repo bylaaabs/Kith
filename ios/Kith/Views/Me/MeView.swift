@@ -62,8 +62,8 @@ struct MeView: View {
             .kithFondo(.datos)
             .barraKith(alMantener: { ajustes = true }, ajustes: { ajustes = true })
             .accessibilityAction(named: "Ajustes") { ajustes = true }
-            .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
-            .task { await cargarCifras() }
+            .task(id: app.recargas) { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
+            .task(id: app.recargas) { await cargarCifras() }
             #if DEBUG
             .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); ajustes = true } }
             #endif
@@ -141,16 +141,37 @@ struct MeView: View {
                         Button {
                             Task { await preparacion.preparar(ubicacion: app.ubicacion) }
                         } label: {
-                            Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
+                            HStack {
+                                Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
+                                Spacer()
+                                if preparacion.preparando { ProgressView().tint(.white) }
+                            }
                         }
                         .disabled(preparacion.preparando)
                         ForEach(preparacion.pasos) { paso in
-                            LabeledContent(paso.nombre) {
-                                Text(paso.estado).font(.kith(.footnote)).multilineTextAlignment(.trailing)
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Image(systemName: paso.bien == true ? "checkmark.circle.fill" : paso.bien == false ? "xmark.circle.fill" : "circle.dotted")
+                                    .foregroundStyle(paso.bien == false ? Theme.blancoSuave : .white)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(paso.nombre).font(.kith(.subheadline, .semibold))
+                                    Text(paso.estado).font(.kith(.footnote)).foregroundStyle(Theme.blancoSuave)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                        if preparacion.hayDenegados, !preparacion.preparando {
+                            Button("Abrir Ajustes de Kith", systemImage: "gearshape") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                             }
                         }
                     } footer: {
-                        Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
+                        Text("Pide uno a uno los permisos del encuentro y de la app (red local, dispositivos cercanos, cámara, micrófono, voz, ubicación y notificaciones) para que no salten en mitad de la demostración. Acepta todos.")
+                            .foregroundStyle(Theme.blancoSuave)
+                    }
+                    .sensoryFeedback(trigger: preparacion.terminados) { _, n in
+                        guard n > 0, let ultimo = preparacion.pasos.last(where: { $0.estado != "Pidiendo…" }) else { return nil }
+                        return ultimo.bien == false ? .warning : .success
                     }
                     if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
                     DemoPairSection()
@@ -170,11 +191,15 @@ struct MeView: View {
     }
 }
 
-/// URL del servidor y botón Probar (en Yo y en la hoja del aviso sin conexión).
+/// URL del servidor y botón Probar (en Yo › Ajustes y en la hoja del aviso sin conexión).
 struct ServidorSection: View {
     @Environment(AppModel.self) private var app
+    /// Al conectar con éxito (la hoja de la franja se cierra sola).
+    var alConectar: (() -> Void)?
     @State private var serverDraft = ""
     @State private var serverStatus: String?
+    @State private var comprobando = false
+    @State private var resultado: Bool?
 
     var body: some View {
         Section {
@@ -184,9 +209,21 @@ struct ServidorSection: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .multilineTextAlignment(.trailing)
+                    .submitLabel(.go)
                     .onSubmit(guardarServidor)
             }
-            Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
+            Button(action: guardarServidor) {
+                HStack {
+                    Label(comprobando ? "Comprobando…" : "Probar", systemImage: "antenna.radiowaves.left.and.right")
+                    Spacer()
+                    if comprobando { ProgressView().tint(.white) }
+                    else if let resultado {
+                        Image(systemName: resultado ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .accessibilityLabel(resultado ? "Conectado" : "No responde")
+                    }
+                }
+            }
+            .disabled(comprobando)
             if serverDraft != AppModel.defaultServerURL {
                 Button("Usar la del build (\(AppModel.defaultServerURL))") {
                     serverDraft = AppModel.defaultServerURL
@@ -195,36 +232,48 @@ struct ServidorSection: View {
                 .font(.kith(.footnote))
             }
             if let serverStatus {
-                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(.secondary)
+                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.blancoSuave)
             }
         } header: {
-            Text("Servidor")
+            Text("Servidor").foregroundStyle(Theme.blancoSuave)
         } footer: {
             Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. La app solo usa datos del servidor.")
+                .foregroundStyle(Theme.blancoSuave)
         }
         .onAppear { serverDraft = app.serverURL }
+        .sensoryFeedback(trigger: resultado) { _, r in
+            r.map { $0 ? .success : .error }
+        }
     }
 
     private func guardarServidor() {
         let url = serverDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let parsed = URL(string: url), parsed.scheme?.hasPrefix("http") == true else {
-            serverStatus = "La URL no es válida."
+        guard let parsed = URL(string: url), parsed.scheme?.hasPrefix("http") == true, parsed.host() != nil else {
+            serverStatus = "La URL no es válida. Empieza por http:// o https://."
+            resultado = false
             return
         }
-        serverStatus = "Comprobando…"
+        serverStatus = nil
+        resultado = nil
+        comprobando = true
         Task {
+            defer { comprobando = false }
             do {
-                let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
+                let salud = try await APIClient(baseURL: parsed, token: nil, session: app.sesionHTTP, timeout: 4).salud()
                 app.serverURL = url
                 app.servidorDemo = salud.demo; app.atajosDemo = salud.atajos ?? salud.demo
                 let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
-                if app.sinServidor {
-                    app.sinServidor = false
-                    app.recargas += 1
+                resultado = true
+                app.servidorRespondio()
+                AccessibilityNotification.Announcement("Conectado.").post()
+                if let alConectar {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    alConectar()
                 }
             } catch {
                 serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."
+                resultado = false
             }
         }
     }

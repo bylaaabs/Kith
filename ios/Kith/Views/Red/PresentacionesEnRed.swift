@@ -118,7 +118,7 @@ struct PresentacionesHoja: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.3), value: app.presentaciones)
         .sensoryFeedback(.success, trigger: logros)
-        .task { await cargar() }
+        .task(id: app.recargas) { await cargar() }
         .refreshable { await cargar() }
     }
 

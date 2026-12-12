@@ -67,7 +67,7 @@ struct ProposalsView: View {
                     }
                 }
             }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
             .task { await vigilarCartasNuevas() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }

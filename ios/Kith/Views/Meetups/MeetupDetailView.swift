@@ -79,7 +79,7 @@ struct MeetupDetailView: View {
         }
         .sensoryFeedback(Haptics.pico, trigger: sellado) { _, s in s }
         .sensoryFeedback(Haptics.aterriza, trigger: aterrizajes)
-        .task { await cargar() }
+        .task(id: app.recargas) { await cargar() }
         .task(id: esperando) {
             while esperando, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1.5))
@@ -263,6 +263,7 @@ struct MeetupDetailView: View {
         if Formato.esHoy(q.hora) {
             nota("Cuando estés allí, pulsa «He llegado». Kith os guía el uno al otro.")
         }
+        AvisosDesactivados()
     }
 
     /// El sello de Kith sobre el ticket: la quedada está cerrada.

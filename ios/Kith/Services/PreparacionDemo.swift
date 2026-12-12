@@ -13,7 +13,14 @@ final class PreparacionDemo {
         let id: String
         let nombre: String
         var estado: String
+        /// nil: pidiéndolo o solo informativo; true: concedido; false: denegado (hay que ir a Ajustes).
+        var bien: Bool?
     }
+
+    /// Algún permiso denegado: Yo › Ajustes enseña "Abrir Ajustes".
+    var hayDenegados: Bool { pasos.contains { $0.bien == false } }
+    /// Sube con cada paso terminado (vibra en la vista).
+    private(set) var terminados = 0
 
     private(set) var pasos: [Paso] = []
     private(set) var preparando = false
@@ -27,6 +34,7 @@ final class PreparacionDemo {
         preparando = true
         defer { preparando = false }
         pasos = []
+        terminados = 0
 
         // 1. Red local: la alerta sale al anunciar y buscar por Bonjour.
         marcar("red", "Red local (ver el otro iPhone)", "Pidiendo…")
@@ -106,10 +114,15 @@ final class PreparacionDemo {
     }
 
     private func marcar(_ id: String, _ nombre: String, _ estado: String) {
+        // El resultado sale del propio texto: "Permitid…" o "Pedido" es bien; "Denegad…" es mal.
+        let bien: Bool? = estado.hasPrefix("Denegad") ? false
+            : (estado.hasPrefix("Permitid") || estado.hasPrefix("Pedid")) ? true : nil
         if let i = pasos.firstIndex(where: { $0.id == id }) {
             pasos[i].estado = estado
+            pasos[i].bien = bien
         } else {
-            pasos.append(Paso(id: id, nombre: nombre, estado: estado))
+            pasos.append(Paso(id: id, nombre: nombre, estado: estado, bien: bien))
         }
+        if estado != "Pidiendo…" { terminados += 1 }
     }
 }
