@@ -7,7 +7,7 @@ nonisolated struct APIClient: KithService {
     var session: URLSession = .shared
     var timeout: TimeInterval = 8
 
-    private struct Empty: Codable {}
+    struct Empty: Codable {}
 
     private func request<Body: Encodable, Out: Decodable>(
         _ method: String, _ path: String, body: Body?, as: Out.Type
@@ -38,15 +38,15 @@ nonisolated struct APIClient: KithService {
         return try KithJSON.decoder().decode(Out.self, from: data)
     }
 
-    private func get<Out: Decodable>(_ path: String, as type: Out.Type = Out.self) async throws -> Out {
+    func get<Out: Decodable>(_ path: String, as type: Out.Type = Out.self) async throws -> Out {
         try await request("GET", path, body: Optional<Empty>.none, as: type)
     }
 
-    private func post<Body: Encodable, Out: Decodable>(_ path: String, _ body: Body, as type: Out.Type = Out.self) async throws -> Out {
+    func post<Body: Encodable, Out: Decodable>(_ path: String, _ body: Body, as type: Out.Type = Out.self) async throws -> Out {
         try await request("POST", path, body: body, as: type)
     }
 
-    private func esc(_ id: String) -> String {
+    func esc(_ id: String) -> String {
         id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
     }
 
