@@ -61,7 +61,7 @@ test("tap: en una quedada confirmada la persona del kit sí contesta sola (demo 
 test("stub: las propuestas de todo el kit no sacan empresas ni nombres ni referencias (P26)", async () => {
   const { crearMotorStub } = await import("./motor-stub.ts");
   const { dataset } = await import("./kit.ts");
-  const { identificables, esAnonimo } = await import("../agents/match.ts");
+  const { identificables, esAnonimo } = await import("../agents/anonimato.ts");
   const motor = crearMotorStub({ personas: () => dataset.personas, relaciones: dataset.relaciones });
   const porId = new Map(dataset.personas.map((p) => [p.id, p]));
   let n = 0;
@@ -78,7 +78,7 @@ test("stub: las propuestas de todo el kit no sacan empresas ni nombres ni refere
 });
 
 test("identificables: un usuario real también queda protegido (nombre completo y empresa)", async () => {
-  const { identificables, esAnonimo } = await import("../agents/match.ts");
+  const { identificables, esAnonimo } = await import("../agents/anonimato.ts");
   const { dataset } = await import("./kit.ts");
   const real = { ...dataset.personas[0], nombre: "Ana Quintero", empresaActual: { empresa_id: "X", empresa: "Kubbo", puesto: "CTO", inicio: "2020-01", fin: null, actual: true }, historial: [] };
   const prohibidos = identificables(real);

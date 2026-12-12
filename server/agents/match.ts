@@ -284,7 +284,9 @@ export function plantilla(par: Par, A: Perfil, B: Perfil, variante?: number): Te
     return textoPlantilla(grupo, objetivo, trabaja, n);
   };
   const porque_para_a = lado(A, B, par.va, 0);
-  const porque_para_b = lado(B, A, par.vb, 1);
+  let porque_para_b = lado(B, A, par.vb, 1);
+  // Dos perfiles parecidos (p. ej. dos senior PM que buscan orientación) daban el mismo texto a los dos lados.
+  for (let d = 2; porque_para_b === porque_para_a && d < 2 + VARIANTES_PLANTILLA; d++) porque_para_b = lado(B, A, par.vb, d);
   const conPregunta = par.va.cubiertas.filter((c) => PREGUNTAS[c.busca.etiqueta]);
   const n = Number(B.persona.id.replace(/\D/g, "")) || 0;
   const tema = conPregunta.length ? conPregunta[n % Math.min(2, conPregunta.length)].busca.etiqueta : undefined;

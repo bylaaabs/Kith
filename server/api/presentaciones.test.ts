@@ -264,3 +264,15 @@ test("(Task 12) Carla del kit acepta sola a los 3 s por defecto: temporizador de
     assert.equal((await llamar("GET", "/api/presentaciones", tb)).json[0].estado, "aceptada");
   } finally { await app.cerrar(); }
 });
+
+test("adelantar sin conexion_id mueve todas las de las últimas 24 h: un tap nuevo antes no tapa la pareja sembrada", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const ta = await entrar(ANA);
+    // Un tap fresco con otra persona justo antes de adelantar (lo que pasa en la demo en directo).
+    app.db.prepare("INSERT INTO conexiones (id, a, b, donde, cuando, origen) VALUES ('C-nuevo', ?, 'R150', 'Quedada', ?, 'quedada')").run(ANA, new Date().toISOString());
+    assert.equal((await llamar("POST", "/api/demo/adelantar", ta, {})).status, 200);
+    const lista = (await llamar("GET", "/api/presentaciones", ta)).json;
+    assert.ok(lista.some((p: { otra?: { id: string } }) => p.otra?.id === CARLA), "sigue saliendo la presentación sembrada");
+  } finally { await app.cerrar(); }
+});

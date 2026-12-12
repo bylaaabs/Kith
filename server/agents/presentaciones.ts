@@ -3,7 +3,7 @@
 // El porqué sale de plantilla con una cita literal del presentado, así funciona igual en DEMO=1.
 import type { Persona, CampoCitable } from "./personas.ts";
 import { palabras, compartenComunidad } from "./preseleccion.ts";
-import { identificables, esAnonimo } from "./match.ts";
+import { identificables, esAnonimo } from "./anonimato.ts";
 
 export type Sugerencia = {
   presenta: string; // id de quien tiene el contacto en su red (Ana)

@@ -9,11 +9,14 @@
     "start": "node server/api/index.ts",
     "demo": "DEMO=1 node server/api/index.ts",
     "tunel": "node scripts/tunel.ts",
-    "test": "node --test \"server/api/*.test.ts\"",
-    "test:motor": "node --test \"server/agents/*.test.ts\"",
+    "test": "KITH_MOTOR=stub node --test \"server/api/*.test.ts\"",
+    "test:motor": "node scripts/dependencias.ts && node --test \"server/agents/*.test.ts\"",
     "reset": "rm -f server/data/kith.db server/data/kith.db-shm server/data/kith.db-wal",
     "nova": "npm --prefix server/nova install --silent && npm --prefix server/agents install --silent && node server/agents/generar-nova.ts",
     "nova:pool": "node server/agents/precalentar-nova.ts",
-    "bench": "node server/agents/bench.ts"
+    "bench": "node server/agents/bench.ts",
+    "prestart": "node scripts/dependencias.ts",
+    "predemo": "node scripts/dependencias.ts",
+    "pretest": "node scripts/dependencias.ts"
   }
 }

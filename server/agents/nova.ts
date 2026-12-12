@@ -32,6 +32,8 @@ export type CriteriosNova = {
 // La forma exacta de `criteria` puede cambiar: se recorre entera y cada texto se clasifica por la
 // ruta de claves donde aparece. Lo que no se reconoce va a `claves`.
 const IGNORAR = /searchname|^id$|ids?$|weight|operator|mode|type|boolean|required|exclude|negat/i;
+// Valores de enumerado del esquema de Nova (prioridad, periodo, nivel de idioma): no son criterios.
+const ENUM_NOVA = /^(MUST|SHOULD|NICE_TO_HAVE|CURRENT|PAST|ANY|NONE|[A-Z]+(_[A-Z0-9]+)+)$/;
 const CLASES: [keyof Omit<CriteriosNova, "fuente" | "searchId">, RegExp][] = [
   ["seniority", /senior|level|nivel|experience/i],
   ["ubicaciones", /locat|city|cities|country|region|ubicac/i],
@@ -47,7 +49,7 @@ export function normalizarCriterios(raw: unknown, searchId?: number): CriteriosN
     if (typeof v === "string") {
       const t = v.trim();
       // Valores de enum de Nova ("CURRENT_AND_PAST", "ANY"...) no son criterios.
-      if (!t || t.length > 80 || /^[A-Z]+(_[A-Z0-9]+)+$/.test(t)) return;
+      if (!t || t.length > 80 || ENUM_NOVA.test(t)) return;
       const r = ruta.join(".");
       const clase = CLASES.find(([, re]) => re.test(r))?.[0] ?? "claves";
       if (!c[clase].includes(t)) c[clase].push(t);
@@ -109,8 +111,17 @@ const RUTA_U = () => rutaEstado("nova-criterios-usuarios.json");
 let tablaU: Record<string, CriteriosNova> | null = null;
 const tablaUsuarios = () => (tablaU ??= leerJSON<Record<string, CriteriosNova>>(RUTA_U(), {}));
 
+const vacios = (c: CriteriosNova) => !c.roles.length && !c.ubicaciones.length && !c.sectores.length && !c.seniority.length && !c.empresas.length;
+// Limpia en lectura las cachés generadas antes del filtro de enumerados.
+const limpiar = (c: CriteriosNova): CriteriosNova => {
+  const f = (xs: string[] = []) => xs.filter((x) => !ENUM_NOVA.test(x));
+  return { ...c, roles: f(c.roles), seniority: f(c.seniority), ubicaciones: f(c.ubicaciones), sectores: f(c.sectores), empresas: f(c.empresas), claves: f(c.claves) };
+};
 export function criteriosDe(p: Persona): CriteriosNova {
-  return tablaCriterios()[p.id] ?? tablaUsuarios()[p.id] ?? criteriosReglas(p);
+  const guardado = tablaCriterios()[p.id] ?? tablaUsuarios()[p.id];
+  const c = guardado && limpiar(guardado);
+  // Si Nova no sacó nada útil de su texto, mejor las reglas que no contar.
+  return c && !vacios(c) ? c : criteriosReglas(p);
 }
 
 // Al darse de alta: se pide a Nova en segundo plano (4-24 s). Mientras llega, cuentan las reglas;
