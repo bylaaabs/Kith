@@ -27,7 +27,7 @@ scp server/nova/.nova-auth.json laaabs-2:~/kith/datos/nova-auth.json
 Sin ese archivo el servidor arranca igual y usa la caché de Nova versionada.
 
 ## 2. Arrancar
-Hay dos formas. **Para la app de TestFlight, la B** (iOS exige https).
+Hay tres formas. **Para la app de TestFlight y la demo, la C** (iOS exige https y la C no depende de Cloudflare).
 
 **A. Puerto abierto (http, para probar)**
 ```bash
@@ -52,13 +52,26 @@ El token del túnel lo crea Ángel y va solo en el `.env` de laaabs-2, nunca en 
 
 Por qué el túnel y no el proxy de Cloudflare delante del puerto: con el proxy, todas las peticiones llegan desde IPs de Cloudflare y los límites de ritmo (10 altas por hora y por IP) se reparten entre todos los usuarios. Con el túnel, el servidor lee la IP real de cada persona de `CF-Connecting-IP`.
 
+**C. HTTPS directo con Caddy (recomendado para la demo, sin Cloudflare)**
+En España, en horario de LaLiga, se bloquean IPs de Cloudflare: el túnel (B) y cualquier web tras su proxy pueden dejar de cargar justo durante la demo. Con Caddy no hay Cloudflare de por medio: el dominio apunta directamente a laaabs-2 y Caddy saca solo los certificados de Let's Encrypt.
+1. En Nominalia (lo hace Antonio, sin cambiar los nameservers ni tocar MX, SPF y DMARC): registros A de `kithbynova.com`, `www` y `api` hacia la IP pública de laaabs-2.
+2. En laaabs-2, los puertos 80 y 443 abiertos (TCP; 443 también UDP para HTTP/3).
+3. En el `.env`: `KITH_DOMINIO=kithbynova.com`, `BIND=127.0.0.1` y `KITH_PROXY_RED_PRIVADA=1`, para que la API vea la IP real de cada persona que le pasa Caddy.
+4. Arranca y comprueba:
+```bash
+docker compose --profile https up -d --build
+curl https://api.kithbynova.com/api/salud
+curl https://kithbynova.com/api/stats
+```
+Los certificados se guardan en `./datos/caddy`. Probado en local con `KITH_DOMINIO=localhost`: la API, la landing y el alta funcionan por https, y http redirige a https.
+
 ## 3. Apuntar la app (build de TestFlight)
 Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, comprueba que `curl https://api.kithbynova.com/api/salud` responde.
 
 ## 4. Actualizar
 ```bash
 git pull
-docker compose --profile tunel up -d --build    # sin --profile tunel si usas la opción A
+docker compose --profile https up -d --build    # --profile tunel con la opción B; sin perfil con la A
 ```
 `./datos` no se toca: los usuarios y las quedadas siguen ahí.
 
