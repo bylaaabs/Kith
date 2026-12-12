@@ -62,7 +62,7 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>LaunchBackground</string>
+		<string>LaunchAzul</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

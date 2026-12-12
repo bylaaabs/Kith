@@ -1,19 +1,23 @@
 import SwiftUI
 
-/// Único sitio con la marca. Para rebrandear (o para que Nova lo adopte) se cambia este archivo.
+/// Único sitio con la marca Kith.
 enum Theme {
     static let appName = "kith"
 
     // Marca Kith (#57 y #67): azul Nova sobre noche; la otra persona en blanco y cielo.
-    static let background = Color(hex: 0x03192E)   // noche del kit (tokens.css): más azul que #050B14
+    /// Noche del kit (tokens.css). Ya no es el fondo de la app: la raíz es azul.
+    static let background = noche
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
     static let surface = Color(hex: 0x0A2A47)
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
     static let surface2 = Color(hex: 0x123C60)
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
     static let line = Color(hex: 0x1F4D78)
     static let accent = Color(hex: 0x1193FF)       // azul Nova: tú y la acción. 6,2:1 sobre noche
     static let onAccent = Color(hex: 0x03192E)     // texto sobre azul: 5,6:1 (el blanco no pasa AA)
     /// Segundo lado del encaje ("lo que gana la otra persona"): cielo.
-    static let accentAlt = Color(hex: 0xAAD8FF)
-    static let accentDeep = Color(hex: 0x066ABD)
+    static let accentAlt = cielo
+    static let accentDeep = azul700
     static let noche = Color(hex: 0x03192E)
     static let cielo = Color(hex: 0xAAD8FF)
     // Nombres del tema de Antonio (ronda 3), que usan sus pantallas.
@@ -30,11 +34,15 @@ enum Theme {
         accent, Color(hex: 0x5FB4FF), cielo, Color(hex: 0x0B6FC4), Color(hex: 0x2E9BFF), Color(hex: 0x7FC4FF), accentDeep,
     ]
     static let textPrimary = Color.white
-    static let textSecondary = Color(hex: 0xB4C6D9)   // bruma: 10:1 sobre noche
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
+    static let textSecondary = bruma   // 10:1 sobre noche
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
     /// Texto terciario: solo sobre noche o surface, nunca sobre surface2 (baja de contraste).
     static let textTertiary = Color(hex: 0x7F93AB)
-    /// Fondo suave del azul (chips "Te aporta") y su texto.
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
+    /// Fondo suave del azul (chips "Te aporta").
     static let accentSoft = Color(hex: 0x0B3358)
+    /// Solo sobre noche (hojas oscuras, encuentro). Sobre azul usa sobreAzul*.
     static let onAccentSoft = Color(hex: 0x7FC4FF)
     /// Línea decorativa sobre superficies claras (cartas, sobre).
     static let lineaClara = Color(hex: 0xD3E3F3)
@@ -42,6 +50,40 @@ enum Theme {
     static let error = Color(hex: 0xB4231B)
     /// Error sobre noche (7,6:1).
     static let errorSobreNoche = Color(hex: 0xFF6B72)
+
+    // MARK: Sobre azul (FondoKith)
+    /// Contenido sobre FondoKith (#1193FF). El blanco da ~3,2:1: titulares y texto ≥17 pt semibold.
+    static let sobreAzul = Color.white
+    /// Texto secundario sobre azul: solo .semibold o más y ≥15 pt.
+    static let sobreAzulSuave = Color.white.opacity(0.88)
+    /// Relleno de chip o tarjeta de cristal en el fallback sin glassEffect.
+    static let cristalSobreAzul = Color.white.opacity(0.16)
+    static let cristalSobreAzulFuerte = Color.white.opacity(0.26)
+    /// Único borde permitido sobre azul (ya no se usa `line` navy).
+    static let lineaSobreAzul = Color.white.opacity(0.32)
+    /// Velo para texto pequeño o sombra suave sobre azul.
+    static let veloNoche = noche.opacity(0.22)
+    /// Pestaña activa y tinta de controles sobre azul.
+    static let tintaSobreAzul = Color.white
+    /// Relleno sólido cuando se pide Reducir transparencia: azul profundo, 4,9:1 con blanco.
+    static let cristalSolido = azul700
+
+    // MARK: Movimiento
+    /// Curvas únicas de la app: cada vista las lee de aquí en vez de inventar muelles.
+    enum Movimiento {
+        /// Hundir y soltar.
+        static let pulsar = Animation.spring(duration: 0.28, bounce: 0.25)
+        /// Aparecer (escalonado de `escalon` s).
+        static let entrar = Animation.spring(duration: 0.5, bounce: 0.15)
+        /// Tier B: la tarjeta aterriza, aceptar.
+        static let aterriza = Animation.spring(duration: 0.35, bounce: 0.2)
+        /// Tier S/A: revelar.
+        static let pico = Animation.spring(duration: 0.55, bounce: 0.3)
+        /// Sustituto con Reducir movimiento.
+        static let fundir = Animation.easeInOut(duration: 0.2)
+        /// Paso del escalonado.
+        static let escalon: Double = 0.06
+    }
 
     static let margin: CGFloat = 20
     static let buttonHeight: CGFloat = 52
@@ -63,29 +105,30 @@ enum KithFondo: String {
 /// Mantiene la imagen fuera del cálculo de tamaño del contenido y de los gestos.
 struct FondoKith: View {
     let fondo: KithFondo
-    /// Desenfoque de todos los fondos: el texto y las tarjetas van delante, nítidos.
-    static let desenfoque: CGFloat = 10
+    /// Desenfoque por fondo: poco, para que se vean las burbujas; algo más en formularios.
+    static func desenfoque(_ f: KithFondo) -> CGFloat { f == .datos ? 7 : 5 }
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.scenePhase) private var escena
     @Environment(\.colorSchemeContrast) private var contraste
 
     var body: some View {
         GeometryReader { geo in
-            if reducir || contraste == .increased || escena != .active {
+            if reducir || contraste == .increased {
                 Image(fondo.rawValue)
                     .resizable().scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
-                    .blur(radius: Self.desenfoque, opaque: true)
+                    .blur(radius: Self.desenfoque(fondo), opaque: true)
                     .clipped()
-                    .overlay { if contraste == .increased { Theme.cielo.opacity(0.35) } }
+                    // Más contraste: oscurece el azul (el blanco sube a ~5:1).
+                    .overlay { if contraste == .increased { Theme.noche.opacity(0.35) } }
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: escena != .active)) { tick in
                     let seconds = tick.date.timeIntervalSinceReferenceDate
                     let ciclo = 60.0
                     let phase = Float(seconds.truncatingRemainder(dividingBy: ciclo) / ciclo) * 2 * .pi
                     Theme.accent.colorEffect(ShaderLibrary.cristalKith(
                         .float2(geo.size), .float(phase), .float(indice)))
-                        .blur(radius: Self.desenfoque, opaque: true)
+                        .blur(radius: Self.desenfoque(fondo), opaque: true)
                 }
             }
         }
@@ -109,11 +152,7 @@ struct FondoKith: View {
 /// Entrada única con profundidad para las tarjetas. No se repite al editar el contenido.
 private struct EntradaKith: ViewModifier {
     @Environment(\.accessibilityReduceMotion) var reducir
-    private var estado = State(initialValue: false)
-    private var visible: Bool {
-        get { estado.wrappedValue }
-        nonmutating set { estado.wrappedValue = newValue }
-    }
+    @State private var visible = false
     let demora: Double
 
     func body(content: Content) -> some View {
@@ -123,9 +162,14 @@ private struct EntradaKith: ViewModifier {
             .offset(y: visible || reducir ? 0 : 9)
             .onAppear {
                 if reducir { visible = true }
-                else { withAnimation(.easeInOut(duration: 1.15).delay(demora)) { visible = true } }
+                else { withAnimation(Theme.Movimiento.entrar.delay(demora)) { visible = true } }
             }
     }
+}
+
+extension Animation {
+    /// Con Reducir movimiento, cualquier muelle se convierte en un fundido de 0,2 s.
+    static func kith(_ a: Animation, reducir: Bool) -> Animation { reducir ? Theme.Movimiento.fundir : a }
 }
 
 extension View {
@@ -186,61 +230,106 @@ extension Color {
     }
 }
 
+/// Botón principal de la marca. Tres variantes según lo que haya debajo.
 struct PrimaryButtonStyle: ButtonStyle {
-    /// Sobre fondos azules o claros el botón es noche con texto blanco; sobre noche, azul con texto noche.
-    var sobreClaro = false
+    enum Variante {
+        /// Blanco con texto noche (~16:1): la acción principal sobre FondoKith.
+        case blanco
+        /// Noche con texto blanco: sobre hielo o superficies blancas.
+        case noche
+        /// Azul con texto noche: solo sobre hojas noche (encuentro).
+        case azul
+    }
+
+    var variante: Variante = .blanco
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reducir
+
+    init(variante: Variante = .blanco) { self.variante = variante }
+
+    /// Compatibilidad: `sobreClaro: true` es la variante noche.
+    init(sobreClaro: Bool) { self.variante = sobreClaro ? .noche : .blanco }
+
+    private var relleno: Color {
+        switch variante {
+        case .blanco: Color.white
+        case .noche: Theme.noche
+        case .azul: Theme.accent
+        }
+    }
+
+    private var texto: Color {
+        switch variante {
+        case .blanco, .azul: Theme.noche
+        case .noche: Color.white
+        }
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.kith(.headline))
+            .padding(.horizontal, 20)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .foregroundStyle(sobreClaro ? Color.white : Theme.onAccent)
-            .background((sobreClaro ? Theme.noche : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: configuration.isPressed) { _, pulsado in pulsado }
+            .foregroundStyle(texto)
+            .background(relleno, in: .capsule)
             .contentShape(.capsule)
+            .opacity(isEnabled ? 1 : 0.45)
+            .scaleEffect(configuration.isPressed && !reducir ? 0.97 : 1)
+            .animation(Theme.Movimiento.pulsar, value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, pulsado in pulsado }
     }
 }
 
+/// Botón secundario: cristal sobre el azul con texto blanco, sin borde navy.
 struct SecondaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reducir
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.kith(.headline))
+            .padding(.horizontal, 20)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .foregroundStyle(Theme.textPrimary)
+            .foregroundStyle(Theme.sobreAzul)
             .kithGlass(in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.line))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, pulsado in pulsado }
             .contentShape(.capsule)
+            .opacity(isEnabled ? 1 : 0.45)
+            .scaleEffect(configuration.isPressed && !reducir ? 0.97 : 1)
+            .animation(Theme.Movimiento.pulsar, value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, pulsado in pulsado }
     }
 }
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
-    static var kithPrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
-    /// Botón principal sobre azul o fondo claro: noche con texto blanco.
-    static var kithPrimarySobreClaro: PrimaryButtonStyle { PrimaryButtonStyle(sobreClaro: true) }
+    /// Acción principal sobre FondoKith: cápsula blanca con texto noche.
+    static var kithPrimary: PrimaryButtonStyle { PrimaryButtonStyle(variante: .blanco) }
+    /// Botón principal sobre hielo o fondo blanco: noche con texto blanco.
+    static var kithPrimarySobreClaro: PrimaryButtonStyle { PrimaryButtonStyle(variante: .noche) }
+    /// Botón principal sobre hojas noche (encuentro): azul con texto noche.
+    static var kithPrimarySobreNoche: PrimaryButtonStyle { PrimaryButtonStyle(variante: .azul) }
 }
 
 extension ButtonStyle where Self == SecondaryButtonStyle {
     static var kithSecondary: SecondaryButtonStyle { SecondaryButtonStyle() }
 }
 
+/// Tarjeta de cristal sobre el azul: sin relleno oscuro ni bordes navy.
 struct CardModifier: ViewModifier {
     var highlighted = false
 
     func body(content: Content) -> some View {
         content
             .padding(18)
-            .background(Theme.noche.opacity(0.72), in: .rect(cornerRadius: Theme.cardRadius, style: .continuous))
             .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.cardRadius)
-                    .strokeBorder(highlighted ? Theme.accent : Theme.line, lineWidth: highlighted ? 1.5 : 1)
-            )
+            .overlay {
+                if highlighted {
+                    RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                        .strokeBorder(Theme.sobreAzul.opacity(0.9), lineWidth: 1.5)
+                }
+            }
+            .foregroundStyle(Theme.sobreAzul)
     }
 }
 
@@ -250,27 +339,36 @@ extension View {
     }
 
     func sectionLabel() -> some View {
-        font(.kith(.caption).weight(.semibold))
-            .foregroundStyle(Theme.cielo)
+        font(.kith(.footnote, .bold))
+            .foregroundStyle(Theme.sobreAzulSuave)
     }
 
-    /// Cristal líquido del sistema en iOS 26; material en iOS 17-18; sólido si se pide reducir transparencia.
-    func kithGlass<S: Shape>(in shape: S) -> some View {
-        modifier(KithGlass(shape: shape))
+    /// Cristal líquido del sistema en iOS 26; material en iOS 17-18; azul profundo sólido si se pide reducir transparencia.
+    /// `tinte`: pásale `Theme.veloNoche` cuando encima va texto de menos de 17 pt.
+    func kithGlass<S: Shape>(in shape: S, tinte: Color? = nil) -> some View {
+        modifier(KithGlass(shape: shape, tinte: tinte))
     }
 }
 
 private struct KithGlass<S: Shape>: ViewModifier {
     let shape: S
+    var tinte: Color?
     @Environment(\.accessibilityReduceTransparency) private var solid
 
     @ViewBuilder func body(content: Content) -> some View {
         if solid {
-            content.background(Theme.surface2, in: shape)
+            content.background(Theme.cristalSolido, in: shape)
         } else if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
+            if let tinte {
+                content.glassEffect(.regular.tint(tinte).interactive(false), in: shape)
+            } else {
+                content.glassEffect(.regular.interactive(false), in: shape)
+            }
         } else {
-            content.background(.ultraThinMaterial, in: shape)
+            content
+                .background { if let tinte { shape.fill(tinte) } }
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(Theme.lineaSobreAzul, lineWidth: 0.5))
         }
     }
 }
