@@ -9,9 +9,15 @@ actor DemoService: KithService {
     private var conexiones = DemoData.conexiones
     private var turnos = 0
     private var tapPendiente: (con: String, en: Date)?
+    /// Presentación del trío de demo (Ana = Marta, Bruno = Diego, Carla): estado compartido entre los tres papeles.
+    private var trio = TrioDemo()
+    /// Desde qué papel se ve el trío (la demo no tiene a los otros dos iPhone).
+    private let papel: PapelPresentacion
+    private var registros: [(nombre: String, email: String)] = []
 
     /// `pantalla` (solo DEBUG, `-kithPantalla`): "quedadas…" siembra quedadas de ejemplo; "quedadas-vacia" lo deja todo vacío.
-    init(pantalla: String? = nil) {
+    init(pantalla: String? = nil, papel: PapelPresentacion = .recibes) {
+        self.papel = papel
         guard let pantalla, pantalla.hasPrefix("quedada") else { return }
         guard pantalla != "quedadas-vacia" else { conexiones = []; return }
         quedadas = DemoData.quedadasDeEjemplo()
@@ -138,7 +144,7 @@ actor DemoService: KithService {
             donde: quedada?.local?.nombre ?? "En persona",
             cuando: ISO8601DateFormatter().string(from: .now),
             pregunta: quedada?.pregunta ?? "¿En qué estás trabajando ahora mismo?",
-            servido: nil, origen: quedada == nil ? .encuentro : .quedada)
+            servido: nil, origen: quedada == nil ? .encuentro : .quedada, comunidad: "Comunidad Nova")
         if let quedada, let i = quedadas.firstIndex(where: { $0.id == quedada.id }) {
             quedadas[i].estado = .conectados
         }
@@ -171,6 +177,45 @@ actor DemoService: KithService {
         return ParejaDemo(propuestaId: p.id, quedadaId: p.quedadaId)
     }
 
+    // MARK: - Presentaciones (v1.3)
+
+    func presentaciones() async throws -> [Presentacion] {
+        try await pausa(0.3)
+        return trio.vista(papel).map { [$0] } ?? []
+    }
+
+    func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion {
+        try await pausa(0.4)
+        guard trio.generada, id == TrioDemo.id else { throw KithError.servidor("Esa presentación ya no existe.") }
+        guard trio.estado == .sugerida else { throw KithError.servidor("Esa presentación ya está en marcha.") }
+        trio.estado = .propuesta
+        trio.conCafe = conCafe
+        return trio.vistaDelPapel(papel)
+    }
+
+    func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion {
+        try await pausa(0.4)
+        guard trio.generada, id == TrioDemo.id else { throw KithError.servidor("Esa presentación ya no existe.") }
+        guard trio.estado == .propuesta else { throw KithError.servidor("Todavía no te la han propuesto.") }
+        trio.estado = acepta ? .aceptada : .rechazada
+        return trio.vistaDelPapel(papel)
+    }
+
+    func adelantar(conexion id: String?) async throws {
+        try await pausa(0.3)
+        if let id, !conexiones.contains(where: { $0.id == id }) { throw KithError.servidor("No encuentro esa conexión.") }
+        trio.conexionId = id ?? conexiones.first?.id ?? TrioDemo.conexionPorDefecto
+        trio.generada = true
+    }
+
+    func registro(nombre: String, email: String) async throws {
+        try await pausa(0.3)
+        let n = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { throw KithError.servidor("Falta tu nombre.") }
+        guard Validacion.correoValido(email) else { throw KithError.servidor("Ese correo no parece válido.") }
+        registros.append((n, email.trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+
     // MARK: - Ayudas
 
     private func indice(_ id: String) throws -> Int {
@@ -193,7 +238,8 @@ nonisolated enum DemoData {
         busca: ["Pasar a producto en una startup de logística"],
         ofrece: ["Diseño de producto y research con usuarios"],
         regla: "Directa y por la mañana", novaImportado: true,
-        disponibilidad: ["lab-manana", "lab-tarde", "fin-manana"])
+        disponibilidad: ["lab-manana", "lab-tarde", "fin-manana"],
+        comunidades: ["Comunidad Nova"])
 
     /// Disponibilidad fija de la otra persona de cada propuesta (como el kit en el servidor).
     static let disponibilidadDe: [String: [String]] = [
@@ -235,7 +281,7 @@ nonisolated enum DemoData {
             citas: [Cita(campo: "experiencia", texto: "Product Lead · 4 años en última milla")],
             estado: .pendiente, quedadaId: nil, semana: semana,
             encajeParaTi: 92, encajeParaElOtro: 84,
-            teAporta: ["Producto", "Logística", "Mentoría"], leAportas: ["Diseño y UX", "Research"]),
+            teAporta: ["Producto", "Logística", "Mentoría"], leAportas: ["Diseño y UX", "Research"], comunidad: "Comunidad Nova"),
         Propuesta(
             id: "P2",
             otro: Ficha(rol: "Fundadora · SaaS para restaurantes", nivel: "Fundador/a", ciudad: "Madrid", sector: "SaaS", distanciaKm: 3),
@@ -245,7 +291,7 @@ nonisolated enum DemoData {
             citas: [Cita(campo: "busca", texto: "Feedback de diseño en el onboarding")],
             estado: .pendiente, quedadaId: nil, semana: semana,
             encajeParaTi: 81, encajeParaElOtro: 88,
-            teAporta: ["Dar el salto", "Asesorar startup"], leAportas: ["Onboarding", "Diseño y UX", "Mirada fresca"]),
+            teAporta: ["Dar el salto", "Asesorar startup"], leAportas: ["Onboarding", "Diseño y UX", "Mirada fresca"], comunidad: "Comunidad Nova"),
         Propuesta(
             id: "P3",
             otro: Ficha(rol: "Ingeniero de datos", nivel: "Mid", ciudad: "Madrid", sector: "Movilidad", distanciaKm: 0.8),
@@ -255,7 +301,7 @@ nonisolated enum DemoData {
             citas: [Cita(campo: "ofrece", texto: "Datos de rutas en tiempo real")],
             estado: .pendiente, quedadaId: nil, semana: semana,
             encajeParaTi: 74, encajeParaElOtro: 79,
-            teAporta: ["Datos e IA", "Logística"], leAportas: ["Research", "Dashboards"]),
+            teAporta: ["Datos e IA", "Logística"], leAportas: ["Research", "Dashboards"], comunidad: "Comunidad Nova"),
     ]
 
     static let personas: [String: PersonaRevelada] = [
@@ -271,9 +317,9 @@ nonisolated enum DemoData {
 
     static let conexiones = [
         Conexion(id: "C1", otra: PersonaRevelada(id: "R045", nombre: "Diego Martín", fotoUrl: nil, puesto: "Engineering Manager", empresa: "Cabify", ciudad: "Madrid"),
-                 donde: "La Bicicleta", cuando: "2026-12-03T09:30:00Z", pregunta: "¿Cómo montas un equipo de cero?", servido: true, origen: .quedada),
+                 donde: "La Bicicleta", cuando: "2026-12-03T09:30:00Z", pregunta: "¿Cómo montas un equipo de cero?", servido: true, origen: .quedada, comunidad: "Comunidad Nova"),
         Conexion(id: "C2", otra: PersonaRevelada(id: "R088", nombre: "Irene Sanz", fotoUrl: nil, puesto: "UX Researcher", empresa: "Idealista", ciudad: "Madrid"),
-                 donde: "South Summit", cuando: "2026-11-20T17:00:00Z", pregunta: nil, servido: nil, origen: .evento),
+                 donde: "South Summit", cuando: "2026-11-20T17:00:00Z", pregunta: nil, servido: nil, origen: .evento, comunidad: "Comunidad Nova"),
     ]
 
     /// Solo para `-kithPantalla quedadas…`: una confirmada para mañana, una eligiendo sitio y otra propuesta.
@@ -306,7 +352,7 @@ nonisolated enum DemoData {
             porqueParaElOtro: "Le puedes contar cómo se diseña para repartidores.",
             pregunta: "¿Qué pantalla de un marketplace rehaces siempre?",
             citas: [], estado: .pendiente, quedadaId: nil, semana: semana,
-            encajeParaTi: 86, encajeParaElOtro: 80, teAporta: ["Marketplaces"], leAportas: ["Diseño y UX"]),
+            encajeParaTi: 86, encajeParaElOtro: 80, teAporta: ["Marketplaces"], leAportas: ["Diseño y UX"], comunidad: "Comunidad Nova"),
         Propuesta(
             id: "PE2",
             otro: Ficha(rol: "Fundador · HR tech", nivel: "Fundador/a", ciudad: "Madrid", sector: "HR tech", distanciaKm: 0.012),
@@ -314,6 +360,6 @@ nonisolated enum DemoData {
             porqueParaElOtro: "Le das feedback de diseño honesto en diez minutos.",
             pregunta: "¿Qué te haría cambiar de trabajo mañana?",
             citas: [], estado: .pendiente, quedadaId: nil, semana: semana,
-            encajeParaTi: 72, encajeParaElOtro: 83, teAporta: ["Piloto"], leAportas: ["Feedback"]),
+            encajeParaTi: 72, encajeParaElOtro: 83, teAporta: ["Piloto"], leAportas: ["Feedback"], comunidad: "Comunidad Nova"),
     ]
 }

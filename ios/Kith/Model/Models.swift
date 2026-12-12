@@ -50,6 +50,8 @@ nonisolated struct Propuesta: Codable, Hashable, Identifiable, Sendable {
     /// 2-3 etiquetas cortas: lo que te aporta y lo que le aportas.
     var teAporta: [String]? = nil
     var leAportas: [String]? = nil
+    /// v1.3: comunidad de la que sale la propuesta (opcional: un servidor viejo no la manda).
+    var comunidad: String? = nil
 }
 
 extension Propuesta {
@@ -111,6 +113,13 @@ nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {
 
 nonisolated enum OrigenConexion: String, Codable, Sendable {
     case quedada, evento, encuentro
+
+    /// v1.3: el servidor manda `presentacion` para el café propuesto desde una presentación.
+    /// Se lee como `encuentro` (encuentro verificado) para no obligar a `Views/` a un caso nuevo.
+    nonisolated init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: raw == "presentacion" ? "encuentro" : raw) ?? .encuentro
+    }
 }
 
 nonisolated struct Conexion: Codable, Hashable, Identifiable, Sendable {
@@ -121,6 +130,8 @@ nonisolated struct Conexion: Codable, Hashable, Identifiable, Sendable {
     var pregunta: String?
     var servido: Bool?
     var origen: OrigenConexion
+    /// v1.3: comunidad donde os conocisteis (opcional).
+    var comunidad: String? = nil
 }
 
 nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
@@ -136,6 +147,53 @@ nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
     var novaImportado: Bool
     /// v1.2: franjas como "lab-manana" o "fin-tarde" (ver `Franjas`).
     var disponibilidad: [String]? = nil
+    /// v1.3: comunidades a las que pertenece. Vacío si el servidor no las manda.
+    var comunidades: [String] = []
+}
+
+extension Usuario {
+    nonisolated init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        nombre = try c.decode(String.self, forKey: .nombre)
+        puesto = try c.decode(String.self, forKey: .puesto)
+        empresa = try c.decode(String.self, forKey: .empresa)
+        ciudad = try c.decode(String.self, forKey: .ciudad)
+        fotoUrl = try c.decodeIfPresent(String.self, forKey: .fotoUrl)
+        busca = try c.decode([String].self, forKey: .busca)
+        ofrece = try c.decode([String].self, forKey: .ofrece)
+        regla = try c.decodeIfPresent(String.self, forKey: .regla)
+        novaImportado = try c.decode(Bool.self, forKey: .novaImportado)
+        disponibilidad = try c.decodeIfPresent([String].self, forKey: .disponibilidad)
+        comunidades = try c.decodeIfPresent([String].self, forKey: .comunidades) ?? []
+    }
+}
+
+// MARK: - Presentaciones de tu red (v1.3)
+
+nonisolated enum PapelPresentacion: String, Codable, Sendable {
+    /// Ana: tiene el contacto (Carla) y decide si se la presenta a Bruno.
+    case recibes
+    /// Bruno: le presentan a alguien. Solo ve a Carla cuando ella acepta.
+    case tePresentan = "te_presentan"
+    /// Carla: la presentada. Acepta o pasa.
+    case presentas
+}
+
+nonisolated enum EstadoPresentacion: String, Codable, Sendable {
+    case sugerida, propuesta, aceptada, rechazada
+}
+
+nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var conexionId: String
+    var papel: PapelPresentacion
+    var estado: EstadoPresentacion
+    var porque: String
+    /// Solo en `presentas` y `recibes`, y en `tePresentan` cuando `estado == .aceptada`.
+    var otra: PersonaRevelada? = nil
+    var conCafe: Bool
+    var quedadaId: String? = nil
 }
 
 // MARK: - Respuestas y peticiones
