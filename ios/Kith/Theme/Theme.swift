@@ -63,6 +63,8 @@ enum KithFondo: String {
 /// Mantiene la imagen fuera del cálculo de tamaño del contenido y de los gestos.
 struct FondoKith: View {
     let fondo: KithFondo
+    /// Desenfoque de todos los fondos: el texto y las tarjetas van delante, nítidos.
+    static let desenfoque: CGFloat = 22
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.scenePhase) private var escena
     @Environment(\.colorSchemeContrast) private var contraste
@@ -73,6 +75,7 @@ struct FondoKith: View {
                 Image(fondo.rawValue)
                     .resizable().scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
+                    .blur(radius: Self.desenfoque, opaque: true)
                     .clipped()
                     .overlay { if contraste == .increased { Theme.cielo.opacity(0.35) } }
             } else {
@@ -82,6 +85,7 @@ struct FondoKith: View {
                     let phase = Float(seconds.truncatingRemainder(dividingBy: ciclo) / ciclo) * 2 * .pi
                     Theme.accent.colorEffect(ShaderLibrary.cristalKith(
                         .float2(geo.size), .float(phase), .float(indice)))
+                        .blur(radius: Self.desenfoque, opaque: true)
                 }
             }
         }
@@ -195,6 +199,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .background((sobreClaro ? Theme.noche : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: configuration.isPressed) { _, pulsado in pulsado }
             .contentShape(.capsule)
     }
 }
@@ -207,7 +212,9 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.textPrimary)
             .kithGlass(in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.line))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, pulsado in pulsado }
             .contentShape(.capsule)
     }
 }
