@@ -11,37 +11,54 @@ private struct TituloPaso: View {
             Text(titulo)
                 .font(.kithDisplay(28, .heavy, relativeTo: .largeTitle))
                 .tracking(-0.8)
-                .foregroundStyle(Theme.noche)
+                .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
             if let detalle {
                 Text(detalle)
-                    .font(.kithTexto(15, .regular, relativeTo: .callout))
-                    .foregroundStyle(Theme.pizarra)
+                    .font(.kithTexto(16, .semibold, relativeTo: .callout))
+                    .foregroundStyle(Color.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// Chip de un toque: hielo en reposo, noche al elegirlo. Mide lo mismo en los dos estados
-/// (sin check ni escala), así que al pulsarlo no se recoloca nada en la fila.
+/// Chip de un toque sobre el azul: cristal blanco en reposo, blanco lleno con texto noche al elegirlo.
+/// Mide lo mismo en los dos estados; al elegirlo da un pequeño salto con muelle.
 private struct ChipAlta: View {
     let texto: String
     let elegido: Bool
     let accion: () -> Void
+    @State private var salto = false
 
     var body: some View {
-        Button(action: accion) {
+        Button {
+            accion()
+            salto = true
+            Task { try? await Task.sleep(for: .milliseconds(140)); salto = false }
+        } label: {
             Text(texto).multilineTextAlignment(.leading)
-                .font(.kithTexto(15, .semibold, relativeTo: .callout))
-                .padding(.horizontal, 14).padding(.vertical, 10)
+                .font(.kithTexto(16, .semibold, relativeTo: .callout))
+                .padding(.horizontal, 16).padding(.vertical, 11)
                 .frame(minHeight: Theme.minTouch)
-                .foregroundStyle(elegido ? Color.white : Theme.noche)
-                .background(elegido ? Theme.noche : Theme.hielo, in: .capsule)
+                .foregroundStyle(elegido ? Theme.noche : Color.white)
+                .background(elegido ? Color.white : Color.white.opacity(0.16), in: .capsule)
+                .overlay(Capsule().strokeBorder(Color.white.opacity(elegido ? 0 : 0.45), lineWidth: 1.2))
+                .shadow(color: Theme.noche.opacity(elegido ? 0.25 : 0), radius: 10, y: 4)
+                .scaleEffect(salto ? 1.08 : 1)
+                .animation(.spring(duration: 0.3, bounce: 0.5), value: salto)
                 .animation(.smooth(duration: 0.2), value: elegido)
         }
         .buttonStyle(.softPlain)
         .accessibilityAddTraits(elegido ? .isSelected : [])
+    }
+}
+
+/// Etiqueta pequeña de una fila de chips, en blanco sobre el azul.
+private struct EtiquetaAlta: View {
+    let texto: String
+    var body: some View {
+        Text(texto).font(.kithTexto(14, .bold, relativeTo: .subheadline)).foregroundStyle(Color.white.opacity(0.8))
     }
 }
 
@@ -57,18 +74,18 @@ private struct CampoAlta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let etiqueta {
-                Text(etiqueta).font(.kithTexto(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
+                EtiquetaAlta(texto: etiqueta)
             }
-            TextField("", text: $texto, prompt: Text(placeholder).foregroundStyle(Theme.pizarra.opacity(0.8)))
-                .font(.kithTexto(18, .medium, relativeTo: .body))
-                .foregroundStyle(Theme.noche)
-                .tint(Theme.azul700)
+            TextField("", text: $texto, prompt: Text(placeholder).foregroundStyle(Color.white.opacity(0.6)))
+                .font(.kithTexto(18, .semibold, relativeTo: .body))
+                .foregroundStyle(Color.white)
+                .tint(Color.white)
                 .textInputAutocapitalization(capitalizacion)
                 .submitLabel(.done)
                 .focused($propio)
                 .padding(.horizontal, 16).frame(minHeight: 52)
-                .background(Color.white, in: .rect(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(propio ? Theme.noche : Theme.lineaFuerte, lineWidth: propio ? 2 : 1.5))
+                .background(Color.white.opacity(propio ? 0.24 : 0.16), in: .rect(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(propio ? 1 : 0.45), lineWidth: propio ? 2 : 1.2))
                 .animation(.smooth(duration: 0.15), value: propio)
         }
     }
@@ -85,22 +102,16 @@ struct PasoNombre: View {
     }
 }
 
+/// La ciudad va primero (ya viene Madrid); tocar un rol elige y pasa sola a la siguiente pregunta.
 struct PasoRol: View {
     @Bindable var modelo: AltaModel
+    var listo: () -> Void = {}
     @State private var otroRol = false
     @State private var otraCiudad = false
 
     var body: some View {
-        TituloPaso(titulo: "¿A qué te dedicas?", detalle: "Tu cargo y tu ciudad, como lo dirías en una mesa.")
-        Text("Rol").font(.kithTexto(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
-        FlujoChips {
-            ForEach(OpcionesAlta.roles, id: \.self) { r in
-                ChipAlta(texto: r, elegido: !otroRol && modelo.rol == r) { otroRol = false; modelo.rol = r }
-            }
-            ChipAlta(texto: "Otro", elegido: otroRol) { otroRol = true; modelo.rol = "" }
-        }
-        if otroRol { CampoAlta(etiqueta: nil, placeholder: "Product manager en una startup", texto: $modelo.rol) }
-        Text("Ciudad").font(.kithTexto(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
+        TituloPaso(titulo: "¿A qué te dedicas?", detalle: "Toca tu rol y seguimos.")
+        EtiquetaAlta(texto: "Ciudad")
         FlujoChips {
             ForEach(OpcionesAlta.ciudades, id: \.self) { c in
                 ChipAlta(texto: c, elegido: !otraCiudad && modelo.ciudad == c) { otraCiudad = false; modelo.ciudad = c }
@@ -108,6 +119,17 @@ struct PasoRol: View {
             ChipAlta(texto: "Otra", elegido: otraCiudad) { otraCiudad = true; modelo.ciudad = "" }
         }
         if otraCiudad { CampoAlta(etiqueta: nil, placeholder: "Sevilla", texto: $modelo.ciudad, capitalizacion: .words) }
+        EtiquetaAlta(texto: "Rol")
+        FlujoChips {
+            ForEach(OpcionesAlta.roles, id: \.self) { r in
+                ChipAlta(texto: r, elegido: !otroRol && modelo.rol == r) {
+                    otroRol = false; modelo.rol = r
+                    if !modelo.ciudadLimpia.isEmpty { listo() }
+                }
+            }
+            ChipAlta(texto: "Otro", elegido: otroRol) { otroRol = true; modelo.rol = "" }
+        }
+        if otroRol { CampoAlta(etiqueta: nil, placeholder: "Product manager en una startup", texto: $modelo.rol) }
     }
 }
 
@@ -115,6 +137,9 @@ struct PasoRol: View {
 struct PasoOpciones: View {
     @Bindable var modelo: AltaModel
     let paso: AltaModel.Paso
+    /// Cada toque de chip: la vista de alta cuenta un momento y pasa sola si no hay más toques.
+    var tocado: () -> Void = {}
+    var escribiendo: () -> Void = {}
 
     @State private var otro = false
     private var esBusca: Bool { paso == .busca }
@@ -125,15 +150,15 @@ struct PasoOpciones: View {
     var body: some View {
         TituloPaso(
             titulo: esBusca ? "¿Qué buscas ahora?" : "¿En qué te piden consejo?",
-            detalle: esBusca ? "Elige hasta 3. Cuanto más concreto, mejor encaja el café."
-                             : "Elige hasta 3. Es lo que puedes aportar en la mesa.")
+            detalle: esBusca ? "Toca hasta 3. Seguimos solos en cuanto pares."
+                             : "Toca hasta 3. Es lo que puedes aportar en la mesa.")
         FlujoChips {
             ForEach(opciones) { o in
-                ChipAlta(texto: o.texto, elegido: elegidas.contains(o)) { modelo.alternar(o, en: paso) }
+                ChipAlta(texto: o.texto, elegido: elegidas.contains(o)) { modelo.alternar(o, en: paso); tocado() }
             }
             if esBusca {
                 ChipAlta(texto: "Otro", elegido: mostrarOtro) {
-                    if mostrarOtro { otro = false; modelo.buscaOtro = "" } else { otro = true }
+                    if mostrarOtro { otro = false; modelo.buscaOtro = "" } else { otro = true; escribiendo() }
                 }
             }
         }
@@ -155,13 +180,14 @@ struct PasoOpciones: View {
 /// Solo sale si algún chip de busca necesita área ("un mentor en…"): va en su propia pantalla.
 struct PasoArea: View {
     @Bindable var modelo: AltaModel
+    var listo: () -> Void = {}
     @State private var otraArea = false
 
     var body: some View {
         TituloPaso(titulo: "¿De qué área?", detalle: "Así el café es con alguien de tu terreno.")
         FlujoChips {
             ForEach(OpcionesAlta.areas, id: \.texto) { a in
-                ChipAlta(texto: a.texto, elegido: !otraArea && modelo.buscaArea == a.frase) { otraArea = false; modelo.buscaArea = a.frase }
+                ChipAlta(texto: a.texto, elegido: !otraArea && modelo.buscaArea == a.frase) { otraArea = false; modelo.buscaArea = a.frase; listo() }
             }
             ChipAlta(texto: "Otra", elegido: otraArea) { otraArea = true; modelo.buscaArea = "" }
         }
@@ -174,12 +200,13 @@ struct PasoArea: View {
 
 struct PasoRegla: View {
     @Bindable var modelo: AltaModel
+    var listo: () -> Void = {}
 
     var body: some View {
-        TituloPaso(titulo: "Si te escribe alguien que no conoces, ¿qué te gusta?", detalle: "Opcional. Kith lo tiene en cuenta al proponerte el café.")
+        TituloPaso(titulo: "Si te escribe alguien que no conoces, ¿qué te gusta?", detalle: "Toca una. Kith lo tiene en cuenta al proponerte el café.")
         FlujoChips {
             ForEach(OpcionesAlta.regla, id: \.self) { r in
-                ChipAlta(texto: r, elegido: modelo.reglaElegidas.contains(r)) { modelo.alternarRegla(r) }
+                ChipAlta(texto: r, elegido: modelo.reglaElegidas.contains(r)) { modelo.reglaElegidas = [r]; listo() }
             }
         }
     }

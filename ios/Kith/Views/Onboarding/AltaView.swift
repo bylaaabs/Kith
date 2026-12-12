@@ -27,6 +27,9 @@ struct AltaView: View {
     @State private var trabajando = false
     @State private var cartaFase: CartaFase = .reposo
     @State private var toques = 0
+    @State private var autoPaso: Task<Void, Never>?
+    /// Con VoiceOver no se pasa solo: se usa el botón.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     enum CartaFase: Equatable { case reposo, saliendo(adelante: Bool), entrando(adelante: Bool) }
 
@@ -100,6 +103,26 @@ struct AltaView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { pie }
+        .contentShape(.rect)
+        // Deslizar a la derecha vuelve; a la izquierda sigue si ya se puede.
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
+            guard abs(g.translation.width) > 70, abs(g.translation.height) < 60, !trabajando else { return }
+            autoPaso?.cancel()
+            cerrarTeclado()
+            if g.translation.width > 0 { Task { await moverse(adelante: false) } }
+            else if modelo.paso != .carta, modelo.paso != .nombre { Task { await seguir() } }
+        })
+    }
+
+    /// Un toque elige y la carta pasa sola. Otro toque antes de tiempo reinicia la cuenta.
+    private func pasarSolo(en ms: Int) {
+        autoPaso?.cancel()
+        guard !voiceOver else { return }
+        autoPaso = Task {
+            try? await Task.sleep(for: .milliseconds(ms))
+            guard !Task.isCancelled, modelo.puedeSeguir, !trabajando else { return }
+            await seguir()
+        }
     }
 
     private var cabecera: some View {
@@ -117,7 +140,7 @@ struct AltaView: View {
             .accessibilityLabel("Volver al paso anterior")
             ProgresoFino(llenos: modelo.segmentosLlenos, total: AltaModel.segmentos)
         }
-        .foregroundStyle(Theme.noche)
+        .foregroundStyle(Color.white)
     }
 
     /// Las preguntas van en una tarjeta blanca; la carta final va suelta sobre el azul, con su sobre.
@@ -127,21 +150,22 @@ struct AltaView: View {
             switch modelo.paso {
             case .nombre: PasoNombre(modelo: modelo)
             case .carta: PasoCarta(modelo: modelo)
-            case .rol: PasoRol(modelo: modelo)
-            case .busca: PasoOpciones(modelo: modelo, paso: .busca)
-            case .area: PasoArea(modelo: modelo)
-            case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece)
-            case .regla: PasoRegla(modelo: modelo)
+            case .rol: PasoRol(modelo: modelo, listo: { pasarSolo(en: 380) })
+            case .busca: PasoOpciones(modelo: modelo, paso: .busca, tocado: { pasarSolo(en: 1100) }, escribiendo: { autoPaso?.cancel() })
+            case .area: PasoArea(modelo: modelo, listo: { pasarSolo(en: 380) })
+            case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece, tocado: { pasarSolo(en: 1100) }, escribiendo: { autoPaso?.cancel() })
+            case .regla: PasoRegla(modelo: modelo, listo: { pasarSolo(en: 380) })
             }
             if let error = modelo.errorPaso[modelo.paso] {
                 Text(error)
                     .font(.kithTexto(15, .medium, relativeTo: .subheadline))
-                    .foregroundStyle(Theme.error)
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(Theme.noche.opacity(0.55), in: .capsule)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(suelta ? 0 : 20)
-        .background(suelta ? Color.clear : Color.white, in: .rect(cornerRadius: 32))
+        .padding(.vertical, suelta ? 0 : 4)
     }
 
     private var pie: some View {
@@ -152,7 +176,7 @@ struct AltaView: View {
                     Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await moverse(adelante: true, demo: true) } }
                         .font(.kith(.subheadline, .semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-                        .foregroundStyle(Theme.noche)
+                        .foregroundStyle(Color.white)
                 }
                 .modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
             } else if modelo.paso == .carta {
@@ -163,7 +187,7 @@ struct AltaView: View {
                     Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
                         .font(.kith(.subheadline, .semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-                        .foregroundStyle(Theme.noche)
+                        .foregroundStyle(Color.white)
                 }
             }
         }
@@ -327,13 +351,16 @@ struct ProgresoFino: View {
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<total, id: \.self) { i in
-                Capsule().fill(Theme.noche.opacity(0.18))
+                Capsule().fill(Color.white.opacity(0.25))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(Theme.noche)
+                        Capsule().fill(Color.white)
+                            .shadow(color: .white.opacity(i == llenos - 1 ? 0.8 : 0), radius: 6)
                             .scaleEffect(x: i < llenos ? 1 : 0, anchor: .leading)
-                            .animation(.spring(duration: 0.5, bounce: 0.15), value: llenos)
+                            .animation(.spring(duration: 0.45, bounce: 0.2), value: llenos)
                     }
-                    .frame(height: 4)
+                    .frame(height: 6)
+                    .scaleEffect(y: i == llenos - 1 ? 1.25 : 1)
+                    .animation(.spring(duration: 0.4, bounce: 0.5), value: llenos)
             }
         }
         .accessibilityElement()
