@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith | Direcciones de marca</title>
+<meta name="theme-color" content="#050B14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&family=Figtree:wght@400..900&family=Gabarito:wght@500..900&family=Outfit:wght@400..800&family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+<style>
+:root{
+  --fondo:#050B14; --sup:#0B1626; --sup2:#12223A; --linea:#1A2C45;
+  --texto:#F2F7FD; --texto2:#A9BCD3; --texto3:#7F93AB;
+  --azul:#1193FF; --azul-claro:#7FC4FF; --azul-suave:#0B2440; --sobre-azul:#021325;
+  --nativa:"SF Pro Rounded",ui-rounded,"Nunito",system-ui,sans-serif;
+  --texto-f:"SF Pro Text",-apple-system,system-ui,sans-serif;
+  --spring:cubic-bezier(.34,1.36,.64,1);   /* muelle tipo SwiftUI .spring */
+  --suave:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font-family:var(--texto-f);line-height:1.5;-webkit-font-smoothing:antialiased}
+svg{display:block}
+.wrap{width:min(100% - 40px,72rem);margin-inline:auto}
+.label{font-size:13px;font-weight:600;color:var(--azul-claro);letter-spacing:.01em}
+.muted{color:var(--texto2)}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+
+header.top{position:sticky;top:12px;z-index:10;margin:12px auto 0;width:min(100% - 24px,72rem);display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:18px;background:color-mix(in srgb,var(--sup) 75%,transparent);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 0 0 1px var(--linea)}
+header.top b{font-family:var(--nativa);font-size:18px}
+header.top nav{margin-left:auto;display:flex;gap:4px}
+header.top a{color:var(--texto2);text-decoration:none;font-size:14px;font-weight:500;padding:10px 12px;border-radius:12px;min-height:44px;display:flex;align-items:center}
+header.top a:hover{background:var(--sup2);color:var(--texto)}
+
+.intro{padding:clamp(64px,12vw,140px) 0 40px}
+.intro h1{font-family:var(--nativa);font-size:clamp(2.6rem,1.4rem + 5vw,5.5rem);line-height:.98}
+.intro p{margin-top:20px;max-width:40rem;font-size:1.2rem}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.rules span{font-size:13px;padding:8px 12px;border-radius:99px;background:var(--sup);box-shadow:inset 0 0 0 1px var(--linea);color:var(--texto2)}
+
+/* Dirección: escena con scroll */
+.dir{position:relative;height:260vh;border-top:1px solid var(--linea)}
+.stage{position:sticky;top:0;height:100vh;display:grid;align-items:center}
+.stage-grid{display:grid;gap:40px;grid-template-columns:1fr;align-items:center}
+@media (min-width:960px){.stage-grid{grid-template-columns:1fr 1fr}}
+.hero-sym{width:min(78vw,420px);aspect-ratio:1;margin-inline:auto}
+.info{display:grid;gap:22px;align-content:center}
+.info h2{font-size:clamp(2rem,1.4rem + 2.4vw,3.4rem);line-height:1}
+.wordmark{font-size:clamp(3rem,2rem + 4vw,5rem);line-height:1;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:.22em}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.appicon{width:76px;height:76px;border-radius:17px;overflow:hidden;box-shadow:0 10px 30px rgb(17 147 255/.25)}
+.icons{display:flex;gap:6px;padding:8px;border-radius:18px;background:var(--sup);box-shadow:inset 0 0 0 1px var(--linea)}
+.icons span{width:52px;height:52px;display:grid;place-items:center;border-radius:12px;color:var(--texto2)}
+.icons span:first-child{color:var(--azul);background:var(--sup2)}
+.icons svg{width:26px;height:26px}
+.card{background:var(--sup);border-radius:22px;box-shadow:inset 0 0 0 1px var(--linea);padding:18px;display:grid;gap:12px;max-width:380px}
+.card p{margin:0}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:99px;background:var(--azul);color:var(--sobre-azul);font-weight:650;font-size:16px;border:0}
+.btn.sec{background:var(--sup2);color:var(--texto)}
+.why{font-size:19px;line-height:1.3;font-weight:600}
+.why b{color:var(--azul)}
+.note{font-size:14px;color:var(--texto3);max-width:34rem}
+
+/* aparición al hacer scroll, estilo Apple */
+.rise{opacity:0;transform:translateY(24px) scale(.98);transition:opacity .9s var(--suave),transform .9s var(--suave)}
+.rise.in{opacity:1;transform:none}
+
+/* fuentes */
+.fonts{padding:100px 0;border-top:1px solid var(--linea)}
+.font-row{display:grid;grid-template-columns:1fr;gap:6px 30px;padding:26px 0;border-bottom:1px solid var(--linea);align-items:baseline}
+@media (min-width:860px){.font-row{grid-template-columns:15rem 1fr}}
+.font-row .spec b{display:block;font-size:16px}
+.font-row .spec span{font-size:13px;color:var(--texto3)}
+.font-row p{margin:0;font-size:clamp(1.8rem,1.2rem + 2.4vw,3.2rem);line-height:1.05;font-weight:750;letter-spacing:-.02em}
+.font-row small{display:block;margin-top:10px;font-size:16px;font-weight:400;letter-spacing:0;color:var(--texto2);line-height:1.5}
+footer{padding:60px 0 80px;color:var(--texto3);font-size:14px}
+
+.static .dir{height:auto}.static .stage{position:relative;height:auto;padding:90px 0}
+@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <b>Kith</b><span class="muted" style="font-size:14px">Direcciones de marca</span>
+  <nav aria-label="Direcciones"><a href="#d1">1 · Se funden</a><a href="#d2">2 · La flecha</a><a href="#d3">3 · El hilo</a><a href="#fuentes">Fuentes</a></nav>
+</header>
+
+<main>
+<section class="intro wrap">
+  <p class="label">Kith · marca propia · 12 dic 2026</p>
+  <h1>Tres direcciones.<br><span style="color:var(--azul)">Elige una.</span></h1>
+  <p class="muted">Cada dirección es un sistema completo: logo, icono de la app, iconos de la interfaz, letra, una pantalla y su forma de moverse. Baja despacio: cada símbolo se anima con el scroll, como en las páginas de Apple.</p>
+  <div class="rules"><span>Solo azul #1193FF</span><span>Sin coral ni amarillo</span><span>Sin monoespaciada</span><span>Separador · en todo</span><span>Animaciones con muelle, estilo SwiftUI</span></div>
+</section>
+
+<!-- 1 · SE FUNDEN -->
+<section class="dir" id="d1" data-dir="1">
+  <div class="stage"><div class="wrap stage-grid">
+    <svg class="hero-sym" viewBox="0 0 120 120" aria-label="Dos puntos que se funden en uno">
+      <defs><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11"/></filter></defs>
+      <g filter="url(#goo)"><circle id="g1" cx="22" cy="60" r="19" fill="#1193FF"/><circle id="g2" cx="98" cy="60" r="19" fill="#F2F7FD"/></g>
+    </svg>
+    <div class="info">
+      <p class="label rise">Dirección 1</p>
+      <h2 class="rise">Se funden</h2>
+      <p class="muted rise">Dos puntos, tú en azul y la otra persona en blanco, que se acercan y se funden en una sola forma, como la Dynamic Island cuando cambia. Es lo que pasa en el tap. Todo es lleno y blando, como SF Symbols en su versión rellena.</p>
+      <div class="row rise">
+        <div class="wordmark" style="font-family:var(--nativa)"><svg viewBox="12 34 96 52" style="height:.62em"><path fill="#1193FF" d="M52.72 43.65 Q60 51.00 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69.00 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"/></svg>kith</div>
+      </div>
+      <div class="row rise">
+        <svg class="appicon" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1193FF"/><g transform="translate(60 60) scale(.62) translate(-60 -60)"><path fill="#fff" d="M52.72 43.65 Q60 51.00 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69.00 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"/></g></svg>
+        <div class="icons" aria-label="Iconos rellenos">
+          <span><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5" opacity=".55"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm-1 6v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8Z"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 19.5 20 12 16 4.5 20Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="3.2"/><circle cx="18" cy="7" r="3.2"/><circle cx="12" cy="17" r="3.2"/><path d="M6 7l6 10 6-10" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.8-4.4 4.2-6.5 8.5-6.5s7.7 2.1 8.5 6.5Z"/></svg></span>
+        </div>
+      </div>
+      <div class="card rise">
+        <p class="label">Por qué os juntamos</p>
+        <p class="why">Buscas a alguien que haya <b>vendido a grandes cadenas</b>. Esta persona lo ha hecho, y busca lo que tú sabes.</p>
+        <button class="btn" type="button">Quiero conocerte</button>
+      </div>
+      <p class="note rise">Letra: SF Pro Rounded en la app (es la de Apple) y Nunito para el logo y la web, que es libre y muy parecida. Movimiento: muelles y fusiones, como iOS.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- 2 · LA FLECHA -->
+<section class="dir" id="d2" data-dir="2">
+  <div class="stage"><div class="wrap stage-grid">
+    <svg class="hero-sym" viewBox="0 0 120 120" aria-label="Una flecha que gira hasta encontrar a alguien">
+      <circle cx="60" cy="60" r="50" fill="none" stroke="#12223A" stroke-width="1.5"/>
+      <circle id="a-dot" cx="60" cy="14" r="7" fill="#F2F7FD"/>
+      <g id="a-arrow" style="transform-origin:60px 60px"><path d="M60 34 L80 84 L60 72 L40 84 Z" fill="#1193FF" stroke="#1193FF" stroke-width="9" stroke-linejoin="round"/></g>
+    </svg>
+    <div class="info">
+      <p class="label rise">Dirección 2</p>
+      <h2 class="rise">La flecha</h2>
+      <p class="muted rise">La flecha de Buscar, la que te lleva hasta la otra persona, con un punto blanco delante: alguien te espera. Al bajar, la flecha gira como una brújula y se para cuando le apunta. Los iconos son de línea, con el grosor y las puntas redondas de SF Symbols.</p>
+      <div class="row rise">
+        <div class="wordmark" style="font-family:'Figtree',sans-serif;font-weight:800">Kith<svg viewBox="0 0 120 120" style="height:.7em"><circle cx="96" cy="24" r="12" fill="#F2F7FD"/><path d="M50 40 L84 94 L60 82 L34 96 Z" transform="rotate(-38 60 66)" fill="#1193FF" stroke="#1193FF" stroke-width="10" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div class="row rise">
+        <svg class="appicon" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1193FF"/><circle cx="84" cy="34" r="8" fill="#021325"/><g transform="rotate(38 56 66)"><path d="M56 42 L74 86 L56 76 L38 86 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></g></svg>
+        <div class="icons" aria-label="Iconos de línea">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 18 19 12 15.5 6 19Z"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5 14.5 14 12 12.8 9.5 14Z"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M3 19c.6-3 2.7-4.6 5-4.6s4.4 1.6 5 4.6M15 15c2.4 0 4.6 1 5 4"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.8 3.8-5.6 7.5-5.6s6.7 1.8 7.5 5.6"/></svg></span>
+        </div>
+      </div>
+      <div class="card rise">
+        <p class="label">Está a 12 m</p>
+        <p class="why">Sigue la flecha. <b>Barra del fondo</b>, a la izquierda.</p>
+        <button class="btn sec" type="button">No la encuentro</button>
+      </div>
+      <p class="note rise">Letra: Figtree, geométrica y clara, sin redondear. En la app, SF Pro. Movimiento: giro con muelle y parada en seco, como la brújula de iOS.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3 · EL HILO -->
+<section class="dir" id="d3" data-dir="3">
+  <div class="stage"><div class="wrap stage-grid">
+    <svg class="hero-sym" viewBox="0 0 120 120" aria-label="Un hilo que une dos puntos">
+      <path id="h-path" d="M24 92 C24 52 96 68 96 28" fill="none" stroke="#1193FF" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="24" cy="92" r="11" fill="#1193FF"/>
+      <circle id="h-end" cx="96" cy="28" r="11" fill="#F2F7FD"/>
+    </svg>
+    <div class="info">
+      <p class="label rise">Dirección 3</p>
+      <h2 class="rise">El hilo</h2>
+      <p class="muted rise">Un trazo que sale de ti y llega a la otra persona, el camino hasta el café. Al bajar, el hilo se dibuja y, al llegar, se enciende el punto blanco. Todos los iconos se hacen con ese trazo y acaban en un punto, así que la familia es reconocible al instante.</p>
+      <div class="row rise">
+        <div class="wordmark" style="font-family:'Gabarito',sans-serif;font-weight:800"><svg viewBox="10 14 100 92" style="height:.72em"><path d="M24 92 C24 52 96 68 96 28" fill="none" stroke="#1193FF" stroke-width="12" stroke-linecap="round"/><circle cx="24" cy="92" r="13" fill="#1193FF"/><circle cx="96" cy="28" r="13" fill="#F2F7FD"/></svg>Kith</div>
+      </div>
+      <div class="row rise">
+        <svg class="appicon" viewBox="0 0 120 120"><rect width="120" height="120" fill="#1193FF"/><g transform="translate(60 60) scale(.6) translate(-60 -60)"><path d="M24 92 C24 52 96 68 96 28" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="24" cy="92" r="13" fill="#fff"/><circle cx="96" cy="28" r="13" fill="#021325"/></g></svg>
+        <div class="icons" aria-label="Iconos de trazo con punto">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18c0-7 14-5 14-12"/><circle cx="5" cy="18" r="2" fill="currentColor"/><circle cx="19" cy="6" r="2" fill="currentColor"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><circle cx="15.5" cy="14.5" r="2" fill="currentColor"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 12 16 8"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7l6 10 6-10"/><circle cx="6" cy="7" r="2.2" fill="currentColor"/><circle cx="18" cy="7" r="2.2" fill="currentColor"/><circle cx="12" cy="17" r="2.2" fill="currentColor"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 20c.8-3.8 3.8-5.6 7.5-5.6s6.7 1.8 7.5 5.6"/><circle cx="12" cy="8.5" r="3.5" fill="currentColor" stroke="none"/></svg></span>
+        </div>
+      </div>
+      <div class="card rise">
+        <p class="label">Jueves · 18:30 · Café Aranjuez</p>
+        <p class="why">Kith os propone el jueves. <b>A 600 m de los dos.</b></p>
+        <button class="btn" type="button">Me va bien</button>
+      </div>
+      <p class="note rise">Letra: Gabarito, la redonda de Antonio, con carácter en los titulares. En la app, SF Pro Rounded. Movimiento: trazos que se dibujan al bajar y puntos que se encienden.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- FUENTES -->
+<section class="fonts" id="fuentes">
+  <div class="wrap">
+    <p class="label rise">Letra</p>
+    <h2 class="rise" style="font-family:var(--nativa);font-size:clamp(2rem,1.4rem + 2.4vw,3.4rem)">Cinco candidatas para titulares</h2>
+    <p class="muted rise" style="max-width:40rem;margin-top:14px">La app usa siempre la letra del sistema (SF Pro o SF Pro Rounded), que es lo más nativo y se adapta sola al tamaño de texto. La licencia de Apple no permite usar SF en un logo, así que el logo y la web usan una libre que se le parezca. El texto corrido va en SF Pro en las cinco.</p>
+    <div class="font-row rise"><div class="spec"><b>SF Pro Rounded</b><span>Apple · solo app · nativa</span></div><p style="font-family:'SF Pro Rounded',ui-rounded,sans-serif">No sabrás con quién. Sabrás por qué.<small>Redonda, amable y 100 % iOS. No sirve para el logo.</small></p></div>
+    <div class="font-row rise"><div class="spec"><b>Nunito</b><span>Libre · redonda</span></div><p style="font-family:'Nunito',sans-serif;font-weight:800">No sabrás con quién. Sabrás por qué.<small>La más parecida a SF Rounded. Cercana, algo más infantil.</small></p></div>
+    <div class="font-row rise"><div class="spec"><b>Gabarito</b><span>Libre · la de Antonio</span></div><p style="font-family:'Gabarito',sans-serif">No sabrás con quién. Sabrás por qué.<small>Geométrica y redondeada, con carácter. La más "marca".</small></p></div>
+    <div class="font-row rise"><div class="spec"><b>Figtree</b><span>Libre · geométrica</span></div><p style="font-family:'Figtree',sans-serif;font-weight:800">No sabrás con quién. Sabrás por qué.<small>Limpia y moderna, muy de producto. Combina perfecto con SF Pro.</small></p></div>
+    <div class="font-row rise"><div class="spec"><b>Plus Jakarta Sans</b><span>Libre · humanista</span></div><p style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800">No sabrás con quién. Sabrás por qué.<small>Elegante y profesional, un punto más serio.</small></p></div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">Kith | Direcciones de marca · equipo laaabs · Hackathon Claude × Nova, Madrid, 12 dic 2026</footer>
+
+<script>
+(() => {
+  if (new URLSearchParams(location.search).has('static')) document.documentElement.classList.add('static');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  // muelle amortiguado para la flecha (sube de 0 a 1 con un pequeño rebote)
+  const spring = t => 1 - Math.exp(-6 * t) * Math.cos(9 * t);
+
+  const g1 = document.getElementById('g1'), g2 = document.getElementById('g2');
+  const arrow = document.getElementById('a-arrow'), adot = document.getElementById('a-dot');
+  const hpath = document.getElementById('h-path'), hend = document.getElementById('h-end');
+  const L = hpath.getTotalLength(); hpath.style.strokeDasharray = L;
+
+  function progress(sec) {
+    const r = sec.getBoundingClientRect(), total = r.height - innerHeight;
+    return clamp(-r.top / total);
+  }
+  function frame() {
+    const p1 = reduce ? 1 : progress(document.getElementById('d1'));
+    const e1 = ease(clamp(p1 * 1.3));
+    g1.setAttribute('cx', 22 + 26 * e1); g2.setAttribute('cx', 98 - 26 * e1);
+
+    const p2 = reduce ? 1 : progress(document.getElementById('d2'));
+    const ang = -200 * (1 - spring(clamp(p2 * 1.4) * 1.2));
+    arrow.style.transform = `rotate(${ang}deg)`;
+    adot.style.opacity = 0.35 + 0.65 * clamp(p2 * 1.6);
+
+    const p3 = reduce ? 1 : progress(document.getElementById('d3'));
+    const e3 = ease(clamp(p3 * 1.3));
+    hpath.style.strokeDashoffset = L * (1 - e3);
+    hend.setAttribute('r', 4 + 7 * clamp((e3 - .85) / .15));
+    hend.style.opacity = clamp((e3 - .8) / .2);
+    ticking = false;
+  }
+  let ticking = false;
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
+  frame();
+
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
+  document.querySelectorAll('.rise').forEach((el, i) => { el.style.transitionDelay = (i % 6) * 60 + 'ms'; reduce ? el.classList.add('in') : io.observe(el); });
+})();
+</script>
+</body>
+</html>

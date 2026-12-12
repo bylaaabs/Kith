@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · Color, icono e iconos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#050B14}
+@keyframes br{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes ring{0%{opacity:.7;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes orb{0%{transform:rotate(0) translateX(26px)}100%{transform:rotate(360deg) translateX(26px)}}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.br{animation:br 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.rg{animation:ring 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.ob{animation:orb 1.8s cubic-bezier(.5,0,.5,1) infinite;transform-box:view-box;transform-origin:32px 32px}
+.cd{background:#0A1422;border-radius:24px;box-shadow:inset 0 0 0 1px #16263C;padding:24px;display:flex;flex-direction:column;gap:12px}
+.lb{margin:0;font-size:13px;font-weight:600;color:#8FC8FF}
+.mt{margin:0;font-size:14px;line-height:1.5;color:#A9BCD3}
+.hd{margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;letter-spacing:-0.03em}
+@media (prefers-reduced-motion:reduce){.br,.rg,.ob{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:72px;display:flex;flex-direction:column;gap:48px;font-family:Inter,-apple-system,system-ui,sans-serif;color:#F2F7FD;background:#050B14">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kg2" x1="0" x2="1"><stop offset=".38" stop-color="#1193FF"></stop><stop offset=".62" stop-color="#F2F7FD"></stop></linearGradient><filter id="goo2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b"></feGaussianBlur><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"></feColorMatrix></filter></defs></svg>
+
+<div style="display:flex;flex-direction:column;gap:12px;max-width:900px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · sistema de marca · 2 de 4</p>
+<h1 class="hd" style="font-size:56px;line-height:1.04">Luz en la noche. Un solo azul.</h1>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#A9BCD3">Cinco niveles de luminosidad de un mismo tono. La luz hace de segundo color: lo más brillante es lo que se mira primero. Tú eres azul; la otra persona, blanca; cuando os juntáis, el punto de contacto sube a blanco.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:10px"><div style="height:150px;border-radius:20px;background:#050B14;box-shadow:inset 0 0 0 1px #1E3150"></div><p class="lb" style="color:#F2F7FD">Noche · #050B14</p><p class="mt" style="font-size:13px">Fondo de toda la app.</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="height:150px;border-radius:20px;background:#0B2A4D"></div><p class="lb" style="color:#F2F7FD">Hondo · #0B2A4D</p><p class="mt" style="font-size:13px">Superficies y aura. Decorativo.</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="height:150px;border-radius:20px;background:#1193FF;display:flex;align-items:flex-end;padding:16px;box-sizing:border-box"><span style="font-weight:600;font-size:15px;color:#021325">Texto #021325 · 5,9:1</span></div><p class="lb" style="color:#F2F7FD">Kith · #1193FF</p><p class="mt" style="font-size:13px">Tú y la acción. 6,24:1 sobre Noche.</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="height:150px;border-radius:20px;background:#8FC8FF"></div><p class="lb" style="color:#F2F7FD">Claro · #8FC8FF</p><p class="mt" style="font-size:13px">Texto secundario azul. 11,15:1.</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><div style="height:150px;border-radius:20px;background:#F2F7FD"></div><p class="lb" style="color:#F2F7FD">Núcleo · #F2F7FD</p><p class="mt" style="font-size:13px">La otra persona y el texto.</p></div>
+</div>
+<p class="mt">Blanco sobre #1193FF da 3,16:1 y no pasa AA en texto normal, así que sobre el azul se escribe en #021325. Grano del 3-4 % sobre los degradados. Nada de morado, arcoíris ni orbes de IA.</p>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px">
+<div class="cd" style="gap:20px">
+<p class="lb">Icono de app · Icon Composer, iOS 26</p>
+<div style="display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap">
+<div style="width:180px;height:180px;border-radius:42px;background:linear-gradient(160deg,#2AA0FF 0%,#1193FF 45%,#0B6FC4 100%);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)">
+<svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="Icono de Kith: punto blanco y punto azul claro a punto de fundirse"><g filter="url(#goo2)"><circle cx="48" cy="66" r="26" fill="#F2F7FD"></circle><circle cx="88" cy="66" r="22" fill="#B9DCFF" opacity=".85"></circle><rect x="56" y="62" width="26" height="8" rx="4" fill="#DCEEFF"></rect></g></svg>
+</div>
+<div style="width:96px;height:96px;border-radius:22px;background:#050B14;box-shadow:inset 0 0 0 1px #1E3150;display:flex;align-items:center;justify-content:center"><svg width="70" height="70" viewBox="0 0 132 132" aria-hidden="true"><g filter="url(#goo2)"><circle cx="48" cy="66" r="26" fill="#1193FF"></circle><circle cx="88" cy="66" r="22" fill="#F2F7FD"></circle><rect x="56" y="62" width="26" height="8" rx="4" fill="#8FC8FF"></rect></g></svg></div>
+<div style="width:60px;height:60px;border-radius:14px;background:linear-gradient(160deg,#2AA0FF,#0B6FC4);display:flex;align-items:center;justify-content:center"><svg width="44" height="44" viewBox="0 0 132 132" aria-hidden="true"><g filter="url(#goo2)"><circle cx="48" cy="66" r="26" fill="#F2F7FD"></circle><circle cx="88" cy="66" r="22" fill="#B9DCFF"></circle><rect x="56" y="62" width="26" height="8" rx="4" fill="#DCEEFF"></rect></g></svg></div>
+</div>
+<p class="mt">El momento justo antes del match: dos puntos con el puente ya visible. Claro, oscuro y a 60 px. Capas planas; los brillos los pone el sistema. Probar siempre a 16 px y en monocromo para no acercarse a Mastercard.</p>
+</div>
+
+<div class="cd" style="gap:18px">
+<p class="lb">Iconos · las mismas cuatro piezas, rellenos en la pestaña activa</p>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><circle class="br" cx="20" cy="32" r="9" fill="#1193FF"></circle><circle cx="46" cy="32" r="9" fill="#F2F7FD"></circle></svg><p class="lb" style="color:#F2F7FD">Propuestas</p><p class="mt" style="font-size:12px">respira</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="12 34 96 52" aria-hidden="true"><path fill="url(#kg2)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg><p class="lb" style="color:#F2F7FD">Match</p><p class="mt" style="font-size:12px">Magic Replace</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8c-11 0-19 8-19 18 0 13 19 30 19 30s19-17 19-30C51 16 43 8 32 8Z" fill="none" stroke="#F2F7FD" stroke-width="4" stroke-linejoin="round"></path><circle cx="32" cy="26" r="7" fill="#1193FF"></circle></svg><p class="lb" style="color:#F2F7FD">Quedadas</p><p class="mt" style="font-size:12px">chincheta blanda</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><circle class="rg" cx="32" cy="32" r="20" fill="none" stroke="#1193FF" stroke-width="3"></circle><circle cx="32" cy="32" r="9" fill="#1193FF"></circle></svg><p class="lb" style="color:#F2F7FD">Faro</p><p class="mt" style="font-size:12px">ondas, menos de 3 Hz</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#goo2)"><circle cx="32" cy="16" r="8" fill="#1193FF"></circle><circle cx="16" cy="44" r="8" fill="#F2F7FD"></circle><circle cx="48" cy="44" r="8" fill="#F2F7FD"></circle><path d="M32 16 16 44M32 16l16 28" stroke="#8FC8FF" stroke-width="5"></path></g></svg><p class="lb" style="color:#F2F7FD">Red</p><p class="mt" style="font-size:12px">tres puntos y cuellos</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#goo2)"><circle cx="32" cy="22" r="11" fill="#1193FF"></circle><rect x="14" y="36" width="36" height="20" rx="10" fill="#1193FF"></rect><rect x="28" y="28" width="8" height="10" fill="#1193FF"></rect></g></svg><p class="lb" style="color:#F2F7FD">Perfil</p><p class="mt" style="font-size:12px">una sola gota</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="#1193FF"></circle><path d="M22 33l7 7 14-15" fill="none" stroke="#021325" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg><p class="lb" style="color:#F2F7FD">Verificado</p><p class="mt" style="font-size:12px">se dibuja</p></div>
+<div style="background:#050B14;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px"><svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="7" fill="#F2F7FD" opacity=".35"></circle><circle class="ob" cx="32" cy="32" r="6" fill="#1193FF"></circle></svg><p class="lb" style="color:#F2F7FD">Cargando</p><p class="mt" style="font-size:12px">orbita y roza</p></div>
+</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+<div class="cd">
+<p class="lb">Logo sonoro</p>
+<h2 class="hd" style="font-size:26px;line-height:1.15">Dos notas en quinta que se funden en un acorde.</h2>
+<div style="display:flex;align-items:center;gap:6px;height:56px" aria-hidden="true">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="24"><div style="width:6px;height:{{b.h}}px;border-radius:3px;background:{{b.c}}"></div></sc-for>
+</div>
+<p class="mt">Menos de 1 s. Audio en modo ambiente: respeta el silencio. En sala, apagado por defecto; manda la vibración.</p>
+</div>
+<div class="cd">
+<p class="lb">Logo háptico</p>
+<h2 class="hd" style="font-size:26px;line-height:1.15">Dos golpes, y un continuo que se apaga.</h2>
+<div style="display:flex;align-items:flex-end;gap:10px;height:56px" aria-hidden="true"><div style="width:10px;height:28px;border-radius:5px;background:#1193FF"></div><div style="width:24px"></div><div style="width:10px;height:48px;border-radius:5px;background:#F2F7FD"></div><div style="flex:1;height:44px;border-radius:0 22px 22px 0;background:linear-gradient(90deg,#8FC8FF,rgba(143,200,255,0))"></div></div>
+<p class="mt">Golpe 0,5 · a 120 ms golpe 0,8 · continuo 300 ms de 0,8 a 0. Los dos golpes son los dos puntos; el continuo, la fusión.</p>
+</div>
+<div class="cd">
+<p class="lb">Voz</p>
+<h2 class="hd" style="font-size:26px;line-height:1.15">"Le aportas" va antes que "Te aporta".</h2>
+<p class="mt">Cercana y en segunda persona. Nunca "networking", "sinergias" ni "cita". Cada porqué cita tus palabras y un dato concreto de cada lado.</p>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#F2F7FD">"Le aportas: 10 min sobre cómo levantaste tu pre-seed."</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const bars = [];
+for (let i = 0; i < 24; i++) {
+const t = i / 23;
+const h = Math.round(14 + 40 * Math.sin(Math.PI * t) * (0.6 + 0.4 * Math.abs(Math.sin(i * 1.7))));
+bars.push({ h, c: t < 0.35 ? '#1193FF' : t > 0.65 ? '#F2F7FD' : '#8FC8FF' });
+}
+return { bars };
+}
+}
+</script>
+</body>
+</html>

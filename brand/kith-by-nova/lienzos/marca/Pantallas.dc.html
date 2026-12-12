@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · Movimiento y pantallas clave</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#050B14}
+@keyframes fa{0%,12%{transform:translateX(0) scale(1)}20%{transform:translateX(-6px) scale(.95)}42%,70%{transform:translateX(34px) scale(1.04,.96)}82%,100%{transform:translateX(0) scale(1)}}
+@keyframes fb{0%,12%{transform:translateX(0) scale(1)}20%{transform:translateX(6px) scale(.95)}42%,70%{transform:translateX(-34px) scale(1.04,.96)}82%,100%{transform:translateX(0) scale(1)}}
+@keyframes flash{0%,38%{opacity:0;transform:scale(.4)}46%{opacity:1;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.8)}}
+@keyframes hold{0%,8%{stroke-dashoffset:302}60%,100%{stroke-dashoffset:0}}
+@keyframes pulse{0%{opacity:.6;transform:scale(.55)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes edge{0%,100%{box-shadow:inset 0 0 0 2px rgba(143,200,255,.35),inset 0 0 40px rgba(17,147,255,.35)}50%{box-shadow:inset 0 0 0 3px rgba(242,247,253,.8),inset 0 0 70px rgba(17,147,255,.6)}}
+@keyframes aura{0%,100%{transform:scale(1) translateY(0);opacity:.75}50%{transform:scale(1.15) translateY(-8px);opacity:1}}
+@keyframes white{0%,30%{opacity:0}40%{opacity:1}62%,100%{opacity:0}}
+@keyframes word{0%{opacity:0;transform:translateY(6px);filter:blur(4px)}100%{opacity:1;transform:none;filter:none}}
+.fa{animation:fa 3.6s cubic-bezier(.34,1.3,.64,1) infinite;transform-box:fill-box;transform-origin:center}
+.fb{animation:fb 3.6s cubic-bezier(.34,1.3,.64,1) infinite;transform-box:fill-box;transform-origin:center}
+.fl{animation:flash 3.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.ho{animation:hold 2.8s cubic-bezier(.4,0,.2,1) infinite}
+.pu{animation:pulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.pu2{animation:pulse 1.4s ease-out .7s infinite;transform-box:fill-box;transform-origin:center}
+.ed{animation:edge 1.4s ease-in-out infinite}
+.au{animation:aura 6s ease-in-out infinite}
+.wh{animation:white 3.6s ease-out infinite}
+.w1{animation:word .5s ease-out both}.w2{animation:word .5s ease-out .25s both}.w3{animation:word .5s ease-out .5s both}
+.ph{width:390px;height:844px;border-radius:52px;background:#050B14;box-shadow:0 0 0 10px #101B2B,0 0 0 11px #22324A;position:relative;overflow:hidden;box-sizing:border-box;padding:64px 24px 34px;display:flex;flex-direction:column;gap:16px;flex-shrink:0}
+.hd{margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;letter-spacing:-0.03em}
+.lb{margin:0;font-size:13px;font-weight:600;color:#8FC8FF}
+.mt{margin:0;font-size:14px;line-height:1.5;color:#A9BCD3}
+.bt{border:0;border-radius:999px;height:54px;font-family:Inter,sans-serif;font-size:16px;font-weight:600;width:100%}
+@media (prefers-reduced-motion:reduce){.fa,.fb,.fl,.ho,.pu,.pu2,.ed,.au,.wh,.w1,.w2,.w3{animation:none}}
+</style>
+</helmet>
+<div style="width:2260px;box-sizing:border-box;padding:72px;display:flex;flex-direction:column;gap:56px;font-family:Inter,-apple-system,system-ui,sans-serif;color:#F2F7FD;background:#050B14">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kg3" x1="0" x2="1"><stop offset=".38" stop-color="#1193FF"></stop><stop offset=".62" stop-color="#F2F7FD"></stop></linearGradient><filter id="goo3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"></feGaussianBlur><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"></feColorMatrix></filter></defs></svg>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:48px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:12px;max-width:980px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · sistema de marca · 3 de 4</p>
+<h1 class="hd" style="font-size:56px;line-height:1.04">Adictiva a conocer gente, no a la pantalla.</h1>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#A9BCD3">Toda la dopamina apunta a levantarte. Pocas propuestas y con final; primero el porqué y después el quién; una sola celebración grande, el tap cara a cara. La pantalla dura poco y te manda a la barra.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+<p class="lb">Live Activity · Dynamic Island</p>
+<div style="display:flex;gap:16px;align-items:center">
+<div style="height:37px;width:250px;border-radius:999px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-sizing:border-box"><svg width="34" height="20" viewBox="12 34 96 52" aria-hidden="true"><path fill="url(#kg3)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg><span style="font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:#8FC8FF">12 m</span></div>
+<div style="width:360px;border-radius:40px;background:#000;padding:18px 22px;box-sizing:border-box;display:flex;align-items:center;gap:16px"><svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#16263C" stroke-width="5"></circle><circle cx="32" cy="32" r="28" fill="none" stroke="#1193FF" stroke-width="5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="60" transform="rotate(-90 32 32)"></circle><path d="M32 18l8 16h-16z" fill="#F2F7FD"></path></svg><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:17px;font-weight:700">Barra · 19:40 · 12 m</span><span style="font-size:13px;color:#8FC8FF">Chaqueta azul, junto a la columna</span></div></div>
+</div>
+</div>
+</div>
+
+<div style="display:flex;gap:40px">
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="lb">1 · Esta semana · el porqué primero</p>
+<div class="ph">
+<div class="au" style="position:absolute;left:-60px;top:120px;width:510px;height:420px;border-radius:50%;background:radial-gradient(closest-side,#0B2A4D,rgba(5,11,20,0))" aria-hidden="true"></div>
+<div style="position:relative;display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600">Tus 3 de esta semana</span><span style="font-size:14px;color:#8FC8FF;font-variant-numeric:tabular-nums">1 de 3</span></div>
+<div style="position:relative;display:flex;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:#1193FF"></div><div style="flex:1;height:4px;border-radius:2px;background:#16263C"></div><div style="flex:1;height:4px;border-radius:2px;background:#16263C"></div></div>
+<div style="position:relative;flex:1;display:flex;flex-direction:column;gap:16px;justify-content:center">
+<p class="lb" style="color:#F2F7FD">Inscrita en Nova × Claude · perfil verificado por Nova</p>
+<h2 class="hd" style="font-size:31px;line-height:1.12"><span class="w1" style="display:inline-block">Dijiste que te cuesta entrar en grandes cadenas.</span> <span class="w2" style="display:inline-block;color:#8FC8FF">Ella vendió a tres.</span></h2>
+<div style="display:flex;flex-direction:column;gap:8px" class="w3">
+<div style="background:#0A1422;border-radius:16px;padding:12px 14px"><p class="lb">Le aportas</p><p style="margin:4px 0 0;font-size:15px">Cómo montaste producto desde cero</p></div>
+<div style="background:#0A1422;border-radius:16px;padding:12px 14px"><p class="lb">Te aporta</p><p style="margin:4px 0 0;font-size:15px">Entrar en compras de retail grande</p></div>
+</div>
+<p class="mt">Pistas: producto · Madrid · lleva 6 años en retail</p>
+</div>
+<div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px">
+<div style="position:relative;width:110px;height:110px;display:flex;align-items:center;justify-content:center">
+<svg width="110" height="110" viewBox="0 0 110 110" style="position:absolute;inset:0" aria-hidden="true"><circle cx="55" cy="55" r="48" fill="none" stroke="#16263C" stroke-width="5"></circle><circle class="ho" cx="55" cy="55" r="48" fill="none" stroke="#1193FF" stroke-width="5" stroke-linecap="round" stroke-dasharray="302" transform="rotate(-90 55 55)"></circle></svg>
+<button type="button" aria-label="Mantén pulsado para decir quiero conocerte" style="width:80px;height:80px;border-radius:50%;border:0;background:#1193FF;display:flex;align-items:center;justify-content:center"><svg width="44" height="24" viewBox="12 34 96 52" aria-hidden="true"><path fill="#021325" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg></button>
+</div>
+<p style="margin:0;font-size:14px;font-weight:600">Mantén para conocerla</p>
+<p class="mt" style="font-size:13px">Solo se lo diremos si ella también quiere.</p>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="lb">2 · Match · fusión a la vez en los dos móviles</p>
+<div class="ph" style="justify-content:space-between">
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:40px">
+<svg width="320" height="200" viewBox="0 0 320 200" role="img" aria-label="Los dos puntos se funden y el punto de contacto se ilumina">
+<g filter="url(#goo3)"><circle class="fa" cx="110" cy="100" r="40" fill="#1193FF"></circle><circle class="fb" cx="210" cy="100" r="40" fill="#F2F7FD"></circle></g>
+<circle class="fl" cx="160" cy="100" r="36" fill="#F2F7FD" opacity="0"></circle>
+<circle class="fl" cx="160" cy="100" r="80" fill="none" stroke="#8FC8FF" stroke-width="2" opacity="0"></circle>
+</svg>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
+<h2 class="hd" style="font-size:40px;line-height:1.05">Los dos queréis conoceros.</h2>
+<p class="mt" style="font-size:16px">Lucía · producto en retail</p>
+</div>
+<div style="background:#0A1422;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px">
+<p class="lb">Kith os propone</p>
+<p style="margin:0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums">Barra azul · 17:10 · 15 min</p>
+<p class="mt">"A las 17:10, cuando acabe la charla, voy a la barra azul."</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<button type="button" class="bt" style="background:#1193FF;color:#021325">Ahí estaré</button>
+<button type="button" class="bt" style="background:transparent;color:#8FC8FF;height:44px">Cambiar sitio u hora</button>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="lb">3 · Faro · la sala te lleva hasta ella</p>
+<div class="ph ed" style="background:radial-gradient(90% 60% at 50% 42%,#1193FF 0%,#0B4C8F 45%,#050B14 100%);justify-content:space-between">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600">Faro con Lucía</span><span style="font-size:13px;color:#DCEEFF">hasta las 17:30</span></div>
+<div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px">
+<div style="position:relative;width:260px;height:260px;display:flex;align-items:center;justify-content:center">
+<div class="pu" style="position:absolute;inset:0;border-radius:50%;border:2px solid rgba(242,247,253,.7)"></div>
+<div class="pu2" style="position:absolute;inset:0;border-radius:50%;border:2px solid rgba(242,247,253,.5)"></div>
+<svg width="150" height="170" viewBox="0 0 150 170" role="img" aria-label="Flecha hacia Lucía" style="transform:rotate(-18deg)"><path d="M75 6c6 0 9 4 12 10l52 120c5 12-7 22-18 15L82 124c-4-3-10-3-14 0L29 151c-11 7-23-3-18-15L63 16c3-6 6-10 12-10Z" fill="#F2F7FD"></path></svg>
+</div>
+<p style="margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;font-size:76px;letter-spacing:-0.04em;line-height:1;font-variant-numeric:tabular-nums">12 m</p>
+<p style="margin:0;font-size:16px;color:#F2F7FD">Chaqueta azul, junto a la columna</p>
+</div>
+<div style="display:flex;gap:10px">
+<button type="button" class="bt" style="background:rgba(2,19,37,.55);color:#F2F7FD;font-size:15px">Llego en 5 min</button>
+<button type="button" class="bt" style="background:rgba(2,19,37,.55);color:#F2F7FD;font-size:15px">No te encuentro</button>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="lb">4 · Tap · el pico, en las dos pantallas</p>
+<div class="ph" style="justify-content:space-between">
+<div class="wh" style="position:absolute;inset:0;background:#F2F7FD;pointer-events:none" aria-hidden="true"></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:24px">
+<svg width="200" height="110" viewBox="12 34 96 52" role="img" aria-label="Logo de Kith fundido"><path fill="url(#kg3)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg>
+<p class="lb">Encuentro verificado · 17:12</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lb">Lo que Kith se guardaba</p>
+<h2 class="hd" style="font-size:30px;line-height:1.12">Las dos empezasteis vendiendo puerta a puerta.</h2>
+</div>
+<div style="background:#0A1422;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<p class="lb">Para arrancar</p>
+<p style="margin:0;font-size:18px;line-height:1.4">"¿Qué cliente te hizo cambiar el producto?"</p>
+<p class="mt" style="font-size:13px">La gente suele disfrutar estas charlas más de lo que espera.</p>
+</div>
+<button type="button" class="bt" style="background:#1193FF;color:#021325">Otra pregunta</button>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="lb">5 · Recuerdo · el final que se queda</p>
+<div class="ph" style="justify-content:space-between">
+<div style="border-radius:28px;background:linear-gradient(170deg,#0B2A4D 0%,#050B14 80%);box-shadow:inset 0 0 0 1px #1E3150;padding:24px;display:flex;flex-direction:column;gap:14px;flex:1">
+<svg width="120" height="66" viewBox="12 34 96 52" aria-hidden="true"><path fill="url(#kg3)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg>
+<p class="lb">Nos conocimos en Nova × Claude</p>
+<h2 class="hd" style="font-size:28px;line-height:1.12">Tú sabías de producto. Ella, de entrar en las cadenas.</h2>
+<p style="margin:0;font-size:15px;font-variant-numeric:tabular-nums;color:#DCEEFF">Barra azul · sáb 12 dic · 17:12</p>
+<div style="margin-top:auto;background:rgba(5,11,20,.6);border-radius:16px;padding:14px"><p class="lb">Me llevo</p><p style="margin:4px 0 0;font-size:15px">Probar el piloto con una sola tienda primero.</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="margin:0;font-size:17px;font-weight:600;text-align:center">¿Os volveríais a ver?</p>
+<p class="mt" style="font-size:13px;text-align:center">Solo lo sabrá ella si también dice que sí.</p>
+<div style="display:flex;gap:10px"><button type="button" class="bt" style="background:#1193FF;color:#021325">Sí</button><button type="button" class="bt" style="background:#0A1422;color:#F2F7FD">Ahora no</button></div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:20px">
+<p class="lb">Coreografía de la fusión · unos 1,3 s · se mueven los dos, nunca uno solo</p>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<div style="background:#0A1422;border-radius:20px;box-shadow:inset 0 0 0 1px #16263C;padding:20px;display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#1193FF">{{s.n}}</p>
+<p style="margin:0;font-size:18px;font-weight:700">{{s.t}}</p>
+<p class="mt">{{s.d}}</p>
+<p style="margin:0;font-size:13px;font-weight:600;color:#8FC8FF">{{s.v}}</p>
+</div>
+</sc-for>
+</div>
+<p class="mt">Con Reducir movimiento, todo pasa a un fundido de 0,2 s. El faro nunca parpadea a más de 3 Hz. Cada animación se puede saltar.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2260,"height":1760}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+steps: [
+{ n: '01', t: 'Búsqueda', d: 'Derivan 2-4 pt cada 2-3 s, sin sincronizarse. Parecen vivos.', v: 'spring 1,2 s · bounce 0' },
+{ n: '02', t: 'Anticipación', d: 'Cada uno retrocede 3-5 pt y encoge un 5 % antes de lanzarse.', v: '100-120 ms' },
+{ n: '03', t: 'Acercamiento', d: 'Los dos a la vez, aceleran al final y se estiran hacia el otro. El puente aparece a 1,5 diámetros.', v: 'spring 0,6 s · bounce 0 · 1,15 × 0,87' },
+{ n: '04', t: 'Fusión', d: 'Sin hueco tras el contacto. El punto de unión sube a blanco y salta el logo háptico.', v: 'spring 0,45 s · bounce 0,25 · ≤40 ms' },
+{ n: '05', t: 'Asiento', d: 'Una pequeña inercia y quietud. Un solo pico, nada de confeti.', v: '1,06 → 0,98 → 1,0 · háptica suave' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

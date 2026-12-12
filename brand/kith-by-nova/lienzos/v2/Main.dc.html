@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · Laboratorio del logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700&amp;family=Geist:wght@700&amp;family=Host+Grotesk:wght@800&amp;family=Instrument+Sans:wdth,wght@75..100,400..700&amp;family=Schibsted+Grotesk:wght@800&amp;family=Hanken+Grotesk:wght@800&amp;family=Onest:wght@800&amp;family=Familjen+Grotesk:wght@700&amp;family=Funnel+Display:wght@800&amp;family=Inter+Tight:wght@800&amp;family=Mona+Sans:wdth,wght@75..125,200..900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#050B14}
+.cd{background:#0A1422;border-radius:24px;box-shadow:inset 0 0 0 1px #16263C;padding:24px;display:flex;flex-direction:column;gap:14px}
+.lb{margin:0;font-size:13px;font-weight:600;color:#8FC8FF}
+.mt{margin:0;font-size:14px;line-height:1.5;color:#A9BCD3}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:72px;display:flex;flex-direction:column;gap:48px;font-family:Inter,-apple-system,system-ui,sans-serif;color:#F2F7FD;background:#050B14">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="lgS" gradientUnits="userSpaceOnUse" x1="{{gx1}}" x2="{{gx2}}" y1="0" y2="0"><stop offset=".36" stop-color="#1193FF"></stop><stop offset=".64" stop-color="#F2F7FD"></stop></linearGradient>
+<linearGradient id="lgH" gradientUnits="userSpaceOnUse" x1="{{gx1}}" x2="{{gx2}}" y1="0" y2="0"><stop offset=".5" stop-color="#1193FF"></stop><stop offset=".5" stop-color="#F2F7FD"></stop></linearGradient>
+<linearGradient id="lgL" gradientUnits="userSpaceOnUse" x1="{{gx1}}" x2="{{gx2}}" y1="0" y2="0"><stop offset=".36" stop-color="#1193FF"></stop><stop offset=".64" stop-color="#0B2A4D"></stop></linearGradient>
+</defs></svg>
+
+<div style="display:flex;flex-direction:column;gap:12px;max-width:940px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · logo "Se funden" · pulido</p>
+<h1 style="margin:0;font-family:{{wf}};font-weight:{{ww}};font-stretch:{{wst}};font-size:60px;letter-spacing:-0.04em;line-height:1.02">El logo, dibujado como una metaball de verdad.</h1>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#A9BCD3">Antes, el cuello era una curva a ojo. Ahora sale de la geometría real de dos gotas que se atraen: el puente es tangente a los dos círculos y no tiene esquinas. En Tweaks ajustas separación, tensión del cuello, tamaño de la otra persona, color y letra; todo el tablero se redibuja.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px">
+<div style="background:radial-gradient(120% 90% at 50% 45%,#0B2A4D 0%,#050B14 70%);border-radius:28px;box-shadow:inset 0 0 0 1px #16263C;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px">
+<svg width="460" height="{{heroH}}" viewBox="{{heroVb}}" role="img" aria-label="Logo de Kith animado: dos puntos que se acercan y se funden">
+<path d="{{heroNeck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{heroD}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle>
+</svg>
+<div style="display:flex;align-items:center;gap:20px">
+<svg width="{{lockW}}" height="56" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg>
+<span style="font-family:{{wf}};font-weight:{{ww}};font-stretch:{{wst}};font-size:92px;letter-spacing:-0.045em;line-height:1">kith</span>
+</div>
+<p class="lb">{{animLabel}}</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="cd">
+<p class="lb">Construcción</p>
+<svg width="100%" height="200" viewBox="{{conVb}}" role="img" aria-label="Construcción: dos círculos y el puente tangente">
+<path d="{{neck}}" fill="#0B2A4D"></path>
+<circle cx="0" cy="0" r="{{r1}}" fill="none" stroke="#1193FF" stroke-width=".8"></circle>
+<circle cx="{{d}}" cy="0" r="{{r2}}" fill="none" stroke="#F2F7FD" stroke-width=".8"></circle>
+<line x1="0" y1="0" x2="{{d}}" y2="0" stroke="#5A6B85" stroke-width=".5" stroke-dasharray="2 2"></line>
+<circle cx="0" cy="0" r="1.2" fill="#1193FF"></circle><circle cx="{{d}}" cy="0" r="1.2" fill="#F2F7FD"></circle>
+</svg>
+<p class="mt">{{conText}}</p>
+</div>
+<div class="cd">
+<p class="lb">Ajuste actual</p>
+<p class="mt">Separación {{sepTxt}} · tensión {{vTxt}} · otra persona al {{ratioTxt}} · color: {{modo}}</p>
+<p class="mt">Recomendado: separación 0,92, tensión 0,55, otra persona al 100 %. Así el cuello se lee a 16 px y la forma no se confunde con dos círculos solapados.</p>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<p class="lb">Versiones</p>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+<div class="cd" style="align-items:center;justify-content:center;min-height:220px"><svg width="200" height="{{h200}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg><p class="lb">Símbolo · oscuro</p></div>
+<div class="cd" style="align-items:center;justify-content:center;min-height:220px;background:#F2F7FD;box-shadow:none"><svg width="200" height="{{h200}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{lN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="#1193FF"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{l2}}"></circle></svg><p class="lb" style="color:#0B2A4D">Símbolo · claro (la otra persona en noche)</p></div>
+<div class="cd" style="align-items:center;justify-content:center;min-height:220px;background:#1193FF;box-shadow:none"><svg width="200" height="{{h200}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="#F2F7FD"></path><circle cx="0" cy="0" r="{{r1}}" fill="#F2F7FD"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="#F2F7FD"></circle></svg><p class="lb" style="color:#021325">Una tinta sobre azul</p></div>
+<div class="cd" style="align-items:center;justify-content:center;min-height:220px;background:#FFFFFF;box-shadow:none"><svg width="200" height="{{h200}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="#050B14"></path><circle cx="0" cy="0" r="{{r1}}" fill="#050B14"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="#050B14"></circle></svg><p class="lb" style="color:#050B14">Monocromo · prensa y sellos</p></div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px">
+<div class="cd">
+<p class="lb">Firmas</p>
+<div style="display:flex;align-items:center;gap:16px;padding:12px 0"><svg width="{{lockW}}" height="56" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg><span style="font-family:{{wf}};font-weight:{{ww}};font-stretch:{{wst}};font-size:64px;letter-spacing:-0.045em;line-height:1">kith</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:8px 0"><svg width="{{lockWs}}" height="34" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg><span style="font-family:{{wf}};font-weight:{{ww}};font-stretch:{{wst}};font-size:40px;letter-spacing:-0.04em;line-height:1">kith</span><span style="font-size:20px;font-weight:500;color:#8FC8FF">by Nova</span></div>
+<div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:8px 0"><svg width="{{lockW}}" height="56" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg><span style="font-family:{{wf}};font-weight:{{ww}};font-stretch:{{wst}};font-size:48px;letter-spacing:-0.045em;line-height:1">kith</span></div>
+<p class="mt">El símbolo mide lo mismo que la altura de la "k". Separación mínima alrededor: el radio de un punto.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="cd">
+<p class="lb">Tamaños pequeños · tiene que leerse a 16 px</p>
+<div style="display:flex;align-items:flex-end;gap:28px;padding:8px 0">
+<sc-for list="{{sizes}}" as="s" hint-placeholder-count="5"><div style="display:flex;flex-direction:column;align-items:center;gap:8px"><svg width="{{s.w}}" height="{{s.h}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg><span style="font-size:12px;color:#8FC8FF">{{s.l}}</span></div></sc-for>
+</div>
+</div>
+<div class="cd" style="flex-direction:row;align-items:center;gap:20px">
+<div style="width:120px;height:120px;border-radius:28px;background:linear-gradient(160deg,#2AA0FF 0%,#1193FF 45%,#0B6FC4 100%);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);flex-shrink:0"><svg width="92" height="{{h92}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="#DCEEFF"></path><circle cx="0" cy="0" r="{{r1}}" fill="#F2F7FD"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="#B9DCFF"></circle></svg></div>
+<div style="width:120px;height:120px;border-radius:28px;background:#050B14;box-shadow:inset 0 0 0 1px #1E3150;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="92" height="{{h92}}" viewBox="{{vb}}" aria-hidden="true"><path d="{{neck}}" fill="{{fN}}"></path><circle cx="0" cy="0" r="{{r1}}" fill="{{f1}}"></circle><circle cx="{{d}}" cy="0" r="{{r2}}" fill="{{f2}}"></circle></svg></div>
+<p class="mt">Icono de app, claro y oscuro. Mismas proporciones que el logo.</p>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"separacion":{"editor":"range","min":0.7,"max":1.3,"step":0.01,"default":0.92,"section":"Forma"},"tension":{"editor":"range","min":0.2,"max":0.9,"step":0.01,"default":0.55,"section":"Forma"},"otra":{"editor":"range","min":0.7,"max":1.1,"step":0.01,"default":1,"section":"Forma"},"color":{"editor":"enum","options":["Degradado","Dos tonos","Corte nítido"],"default":"Degradado","section":"Color"},"letra":{"editor":"enum","options":["Plus Jakarta Sans","Bricolage Grotesque","Geist","Host Grotesk","Instrument Sans","Schibsted Grotesk","Hanken Grotesk","Onest","Familjen Grotesk","Funnel Display","Inter Tight","Mona Sans"],"default":"Plus Jakarta Sans","section":"Letra"},"animar":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2050}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { t: 0 }; }
+componentDidMount() {
+const rm = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (rm) return;
+this.start = Date.now();
+this.iv = setInterval(() => { if ((this.props.animar ?? true)) this.setState({ t: (Date.now() - this.start) / 1000 }); }, 33);
+}
+componentWillUnmount() { clearInterval(this.iv); }
+mb(r1, r2, d, v) {
+const hs = 2.4, PI = Math.PI;
+if (d <= Math.abs(r1 - r2) || d > r1 + r2 * 2.5) return '';
+const u1 = d < r1 + r2 ? Math.acos((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d)) : 0;
+const u2 = d < r1 + r2 ? Math.acos((r2 * r2 + d * d - r1 * r1) / (2 * r2 * d)) : 0;
+const ms = Math.acos((r1 - r2) / d);
+const a1 = u1 + (ms - u1) * v, a2 = -u1 - (ms - u1) * v;
+const a3 = PI - u2 - (PI - u2 - ms) * v, a4 = -PI + u2 + (PI - u2 - ms) * v;
+const P = (cx, a, r) => [cx + r * Math.cos(a), r * Math.sin(a)];
+const p1 = P(0, a1, r1), p2 = P(0, a2, r1), p3 = P(d, a3, r2), p4 = P(d, a4, r2);
+const tot = r1 + r2;
+const dd = Math.hypot(p1[0] - p3[0], p1[1] - p3[1]);
+const d2 = Math.min(v * hs, dd / tot) * Math.min(1, (d * 2) / tot);
+const H = (p, a, r) => [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a)];
+const h1 = H(p1, a1 - PI / 2, r1 * d2), h2 = H(p2, a2 + PI / 2, r1 * d2), h3 = H(p3, a3 + PI / 2, r2 * d2), h4 = H(p4, a4 - PI / 2, r2 * d2);
+const f = (p) => p[0].toFixed(2) + ' ' + p[1].toFixed(2);
+return 'M' + f(p1) + 'C' + f(h1) + ' ' + f(h3) + ' ' + f(p3) + 'L' + f(p4) + 'C' + f(h4) + ' ' + f(h2) + ' ' + f(p2) + 'Z';
+}
+renderVals() {
+const sep = this.props.separacion ?? 0.92, v = this.props.tension ?? 0.55, ratio = this.props.otra ?? 1;
+const modo = this.props.color ?? 'Degradado';
+const r1 = 22, r2 = +(22 * ratio).toFixed(2), d = +(sep * (r1 + r2)).toFixed(2);
+const neck = this.mb(r1, r2, d, v);
+const pad = 2, R = Math.max(r1, r2);
+const x0 = -r1 - pad, w = d + r2 + r1 + pad * 2, h = R * 2 + pad * 2;
+const vb = x0.toFixed(2) + ' ' + (-R - pad).toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2);
+const ar = h / w;
+const t = this.state.t % 4.2;
+const ease = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const far = (r1 + r2) * 1.9;
+let hd;
+if (t < 0.5) hd = far; else if (t < 1.4) hd = far + (d - far) * ease((t - 0.5) / 0.9); else if (t < 3.2) hd = d; else if (t < 3.9) hd = d + (far - d) * Math.pow((t - 3.2) / 0.7, 2); else hd = far;
+if (!(this.props.animar ?? true)) hd = d;
+const hw = far + r1 + r2 + pad * 2;
+const heroVb = (-r1 - pad) + ' ' + (-R - pad) + ' ' + hw.toFixed(2) + ' ' + h.toFixed(2);
+const fills = modo === 'Dos tonos' ? ['#1193FF', '#F2F7FD', 'url(#lgS)'] : modo === 'Corte nítido' ? ['url(#lgH)', 'url(#lgH)', 'url(#lgH)'] : ['url(#lgS)', 'url(#lgS)', 'url(#lgS)'];
+const F = {
+'Plus Jakarta Sans': ['800', '100%'], 'Bricolage Grotesque': ['700', '90%'], 'Geist': ['700', '100%'], 'Host Grotesk': ['800', '100%'],
+'Instrument Sans': ['700', '100%'], 'Schibsted Grotesk': ['800', '100%'], 'Hanken Grotesk': ['800', '100%'], 'Onest': ['800', '100%'],
+'Familjen Grotesk': ['700', '100%'], 'Funnel Display': ['800', '100%'], 'Inter Tight': ['800', '100%'], 'Mona Sans': ['800', '100%']
+};
+const letra = this.props.letra ?? 'Plus Jakarta Sans';
+const fx = F[letra] || F['Plus Jakarta Sans'];
+const pct = (x) => Math.round(x * 100) + ' %';
+return {
+r1, r2, d, neck, vb, gx1: -r1, gx2: d + r2,
+f1: fills[0], f2: fills[1], fN: fills[2],
+lN: modo === 'Dos tonos' ? '#5FAEF5' : 'url(#lgL)', l2: '#0B2A4D',
+heroNeck: this.mb(r1, r2, hd, v), heroD: hd.toFixed(2), heroVb, heroH: Math.round(460 * h / hw),
+lockW: Math.round(56 / ar), lockWs: Math.round(34 / ar), h200: Math.round(200 * ar), h92: Math.round(92 * ar),
+conVb: (x0 - 4) + ' ' + (-R - pad - 4) + ' ' + (w + 8) + ' ' + (h + 8),
+conText: 'Dos círculos de radio ' + r1 + (r2 !== r1 ? ' y ' + r2 : '') + ', centros a ' + d + ' (' + sep.toFixed(2).replace('.', ',') + ' × la suma de radios). El puente sale tangente a los dos y su cintura depende de la tensión.',
+sepTxt: sep.toFixed(2).replace('.', ','), vTxt: v.toFixed(2).replace('.', ','), ratioTxt: pct(ratio), modo,
+animLabel: (this.props.animar ?? true) ? 'En bucle: se acercan con muelle, se funden, se separan' : 'Animación parada',
+wf: "'" + letra + "', Inter, sans-serif", ww: fx[0], wst: fx[1],
+sizes: [16, 24, 32, 48, 72].map((s) => ({ w: Math.round(s / ar), h: s, l: s + ' px' }))
+};
+}
+}
+</script>
+</body>
+</html>

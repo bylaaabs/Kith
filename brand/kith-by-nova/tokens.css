@@ -1,0 +1,193 @@
+/* Kith · tokens de marca v1 (12 dic 2026)
+   Dos versiones de la misma marca, con la misma forma, letra y voz:
+   - data-marca="nova" (por defecto): Kith by Nova, con la base de Nova.
+   - data-marca="propia": Kith con marca propia, en azul.
+   Guía viva: index.html · Logos: logo/ (las de la marca propia empiezan por kith-azul-) · Swift: theme.swift
+
+   Capas:
+   1. nova-*  La base de Nova tal cual está en novatalent.com (dark por defecto). No se tocan:
+              así Kith entra en la plataforma de Nova sin chocar.
+   2. kith-*  Lo que añade Kith encima: los dos lados del encaje, los faros y el movimiento.
+   3. Semánticos  Lo que usan las pantallas. Cambia solo esta capa para el tema claro.
+
+   Contraste WCAG 2.x anotado como "x:1 sobre <fondo>". Texto normal >= 4.5:1, texto grande y
+   elementos gráficos >= 3:1. */
+
+/* Marca propia: Gabarito (titulares, redonda) y Onest (texto), las de Antonio (#53).
+   by Nova: DM Sans, la de Nova. Sin monoespaciada: las cifras usan números tabulares. */
+@import url("https://fonts.googleapis.com/css2?family=Gabarito:wght@500..900&family=Onest:wght@300..700&family=DM+Sans:opsz,wght@9..40,300..800&display=swap");
+
+:root {
+  color-scheme: dark;
+
+  /* 1 · Nova ------------------------------------------------------------ */
+  --nova-teal-50: #caf4f1;
+  --nova-teal-100: #96ded9;
+  --nova-teal-300: #57cbc3;
+  --nova-teal-500: #0eb0a4;   /* primario de Nova */
+  --nova-teal-700: #00857b;
+  --nova-teal-900: #00423d;
+  --nova-teal-950: #0e3431;
+
+  --nova-grey-50: #f6f8fb;
+  --nova-grey-100: #ecf2f7;
+  --nova-grey-200: #d7e1ea;
+  --nova-grey-300: #d3dbe2;
+  --nova-grey-500: #b3c1cc;
+  --nova-grey-700: #85939f;
+  --nova-grey-750: #5b6b77;
+  --nova-grey-800: #2f3f4c;
+  --nova-grey-850: #212e38;
+  --nova-grey-900: #131c24;
+  --nova-grey-950: #0d141b;
+
+  --nova-blue-500: #1193ff;
+  --nova-red-500: #fd3f48;
+
+  --nova-font: "DM Sans", system-ui, -apple-system, sans-serif;
+
+  /* 2 · Kith ------------------------------------------------------------ */
+  /* Los dos lados del encaje. Siempre el mismo color para el mismo lado, en toda la marca. */
+  --kith-tu: #0eb0a4;           /* lo que ganas tú · 7.8:1 sobre negro · 6.4:1 sobre superficie-2 */
+  --kith-tu-suave: #0e2e2b;     /* fondo de chips "Te aporta" · teal encima 5.4:1, teal-300 7.4:1 */
+  --kith-otro: #f6f8fb;         /* lo que gana la otra persona: blanco · 19.7:1 sobre negro */
+  --kith-otro-suave: #212e38;   /* fondo de chips "Le aportas" · blanco encima 13:1 */
+  --kith-encaje: #f6f8fb;       /* lo que compartís: donde se tocan los dos lados */
+
+  /* Faros: el color que comparten dos pantallas para encontrarse en el bar.
+     Todos >= 6:1 sobre negro y distintos entre sí con daltonismo común (no hay dos tonos verdes). */
+  --kith-faro-1: #0eb0a4;
+  --kith-faro-2: #57cbc3;
+  --kith-faro-3: #f6f8fb;
+  --kith-faro-4: #00857b;
+  --kith-faro-5: #96ded9;
+
+
+  /* Tipografía activa (by Nova por defecto en esta capa; la propia la cambia abajo) */
+  --font-display: var(--nova-font);
+  --font-body: var(--nova-font);
+  --font-mono: var(--font-body);   /* sin monoespaciada: cifras tabulares */
+  --display-weight: 620;
+  --display-tracking: -0.03em;
+  --sep: "·";                  /* separador en texto, como Nova. En títulos de página, " | " */
+
+  /* Escala tipográfica (DM Sans; titulares 620 como Nova) */
+  --kith-text-hero: clamp(2.75rem, 1.6rem + 5vw, 6rem);   /* 620 · -0.035em · 0.95 */
+  --kith-text-h1: clamp(2rem, 1.4rem + 2.6vw, 3.5rem);    /* 620 · -0.03em · 1.0 */
+  --kith-text-h2: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem); /* 620 · -0.02em · 1.1 */
+  --kith-text-h3: 1.25rem;     /* 600 · -0.01em */
+  --kith-text-lead: 1.25rem;   /* 400 · 1.5 */
+  --kith-text-body: 1rem;      /* 400 · 1.55 */
+  --kith-text-small: 0.875rem; /* 400/500 */
+  --kith-text-label: 0.75rem;  /* 600 · +0.06em · mayúsculas */
+
+  /* Espacio: rejilla de 4 */
+  --kith-s1: 4px; --kith-s2: 8px; --kith-s3: 12px; --kith-s4: 16px; --kith-s5: 20px;
+  --kith-s6: 24px; --kith-s8: 32px; --kith-s10: 40px; --kith-s12: 48px; --kith-s16: 64px; --kith-s24: 96px;
+
+  /* Radios (los de Nova; iOS usa los mismos en pt) */
+  --kith-r-control: 10px;  /* campos, botones pequeños */
+  --kith-r-panel: 16px;    /* paneles, navegación */
+  --kith-r-card: 20px;     /* tarjetas */
+  --kith-r-sheet: 28px;    /* hojas y teléfonos */
+  --kith-r-pill: 9999px;   /* botón principal, chips */
+
+  /* Toque (iOS) */
+  --kith-touch: 44px;
+  --kith-button: 50px;
+  --kith-margin: 20px;
+
+  /* Movimiento */
+  --kith-ease: cubic-bezier(0.4, 0, 0.2, 1);         /* el de Nova: cambios de estado */
+  --kith-ease-encaje: cubic-bezier(0.2, 0.9, 0.1, 1); /* cuando dos cosas se juntan: llega rápido, asienta despacio */
+  --kith-t-rapido: 150ms;  /* hover, pulsado */
+  --kith-t-base: 240ms;    /* cambios de estado */
+  --kith-t-encaje: 720ms;  /* los dos círculos se juntan */
+  --kith-t-revelado: 1100ms; /* tap: los contornos se rellenan */
+  --kith-stagger: 50ms;
+
+  /* 3 · Semánticos (oscuro, por defecto) ---------------------------------- */
+  --fondo: #000000;
+  --superficie: var(--nova-grey-950);   /* #0d141b */
+  --superficie-2: var(--nova-grey-900); /* #131c24 · tarjetas */
+  --superficie-3: var(--nova-grey-850); /* #212e38 · capas encima, pulsado */
+  --linea: var(--nova-grey-850);        /* separadores decorativos */
+  --linea-fuerte: var(--nova-grey-800);
+  --texto: var(--nova-grey-50);         /* 19.7:1 negro · 16.2:1 superficie-2 */
+  --texto-2: var(--nova-grey-500);      /* 11.4:1 negro · 9.4:1 superficie-2 */
+  --texto-3: var(--nova-grey-700);      /* 6.7:1 negro · 5.5:1 superficie-2 · no usar sobre superficie-3 (4.4:1) */
+  --accion: var(--kith-tu);
+  --accion-texto: #000000;              /* 7.8:1 sobre teal. Nova pone blanco (2.7:1): Kith lo corrige */
+  --accion-hover: var(--nova-teal-300);
+  --foco: var(--nova-teal-300);         /* 10.7:1 sobre negro */
+  --error: #ff6b72;                     /* 7.6:1 sobre negro */
+  --tu-chip-texto: var(--nova-teal-300);/* 7.4:1 sobre tu-suave */
+  --otro-chip-texto: #f6f8fb;           /* 13:1 sobre otro-suave */
+}
+
+/* Marca propia: azul Kith. Misma estructura, otra paleta.
+   Solo azul: sin coral ni amarillo; la otra persona va en blanco.
+   El azul sale de la landing de Antonio (#1193FF, el azul de Nova). El texto sobre el azul va en
+   azul casi negro #021325 (5.9:1); el azul noche #003B6C que usaba daba 3.6:1 y no pasa AA. */
+[data-marca="propia"] {
+  --font-display: "Gabarito", ui-rounded, system-ui, sans-serif;  /* 700 titulares, redonda */
+  --font-body: "Onest", system-ui, -apple-system, sans-serif;     /* 400/500 texto */
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+
+  --kith-azul: #1193ff;
+  --kith-azul-claro: #4fb0ff;
+  --kith-azul-tinta: #066abd;   /* azul sobre papel: 5.5:1 sobre blanco */
+  --kith-noche: #050b14;
+
+  --fondo: #050b14;             /* noche azulada, no negro puro */
+  --superficie: #0a1422;
+  --superficie-2: #0e1a2b;      /* tarjetas */
+  --superficie-3: #16263c;
+  --linea: #16263c;
+  --linea-fuerte: #22364f;
+  --texto: #f2f7fd;             /* 18.3:1 sobre fondo · 16.2:1 sobre superficie-2 */
+  --texto-2: #a9bcd3;           /* 10.2:1 · 9.0:1 */
+  --texto-3: #7f93ab;           /* 6.3:1 · 5.6:1 · no sobre superficie-3 (4.8:1 solo texto grande) */
+
+  --kith-tu: #1193ff;           /* lo que ganas tú y la acción · 6.2:1 sobre fondo */
+  --kith-tu-suave: #0b2440;
+  --kith-otro: #f2f7fd;         /* la otra persona: blanco · 18.3:1 sobre fondo */
+  --kith-otro-suave: #16263c;
+  --kith-encaje: #f2f7fd;
+
+  --kith-faro-1: #1193ff;
+  --kith-faro-2: #7fc4ff;
+  --kith-faro-3: #f2f7fd;
+  --kith-faro-4: #0b6fc4;
+  --kith-faro-5: #b9dcff;
+
+  --accion: #1193ff;
+  --accion-texto: #021325;      /* 5.9:1 sobre azul */
+  --accion-hover: #4fb0ff;
+  --foco: #4fb0ff;              /* 8.4:1 sobre fondo */
+  --tu-chip-texto: #7fc4ff;     /* 8.4:1 sobre tu-suave */
+  --otro-chip-texto: #f2f7fd;   /* 14:1 sobre otro-suave */
+}
+
+/* Tema claro: para prensa, deck en papel y la web de Nova en modo claro */
+[data-theme="light"] {
+  color-scheme: light;
+  --fondo: #ffffff;
+  --superficie: var(--nova-grey-50);
+  --superficie-2: #ffffff;
+  --superficie-3: var(--nova-grey-100);
+  --linea: var(--nova-grey-200);
+  --linea-fuerte: var(--nova-grey-500);
+  --texto: var(--nova-grey-900);        /* 17.2:1 sobre blanco */
+  --texto-2: var(--nova-grey-800);      /* 10.8:1 */
+  --texto-3: var(--nova-grey-750);      /* 5.5:1 */
+  --kith-tu: #00706a;                   /* 6.0:1 sobre blanco (el teal puro da 2.7:1) */
+  --kith-tu-suave: var(--nova-teal-50);
+  --kith-otro: var(--nova-grey-900);    /* 17.2:1 sobre blanco */
+  --kith-otro-suave: var(--nova-grey-100);
+  --kith-encaje: var(--nova-grey-900);
+  --accion: var(--nova-teal-500);
+  --accion-texto: #000000;
+  --foco: var(--nova-teal-700);
+}

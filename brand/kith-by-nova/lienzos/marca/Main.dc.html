@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · Logo y letra</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&amp;family=Geist:wght@400;600;700&amp;family=Sora:wght@400;700&amp;family=Manrope:wght@500;800&amp;family=Host+Grotesk:wght@400;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#050B14}
+@keyframes kA{0%,10%{transform:translate(0,0) scale(1)}20%{transform:translate(-8px,0) scale(.95)}44%,76%{transform:translate(40px,0) scale(1)}90%,100%{transform:translate(0,0) scale(1)}}
+@keyframes kB{0%,10%{transform:translate(0,0) scale(1)}20%{transform:translate(8px,0) scale(.95)}44%,76%{transform:translate(-40px,0) scale(1)}90%,100%{transform:translate(0,0) scale(1)}}
+@keyframes halo{0%,40%{opacity:0;transform:scale(.7)}52%{opacity:.55;transform:scale(1)}76%,100%{opacity:0;transform:scale(1.35)}}
+.pa{animation:kA 4.2s cubic-bezier(.34,1.36,.64,1) infinite;transform-box:fill-box;transform-origin:center}
+.pb{animation:kB 4.2s cubic-bezier(.34,1.36,.64,1) infinite;transform-box:fill-box;transform-origin:center}
+.hl{animation:halo 4.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.cd{background:#0A1422;border-radius:24px;box-shadow:inset 0 0 0 1px #16263C;padding:28px;display:flex;flex-direction:column;gap:16px}
+.lb{margin:0;font-size:13px;font-weight:600;color:#8FC8FF}
+.mt{margin:0;font-size:14px;line-height:1.5;color:#A9BCD3}
+@media (prefers-reduced-motion:reduce){.pa,.pb,.hl{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:72px;display:flex;flex-direction:column;gap:56px;font-family:Inter,-apple-system,system-ui,sans-serif;color:#F2F7FD;background:#050B14">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kg" x1="0" x2="1"><stop offset=".38" stop-color="#1193FF"></stop><stop offset=".62" stop-color="#F2F7FD"></stop></linearGradient><filter id="goo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="11" result="b"></feGaussianBlur><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11"></feColorMatrix></filter></defs></svg>
+
+<div style="display:flex;flex-direction:column;gap:14px;max-width:900px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · sistema de marca · 1 de 4</p>
+<h1 style="margin:0;font-family:{{dStack}};font-weight:{{dw}};font-size:64px;letter-spacing:-0.035em;line-height:1.02">Dos puntos que se buscan y se funden.</h1>
+<p style="margin:0;font-size:18px;line-height:1.55;color:#A9BCD3">Tú en azul, la otra persona en blanco. El logo no es un dibujo: es el movimiento que hace toda la app. Todo lo demás (iconos, estados, sonido, vibración) sale de cuatro piezas.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px">
+<div style="background:radial-gradient(120% 90% at 50% 40%,#0B2A4D 0%,#050B14 70%);border-radius:28px;box-shadow:inset 0 0 0 1px #16263C;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px">
+<svg width="440" height="220" viewBox="0 0 400 200" role="img" aria-label="Dos puntos, azul y blanco, que se acercan y se funden">
+<circle class="hl" cx="200" cy="100" r="78" fill="none" stroke="#1193FF" stroke-width="2"></circle>
+<g filter="url(#goo)"><circle class="pa" cx="150" cy="100" r="44" fill="#1193FF"></circle><circle class="pb" cx="250" cy="100" r="44" fill="#F2F7FD"></circle></g>
+</svg>
+<div style="display:flex;align-items:center;gap:18px">
+<svg width="92" height="50" viewBox="12 34 96 52" aria-hidden="true"><path fill="url(#kg)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg>
+<span style="font-family:{{dStack}};font-weight:{{dw}};font-size:88px;letter-spacing:-0.045em;line-height:1">kith</span>
+</div>
+<p style="margin:0;font-size:13px;color:#8FC8FF">En bucle: búsqueda · anticipación · se acercan los dos · fusión con muelle · se separan</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="cd" style="flex-direction:row;align-items:center;gap:20px"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="14" fill="#1193FF"></circle></svg><div style="display:flex;flex-direction:column;gap:4px"><p class="lb">Punto</p><p class="mt">Una persona. Tú en azul #1193FF; la otra en blanco #F2F7FD.</p></div></div>
+<div class="cd" style="flex-direction:row;align-items:center;gap:20px"><svg width="64" height="64" viewBox="12 34 96 52" aria-hidden="true"><g filter="url(#goo)"><circle cx="40" cy="60" r="17" fill="#1193FF"></circle><circle cx="80" cy="60" r="17" fill="#F2F7FD"></circle><rect x="40" y="56" width="40" height="8" fill="#7FC4FF"></rect></g></svg><div style="display:flex;flex-direction:column;gap:4px"><p class="lb">Puente</p><p class="mt">La cintura entre los dos: afinidad. Su grosor dice cuánto encajáis.</p></div></div>
+<div class="cd" style="flex-direction:row;align-items:center;gap:20px"><svg width="64" height="64" viewBox="12 34 96 52" aria-hidden="true"><path fill="url(#kg)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg><div style="display:flex;flex-direction:column;gap:4px"><p class="lb">Fusión</p><p class="mt">La píldora: os habéis conocido. Es el logo y el pico de la app.</p></div></div>
+<div class="cd" style="flex-direction:row;align-items:center;gap:20px"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="10" fill="#1193FF"></circle><circle cx="32" cy="32" r="22" fill="none" stroke="#1193FF" stroke-width="3" opacity=".5"></circle></svg><div style="display:flex;flex-direction:column;gap:4px"><p class="lb">Halo</p><p class="mt">Presencia en la sala: el faro. Late más rápido cuanto más cerca estáis.</p></div></div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px;max-width:900px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Letra · geométrica, no circular, libre (OFL)</p>
+<h2 style="margin:0;font-family:{{dStack}};font-weight:{{dw}};font-size:44px;letter-spacing:-0.03em;line-height:1.08">Seis parejas para el wordmark y los titulares.</h2>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#A9BCD3">En la app, el texto va en SF Pro del sistema; su licencia no permite usarla en el logo. La letra de titulares se cambia arriba en Tweaks y se aplica a esta página entera. Fuera: Outfit, Urbanist y Figtree (sus "o" son círculos) y Satoshi o Clash (su licencia no es OFL).</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="6">
+<div class="cd" style="box-shadow:inset 0 0 0 {{p.ring}}">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+<p class="lb"><span style="color:#F2F7FD">{{p.n}}</span> · {{p.label}}</p>
+<span style="font-size:12px;font-weight:600;color:#021325;background:#1193FF;border-radius:999px;padding:4px 10px;opacity:{{p.tagOp}}">Recomendada</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 0">
+<svg width="58" height="32" viewBox="12 34 96 52" aria-hidden="true"><path fill="url(#kg)" d="M52.72 43.65 Q60 51 67.28 43.65 A22 22 0 1 1 67.28 76.35 Q60 69 52.72 76.35 A22 22 0 1 1 52.72 43.65Z"></path></svg>
+<span style="font-family:{{p.dStack}};font-weight:{{p.dw}};font-stretch:{{p.st}};font-size:58px;letter-spacing:-0.04em;line-height:1">kith</span>
+</div>
+<p style="margin:0;font-family:{{p.dStack}};font-weight:{{p.dw}};font-stretch:{{p.st}};font-size:30px;line-height:1.08;letter-spacing:-0.025em">No sabrás con quién. Sabrás por qué.</p>
+<p style="margin:0;font-family:{{p.bStack}};font-size:15px;line-height:1.5;color:#A9BCD3">Dijiste que te cuesta entrar en grandes cadenas. Laura vendió a tres de ellas, y busca lo que tú ya hiciste.</p>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<button type="button" style="border:0;border-radius:999px;background:#1193FF;color:#021325;font-family:{{p.bStack}};font-size:14px;font-weight:600;height:40px;padding:0 18px">Quiero conocerte</button>
+<span style="font-family:{{p.bStack}};font-size:14px;font-weight:500;font-variant-numeric:tabular-nums">a 12 m · 18:30 · barra</span>
+</div>
+<p class="mt" style="font-size:13px">{{p.note}}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"titulares":{"editor":"enum","options":["Plus Jakarta Sans","Bricolage Grotesque","Geist","Sora","Manrope","Host Grotesk"],"default":"Plus Jakarta Sans"},"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() {
+const P = [
+['Plus Jakarta Sans','800','Inter','100%','Geométrica, aberturas amplias, sin la "o" de compás. Firme sin ser fría. Inter acompaña y se parece a SF Pro.'],
+['Bricolage Grotesque','700','Inter','90%','La más memorable: remates orgánicos que dialogan con la metaball. Más carácter, menos geometría pura.'],
+['Geist','700','Geist','100%','Limpia y precisa, una sola familia. En contra: se asocia a Vercel.'],
+['Sora','700','Inter','100%','Ancha y tecnológica, mucha presencia. En contra: se asocia a cripto.'],
+['Manrope','800','Manrope','100%','Segura y muy legible en pequeño. Poco distintiva para un logo.'],
+['Host Grotesk','800','Inter','100%','Grotesca moderna y compacta, con aire de producto. Neutra.']
+];
+const st = (f) => "'" + f + "', Inter, -apple-system, system-ui, sans-serif";
+const pick = this.props.titulares ?? 'Plus Jakarta Sans';
+const sel = P.find((x) => x[0] === pick) || P[0];
+return {
+dStack: st(sel[0]), dw: sel[1],
+pairs: P.map((x, i) => ({
+n: String(i + 1).padStart(2, '0'),
+label: x[0] === x[2] ? x[0] : x[0] + ' + ' + x[2],
+dStack: st(x[0]), dw: x[1], st: x[3], bStack: st(x[2]), note: x[4],
+ring: x[0] === pick ? '2px #1193FF' : '1px #16263C',
+tagOp: i === 0 ? '1' : '0'
+}))
+};
+}
+}
+</script>
+</body>
+</html>

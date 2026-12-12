@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · Letra v2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;800&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..700&amp;family=Geist:wght@400;700&amp;family=Host+Grotesk:wght@400;800&amp;family=Instrument+Sans:wdth,wght@75..100,400..700&amp;family=Schibsted+Grotesk:wght@400;800&amp;family=Hanken+Grotesk:wght@400;800&amp;family=Onest:wght@400;800&amp;family=Familjen+Grotesk:wght@400;700&amp;family=Funnel+Display:wght@800&amp;family=Funnel+Sans:wght@400&amp;family=Inter+Tight:wght@800&amp;family=Mona+Sans:wdth,wght@75..125,200..900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#050B14}
+.cd{background:#0A1422;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.lb{margin:0;font-size:13px;font-weight:600;color:#8FC8FF}
+.mt{margin:0;font-size:14px;line-height:1.5;color:#A9BCD3}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:72px;display:flex;flex-direction:column;gap:40px;font-family:Inter,-apple-system,system-ui,sans-serif;color:#F2F7FD;background:#050B14">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lgT" gradientUnits="userSpaceOnUse" x1="-22" x2="62.5" y1="0" y2="0"><stop offset=".36" stop-color="#1193FF"></stop><stop offset=".64" stop-color="#F2F7FD"></stop></linearGradient></defs></svg>
+<div style="display:flex;flex-direction:column;gap:12px;max-width:940px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · letra v2 · sin redondas</p>
+<h1 style="margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;font-size:56px;letter-spacing:-0.035em;line-height:1.04">Doce grotescas geométricas para el wordmark.</h1>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#A9BCD3">Fuera Nunito y todas las de "o" de compás (Outfit, Urbanist, Figtree, DM Sans, Poppins, Sora). Todas son libres (OFL), así que valen para el logo y la web; en la app el texto sigue en la letra del sistema. Cada tarjeta lleva el logo pulido con su letra, un titular, un texto de la app y cifras.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<sc-for list="{{fonts}}" as="f" hint-placeholder-count="12">
+<div class="cd" style="box-shadow:inset 0 0 0 {{f.ring}}">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><p class="lb"><span style="color:#F2F7FD">{{f.n}}</span> · {{f.label}}</p><span style="font-size:12px;font-weight:600;color:#021325;background:#1193FF;border-radius:999px;padding:4px 10px;opacity:{{f.tag}}">{{f.tagTxt}}</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:10px 0"><svg width="66" height="36" viewBox="-24 -24 88.5 48" aria-hidden="true"><path d="{{neck}}" fill="url(#lgT)"></path><circle cx="0" cy="0" r="22" fill="url(#lgT)"></circle><circle cx="40.48" cy="0" r="22" fill="url(#lgT)"></circle></svg><span style="font-family:{{f.d}};font-weight:{{f.w}};font-stretch:{{f.st}};font-size:60px;letter-spacing:-0.045em;line-height:1">kith</span></div>
+<p style="margin:0;font-family:{{f.d}};font-weight:{{f.w}};font-stretch:{{f.st}};font-size:28px;line-height:1.1;letter-spacing:-0.025em">Los dos queréis conoceros.</p>
+<p style="margin:0;font-family:{{f.b}};font-size:15px;line-height:1.5;color:#A9BCD3">Dijiste que te cuesta entrar en grandes cadenas. Ella vendió a tres.</p>
+<p style="margin:0;font-family:{{f.b}};font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">12 m · 18:30 · barra azul</p>
+<p class="mt" style="font-size:13px">{{f.note}}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2480}}'>
+class Component extends DCLogic {
+renderVals() {
+const L = [
+['Plus Jakarta Sans', '800', '100%', 'Plus Jakarta Sans', 'Firme y abierta, sin la "o" perfecta. La opción segura.', 'Recomendada'],
+['Bricolage Grotesque', '700', '90%', 'Inter', 'Con carácter: remates vivos que dialogan con la gota.', 'Alternativa'],
+['Instrument Sans', '700', '90%', 'Instrument Sans', 'Compacta y elegante; condensada al 90 % queda muy de marca.', ''],
+['Mona Sans', '800', '100%', 'Mona Sans', 'Grotesca con ancho variable, muy pulida. Recuerda algo a GitHub.', ''],
+['Schibsted Grotesk', '800', '100%', 'Schibsted Grotesk', 'Editorial y con peso; buena para titulares grandes.', ''],
+['Familjen Grotesk', '700', '100%', 'Familjen Grotesk', 'Rara y con personalidad: la "k" y la "t" tienen cortes propios.', ''],
+['Host Grotesk', '800', '100%', 'Host Grotesk', 'Moderna y neutra, con aire de producto.', ''],
+['Hanken Grotesk', '800', '100%', 'Hanken Grotesk', 'Limpia y algo geométrica; muy legible en pequeño.', ''],
+['Onest', '800', '100%', 'Onest', 'Grotesca amable, ojo grande; segura en pantalla.', ''],
+['Geist', '700', '100%', 'Geist', 'Precisa y técnica. En contra: se asocia a Vercel.', ''],
+['Funnel Display', '800', '100%', 'Funnel Sans', 'Display con giros raros en las curvas; muy distinta.', ''],
+['Inter Tight', '800', '100%', 'Inter', 'Inter apretada para titulares. Muy limpia, poco distintiva.', '']
+];
+const S = (x) => "'" + x + "', Inter, sans-serif";
+return {
+neck: 'M11.04 19.03C19.00 14.41 21.48 14.41 29.44 19.03L29.44 -19.03C21.48 -14.41 19.00 -14.41 11.04 -19.03Z',
+fonts: L.map((x, i) => ({
+n: String(i + 1).padStart(2, '0'),
+label: x[0] === x[3] ? x[0] : x[0] + ' + ' + x[3],
+d: S(x[0]), w: x[1], st: x[2], b: S(x[3]), note: x[4],
+tagTxt: x[5] || '·', tag: x[5] ? '1' : '0',
+ring: i === 0 ? '2px #1193FF' : '1px #16263C'
+}))
+};
+}
+}
+</script>
+</body>
+</html>

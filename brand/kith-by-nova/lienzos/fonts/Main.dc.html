@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · 25 combinaciones de fuentes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800&amp;family=Onest:wght@400;500;600&amp;family=Nunito:wght@800&amp;family=Nunito+Sans:wght@400;500;600&amp;family=Figtree:wght@400;500;600;800&amp;family=Plus+Jakarta+Sans:wght@800&amp;family=Inter:wght@400;500;600&amp;family=Outfit:wght@700&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@800&amp;family=Urbanist:wght@800&amp;family=Sora:wght@700&amp;family=Bricolage+Grotesque:wght@700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&amp;family=Lexend:wght@400;500;600;700&amp;family=Quicksand:wght@700&amp;family=Fredoka:wght@600&amp;family=M+PLUS+Rounded+1c:wght@800&amp;family=Rubik:wght@400;500;600;700&amp;family=Albert+Sans:wght@400;500;600;800&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Geist:wght@400;500;600;700&amp;family=Hanken+Grotesk:wght@400;500;600;800&amp;family=Red+Hat+Display:wght@800&amp;family=Red+Hat+Text:wght@400;500;600&amp;family=Schibsted+Grotesk:wght@800&amp;family=Funnel+Display:wght@700&amp;family=Funnel+Sans:wght@400;500;600&amp;family=Mona+Sans:wght@800&amp;display=swap">
+<style>
+body{margin:0}
+.k{border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.lb{margin:0;font-size:13px;font-weight:600;font-family:-apple-system,system-ui,sans-serif}
+.nt{margin:0;font-size:12px;line-height:1.45;font-family:-apple-system,system-ui,sans-serif}
+.bt{border:0;border-radius:999px;background:#1193FF;color:#021325;font-size:14px;font-weight:600;padding:0 18px;height:40px}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:64px;display:flex;flex-direction:column;gap:40px;font-family:-apple-system,system-ui,sans-serif;background:{{bg}};color:{{ink}}">
+<div style="display:flex;flex-direction:column;gap:12px;max-width:860px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · marca propia · ronda 1</p>
+<h1 style="margin:0;font-size:56px;font-weight:800;letter-spacing:-0.03em;line-height:1.05">25 parejas de titular y texto. Dime los números que te gusten.</h1>
+<p style="margin:0;font-size:17px;line-height:1.5;color:{{muted}}">Cada tarjeta: el wordmark, un titular, un párrafo, un botón y cifras con números tabulares (sin monoespaciada). La 01 es la actual de Antonio y la 07 es la de Nova. La 02 solo se ve bien en un Mac o iPhone. Cambia la frase y el fondo en Tweaks.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="25">
+<div class="k" style="background:{{card}};box-shadow:inset 0 0 0 1px {{line}}">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+<p class="lb" style="color:{{muted}}"><span style="color:#1193FF">{{p.n}}</span> · {{p.label}}</p>
+<span style="font-family:{{p.dStack}};font-weight:{{p.dw}};font-size:36px;letter-spacing:-0.02em;line-height:1">kith<span style="color:#1193FF">·</span></span>
+</div>
+<p style="margin:0;font-family:{{p.dStack}};font-weight:{{p.dw}};font-size:34px;line-height:1.08;letter-spacing:-0.02em">{{frase}}</p>
+<p style="margin:0;font-family:{{p.bStack}};font-size:15px;line-height:1.5;color:{{muted}}">Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho, y busca justo lo que tú sabes: montar producto desde cero.</p>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<button class="bt" type="button" style="font-family:{{p.bStack}}">Quiero conocerte</button>
+<span style="font-family:{{p.bStack}};font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;color:{{ink}}">a 12 m · jue 18:30 · 88 %</span>
+</div>
+<p class="nt" style="color:{{muted}}">{{p.note}}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"frase":{"editor":"text","default":"No sabrás con quién. Sabrás por qué."},"claro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":4260}}'>
+class Component extends DCLogic {
+renderVals() {
+const P = [
+['Gabarito','800','Onest','Actual (Antonio). Redonda y con carácter; Onest es tranquila.'],
+['SF Pro Rounded','700','SF Pro Text','La del sistema de Apple: lo más nativo. Solo app; el logo no puede usarla.'],
+['Nunito','800','Nunito Sans','La libre más parecida a SF Rounded. Amable, algo infantil en grande.'],
+['Figtree','800','Figtree','Geométrica y limpia, sin redondear. Una sola familia para todo.'],
+['Plus Jakarta Sans','800','Inter','Moderna y algo alta. Inter es el estándar de producto.'],
+['Outfit','700','Inter','Geométrica pura, círculos perfectos. Muy de app nueva.'],
+['DM Sans','700','DM Sans','La de Nova. Base de la versión by Nova.'],
+['Manrope','800','Inter','Técnica pero cálida. Muy legible en pequeño.'],
+['Urbanist','800','Onest','Geométrica y estrecha, con aire elegante.'],
+['Sora','700','Inter','Ancha y suave, con mucha presencia en titulares.'],
+['Bricolage Grotesque','700','Onest','Grotesca con personalidad, la más editorial.'],
+['Zen Maru Gothic','700','Onest','Redonda japonesa (kit 4, calma). Muy suave.'],
+['Lexend','700','Lexend','Pensada para leer fácil. Clara y abierta.'],
+['Quicksand','700','Nunito Sans','Redonda y ligera, casi dibujada. Muy amable.'],
+['Fredoka','600','Figtree','Redonda y gordita. La más juguetona.'],
+['M PLUS Rounded 1c','800','Inter','Redonda de trazo firme. Cerca de SF Rounded.'],
+['Rubik','700','Rubik','Esquinas ligeramente redondas. Sólida y cercana.'],
+['Albert Sans','800','Albert Sans','Grotesca nórdica, sobria y cálida.'],
+['Instrument Sans','700','Instrument Sans','Precisa, de estudio de diseño. Muy limpia.'],
+['Geist','700','Geist','Neutra y técnica, estilo herramienta moderna.'],
+['Hanken Grotesk','800','Hanken Grotesk','Grotesca amable, buena en todos los tamaños.'],
+['Red Hat Display','800','Red Hat Text','Pareja pensada para trabajar junta, con carácter.'],
+['Schibsted Grotesk','800','Inter','Grotesca de periódico, firme y directa.'],
+['Funnel Display','700','Funnel Sans','Del kit 5. Formas de embudo, muy reconocible.'],
+['Mona Sans','800','Inter','Ancha y expresiva. Con mucha energía.']
+];
+const sys = (f) => f.indexOf('SF Pro') === 0 ? "'" + f + "', ui-rounded, -apple-system, system-ui, sans-serif" : "'" + f + "', -apple-system, system-ui, sans-serif";
+const claro = !!this.props.claro;
+return {
+frase: this.props.frase ?? 'No sabrás con quién. Sabrás por qué.',
+bg: claro ? '#F6F8FB' : '#050B14',
+card: claro ? '#FFFFFF' : '#0A1422',
+line: claro ? '#E4ECF5' : '#16263C',
+ink: claro ? '#0A1422' : '#F2F7FD',
+muted: claro ? '#4A5D73' : '#A9BCD3',
+pairs: P.map((x, i) => ({
+n: String(i + 1).padStart(2, '0'),
+label: x[0] === x[2] ? x[0] : x[0] + ' + ' + x[2],
+dStack: sys(x[0]), dw: x[1], bStack: x[2] === 'SF Pro Text' ? "-apple-system, 'SF Pro Text', system-ui, sans-serif" : sys(x[2]), note: x[3]
+}))
+};
+}
+}
+</script>
+</body>
+</html>

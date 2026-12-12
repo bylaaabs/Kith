@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith · El logo es la palabra</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&amp;family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,800&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#050B14}
+.cd{background:#0A1422;border-radius:24px;box-shadow:inset 0 0 0 1px #16263C;padding:22px;display:flex;flex-direction:column;gap:12px}
+.st{border-radius:18px;background:radial-gradient(90% 80% at 50% 45%,#0B2A4D 0%,#050B14 75%);display:flex;align-items:center;justify-content:center;padding:24px}
+.lb{margin:0;font-size:14px;font-weight:600;color:#8FC8FF}
+.mt{margin:0;font-size:14px;line-height:1.5;color:#A9BCD3}
+.a{transform-box:fill-box;transform-origin:center;animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.5,0,.2,1)}
+@keyframes drip{0%,20%{transform:translateY(0)}45%,60%{transform:translateY(34px)}85%,100%{transform:translateY(0)}}
+@keyframes l2r{0%,15%{transform:translateX(-14px)}50%,80%{transform:translateX(0)}100%{transform:translateX(-14px)}}
+@keyframes r2l{0%,15%{transform:translateX(14px)}50%,80%{transform:translateX(0)}100%{transform:translateX(14px)}}
+@keyframes rise{0%,10%{transform:translateY(16px);opacity:.25}35%,85%{transform:translateY(0);opacity:1}100%{transform:translateY(16px);opacity:.25}}
+@keyframes bar{0%,15%{transform:scaleX(.35)}50%,85%{transform:scaleX(1)}100%{transform:scaleX(.35)}}
+@media (prefers-reduced-motion:reduce){.a{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:72px;display:flex;flex-direction:column;gap:40px;font-family:Inter,-apple-system,system-ui,sans-serif;color:#F2F7FD;background:#050B14">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="pg" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"></feGaussianBlur><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"></feColorMatrix></filter>
+<clipPath id="pd"><polygon points="0,220 0,92 420,22 420,220"></polygon></clipPath>
+</defs></svg>
+
+<div style="display:flex;flex-direction:column;gap:12px;max-width:1000px">
+<p style="margin:0;font-size:14px;font-weight:600;color:#1193FF">Kith · el logo es la palabra</p>
+<h1 style="margin:0;font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;font-size:58px;letter-spacing:-0.04em;line-height:1.02">Siete "kith" dibujados a mano.</h1>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#A9BCD3">Siguiendo tus referencias (el blob dentro del texto, letras modulares que comparten piezas, astas que suben), pero con lo nuestro dentro: el punto azul eres tú, la fusión es el encuentro y la diagonal es ir hacia alguien. Base: Plus Jakarta Sans ExtraBold; las modulares están construidas pieza a pieza.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+
+<div class="cd" style="box-shadow:inset 0 0 0 2px #1193FF"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="kith blando con el punto azul que gotea"><g filter="url(#pg)"><text x="210" y="160" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="800" font-size="150" letter-spacing="-3" fill="#F2F7FD">kıth</text><circle class="a" style="animation-name:drip;animation-duration:3.4s" cx="172" cy="46" r="15" fill="#1193FF"></circle></g></svg></div><p class="lb"><span style="color:#F2F7FD">P1</span> · Gota en la palabra</p><p class="mt">Las letras se funden entre sí y el punto de la i, azul, cae y se derrite en el asta. Blando y muy de app; el blob de tu referencia, con nuestro punto.</p></div>
+
+<div class="cd" style="box-shadow:inset 0 0 0 2px #1193FF"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="kith con dos puntos que se funden sobre la i"><g filter="url(#pg)"><text x="210" y="168" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="800" font-size="150" letter-spacing="2" fill="#F2F7FD">kıth</text><circle class="a" style="animation-name:l2r;animation-duration:3.4s" cx="160" cy="48" r="14" fill="#1193FF"></circle><circle class="a" style="animation-name:r2l;animation-duration:3.4s" cx="188" cy="48" r="14" fill="#F2F7FD"></circle></g></svg></div><p class="lb"><span style="color:#F2F7FD">P2</span> · La i lleva el 01</p><p class="mt">El punto de la i son dos: tú y la otra persona, que se buscan y se funden encima de la palabra. El 01 vive dentro del nombre, sin símbolo aparte.</p></div>
+
+<div class="cd"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="kith modular con ligadura entre la t y la h"><g fill="#F2F7FD"><rect x="40" y="20" width="30" height="170" rx="6"></rect><polygon points="70,128 126,62 160,62 92,142"></polygon><polygon points="92,112 160,190 124,190 70,138"></polygon><rect x="180" y="72" width="30" height="118" rx="6"></rect><rect x="232" y="34" width="30" height="156" rx="6"></rect><rect class="a" style="animation-name:bar;animation-duration:3.4s;transform-origin:left center" x="216" y="72" width="104" height="26" rx="6"></rect><path d="M314 190V108a32 32 0 0 1 64 0v82" fill="none" stroke="#F2F7FD" stroke-width="30"></path><rect x="300" y="20" width="30" height="170" rx="6"></rect></g><circle cx="195" cy="40" r="16" fill="#1193FF"></circle></svg></div><p class="lb"><span style="color:#F2F7FD">P3</span> · Modular, la t le da la mano a la h</p><p class="mt">Construida con piezas rectas. El travesaño de la t se alarga hasta tocar la h: dos letras unidas por un gesto. Técnica y limpia.</p></div>
+
+<div class="cd"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="kith en escalera diagonal"><g fill="#F2F7FD"><g class="a" style="animation-name:rise;animation-duration:3.6s;animation-delay:0s"><g transform="translate(0 30)"><rect x="40" y="20" width="30" height="150" rx="15"></rect><polygon points="70,118 118,62 152,62 92,132"></polygon><polygon points="92,104 152,170 116,170 70,128"></polygon></g></g><g class="a" style="animation-name:rise;animation-duration:3.6s;animation-delay:.12s"><g transform="translate(0 15)"><rect x="176" y="62" width="30" height="108" rx="15"></rect><circle cx="191" cy="37" r="15" fill="#1193FF"></circle></g></g><g class="a" style="animation-name:rise;animation-duration:3.6s;animation-delay:.24s"><rect x="232" y="24" width="30" height="146" rx="15"></rect><rect x="216" y="62" width="62" height="26" rx="13"></rect></g><g class="a" style="animation-name:rise;animation-duration:3.6s;animation-delay:.36s"><g transform="translate(0 -15)"><rect x="300" y="20" width="30" height="150" rx="15"></rect><path d="M315 170V110a30 30 0 0 1 60 0v60" fill="none" stroke="#F2F7FD" stroke-width="30" stroke-linecap="round"></path></g></g></g></svg></div><p class="lb"><span style="color:#F2F7FD">P4</span> · Escalera en diagonal</p><p class="mt">Cada letra sube un escalón: la palabra entera va en diagonal, de ti hacia alguien. Al abrir la app suben una a una.</p></div>
+
+<div class="cd"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="kith con astas que suben como una señal"><g fill="#F2F7FD"><rect x="40" y="110" width="30" height="80" rx="15"></rect><polygon points="70,160 104,118 134,118 92,168"></polygon><polygon points="90,150 134,190 102,190 70,166"></polygon><rect x="160" y="86" width="30" height="104" rx="15"></rect><rect x="222" y="54" width="30" height="136" rx="15"></rect><rect x="208" y="96" width="60" height="24" rx="12"></rect><rect x="296" y="20" width="30" height="170" rx="15"></rect><path d="M311 190V120a30 30 0 0 1 60 0v70" fill="none" stroke="#F2F7FD" stroke-width="30" stroke-linecap="round"></path></g><circle cx="175" cy="60" r="15" fill="#1193FF"></circle></svg></div><p class="lb"><span style="color:#F2F7FD">P5</span> · Señal que sube</p><p class="mt">Las astas crecen como las rayas de cobertura: cuanto más cerca, más señal. Es el faro escrito.</p></div>
+
+<div class="cd"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="kith con las cabezas cortadas en diagonal"><g clip-path="url(#pd)"><text x="210" y="196" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="230" letter-spacing="2" fill="#F2F7FD" style="font-variation-settings:&#39;wdth&#39; 75,&#39;opsz&#39; 96">kith</text></g><line x1="0" y1="92" x2="420" y2="22" stroke="#1193FF" stroke-width="3"></line></svg></div><p class="lb"><span style="color:#F2F7FD">P6</span> · Corte diagonal</p><p class="mt">Letras altas y estrechas cortadas por una misma línea azul que sube. Muy cartel, con fuerza en tamaños grandes.</p></div>
+
+<div class="cd"><div class="st"><svg width="520" height="272" viewBox="0 0 420 220" role="img" aria-label="KITH con la I escondida en la T"><g fill="#F2F7FD"><rect x="30" y="30" width="34" height="160" rx="8"></rect><polygon points="64,118 120,30 160,30 92,132"></polygon><polygon points="94,104 166,190 124,190 64,128"></polygon><rect x="178" y="30" width="110" height="34" rx="8"></rect><rect x="216" y="30" width="34" height="160" rx="8"></rect><rect x="300" y="30" width="34" height="160" rx="8"></rect><rect x="356" y="30" width="34" height="160" rx="8"></rect><rect x="300" y="94" width="90" height="32" rx="8"></rect></g><rect x="216" y="30" width="34" height="34" rx="8" fill="#1193FF"></rect></svg></div><p class="lb"><span style="color:#F2F7FD">P7</span> · La I escondida en la T</p><p class="mt">En mayúsculas, la I es el asta de la T y su cruce se marca en azul. Muy cerca de tu primera referencia; la dejo para comparar.</p></div>
+
+<div class="cd" style="justify-content:center"><p class="lb">Cómo leerlas</p><p class="mt">P1 y P2 siguen la familia líquida pero metida en la palabra, que es lo que buscabas con el blob. P3, P4 y P5 son modulares y más técnicas. P6 y P7 son más cartel.</p><p class="mt">Mi apuesta: P2 como logo principal (nombre + encuentro en una sola pieza) y P1 para el icono y las animaciones.</p></div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2520}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

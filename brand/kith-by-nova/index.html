@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="es" data-marca="propia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith | Guía de marca</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="logo/kith-symbol-dark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font-body);transition:background var(--kith-t-base) var(--kith-ease),color var(--kith-t-base) var(--kith-ease);background:var(--fondo);color:var(--texto);font-size:var(--kith-text-body);line-height:1.55;font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--foco);outline-offset:3px;border-radius:6px}
+.wrap{width:min(100% - 2*var(--kith-margin),72rem);margin-inline:auto}
+.mono{font-family:var(--font-body);font-variant-numeric:tabular-nums;font-weight:500}
+.label{font-family:var(--font-body);font-size:var(--kith-text-label);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-3)}
+h1,h2,h3{font-weight:620;margin:0;text-wrap:balance}
+h2{font-size:var(--kith-text-h1);letter-spacing:-.03em;line-height:1}
+h3{font-size:var(--kith-text-h3);letter-spacing:-.01em;font-weight:600;line-height:1.25}
+p{margin:0;text-wrap:pretty}
+.lead{font-size:var(--kith-text-lead);color:var(--texto-2);max-width:38rem;line-height:1.5}
+.muted{color:var(--texto-2)}
+.tu{color:var(--kith-tu)} .otro{color:var(--kith-otro)}
+
+/* nav: la píldora flotante de Nova */
+.nav{position:sticky;top:12px;z-index:20;margin:12px auto 0;width:min(100% - 24px,72rem);display:flex;align-items:center;gap:16px;padding:10px 12px 10px 18px;border-radius:var(--kith-r-panel);background:color-mix(in srgb,var(--superficie) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px var(--linea),0 8px 30px rgb(0 0 0/.35)}
+.nav img{height:24px;width:auto}
+.nav ul{display:flex;gap:2px;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto;scrollbar-width:none}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a{display:flex;align-items:center;min-height:var(--kith-touch);padding:0 12px;border-radius:var(--kith-r-control);text-decoration:none;font-size:var(--kith-text-small);font-weight:500;color:var(--texto-2);white-space:nowrap;transition:color var(--kith-t-rapido) var(--kith-ease),background var(--kith-t-rapido) var(--kith-ease)}
+.nav a:hover{color:var(--texto);background:var(--superficie-3)}
+@media (max-width:760px){.nav ul{display:none}}
+
+section{padding:var(--kith-s24) 0;border-top:1px solid var(--linea)}
+.sec-head{display:grid;gap:var(--kith-s4);margin-bottom:var(--kith-s12)}
+.sec-head .label{display:flex;gap:10px}
+.grid{display:grid;gap:var(--kith-s4)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+.card{background:var(--superficie-2);border-radius:var(--kith-r-card);box-shadow:inset 0 0 0 1px var(--linea);padding:var(--kith-s6)}
+.card.flush{padding:0;overflow:hidden}
+.caption{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;border-top:1px solid var(--linea);font-size:var(--kith-text-small);color:var(--texto-2)}
+
+/* hero */
+.hero{padding:clamp(56px,10vw,120px) 0 var(--kith-s16);border:0;position:relative;overflow:hidden}
+.hero-grid{display:grid;gap:var(--kith-s12);align-items:center;grid-template-columns:1fr}
+@media (min-width:900px){.hero-grid{grid-template-columns:1.15fr .85fr}}
+.hero h1{font-size:var(--kith-text-hero);letter-spacing:-.035em;line-height:.95}
+.hero h1 span{display:block}
+.hero h1 .tu{color:var(--kith-tu)}
+.hero .lead{margin-top:var(--kith-s6)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:var(--kith-s8)}
+.encaje-svg{width:100%;max-width:440px;margin-inline:auto;overflow:visible}
+
+/* el encaje animado */
+.ring{fill:none;stroke:var(--texto);stroke-width:2.4;transition:transform var(--kith-t-encaje) var(--kith-ease-encaje),fill var(--kith-t-revelado) var(--kith-ease),stroke-dasharray var(--kith-t-base) var(--kith-ease),opacity var(--kith-t-base) var(--kith-ease)}
+.lens{fill:var(--kith-tu);transition:opacity var(--kith-t-base) var(--kith-ease),transform var(--kith-t-encaje) var(--kith-ease-encaje);transform-origin:60px 60px;transform-box:view-box}
+.encaje-svg[data-estado="ciegas"] .ring{stroke-dasharray:.1 3.4;stroke-linecap:round;stroke-width:2}
+.encaje-svg[data-estado="buscar"] .r1{transform:translateX(-22px)}
+.encaje-svg[data-estado="buscar"] .r2{transform:translateX(22px)}
+.encaje-svg[data-estado="buscar"] .lens{opacity:0;transform:scale(.4)}
+.encaje-svg[data-estado="tap"] .r1{fill:var(--superficie-3)}
+.encaje-svg[data-estado="tap"] .r2{fill:var(--superficie-3)}
+.encaje-svg[data-estado="tap"] .lens{animation:latido 1.1s var(--kith-ease) 1}
+.pulse{fill:none;stroke:var(--kith-tu);stroke-width:1.2;opacity:0;transform-origin:60px 60px;transform-box:view-box}
+.encaje-svg[data-estado="tap"] .pulse{animation:onda 1.1s var(--kith-ease) 1}
+.dist{font-family:var(--font-mono);font-size:7px;fill:var(--texto-2);text-anchor:middle;opacity:0;transition:opacity var(--kith-t-base) var(--kith-ease)}
+.encaje-svg[data-estado="buscar"] .dist{opacity:1}
+@keyframes latido{0%{transform:scale(1)}30%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes onda{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
+.estados{display:flex;gap:6px;padding:5px;border-radius:var(--kith-r-pill);background:var(--superficie-2);box-shadow:inset 0 0 0 1px var(--linea);width:max-content;max-width:100%;margin:var(--kith-s6) auto 0}
+.estados button{all:unset;cursor:pointer;min-height:var(--kith-touch);padding:0 16px;display:flex;align-items:center;border-radius:var(--kith-r-pill);font-size:var(--kith-text-small);font-weight:600;color:var(--texto-2);transition:background var(--kith-t-base) var(--kith-ease),color var(--kith-t-base) var(--kith-ease)}
+.estados button[aria-pressed="true"]{background:var(--texto);color:var(--fondo)}
+.estados button:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
+.estado-txt{text-align:center;margin-top:var(--kith-s4);min-height:3.2em;color:var(--texto-2);font-size:var(--kith-text-small);max-width:24rem;margin-inline:auto}
+
+/* idea: tres momentos */
+.momento{display:grid;gap:var(--kith-s4);align-content:start}
+.momento svg{width:96px;height:96px}
+.momento .n{font-family:var(--font-mono);color:var(--kith-tu);font-size:var(--kith-text-small)}
+
+/* arquitectura */
+.arq{display:grid;gap:var(--kith-s4);grid-template-columns:1fr}
+@media (min-width:860px){.arq{grid-template-columns:1fr 1fr 1fr}}
+.arq .card{display:grid;gap:var(--kith-s4);align-content:start}
+.arq .demo{height:140px;border-radius:var(--kith-r-panel);background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea);display:grid;place-items:center;padding:20px}
+.nova-pill{display:flex;align-items:center;gap:4px;padding:6px;border-radius:14px;background:var(--superficie-2);box-shadow:inset 0 0 0 1px var(--linea)}
+.nova-pill span{font-size:12px;font-weight:600;padding:6px 10px;border-radius:9px;color:var(--texto-2)}
+.nova-pill span.on{background:var(--superficie-3);color:var(--texto);display:flex;gap:6px;align-items:center}
+.nova-pill img{height:14px}
+.home-icon{display:grid;justify-items:center;gap:6px;font-size:12px}
+.home-icon img{width:64px;height:64px;border-radius:15px}
+table{width:100%;border-collapse:collapse;font-size:var(--kith-text-small)}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font-weight:600;color:var(--texto-3);font-family:var(--font-mono);font-size:var(--kith-text-label);text-transform:uppercase;letter-spacing:.04em}
+.ok{color:var(--kith-tu)} .no{color:var(--error)}
+.table-wrap{overflow-x:auto}
+
+/* logo */
+.logo-stage{display:grid;place-items:center;min-height:260px;padding:48px 24px;background:var(--fondo)}
+.logo-stage.papel{background:#fff}
+.logo-stage.teal{background:var(--accion)}
+.logo-stage img{max-height:96px;width:auto}
+.clear{position:relative;display:inline-block;padding:28px;background:repeating-linear-gradient(45deg,rgb(14 176 164/.10) 0 6px,transparent 6px 12px)}
+.clear img{height:72px;background:var(--fondo)}
+.dont{position:relative}
+.dont .logo-stage{min-height:150px;padding:28px}
+.dont .x{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:50%;background:#3a1518;color:var(--error);display:grid;place-items:center;font-weight:700;font-size:14px}
+.sizes{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+
+/* color */
+.swatches{display:grid;gap:var(--kith-s4);grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.sw{border-radius:var(--kith-r-card);overflow:hidden;box-shadow:inset 0 0 0 1px var(--linea);background:var(--superficie-2)}
+.sw .chip{height:120px;padding:16px;display:flex;align-items:flex-end;font-weight:620;font-size:1.25rem;letter-spacing:-.01em}
+.sw .meta{padding:14px 16px;display:grid;gap:4px;font-size:var(--kith-text-small)}
+.sw .meta .mono{color:var(--texto-2);font-size:13px}
+.ramp{display:grid;grid-template-columns:repeat(13,1fr);border-radius:var(--kith-r-panel);overflow:hidden;box-shadow:inset 0 0 0 1px var(--linea)}
+.ramp div{height:84px;padding:8px;display:flex;align-items:flex-end;font-family:var(--font-mono);font-size:10px}
+@media (max-width:700px){.ramp{grid-template-columns:repeat(4,1fr)}}
+.prop{display:grid;grid-template-columns:repeat(20,1fr);height:44px;border-radius:12px;overflow:hidden;margin-top:var(--kith-s4)}
+
+/* tipo */
+.type-row{display:grid;grid-template-columns:1fr;gap:6px 24px;padding:22px 0;border-bottom:1px solid var(--linea)}
+@media (min-width:760px){.type-row{grid-template-columns:11rem 1fr}}
+.type-row .spec{font-family:var(--font-mono);font-size:12px;color:var(--texto-3);line-height:1.6}
+.specimen{font-size:clamp(4rem,14vw,11rem);font-weight:620;letter-spacing:-.045em;line-height:.85}
+
+/* componentes */
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--kith-button);padding:0 24px;border-radius:var(--kith-r-pill);font:600 1rem/1 var(--font-body);border:0;cursor:pointer;text-decoration:none;transition:transform var(--kith-t-rapido) var(--kith-ease),background var(--kith-t-rapido) var(--kith-ease)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accion);color:var(--accion-texto)}
+.btn.primary:hover{background:var(--accion-hover)}
+.btn.secondary{background:var(--superficie-3);color:var(--texto);box-shadow:inset 0 0 0 1px var(--linea-fuerte)}
+.btn.ghost{background:transparent;color:var(--texto-2)}
+.btn.icon{width:var(--kith-button);padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.ch{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border-radius:var(--kith-r-pill);font-size:var(--kith-text-small);font-weight:500}
+.ch.tu{background:var(--kith-tu-suave);color:var(--tu-chip-texto)}
+.ch.otro{background:var(--kith-otro-suave);color:var(--otro-chip-texto)}
+.ch.neutro{background:var(--superficie-3);color:var(--texto-2)}
+.ch i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block}
+
+/* medidor de encaje */
+.meter{display:grid;grid-template-columns:auto 1fr;gap:var(--kith-s6);align-items:center}
+.meter svg{width:180px;height:120px;overflow:visible}
+.meter .lens-m{fill:var(--kith-tu)}
+.meter .c-tu{fill:none;stroke:var(--kith-tu);stroke-width:3}
+.meter .c-otro{fill:none;stroke:var(--kith-otro);stroke-width:3}
+.meter output{font-family:var(--font-mono);font-size:2.25rem;font-weight:500;letter-spacing:-.02em}
+input[type=range]{width:100%;accent-color:var(--kith-tu);min-height:var(--kith-touch)}
+
+/* teléfonos */
+.phones{display:flex;gap:var(--kith-s8);overflow-x:auto;padding:8px 4px 28px;scroll-snap-type:x mandatory}
+.phone{flex:0 0 300px;height:620px;border-radius:44px;background:var(--fondo);box-shadow:0 0 0 10px #1a1f24,0 0 0 11px #2f3f4c,0 30px 60px rgb(0 0 0/.6);position:relative;overflow:hidden;scroll-snap-align:center;margin:12px;display:flex;flex-direction:column}
+.phone .sb{display:flex;justify-content:space-between;padding:16px 26px 0;font-size:13px;font-weight:600}
+.phone .island{position:absolute;top:10px;left:50%;translate:-50% 0;width:92px;height:26px;border-radius:20px;background:#000;box-shadow:0 0 0 1px #111}
+.phone .btn{padding:0 18px;font-size:15px}
+.phone .scr{flex:1;padding:22px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.phone h4{margin:0;font-size:28px;font-weight:620;letter-spacing:-.03em;line-height:1.05}
+.phone .sub{font-size:13px;color:var(--texto-2)}
+.pcard{background:var(--superficie-2);border-radius:var(--kith-r-card);box-shadow:inset 0 0 0 1px var(--linea);padding:18px;display:grid;gap:14px}
+.porque{font-size:19px;line-height:1.3;font-weight:500;letter-spacing:-.01em}
+.porque b{font-weight:600}
+.tabbar{margin-top:auto;display:flex;justify-content:space-around;padding:8px;border-radius:24px;background:var(--superficie-2);box-shadow:inset 0 0 0 1px var(--linea)}
+.tabbar span{font-size:10px;color:var(--texto-3);display:grid;justify-items:center;gap:4px;padding:6px 8px;border-radius:16px}
+.tabbar span.on{color:var(--kith-tu);background:var(--superficie-3)}
+.tabbar svg{width:20px;height:20px}
+.arrow-wrap{flex:1;display:grid;place-items:center}
+.faro-bg{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 35%,rgb(17 147 255/.22),transparent 70%)}
+.big-dist{font-family:var(--font-mono);font-size:64px;font-weight:500;letter-spacing:-.04em;text-align:center;line-height:1}
+.avatar-x{width:84px;height:84px;border-radius:50%;background:linear-gradient(#2f3f4c,#212e38);display:grid;place-items:center;font-size:30px;font-weight:620;box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--kith-tu)}
+
+/* movimiento */
+.motion-demo{height:160px;border-radius:var(--kith-r-panel);background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea);display:grid;place-items:center;position:relative;overflow:hidden}
+.curve{width:100%;height:100%}
+.dot-run{position:absolute;left:16px;bottom:18px;width:14px;height:14px;border-radius:50%;background:var(--kith-tu)}
+.replay{margin-top:var(--kith-s3)}
+
+/* voz */
+.voice{display:grid;gap:var(--kith-s4);grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+.quote{font-size:clamp(1.5rem,1.2rem + 1.4vw,2.25rem);font-weight:620;letter-spacing:-.025em;line-height:1.1;max-width:46rem}
+.words{display:flex;flex-wrap:wrap;gap:8px}
+
+/* aplicaciones */
+.apps{display:grid;gap:var(--kith-s4);align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr))}
+@media (min-width:1000px){.apps .wide{grid-column:span 2}}
+.slide{aspect-ratio:16/9;background:var(--fondo);padding:6%;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.slide h5{margin:0;font-size:clamp(1.3rem,3.4vw,2.9rem);font-weight:620;letter-spacing:-.03em;line-height:1}
+.slide .bigsym{position:absolute;right:-12%;top:50%;translate:0 -50%;width:62%;opacity:.95}
+.poster{aspect-ratio:3/4;background:var(--accion);color:var(--accion-texto);padding:8%;display:flex;flex-direction:column;justify-content:space-between}
+.poster h5{margin:0;font-size:clamp(1.6rem,4vw,2.4rem);font-weight:620;letter-spacing:-.035em;line-height:.95}
+.qr{width:88px;height:88px;background:var(--accion-texto);border-radius:12px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:9px}
+.qr i{background:var(--accion);border-radius:2px}
+.qr i.o{background:transparent}
+.store{background:var(--superficie);padding:22px;display:grid;gap:16px}
+.store .row{display:flex;gap:14px;align-items:center}
+.store .row img{width:72px;height:72px;border-radius:16px}
+.splash{aspect-ratio:9/16;max-height:420px;margin-inline:auto;background:var(--fondo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:relative;border-radius:28px;box-shadow:inset 0 0 0 1px var(--linea)}
+.splash .by{position:absolute;bottom:28px;opacity:.9}
+.nova-app{background:var(--fondo);padding:18px;display:grid;gap:14px}
+.nova-app .bar{display:flex;align-items:center;gap:10px}
+.nova-app .bar img{height:18px}
+
+/* tokens */
+pre{margin:0;background:var(--superficie);border-radius:var(--kith-r-panel);box-shadow:inset 0 0 0 1px var(--linea);padding:20px;overflow:auto;font:13px/1.6 var(--font-mono);color:var(--texto-2);max-height:420px}
+pre .k{color:var(--nova-teal-300)}
+.copy{position:absolute;top:10px;right:10px;min-height:36px}
+.downloads{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.downloads a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border-radius:var(--kith-r-panel);background:var(--superficie-2);box-shadow:inset 0 0 0 1px var(--linea);text-decoration:none;font-size:var(--kith-text-small);transition:background var(--kith-t-rapido) var(--kith-ease)}
+.downloads a:hover{background:var(--superficie-3)}
+.downloads img{width:36px;height:36px;object-fit:contain;background:var(--fondo);border-radius:8px;padding:4px}
+footer{padding:var(--kith-s16) 0;border-top:1px solid var(--linea);display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;color:var(--texto-3);font-size:var(--kith-text-small)}
+
+/* tipografía de marca */
+h1,h2,h3,h4,h5,.specimen,.quote,.porque,.sw .chip,.big-dist-x{font-family:var(--font-display)}
+h1,h2,.hero h1,.specimen,.quote,.phone h4,.slide h5,.poster h5,.type-display{font-weight:var(--display-weight);letter-spacing:var(--display-tracking)}
+.big-dist,.meter output{font-variant-numeric:tabular-nums}
+.sep::before{content:var(--sep)}
+/* marca */
+html[data-marca="propia"] [data-solo="nova"],html[data-marca="nova"] [data-solo="propia"]{display:none!important}
+.marca-switch{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea-fuerte);flex:none}
+.marca-switch button{all:unset;cursor:pointer;min-height:38px;padding:0 12px;display:flex;align-items:center;gap:7px;border-radius:9px;font-size:13px;font-weight:600;color:var(--texto-2);white-space:nowrap;transition:background var(--kith-t-base) var(--kith-ease),color var(--kith-t-base) var(--kith-ease)}
+.marca-switch button[aria-pressed="true"]{background:var(--superficie-3);color:var(--texto)}
+.marca-switch button:focus-visible{outline:2px solid var(--foco)}
+.marca-switch i{width:10px;height:10px;border-radius:50%;display:block}
+@media (max-width:760px){.nav{gap:8px}.marca-switch{margin-left:auto}}
+.versus{display:grid;gap:var(--kith-s4);grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.versus .v{border-radius:var(--kith-r-card);overflow:hidden;box-shadow:inset 0 0 0 1px var(--linea);display:grid}
+.versus .stage{min-height:220px;display:grid;place-items:center;gap:18px;padding:32px;align-content:center}
+.versus .stage img{height:56px;width:auto}
+.versus .meta{padding:18px 20px;background:var(--superficie-2);display:grid;gap:6px;font-size:var(--kith-text-small)}
+.versus .v[aria-current="true"]{box-shadow:inset 0 0 0 2px var(--accion)}
+/* entradas */
+.reveal{opacity:0;transform:translateY(12px);transition:opacity 600ms var(--kith-ease),transform 600ms var(--kith-ease-encaje)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Secciones">
+  <a href="#top" aria-label="Kith, inicio" style="padding:0 6px 0 0;background:none"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="Kith"></a>
+  <div class="marca-switch" role="group" aria-label="Versión de la marca">
+    <button type="button" data-marca="propia" aria-pressed="false"><i style="background:#1193ff"></i>Kith</button>
+    <button type="button" data-marca="nova" aria-pressed="true"><i style="background:#0eb0a4"></i>by Nova</button>
+  </div>
+  <ul>
+    <li><a href="#idea">Idea</a></li>
+    <li><a href="#arquitectura">Versiones</a></li>
+    <li><a href="#logo">Logo</a></li>
+    <li><a href="#color">Color</a></li>
+    <li><a href="#tipo">Tipo</a></li>
+    <li><a href="#componentes">Producto</a></li>
+    <li><a href="#movimiento">Movimiento</a></li>
+    <li><a href="#voz">Voz</a></li>
+    <li><a href="#aplicaciones">Aplicaciones</a></li>
+    <li><a href="#tokens">Tokens</a></li>
+  </ul>
+</nav>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="label">Guía de marca · v1 · 12 dic 2026</p>
+      <h1 style="margin-top:20px"><span>No sabrás con quién.</span><span class="tu">Sabrás por qué.</span></h1>
+      <p class="lead"><span data-solo="nova">Kith es el café a ciegas de Nova. </span><span data-solo="propia">Kith es el café a ciegas para profesionales. </span>Te junta con alguien que gana tanto como tú, os propone sitio y hora, y la conexión solo existe si os veis en persona.</p>
+      <div class="hero-meta">
+        <span class="label">Producto · Kith</span>
+        <span class="label"><span data-solo="nova">Versión · by Nova</span><span data-solo="propia">Versión · marca propia</span></span>
+        <span class="label">iOS · SwiftUI</span>
+      </div>
+    </div>
+    <div>
+      <svg class="encaje-svg" id="encaje" data-estado="ciegas" viewBox="0 0 120 120" role="img" aria-labelledby="encaje-t">
+        <title id="encaje-t">El símbolo de Kith: dos círculos y la lente que comparten</title>
+        <circle class="pulse" cx="60" cy="60" r="34"/>
+        <circle class="ring r1" cx="46" cy="60" r="28"/>
+        <circle class="ring r2" cx="74" cy="60" r="28"/>
+        <path class="lens" d="M60 35.75A28 28 0 0 1 60 84.25A28 28 0 0 1 60 35.75Z"/>
+        <text class="dist" x="60" y="104">12 m</text>
+      </svg>
+      <div class="estados" role="group" aria-label="Los tres momentos de Kith">
+        <button type="button" data-e="ciegas" aria-pressed="true">A ciegas</button>
+        <button type="button" data-e="buscar" aria-pressed="false">Buscar</button>
+        <button type="button" data-e="tap" aria-pressed="false">Tap</button>
+      </div>
+      <p class="estado-txt" id="estado-txt" aria-live="polite">Los dos sois un contorno. Solo está iluminado lo que compartís: el porqué.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 01 IDEA -->
+<section id="idea">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">01</span> La idea</p>
+      <h2>El encaje</h2>
+      <p class="lead">Toda la marca sale de una forma: dos círculos que se solapan. Cada círculo es una persona. La lente del medio es lo que os aportáis el uno al otro, y es lo único que ves antes de conoceros.</p>
+    </div>
+    <div class="grid g3">
+      <article class="card momento reveal">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" style="stroke:var(--texto)" stroke-width="2.4" stroke-dasharray="3.2 3.2"><circle cx="46" cy="60" r="28"/><circle cx="74" cy="60" r="28"/></g><path style="fill:var(--kith-tu)" d="M60 35.75A28 28 0 0 1 60 84.25A28 28 0 0 1 60 35.75Z"/></svg>
+        <span class="n">1 · Antes</span>
+        <h3>Contornos y una lente</h3>
+        <p class="muted">No hay nombre, foto ni cargo. Solo una frase con el porqué, que habla de los dos. Por eso las personas se dibujan solo con su contorno.</p>
+      </article>
+      <article class="card momento reveal">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" style="stroke:var(--texto)" stroke-width="2.4"><circle cx="30" cy="60" r="24"/><circle cx="90" cy="60" r="24"/></g><path d="M60 60m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0" style="fill:var(--kith-faro-2)"/></svg>
+        <span class="n">2 · En el bar</span>
+        <h3>Dos círculos que se acercan</h3>
+        <p class="muted">Buscar os guía con flecha y distancia, y vuestras pantallas comparten un color de faro. La lente se apaga mientras os buscáis.</p>
+      </article>
+      <article class="card momento reveal">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><g style="fill:var(--superficie-3);stroke:var(--texto)" stroke-width="2.4"><circle cx="46" cy="60" r="28"/><circle cx="74" cy="60" r="28"/></g><path style="fill:var(--kith-tu)" d="M60 35.75A28 28 0 0 1 60 84.25A28 28 0 0 1 60 35.75Z"/></svg>
+        <span class="n">3 · Tap</span>
+        <h3>Los círculos se rellenan</h3>
+        <p class="muted">Al juntar los móviles se revela quién es cada uno y nace la conexión. En Kith solo se conecta en persona, y el símbolo lo cuenta.</p>
+      </article>
+    </div>
+    <div class="card reveal" style="margin-top:var(--kith-s4);display:grid;gap:16px">
+      <p class="label">Principios de marca</p>
+      <div class="grid" style="gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))">
+        <p><b>Ganan los dos.</b> <span class="muted">Siempre hay dos lados y dos colores: <span class="tu">el tuyo</span> y <span class="otro">el de la otra persona</span>. Ninguna pieza de la marca enseña solo uno.</span></p>
+        <p><b>Primero el porqué, luego el quién.</b> <span class="muted">La identidad nunca va primero. Ni fotos de gente ni retratos: formas, color y texto.</span></p>
+        <p><b>En persona o no cuenta.</b> <span class="muted">La marca empuja fuera de la pantalla. Habla de sitios, horas y metros.</span></p>
+        <p><b>Una forma, dos versiones.</b> <span class="muted">El logo, la voz y las pantallas son los mismos. Con un clic se pasa de la marca propia (azul, Gabarito y Onest) a Kith by Nova (teal, DM Sans y la firma de Nova).</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ARQUITECTURA -->
+<section id="arquitectura">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">02</span> Arquitectura</p>
+      <h2>Kith y Kith by Nova</h2>
+      <p class="lead">Kith tiene dos versiones que comparten forma y voz. La <b>marca propia</b> va en azul y funciona sola, para lanzarla por nuestra cuenta. <b>Kith by Nova</b> usa la base de Nova y su firma, para que Nova la integre en su plataforma. Se cambia con el botón de arriba, y toda esta guía cambia con él.</p>
+    </div>
+    <div class="versus reveal" style="margin-bottom:var(--kith-s4)">
+      <button type="button" class="v" data-marca="propia" style="all:unset;cursor:pointer;display:grid;border-radius:var(--kith-r-card);overflow:hidden;box-shadow:inset 0 0 0 1px var(--linea)">
+        <div class="stage" style="background:#050b14"><img src="logo/kith-azul-wordmark-dark.svg" alt="Kith, marca propia"><div style="display:flex;gap:8px"><span style="width:22px;height:22px;border-radius:50%;background:#1193ff"></span><span style="width:22px;height:22px;border-radius:50%;background:#f2f7fd"></span><span style="width:22px;height:22px;border-radius:50%;background:#16263c"></span></div></div>
+        <div class="meta"><b>Kith · marca propia</b><span class="muted">Solo azul #1193FF y blanco sobre noche azulada. Para lanzarla sola: App Store, landing y comunidades que no son Nova.</span></div>
+      </button>
+      <button type="button" class="v" data-marca="nova" style="all:unset;cursor:pointer;display:grid;border-radius:var(--kith-r-card);overflow:hidden;box-shadow:inset 0 0 0 1px var(--linea)">
+        <div class="stage" style="background:#000"><img src="logo/kith-by-nova-dark.svg" alt="Kith by Nova"><div style="display:flex;gap:8px"><span style="width:22px;height:22px;border-radius:50%;background:#0eb0a4"></span><span style="width:22px;height:22px;border-radius:50%;background:#f6f8fb"></span><span style="width:22px;height:22px;border-radius:50%;background:#212e38"></span></div></div>
+        <div class="meta"><b>Kith by Nova</b><span class="muted">El teal y el negro de Nova, con su logo como firma. Para el hackathon y para integrarla dentro de Nova.</span></div>
+      </button>
+    </div>
+    <div class="card reveal table-wrap" style="margin-bottom:var(--kith-s4)">
+      <table>
+        <thead><tr><th>Qué</th><th>Kith · propia</th><th>Kith by Nova</th></tr></thead>
+        <tbody>
+          <tr><td>Logo y símbolo</td><td colspan="2">Los mismos. Solo cambia el color de la lente.</td></tr>
+          <tr><td>Acción y tu lado</td><td class="mono">#1193FF azul</td><td class="mono">#0EB0A4 teal</td></tr>
+          <tr><td>La otra persona</td><td colspan="2">En blanco, en las dos</td></tr>
+          <tr><td>Fondo</td><td class="mono">#050B14 noche azulada</td><td class="mono">#000000 negro</td></tr>
+          <tr><td>Firma</td><td>Ninguna</td><td>"by" + logo de Nova</td></tr>
+          <tr><td>Letra</td><td>Gabarito y Onest</td><td>DM Sans</td></tr>
+                    <tr><td>Radios, movimiento y voz</td><td colspan="2">Los mismos: 10/16/20, la curva de encaje y el tono</td></tr>
+          <tr><td>En código</td><td class="mono">data-marca="propia"</td><td class="mono">data-marca="nova"</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div data-solo="nova">
+    <div class="arq">
+      <div class="card reveal">
+        <div class="demo"><div class="home-icon"><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt="Icono de Kith"><span>Kith</span></div></div>
+        <h3>En el móvil: Kith</h3>
+        <p class="muted">Nombre de la app, pantalla de inicio, notificaciones y todo lo que hay dentro de la app. Corto y sin firma.</p>
+      </div>
+      <div class="card reveal">
+        <div class="demo"><img src="logo/kith-by-nova-dark.svg" data-logo="kith-by-nova-dark.svg" alt="Kith by Nova" style="height:40px"></div>
+        <h3>Para presentarlo: Kith by Nova</h3>
+        <p class="muted">App Store ("Kith by Nova"), pantalla de inicio de la app, landing, pitch, carteles y prensa. Es el lockup de la marca.</p>
+      </div>
+      <div class="card reveal">
+        <div class="demo"><div class="nova-pill" aria-hidden="true"><span>Inicio</span><span>Intros</span><span class="on"><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="">Kith</span><span>Eventos</span></div></div>
+        <h3>Dentro de Nova: una pestaña</h3>
+        <p class="muted">En la app de Nova, Kith es una sección más, con su símbolo y su nombre. Comparte navegación, colores y tipografía, así que no hace falta un tema aparte.</p>
+      </div>
+    </div>
+    <div class="card reveal table-wrap" style="margin-top:var(--kith-s4)">
+      <table>
+        <thead><tr><th>Dónde</th><th>Qué se usa</th><th>Ejemplo</th></tr></thead>
+        <tbody>
+          <tr><td>Nombre en el iPhone</td><td>Kith</td><td class="mono">CFBundleDisplayName = Kith</td></tr>
+          <tr><td>App Store</td><td>Kith by Nova</td><td class="muted">Subtítulo: "Cafés a ciegas que ganan los dos"</td></tr>
+          <tr><td>Pantalla de inicio de la app</td><td>Wordmark y, abajo, "by Nova"</td><td class="muted">Como el splash de <a href="#aplicaciones">Aplicaciones</a></td></tr>
+          <tr><td>Dentro de la app</td><td>Solo el símbolo o "Kith"</td><td class="muted">"Kith os propone el jueves a las 18:30"</td></tr>
+          <tr><td>En texto corrido</td><td>Kith, de Nova</td><td class="muted">"Kith, de Nova, te junta con…" (en inglés, "Kith by Nova")</td></tr>
+          <tr><td>Lo que no se hace</td><td class="no">Nova Kith · KITH · kith (en texto) · "by Nova" más grande que Kith</td><td class="muted">Kith se escribe siempre con K mayúscula</td></tr>
+        </tbody>
+      </table>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 LOGO -->
+<section id="logo">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">03</span> Logo</p>
+      <h2>Una i con la lente encima</h2>
+      <p class="lead">El wordmark está en DM Sans 620<span data-solo="nova">, la letra de Nova,</span> con un espaciado del +1,5 % para que respire en minúscula. El punto de la i es la lente del símbolo, en el color de acento (<span data-solo="propia">azul Kith</span><span data-solo="nova">teal de Nova</span>). Es el único detalle de color.</p>
+    </div>
+    <div class="grid g2">
+      <figure class="card flush reveal" style="margin:0"><div class="logo-stage"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="Wordmark de Kith"></div><figcaption class="caption"><span>Wordmark</span><span class="mono">kith-wordmark-dark.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0" data-solo="nova"><div class="logo-stage"><img src="logo/kith-by-nova-dark.svg" data-logo="kith-by-nova-dark.svg" alt="Lockup Kith by Nova" style="max-height:72px"></div><figcaption class="caption"><span>Lockup con Nova</span><span class="mono">kith-by-nova-dark.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0"><div class="logo-stage"><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="Símbolo de Kith" style="max-height:150px"></div><figcaption class="caption"><span>Símbolo (desde 24 px)</span><span class="mono">kith-symbol-dark.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0"><div class="logo-stage"><img src="logo/kith-symbol-solid.svg" data-logo="kith-symbol-solid.svg" alt="Símbolo sólido de Kith" style="max-height:150px"></div><figcaption class="caption"><span>Símbolo sólido (por debajo de 24 px)</span><span class="mono">kith-symbol-solid.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0" data-solo="propia"><div class="logo-stage papel"><img src="logo/kith-azul-wordmark-light.svg" alt="Wordmark sobre claro" style="max-height:72px"></div><figcaption class="caption"><span>Sobre claro: azul #066ABD</span><span class="mono">kith-azul-wordmark-light.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0" data-solo="propia"><div class="logo-stage" style="background:#1193ff"><img src="logo/kith-wordmark-mono-white.svg" alt="Wordmark en blanco sobre azul"></div><figcaption class="caption"><span>Sobre azul: todo en blanco</span><span class="mono">kith-wordmark-mono-white.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0" data-solo="nova"><div class="logo-stage papel"><img src="logo/kith-by-nova-light.svg" data-logo="kith-by-nova-light.svg" alt="Lockup Kith by Nova sobre claro" style="max-height:72px"></div><figcaption class="caption"><span>Sobre claro: teal 700</span><span class="mono">kith-by-nova-light.svg</span></figcaption></figure>
+      <figure class="card flush reveal" style="margin:0" data-solo="nova"><div class="logo-stage teal"><img src="logo/kith-wordmark-mono-black.svg" data-logo="kith-wordmark-mono-black.svg" alt="Wordmark en negro sobre teal"></div><figcaption class="caption"><span>Sobre teal: todo en negro</span><span class="mono">kith-wordmark-mono-black.svg</span></figcaption></figure>
+    </div>
+
+    <div class="grid g2" style="margin-top:var(--kith-s4)">
+      <div class="card reveal" style="display:grid;gap:16px">
+        <h3>Aire y tamaño mínimo</h3>
+        <p class="muted">Alrededor del logo queda libre, como mínimo, la altura de la lente (la x de "Kith"). El wordmark no baja de 16 px de alto en pantalla ni de 6 mm en papel. <span data-solo="nova">Con el lockup, "by Nova" no baja de 9 px: si no cabe, se usa solo el wordmark.</span></p>
+        <div class="clear"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="Wordmark con su zona de respeto"></div>
+        <div class="sizes" aria-label="Tamaños">
+          <img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="" style="height:48px"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="" style="height:32px"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="" style="height:16px"><img src="logo/kith-symbol-solid.svg" data-logo="kith-symbol-solid.svg" alt="" style="height:20px">
+        </div>
+      </div>
+      <div class="card reveal" style="display:grid;gap:16px">
+        <h3>Construcción del símbolo</h3>
+        <p class="muted">Son dos círculos del mismo radio cuyos centros están a un radio de distancia (una vesica piscis). La lente mide un radio de ancho y √3 radios de alto, y es exactamente la forma del punto de la i.</p>
+        <svg viewBox="0 0 240 150" style="width:100%" aria-hidden="true">
+          <g fill="none" style="stroke:var(--linea-fuerte)" stroke-width="1"><line x1="0" y1="75" x2="240" y2="75"/><line x1="92" y1="0" x2="92" y2="150"/><line x1="148" y1="0" x2="148" y2="150"/><line x1="120" y1="0" x2="120" y2="150" stroke-dasharray="3 3"/></g>
+          <g fill="none" style="stroke:var(--texto)" stroke-width="2"><circle cx="92" cy="75" r="56"/><circle cx="148" cy="75" r="56"/></g>
+          <path style="fill:var(--kith-tu)" opacity=".9" d="M120 26.5A56 56 0 0 1 120 123.5A56 56 0 0 1 120 26.5Z"/>
+          <g fill="#85939F" font-family="Onest, DM Sans, sans-serif" font-size="9"><text x="94" y="70">r</text><text x="150" y="70">r</text><text x="60" y="146">d = r</text><text x="126" y="34">√3·r</text></g>
+          <path d="M92 75H148" style="stroke:var(--kith-otro)" stroke-width="1.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <p class="label reveal" style="margin:var(--kith-s12) 0 var(--kith-s4)">Lo que no se hace</p>
+    <div class="grid g3">
+      <div class="card flush dont reveal"><span class="x" aria-hidden="true">✕</span><div class="logo-stage"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="" style="transform:scaleX(1.35);max-height:56px"></div><p class="caption">No se estira ni se deforma</p></div>
+      <div class="card flush dont reveal"><span class="x" aria-hidden="true">✕</span><div class="logo-stage" style="background:linear-gradient(120deg,#5b2be0,#1193ff)"><img src="logo/kith-wordmark-mono-white.svg" data-logo="kith-wordmark-mono-white.svg" alt="" style="max-height:56px"></div><p class="caption">Sin degradados ni fondos de otro color</p></div>
+      <div class="card flush dont reveal"><span class="x" aria-hidden="true">✕</span><div class="logo-stage"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="" style="max-height:56px;filter:hue-rotate(160deg)"></div><p class="caption">La lente siempre en el color de acento (o en el de todo el logo)</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ICONO -->
+<section id="icono">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">04</span> Icono</p>
+      <h2>El símbolo, sin nada más</h2>
+      <p class="lead">El icono de la app lleva el símbolo <span data-solo="nova">sobre negro</span><span data-solo="propia">en blanco sobre el azul Kith, con la lente en azul noche</span>, ocupando el 60 % del ancho para que se lea en la pantalla de inicio y en Spotlight. No lleva letras, como piden las guías de Apple.</p>
+    </div>
+    <div class="grid g3">
+      <figure class="card reveal" style="margin:0;display:grid;justify-items:center;gap:14px"><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt="Icono principal" style="width:180px;border-radius:40px;box-shadow:0 0 0 1px var(--linea)"><figcaption class="muted">Principal · <span class="mono"><span data-solo="nova">kith-appicon-dark.png</span><span data-solo="propia">kith-azul-appicon.png</span></span></figcaption></figure>
+      <figure class="card reveal" style="margin:0;display:grid;justify-items:center;gap:14px"><img src="logo/kith-appicon-light.png" data-logo="kith-appicon-light.png" alt="Icono claro" style="width:180px;border-radius:40px"><figcaption class="muted">Alternativo · <span class="mono"><span data-solo="nova">kith-appicon-light.png</span><span data-solo="propia">kith-azul-appicon-dark.png</span></span></figcaption></figure>
+      <figure class="card reveal" style="margin:0;display:grid;justify-items:center;gap:14px;align-content:center">
+        <div style="display:flex;gap:18px;align-items:flex-end">
+          <div class="home-icon"><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt="" style="width:60px;height:60px;border-radius:14px"><span>Kith</span></div>
+          <div class="home-icon"><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt="" style="width:40px;height:40px;border-radius:9px"><span>40</span></div>
+          <div class="home-icon"><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt="" style="width:29px;height:29px;border-radius:7px"><span>29</span></div>
+        </div>
+        <figcaption class="muted">Se lee hasta en 29 pt (Ajustes)</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 05 COLOR -->
+<section id="color">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">05</span> Color</p>
+      <h2><span data-solo="nova">El negro de Nova y dos lados</span><span data-solo="propia">Azul Kith y dos lados</span></h2>
+      <p class="lead"><span data-solo="nova">La base es la de Nova sin tocar: negro puro, grises con un punto azul y el teal como único color. Tu lado va en teal y el de la otra persona en blanco.</span><span data-solo="propia">Un solo color: el azul de la landing de Antonio, sobre una noche azulada en lugar de negro. Tu lado va en azul y el de la otra persona en blanco. Nada más.</span></p>
+    </div>
+    <div class="swatches">
+      <div class="sw reveal"><div class="chip" style="background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea)"><span data-solo="nova">Negro</span><span data-solo="propia">Noche</span></div><div class="meta"><b>Fondo</b><span class="mono"><span data-solo="nova">#000000 · nova</span><span data-solo="propia">#050B14 · kith-noche</span></span><span class="muted">Toda la app y la marca</span></div></div>
+      <div class="sw reveal"><div class="chip" style="background:var(--kith-tu);color:var(--accion-texto)">Tú</div><div class="meta"><b><span data-solo="nova">Teal</span><span data-solo="propia">Azul Kith</span> · acción y tu lado</b><span class="mono"><span data-solo="nova">#0EB0A4 · nova-teal-500</span><span data-solo="propia">#1193FF · kith-azul</span></span><span class="muted"><span data-solo="nova">7,8:1 sobre negro · texto negro encima 7,8:1</span><span data-solo="propia">6,2:1 sobre noche · texto #021325 encima 5,9:1</span></span></div></div>
+      <div class="sw reveal"><div class="chip" style="background:var(--kith-otro);color:#000">La otra persona</div><div class="meta"><b>Blanco · su lado</b><span class="mono"><span data-solo="nova">#F6F8FB · nova-grey-50</span><span data-solo="propia">#F2F7FD · kith-tinta</span></span><span class="muted">Es el mismo blanco del texto: la otra persona no tiene color propio hasta que la conoces</span></div></div>
+      <div class="sw reveal"><div class="chip" style="background:var(--kith-encaje);color:#000">Encaje</div><div class="meta"><b>Tinta · lo compartido</b><span class="mono"><span data-solo="nova">#F6F8FB · nova-grey-50</span><span data-solo="propia">#F2F7FD · kith-tinta</span></span><span class="muted"><span data-solo="nova">19,7:1 sobre negro</span><span data-solo="propia">18,3:1 sobre noche</span> · texto principal</span></div></div>
+    </div>
+
+    <p class="label reveal" style="margin:var(--kith-s12) 0 var(--kith-s4)"><span data-solo="nova">Grises de Nova</span><span data-solo="propia">Grises noche</span></p>
+    <div class="ramp reveal" aria-label="Escala de grises" data-solo="propia"><div style="background:#02070d;color:#7f93ab">990</div><div style="background:#050b14;color:#7f93ab">950</div><div style="background:#0a1422;color:#7f93ab">900</div><div style="background:#0e1a2b;color:#7f93ab">850</div><div style="background:#16263c;color:#a9bcd3">800</div><div style="background:#22364f;color:#cfdbe8">750</div><div style="background:#33496a;color:#e4f0fb">700</div><div style="background:#52688a;color:#fff">600</div><div style="background:#7f93ab;color:#000">500</div><div style="background:#a9bcd3;color:#000">400</div><div style="background:#cfdbe8;color:#000">300</div><div style="background:#e4f0fb;color:#000">100</div><div style="background:#f2f7fd;color:#000">50</div></div>
+    <div class="ramp reveal" aria-label="Escala de grises" data-solo="nova">
+      <div style="background:#000;color:#85939f">000</div><div style="background:#0b1115;color:#85939f">975</div><div style="background:#0d141b;color:#85939f">950</div><div style="background:#131c24;color:#85939f">900</div><div style="background:#212e38;color:#b3c1cc">850</div><div style="background:#2f3f4c;color:#d3dbe2">800</div><div style="background:#465562;color:#ecf2f7">775</div><div style="background:#5b6b77;color:#fff">750</div><div style="background:#85939f;color:#000">700</div><div style="background:#b3c1cc;color:#000">500</div><div style="background:#d3dbe2;color:#000">300</div><div style="background:#ecf2f7;color:#000">100</div><div style="background:#f6f8fb;color:#000">50</div>
+    </div>
+
+    <div class="grid g2" style="margin-top:var(--kith-s4)">
+      <div class="card reveal" style="display:grid;gap:14px">
+        <h3>Faros</h3>
+        <p class="muted">Cuando os buscáis en el bar, las dos pantallas laten en el mismo tono. Son tonos de un solo color, <span data-solo="nova">el teal</span><span data-solo="propia">el azul</span>, y se distinguen por el brillo y el ritmo del latido.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <span style="width:56px;height:56px;border-radius:50%;background:var(--kith-faro-1)"></span><span style="width:56px;height:56px;border-radius:50%;background:var(--kith-faro-2)"></span><span style="width:56px;height:56px;border-radius:50%;background:var(--kith-faro-3)"></span><span style="width:56px;height:56px;border-radius:50%;background:var(--kith-faro-4)"></span><span style="width:56px;height:56px;border-radius:50%;background:var(--kith-faro-5)"></span>
+        </div>
+      </div>
+      <div class="card reveal" style="display:grid;gap:14px">
+        <h3>Proporción</h3>
+        <p class="muted">La marca es casi toda <span data-solo="nova">negra. El teal</span><span data-solo="propia">noche. El azul</span> es el único color: la acción y tu lado. La otra persona va en blanco. El color nunca es un fondo de pantalla, salvo en un cartel.</p>
+        <div class="prop" aria-hidden="true">
+          <span style="grid-column:span 14;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea)"></span><span style="grid-column:span 3;background:var(--linea-fuerte)"></span><span style="grid-column:span 1;background:var(--kith-encaje)"></span><span style="grid-column:span 1;background:var(--kith-tu)"></span><span style="grid-column:span 1;background:var(--kith-otro)"></span>
+        </div>
+      </div>
+    </div>
+    <div class="card reveal" style="margin-top:var(--kith-s4)" data-solo="propia">
+      <p class="muted"><b style="color:var(--texto)">Una mejora sobre la landing:</b> el texto en azul noche #003B6C sobre el azul da 3,6:1 y no pasa AA. Kith lo pone en <span class="mono">#021325</span> (5,9:1). Sobre papel, el azul de texto pasa a <span class="mono">#066ABD</span> (5,5:1).</p>
+    </div>
+    <div class="card reveal" style="margin-top:var(--kith-s4)" data-solo="nova">
+      <p class="muted"><b style="color:var(--texto)">Una mejora sobre Nova:</b> la web de Nova pone texto blanco sobre el teal, que da 2,7:1 y no pasa AA. Kith pone el texto en negro sobre el teal (7,8:1). En tema claro, el teal de texto pasa a <span class="mono">#00706A</span> (6,0:1).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 06 TIPO -->
+<section id="tipo">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">06</span> Tipografía</p>
+      <h2><span data-solo="propia">Gabarito para decir. Onest para leer.</span><span data-solo="nova">DM Sans, como Nova.</span></h2>
+      <p class="lead"><span data-solo="propia">Son las tres letras que eligió Antonio para Kith. Gabarito es redonda y geométrica, con carácter en los titulares. Onest es tranquila y se lee bien en pantalla pequeña. Las cifras (metros, horas, porcentajes) van en Onest con números tabulares: no hace falta una monoespaciada en una app de cara al público.</span><span data-solo="nova">Solo hay una familia, y es la de Nova. Las cifras usan sus números tabulares.</span></p>
+    </div>
+    <div class="card reveal" style="overflow:hidden">
+      <p class="specimen">Kith <span class="tu">Aa</span></p>
+      <p class="mono muted" style="margin-top:20px;font-size:1.25rem">a 12 m · jue 18:30 · encaje 88 %</p>
+    </div>
+    <div class="reveal" style="margin-top:var(--kith-s6)">
+      <div class="type-row"><div class="spec">Hero<br><span data-solo="propia">Gabarito 700 · −2 %</span><span data-solo="nova">DM Sans 620 · −3 %</span><br>44 → 96 px</div><p class="type-display" style="font-family:var(--font-display);font-size:var(--kith-text-hero);line-height:.95">Sabrás por qué.</p></div>
+      <div class="type-row"><div class="spec">Título<br><span data-solo="propia">Gabarito 700 · −2 %</span><span data-solo="nova">DM Sans 620 · −3 %</span><br>32 → 56 px</div><p class="type-display" style="font-family:var(--font-display);font-size:var(--kith-text-h1);line-height:1">Esta semana</p></div>
+      <div class="type-row"><div class="spec">Porqué<br><span data-solo="propia">Gabarito 500</span><span data-solo="nova">DM Sans 500</span><br>19 px · 1,3</div><p style="font-family:var(--font-display);font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.3;max-width:34rem">Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho, y busca justo lo que tú sabes: montar producto desde cero.</p></div>
+      <div class="type-row"><div class="spec">Texto<br><span data-solo="propia">Onest 400</span><span data-solo="nova">DM Sans 400</span><br>16 px · 1,55</div><p class="muted" style="max-width:38rem">El texto corre en <span data-solo="propia">Onest</span><span data-solo="nova">DM Sans</span> 400 y la línea no pasa de 64 caracteres. En iOS se usa con Dynamic Type: los tamaños de esta escala son los de la talla "Large".</p></div>
+      <div class="type-row"><div class="spec">Dato<br><span data-solo="propia">Onest 500</span><span data-solo="nova">DM Sans 500</span><br>números tabulares</div><p class="mono" style="font-size:1.5rem;font-weight:500">12 m &nbsp; 18:30 &nbsp; 88 %</p></div>
+      <div class="type-row"><div class="spec">Etiqueta<br><span data-solo="propia">Onest 600</span><span data-solo="nova">DM Sans 600</span><br>12 px · +6 % · mayúsculas</div><p class="label" style="color:var(--kith-tu)">Te aporta</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 COMPONENTES -->
+<section id="componentes">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">07</span> Producto</p>
+      <h2>La marca dentro de la app</h2>
+      <p class="lead">Son los componentes de iOS con radios de 10, 16 y 20, botones de 50 pt, objetivos de 44 pt y márgenes de 20. El símbolo vuelve a aparecer como medidor de encaje.</p>
+    </div>
+
+    <div class="grid g2">
+      <div class="card reveal" style="display:grid;gap:18px">
+        <h3>Medidor de encaje</h3>
+        <p class="muted">Sustituye al anillo de porcentaje. Cuanto más os aportáis, más se solapan los círculos y más crece la lente: el encaje se lee de un vistazo, antes que el número.</p>
+        <div class="meter">
+          <svg viewBox="0 0 180 120" id="meter-svg" aria-hidden="true">
+            <defs><clipPath id="clip-a"><circle id="ca-clip" cx="60" cy="60" r="44"/></clipPath></defs>
+            <circle class="c-tu" id="ca" cx="60" cy="60" r="44"/>
+            <circle class="c-otro" id="cb" cx="120" cy="60" r="44"/>
+            <circle class="lens-m" id="cl" cx="120" cy="60" r="44" clip-path="url(#clip-a)"/>
+          </svg>
+          <div style="display:grid;gap:6px">
+            <output id="meter-out" class="mono" for="meter-in">88 %</output>
+            <span class="muted" style="font-size:var(--kith-text-small)"><span class="tu">● para ti 92 %</span> &nbsp; <span class="otro">● para la otra persona 84 %</span></span>
+          </div>
+        </div>
+        <label class="label" for="meter-in">Prueba el encaje</label>
+        <input id="meter-in" type="range" min="10" max="100" value="88">
+      </div>
+      <div class="card reveal" style="display:grid;gap:18px;align-content:start">
+        <h3>Botones y chips</h3>
+        <div style="display:grid;gap:10px">
+          <button class="btn primary" type="button">Quiero conocerte</button>
+          <div style="display:flex;gap:10px"><button class="btn secondary" type="button" style="flex:1">Cambiar hora</button><button class="btn secondary icon" type="button" aria-label="Pasar">✕</button></div>
+          <button class="btn ghost" type="button">Ahora no</button>
+        </div>
+        <p class="label">Te aporta</p>
+        <div class="chips"><span class="ch tu"><i></i>Producto</span><span class="ch tu"><i></i>Logística</span><span class="ch tu"><i></i>Mentoría</span></div>
+        <p class="label">Le aportas</p>
+        <div class="chips"><span class="ch otro"><i></i>Diseño y UX</span><span class="ch otro"><i></i>Research</span></div>
+        <div class="chips"><span class="ch neutro">Patrocinado</span><span class="ch neutro">a 600 m</span></div>
+      </div>
+    </div>
+
+    <p class="label reveal" style="margin:var(--kith-s12) 0 var(--kith-s4)">Tres pantallas clave</p>
+    <div class="phones reveal" tabindex="0" aria-label="Pantallas de ejemplo; desplázate en horizontal">
+      <!-- Propuesta -->
+      <div class="phone"><span class="island"></span><div class="sb"><span>9:41</span><span>●●●</span></div>
+        <div class="scr">
+          <div><h4>Esta semana</h4><p class="sub" style="margin-top:6px">1 de 3 · nuevas el lunes</p></div>
+          <div class="pcard">
+            <svg viewBox="0 0 120 70" style="width:100%;height:84px" aria-hidden="true"><g fill="none" style="stroke:var(--texto)" stroke-width="1.6" stroke-dasharray="2.6 2.6"><circle cx="46" cy="35" r="28"/><circle cx="74" cy="35" r="28"/></g><path style="fill:var(--kith-tu)" d="M60 10.75A28 28 0 0 1 60 59.25A28 28 0 0 1 60 10.75Z"/></svg>
+            <p class="label">Por qué os juntamos</p>
+            <p class="porque">Buscas a alguien que haya <b class="tu">vendido a grandes cadenas</b>. Esta persona lo ha hecho, y busca justo lo que tú sabes: <b class="otro">montar producto desde cero</b>.</p>
+            <div style="display:flex;gap:10px"><button class="btn secondary icon" type="button" aria-label="Pasar">✕</button><button class="btn primary" type="button" style="flex:1">Quiero conocerte</button></div>
+          </div>
+          <div class="tabbar" aria-hidden="true">
+            <span class="on"><svg viewBox="0 0 120 120"><g fill="none" stroke="currentColor" stroke-width="9"><circle cx="46" cy="60" r="28"/><circle cx="74" cy="60" r="28"/></g></svg>Propuestas</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Quedadas</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5M15 15.5c3 0 6 1.4 6 4.5"/></svg>Mi red</span>
+          </div>
+        </div>
+      </div>
+      <!-- Buscar -->
+      <div class="phone"><div class="faro-bg"></div><span class="island"></span><div class="sb" style="position:relative"><span>18:32</span><span>●●●</span></div>
+        <div class="scr" style="position:relative">
+          <div><p class="label" style="color:#1193ff">Faro azul</p><h4 style="margin-top:6px">Busca la pantalla azul</h4><p class="sub" style="margin-top:6px">Café Aranjuez · barra del fondo</p></div>
+          <div class="arrow-wrap">
+            <div style="display:grid;justify-items:center;gap:18px">
+              <svg viewBox="0 0 100 100" width="150" height="150" aria-hidden="true" style="transform:rotate(-28deg)"><path d="M50 8 L78 82 L50 66 L22 82 Z" style="fill:var(--texto)"/></svg>
+              <p class="big-dist">12 m</p>
+              <p class="sub">Sigue la flecha. A la izquierda.</p>
+            </div>
+          </div>
+          <button class="btn secondary" type="button">No la encuentro</button>
+        </div>
+      </div>
+      <!-- Revelado -->
+      <div class="phone"><span class="island"></span><div class="sb"><span>18:34</span><span>●●●</span></div>
+        <div class="scr">
+          <div style="display:grid;justify-items:center;gap:14px;margin-top:18px;text-align:center">
+            <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true"><g style="fill:var(--superficie-3);stroke:var(--texto)" stroke-width="2.4"><circle cx="46" cy="60" r="28"/><circle cx="74" cy="60" r="28"/></g><path style="fill:var(--kith-tu)" d="M60 35.75A28 28 0 0 1 60 84.25A28 28 0 0 1 60 35.75Z"/></svg>
+            <p class="label tu">Conexión verificada</p>
+            <h4>Lucía Ortega</h4>
+            <p class="sub">Head of Sales · Grupo Mercado (ejemplo)</p>
+          </div>
+          <div class="pcard"><p class="label">Para empezar</p><p class="porque" style="font-size:17px">¿Cómo conseguiste el primer pedido de una cadena grande sin tener todavía histórico?</p></div>
+          <p class="sub" style="text-align:center">Café Aranjuez · jue 12 dic · 18:34</p>
+          <button class="btn primary" type="button" style="margin-top:auto">Guardar en mi red</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 MOVIMIENTO -->
+<section id="movimiento">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">08</span> Movimiento</p>
+      <h2>Todo se acerca y encaja</h2>
+      <p class="lead">Kith solo tiene un gesto: dos cosas que se acercan, llegan rápido y asientan despacio. Se usa en el encaje, el tap y las transiciones. Para los cambios de estado normales, la curva es la estándar<span data-solo="nova"> de Nova</span>.</p>
+    </div>
+    <div class="grid g3">
+      <div class="card reveal">
+        <div class="motion-demo"><svg class="encaje-svg" id="m1" data-estado="buscar" viewBox="0 0 120 120" style="max-width:150px" aria-hidden="true"><circle class="ring r1" cx="46" cy="60" r="28"/><circle class="ring r2" cx="74" cy="60" r="28"/><path class="lens" d="M60 35.75A28 28 0 0 1 60 84.25A28 28 0 0 1 60 35.75Z"/></svg></div>
+        <h3 style="margin-top:16px">Encaje · 720 ms</h3>
+        <p class="muted mono" style="font-size:13px">cubic-bezier(.2,.9,.1,1)</p>
+        <button class="btn secondary replay" type="button" data-play="m1" data-a="buscar" data-b="ciegas">Reproducir</button>
+      </div>
+      <div class="card reveal">
+        <div class="motion-demo"><svg class="encaje-svg" id="m2" data-estado="ciegas" viewBox="0 0 120 120" style="max-width:150px" aria-hidden="true"><circle class="pulse" cx="60" cy="60" r="34"/><circle class="ring r1" cx="46" cy="60" r="28"/><circle class="ring r2" cx="74" cy="60" r="28"/><path class="lens" d="M60 35.75A28 28 0 0 1 60 84.25A28 28 0 0 1 60 35.75Z"/></svg></div>
+        <h3 style="margin-top:16px">Tap · 1100 ms</h3>
+        <p class="muted mono" style="font-size:13px">onda + relleno + vibración .success</p>
+        <button class="btn secondary replay" type="button" data-play="m2" data-a="ciegas" data-b="tap">Reproducir</button>
+      </div>
+      <div class="card reveal">
+        <div class="motion-demo"><svg viewBox="0 0 200 120" class="curve" aria-hidden="true"><path d="M20 100 C 60 10, 80 20, 180 20" fill="none" style="stroke:var(--kith-tu)" stroke-width="2"/><path d="M20 100 C 100 100, 100 20, 180 20" fill="none" style="stroke:var(--linea-fuerte)" stroke-width="2" stroke-dasharray="4 4"/></svg></div>
+        <h3 style="margin-top:16px">Cambio de estado · 240 ms</h3>
+        <p class="muted mono" style="font-size:13px">cubic-bezier(.4,0,.2,1) · Nova</p>
+        <p class="muted" style="margin-top:12px;font-size:var(--kith-text-small)">Las entradas van escalonadas cada 50 ms. Con "Reducir movimiento" activado no hay desplazamientos, solo fundidos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 VOZ -->
+<section id="voz">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">09</span> Voz</p>
+      <h2>Un buen anfitrión</h2>
+      <p class="lead">Kith habla <span data-solo="nova">como Nova</span><span data-solo="propia">como un buen anfitrión</span>: frases cortas, cálidas y seguras, sin exagerar. Te dice con quién no, pero sí por qué, dónde y cuándo, y después se aparta.</p>
+    </div>
+    <p class="quote reveal">«Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho, y busca justo lo que tú sabes.»</p>
+    <p class="muted reveal" style="margin-top:12px">Así se escribe un porqué: una sola frase, de menos de 30 palabras, que habla de los dos y no dice quién es.</p>
+    <div class="voice" style="margin-top:var(--kith-s8)">
+      <div class="card reveal"><h3>Concreto</h3><p class="muted" style="margin-top:8px">Día, hora, sitio y metros. Si una frase no tiene un dato o una acción, sobra.</p></div>
+      <div class="card reveal"><h3>De los dos</h3><p class="muted" style="margin-top:8px">Cada porqué dice qué gana cada uno. Nunca solo lo tuyo.</p></div>
+      <div class="card reveal"><h3>Sin prisa</h3><p class="muted" style="margin-top:8px">Sin exclamaciones, sin cuentas atrás y sin "última oportunidad". Si dices que no, "sin problema".</p></div>
+      <div class="card reveal"><h3>Tú</h3><p class="muted" style="margin-top:8px">Tuteo y frases en tipo frase. En inglés, <i>you</i>. Sin emojis.</p></div>
+    </div>
+    <div class="card reveal table-wrap" style="margin-top:var(--kith-s4)">
+      <table>
+        <thead><tr><th>Momento</th><th>Español</th><th>English</th></tr></thead>
+        <tbody>
+          <tr><td>Lema</td><td>No sabrás con quién. Sabrás por qué.</td><td>You won't know who. You'll know why.</td></tr>
+          <tr><td>App Store</td><td>Cafés a ciegas que ganan los dos.</td><td>Blind coffees where you both win.</td></tr>
+          <tr><td>Aceptar</td><td>Quiero conocerte</td><td>I'd like to meet</td></tr>
+          <tr><td>Quedada propuesta</td><td>Kith os propone el jueves a las 18:30 en Café Aranjuez.</td><td>Kith suggests Thursday, 18:30, at Café Aranjuez.</td></tr>
+          <tr><td>Buscar</td><td>Está a 12 m. Sigue la flecha.</td><td>12 m away. Follow the arrow.</td></tr>
+          <tr><td>Tap</td><td>Acerca tu iPhone al suyo.</td><td>Hold your iPhone near theirs.</td></tr>
+          <tr><td>Revelado</td><td>Ahora ya sabes quién es.</td><td>Now you know who it is.</td></tr>
+          <tr><td>Vacío</td><td>Esta semana no hay café. Te avisamos cuando alguien encaje.</td><td>No coffee this week. We'll tell you when someone fits.</td></tr>
+          <tr><td>Pasar</td><td>Sin problema. No le diremos nada.</td><td>No problem. We won't tell them.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g2" style="margin-top:var(--kith-s4)">
+      <div class="card reveal"><p class="label tu">Palabras que sí</p><div class="words" style="margin-top:12px"><span class="ch neutro">café</span><span class="ch neutro">porqué</span><span class="ch neutro">en persona</span><span class="ch neutro">ganáis los dos</span><span class="ch neutro">encaje</span><span class="ch neutro">quedada</span><span class="ch neutro">tap</span><span class="ch neutro">a 12 m</span><span class="ch neutro">mi red</span></div></div>
+      <div class="card reveal"><p class="label" style="color:var(--error)">Palabras que no</p><div class="words" style="margin-top:12px"><span class="ch neutro">networking</span><span class="ch neutro">match perfecto</span><span class="ch neutro">desbloquea</span><span class="ch neutro">potencial</span><span class="ch neutro">sinergia</span><span class="ch neutro">algoritmo</span><span class="ch neutro">revoluciona</span><span class="ch neutro">exclusivo</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 APLICACIONES -->
+<section id="aplicaciones">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">10</span> Aplicaciones</p>
+      <h2>Fuera de la app</h2>
+      <p class="lead">Las piezas del domingo: la pantalla de inicio de la app, la ficha del App Store, la portada del pitch y el cartel con QR para la sala<span data-solo="nova">, y cómo se ve Kith dentro de Nova</span>.</p>
+    </div>
+    <div class="apps">
+      <figure class="card flush reveal wide" style="margin:0">
+        <div class="slide">
+          <img src="logo/kith-by-nova-dark.svg" data-logo="kith-by-nova-dark.svg" alt="Kith by Nova" style="height:26px;width:auto;align-self:flex-start">
+          <img class="bigsym" src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="">
+          <div style="max-width:58%"><h5>No sabrás con quién.<br><span class="tu">Sabrás por qué.</span></h5><p class="muted" style="font-size:12px;margin-top:10px">Hackathon Claude × Nova · Madrid · 13 dic 2026</p></div>
+        </div>
+        <figcaption class="caption"><span>Portada del pitch · 16:9</span><span class="mono"><span data-solo="nova">#000</span><span data-solo="propia">#050B14</span> · DM Sans 620</span></figcaption>
+      </figure>
+      <figure class="card flush reveal" style="margin:0">
+        <div class="poster">
+          <img src="logo/kith-wordmark-mono-black.svg" data-logo="kith-wordmark-mono-black.svg" alt="Kith" style="height:34px;width:auto;align-self:flex-start">
+          <h5>Esta noche alguien de esta sala gana contigo.</h5>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">
+            <p style="font-size:13px;font-weight:600;max-width:12rem">Escanea, dinos qué buscas y qué ofreces. Te decimos por qué, no quién.</p>
+            <div class="qr" aria-hidden="true" id="qr"></div>
+          </div>
+        </div>
+        <figcaption class="caption"><span>Cartel con QR para la sala · 3:4</span><span class="mono"><span data-solo="nova">fondo teal</span><span data-solo="propia">fondo azul</span>, texto oscuro</span></figcaption>
+      </figure>
+      <figure class="card flush reveal" style="margin:0">
+        <div class="store">
+          <div class="row"><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt=""><div><b style="font-size:18px">Kith<span data-solo="nova"> by Nova</span></b><p class="muted" style="font-size:13px">Cafés a ciegas que ganan los dos</p><button class="btn primary" type="button" style="min-height:30px;padding:0 18px;font-size:13px;margin-top:8px">Obtener</button></div></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            <div style="aspect-ratio:9/16;border-radius:12px;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea);padding:10px;display:flex;flex-direction:column;justify-content:space-between"><b style="font-size:11px;line-height:1.15">Te decimos por qué. No quién.</b><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="" style="width:70%;align-self:center"></div>
+            <div style="aspect-ratio:9/16;border-radius:12px;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea);padding:10px;display:flex;flex-direction:column;justify-content:space-between"><b style="font-size:11px;line-height:1.15">Sitio y hora, ya elegidos.</b><span class="mono" style="font-size:20px">18:30</span></div>
+            <div style="aspect-ratio:9/16;border-radius:12px;background:var(--fondo);box-shadow:inset 0 0 0 1px var(--linea);padding:10px;display:flex;flex-direction:column;justify-content:space-between"><b style="font-size:11px;line-height:1.15">Solo conectas si os veis.</b><span class="mono" style="font-size:20px">12 m</span></div>
+          </div>
+        </div>
+        <figcaption class="caption"><span>Ficha del App Store</span><span class="mono">Kith<span data-solo="nova"> by Nova</span></span></figcaption>
+      </figure>
+      <figure class="card flush reveal" style="margin:0;padding:24px;background:var(--superficie)">
+        <div class="splash"><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="Kith" style="height:46px;width:auto"><div class="by" data-solo="nova" style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--texto-3)">by <svg viewBox="0 0 369 112" style="height:13px;width:auto" aria-label="Nova"><path fill="#0EB0A4" d="M77.1001 43.1279C50.9362 47.5456 27.7543 63.0076 12.977 85.0961C7.32076 93.2795 2.94484 102.277 0 111.779C17.5714 35.9381 50.3729 0 50.3729 0C50.3729 0 63.2064 14.0594 77.1001 43.1279ZM80.8441 52.7587L81.4626 52.6814C89.6966 71.823 96.1587 91.679 100.768 112C100.768 112 79.3421 90.486 54.0065 85.262C51.6085 84.7762 49.1374 84.7762 46.7394 85.262C21.8787 90.3866 0.795188 111.172 0 111.967C8.92534 94.6077 21.9701 79.701 37.9923 68.552C45.8549 63.227 54.4688 59.1062 63.5488 56.326C68.0653 54.969 72.6708 53.9283 77.332 53.2115C77.6848 53.1649 78.0366 53.1153 78.3883 53.0658C79.2036 52.9508 80.0185 52.8359 80.8441 52.7587Z"/><path fill="#85939F" d="M195.098 55.9614C195.098 38.5557 206.473 26.3186 222.863 26.3186C239.242 26.3186 250.706 38.5557 250.706 55.9614C250.706 73.3672 239.175 85.5932 222.786 85.5932C206.396 85.5932 195.098 73.3672 195.098 55.9614ZM205.612 55.9614C205.612 68.2206 212.349 75.9516 222.863 75.9516C233.366 75.9516 240.114 68.2316 240.114 55.9614C240.114 43.6912 233.377 35.9603 222.863 35.9603C212.349 35.9603 205.612 43.7023 205.612 55.9614ZM139.191 27.3346L166.084 67.9554V27.3346H175.968V84.6544H166.084L139.114 44.0446V84.6544H129.229V27.3346H139.191ZM291.868 60.3459C290.763 63.2506 289.593 66.7847 288.179 71.7988C286.92 67.1713 285.826 63.8028 284.567 60.3459L272.021 27.3346H261.363L282.999 84.6544H293.348L314.685 27.3346H304.248L291.868 60.3459ZM337.955 27.3346H348.237L368.934 84.6544H358.342L353.715 71.4013H332.311L327.684 84.6544H317.258L337.955 27.3346ZM341.809 44.4422L335.304 62.9524H350.866L344.239 44.4422C343.742 43 343.351 41.5235 343.068 40.0245C342.737 41.5208 342.317 42.996 341.809 44.4422Z"/></svg></div></div>
+        <figcaption class="muted" style="text-align:center;margin-top:14px;font-size:var(--kith-text-small)">Pantalla de inicio de la app: Kith en el centro<span data-solo="nova"> y "by Nova" abajo</span></figcaption>
+      </figure>
+      <figure class="card flush reveal" style="margin:0" data-solo="nova">
+        <div class="nova-app">
+          <div class="bar"><svg viewBox="0 0 369 112" style="height:18px;width:auto" aria-label="Nova"><use href="#nova-full"/></svg><span class="muted" style="margin-left:auto;font-size:12px">App de Nova</span></div>
+          <div class="nova-pill" style="width:max-content;max-width:100%"><span>Inicio</span><span>Intros</span><span class="on"><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="">Kith</span><span>Eventos</span></div>
+          <div class="pcard">
+            <div style="display:flex;justify-content:space-between;align-items:center"><p class="label">Tu café de esta semana</p><span class="ch neutro" style="min-height:26px">jue 18:30</span></div>
+            <p class="porque" style="font-size:16px">Os aportáis <b class="tu">ventas a cadenas</b> y <b class="otro">producto desde cero</b>.</p>
+            <button class="btn primary" type="button" style="min-height:42px">Abrir en Kith</button>
+          </div>
+        </div>
+        <figcaption class="caption"><span>Dentro de la plataforma de Nova</span><span class="mono">mismos tokens</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 11 TOKENS -->
+<section id="tokens">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="label"><span class="tu">11</span> Tokens y archivos</p>
+      <h2>Listo para el código</h2>
+      <p class="lead">Las dos versiones están en los mismos archivos: <span class="mono">data-marca="propia"</span> o <span class="mono">"nova"</span> en la web, y <span class="mono">Theme.marca</span> en la app. La web usa <span class="mono">tokens.css</span> y la app usa <span class="mono">theme.swift</span>, que tiene los mismos valores para sustituir el actual <span class="mono">ios/Kith/Theme/Theme.swift</span>. Si Nova adopta Kith, solo tiene que mapear la capa <span class="mono">nova-*</span> a sus propias variables, porque ya son las mismas.</p>
+    </div>
+    <div class="grid g2">
+      <div style="position:relative" class="reveal" data-solo="propia"><button class="btn secondary copy" type="button" data-copy="css-propia">Copiar</button><pre id="css-propia"><span class="k">--accion</span>: #1193FF;        /* azul Kith · tu lado */
+<span class="k">--accion-texto</span>: #021325;  /* 5,9:1 */
+<span class="k">--kith-otro</span>: #F2F7FD;     /* blanco · su lado */
+<span class="k">--kith-encaje</span>: #F2F7FD;   /* lo compartido */
+<span class="k">--fondo</span>: #050B14;         /* noche azulada */
+<span class="k">--superficie-2</span>: #0E1A2B;  /* tarjetas */
+<span class="k">--superficie-3</span>: #16263C;
+<span class="k">--texto-2</span>: #A9BCD3;       /* 10,2:1 */
+<span class="k">--texto-3</span>: #7F93AB;       /* 6,3:1 */
+<span class="k">--kith-r-control</span>: 10px;
+<span class="k">--kith-r-panel</span>: 16px;
+<span class="k">--kith-r-card</span>: 20px;
+<span class="k">--kith-ease-encaje</span>: cubic-bezier(.2,.9,.1,1);
+font-family: "Gabarito";     /* 700 titulares */
+font-family: "Onest";        /* texto */
+</pre></div>
+      <div style="position:relative" class="reveal" data-solo="nova"><button class="btn secondary copy" type="button" data-copy="css">Copiar</button><pre id="css"><span class="k">--accion</span>: #0EB0A4;        /* teal Nova · tu lado */
+<span class="k">--accion-texto</span>: #000000;  /* 7,8:1 */
+<span class="k">--kith-otro</span>: #F6F8FB;     /* blanco · su lado */
+<span class="k">--kith-encaje</span>: #F6F8FB;   /* lo compartido */
+<span class="k">--fondo</span>: #000000;
+<span class="k">--superficie-2</span>: #131C24;  /* tarjetas */
+<span class="k">--superficie-3</span>: #212E38;
+<span class="k">--texto-2</span>: #B3C1CC;       /* 11,4:1 */
+<span class="k">--texto-3</span>: #85939F;       /* 6,7:1 */
+<span class="k">--kith-r-control</span>: 10px;
+<span class="k">--kith-r-panel</span>: 16px;
+<span class="k">--kith-r-card</span>: 20px;
+<span class="k">--kith-ease-encaje</span>: cubic-bezier(.2,.9,.1,1);
+font-family: "DM Sans";      /* 620 titulares */
+</pre></div>
+      <div style="position:relative" class="reveal"><button class="btn secondary copy" type="button" data-copy="swift">Copiar</button><pre id="swift">enum Marca { case propia, nova }
+
+enum Theme {
+    static let marca: Marca = .nova  // cambia y cambia la app
+    static let appName = "Kith"
+
+    static var accent: Color { marca == .nova
+        ? Color(hex: 0x0EB0A4) : Color(hex: 0x1193FF) }
+    static var onAccent: Color { marca == .nova
+        ? Color(hex: 0x000000) : Color(hex: 0x021325) }
+    static var accentAlt: Color { marca == .nova
+        ? Color(hex: 0xFFBB3B) : Color(hex: 0xFF8A5B) }
+    static var background: Color { marca == .nova
+        ? Color(hex: 0x000000) : Color(hex: 0x050B14) }
+    static var surface: Color { marca == .nova
+        ? Color(hex: 0x131C24) : Color(hex: 0x0E1A2B) }
+    // … el resto en theme.swift
+}</pre></div>
+    </div>
+    <p class="label reveal" style="margin:var(--kith-s12) 0 var(--kith-s4)">Descargas</p>
+    <div class="downloads reveal">
+      <a href="logo/kith-azul-appicon.png" download data-solo="propia"><img src="logo/kith-azul-appicon.png" alt="">Icono azul 1024 · PNG</a>
+      <a href="logo/kith-wordmark-dark.svg" download><img src="logo/kith-wordmark-dark.svg" data-logo="kith-wordmark-dark.svg" alt="">Wordmark · oscuro</a>
+      <a href="logo/kith-wordmark-light.svg" download><img src="logo/kith-wordmark-light.svg" data-logo="kith-wordmark-light.svg" alt="" style="background:#fff">Wordmark · claro</a>
+      <a href="logo/kith-by-nova-dark.svg" download data-solo="nova"><img src="logo/kith-by-nova-dark.svg" data-logo="kith-by-nova-dark.svg" alt="">Kith by Nova · oscuro</a>
+      <a href="logo/kith-by-nova-light.svg" download data-solo="nova"><img src="logo/kith-by-nova-light.svg" data-logo="kith-by-nova-light.svg" alt="" style="background:#fff">Kith by Nova · claro</a>
+      <a href="logo/kith-symbol-dark.svg" download><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="">Símbolo</a>
+      <a href="logo/kith-symbol-solid.svg" download><img src="logo/kith-symbol-solid.svg" data-logo="kith-symbol-solid.svg" alt="">Símbolo sólido</a>
+      <a href="logo/kith-appicon-dark.png" download><img src="logo/kith-appicon-dark.png" data-logo="kith-appicon-dark.png" alt="">Icono 1024 · PNG</a>
+      <a href="tokens.css" download><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="">tokens.css</a>
+      <a href="theme.swift" download><img src="logo/kith-symbol-dark.svg" data-logo="kith-symbol-dark.svg" alt="">theme.swift</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <img src="logo/kith-by-nova-dark.svg" data-logo="kith-by-nova-dark.svg" alt="Kith by Nova" style="height:34px;width:auto">
+  <span>Guía de marca v1 · dos versiones: Kith y Kith by Nova · equipo laaabs · Hackathon Claude × Nova, Madrid, 12 dic 2026. Los nombres de personas y locales son de ejemplo.</span>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="nova-full"><path fill="#0EB0A4" d="M77.1001 43.1279C50.9362 47.5456 27.7543 63.0076 12.977 85.0961C7.32076 93.2795 2.94484 102.277 0 111.779C17.5714 35.9381 50.3729 0 50.3729 0C50.3729 0 63.2064 14.0594 77.1001 43.1279ZM80.8441 52.7587L81.4626 52.6814C89.6966 71.823 96.1587 91.679 100.768 112C100.768 112 79.3421 90.486 54.0065 85.262C51.6085 84.7762 49.1374 84.7762 46.7394 85.262C21.8787 90.3866 0.795188 111.172 0 111.967C8.92534 94.6077 21.9701 79.701 37.9923 68.552C45.8549 63.227 54.4688 59.1062 63.5488 56.326C68.0653 54.969 72.6708 53.9283 77.332 53.2115C77.6848 53.1649 78.0366 53.1153 78.3883 53.0658C79.2036 52.9508 80.0185 52.8359 80.8441 52.7587Z"/><path fill="#F6F8FB" d="M195.098 55.9614C195.098 38.5557 206.473 26.3186 222.863 26.3186C239.242 26.3186 250.706 38.5557 250.706 55.9614C250.706 73.3672 239.175 85.5932 222.786 85.5932C206.396 85.5932 195.098 73.3672 195.098 55.9614ZM205.612 55.9614C205.612 68.2206 212.349 75.9516 222.863 75.9516C233.366 75.9516 240.114 68.2316 240.114 55.9614C240.114 43.6912 233.377 35.9603 222.863 35.9603C212.349 35.9603 205.612 43.7023 205.612 55.9614ZM139.191 27.3346L166.084 67.9554V27.3346H175.968V84.6544H166.084L139.114 44.0446V84.6544H129.229V27.3346H139.191ZM291.868 60.3459C290.763 63.2506 289.593 66.7847 288.179 71.7988C286.92 67.1713 285.826 63.8028 284.567 60.3459L272.021 27.3346H261.363L282.999 84.6544H293.348L314.685 27.3346H304.248L291.868 60.3459ZM337.955 27.3346H348.237L368.934 84.6544H358.342L353.715 71.4013H332.311L327.684 84.6544H317.258L337.955 27.3346ZM341.809 44.4422L335.304 62.9524H350.866L344.239 44.4422C343.742 43 343.351 41.5235 343.068 40.0245C342.737 41.5208 342.317 42.996 341.809 44.4422Z"/></g></defs></svg>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Separadores: '·' en las dos versiones (token --sep), como Nova
+  (function sepWrap(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+      n.nodeValue.includes('·') && !n.parentElement.closest('script,style,pre,table td.mono,.mono') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const frag = document.createDocumentFragment();
+      n.nodeValue.split('·').forEach((part, k, arr) => {
+        frag.appendChild(document.createTextNode(part));
+        if (k < arr.length - 1) { const sp = document.createElement('span'); sp.className = 'sep'; sp.setAttribute('aria-hidden', 'true'); frag.appendChild(sp); }
+      });
+      n.replaceWith(frag);
+    });
+  })(document.body);
+
+  // Marca: propia (azul) o by Nova. Se guarda en la URL (?marca=propia) y en este navegador.
+  const PROPIA = {
+    'kith-wordmark-dark.svg': 'kith-azul-wordmark-dark.svg',
+    'kith-wordmark-light.svg': 'kith-azul-wordmark-light.svg',
+    'kith-by-nova-dark.svg': 'kith-azul-wordmark-dark.svg',
+    'kith-by-nova-light.svg': 'kith-azul-wordmark-light.svg',
+    'kith-symbol-dark.svg': 'kith-azul-symbol-dark.svg',
+    'kith-symbol-light.svg': 'kith-azul-symbol-light.svg',
+    'kith-symbol-solid.svg': 'kith-azul-symbol-solid.svg',
+    'kith-appicon-dark.png': 'kith-azul-appicon.png',
+    'kith-appicon-light.png': 'kith-azul-appicon-dark.png'
+  };
+  function setMarca(m, push) {
+    document.documentElement.dataset.marca = m;
+    document.querySelectorAll('[data-logo]').forEach(img => {
+      const base = img.dataset.logo;
+      img.src = 'logo/' + (m === 'propia' ? (PROPIA[base] || base) : base);
+      if (img.alt === 'Kith by Nova' || img.dataset.alt) { img.dataset.alt ??= img.alt; img.alt = m === 'propia' ? 'Kith' : img.dataset.alt; }
+    });
+    document.querySelectorAll('.downloads a[href^="logo/"]').forEach(a => {
+      a.dataset.base ??= a.getAttribute('href').slice(5);
+      const f = m === 'propia' ? (PROPIA[a.dataset.base] || a.dataset.base) : a.dataset.base;
+      a.href = 'logo/' + f;
+    });
+    document.querySelectorAll('.caption .mono, figcaption .mono').forEach(el => {
+      el.dataset.base ??= el.textContent.trim();
+      const b = el.dataset.base;
+      if (/\.(svg|png)$/.test(b)) el.textContent = m === 'propia' ? (PROPIA[b] || b) : b;
+    });
+    document.querySelectorAll('.marca-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.marca === m)));
+    document.querySelectorAll('.versus .v').forEach(v => v.setAttribute('aria-current', String(v.dataset.marca === m)));
+    document.querySelector('meta[name="theme-color"]').content = m === 'propia' ? '#050b14' : '#000000';
+    document.querySelector('link[rel="icon"]').href = m === 'propia' ? 'logo/kith-azul-symbol-dark.svg' : 'logo/kith-symbol-dark.svg';
+    document.title = (m === 'propia' ? 'Kith' : 'Kith by Nova') + ' | Guía de marca';
+    try { localStorage.setItem('kith-marca', m); } catch {}
+    if (push) { const u = new URL(location); u.searchParams.set('marca', m); history.replaceState(null, '', u); }
+  }
+  document.querySelectorAll('[data-marca]').forEach(b => { if (b.tagName === 'BUTTON') b.addEventListener('click', () => setMarca(b.dataset.marca, true)); });
+  let inicial = new URLSearchParams(location.search).get('marca');
+  if (!inicial) { try { inicial = localStorage.getItem('kith-marca'); } catch {} }
+  setMarca(inicial === 'nova' ? 'nova' : 'propia', false);
+
+  // Hero: los tres momentos
+  const svg = document.getElementById('encaje');
+  const txt = document.getElementById('estado-txt');
+  const copy = {
+    ciegas: 'Los dos sois un contorno. Solo está iluminado lo que compartís: el porqué.',
+    buscar: 'En el bar, los círculos se buscan. La lente se apaga hasta que os encontráis.',
+    tap: 'Tap: los círculos se rellenan. Ya sabes quién es, y la conexión es real.'
+  };
+  const btns = [...document.querySelectorAll('.estados button')];
+  let auto = null, i = 0;
+  const order = ['ciegas', 'buscar', 'tap'];
+  function set(e) {
+    svg.dataset.estado = e;
+    if (e === 'tap') { svg.querySelectorAll('.lens,.pulse').forEach(n => { n.style.animation = 'none'; n.getBBox(); n.style.animation = ''; }); }
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.e === e)));
+    txt.textContent = copy[e];
+  }
+  btns.forEach(b => b.addEventListener('click', () => { clearInterval(auto); auto = null; set(b.dataset.e); }));
+  if (!reduce) auto = setInterval(() => { i = (i + 1) % 3; set(order[i]); }, 2600);
+
+  // Demos de movimiento
+  document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
+    const s = document.getElementById(b.dataset.play);
+    s.dataset.estado = b.dataset.a;
+    s.querySelectorAll('.lens,.pulse').forEach(n => { n.style.animation = 'none'; n.getBBox(); n.style.animation = ''; });
+    requestAnimationFrame(() => requestAnimationFrame(() => { s.dataset.estado = b.dataset.b; }));
+  }));
+  setTimeout(() => { const s = document.getElementById('m1'); if (s) s.dataset.estado = 'ciegas'; }, 900);
+
+  // Medidor de encaje: más encaje, más solape
+  const inp = document.getElementById('meter-in'), out = document.getElementById('meter-out');
+  const ca = document.getElementById('ca'), cb = document.getElementById('cb'), cl = document.getElementById('cl'), clip = document.getElementById('ca-clip');
+  function meter() {
+    const p = inp.value / 100, r = 44, d = 2 * r * (1 - p * 0.62);
+    const cx1 = 90 - d / 2, cx2 = 90 + d / 2;
+    [ca, clip].forEach(n => n.setAttribute('cx', cx1));
+    [cb, cl].forEach(n => n.setAttribute('cx', cx2));
+    out.textContent = inp.value + ' %';
+  }
+  inp.addEventListener('input', meter); meter();
+
+  // QR decorativo (no es un QR real)
+  const qr = document.getElementById('qr');
+  const pat = '1111101100010110111010111011101101010110001010001011111010101';
+  for (let k = 0; k < 49; k++) { const c = document.createElement('i'); if (pat[k] !== '1') c.className = 'o'; qr.appendChild(c); }
+
+  // Copiar
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).innerText); b.textContent = 'Copiado'; }
+    catch { b.textContent = 'Selecciona y copia'; }
+    setTimeout(() => b.textContent = 'Copiar', 1600);
+  }));
+
+  // Entradas
+  const io = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px' }) : null;
+  document.querySelectorAll('.reveal').forEach((el, k) => {
+    if (!io) { el.classList.add('in'); return; }
+    el.style.transitionDelay = ((k % 4) * 50) + 'ms'; io.observe(el);
+  });
+})();
+</script>
+</body>
+</html>
