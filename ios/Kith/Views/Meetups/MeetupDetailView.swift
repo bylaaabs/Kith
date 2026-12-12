@@ -134,7 +134,7 @@ struct MeetupDetailView: View {
             let deKith = q.propuestaPorKith
             VStack(alignment: .leading, spacing: 6) {
                 titulo(deKith ? "Kith os ha buscado sitio" : "Te propone café")
-                subtitulo("Con \(q.otro.rol)").lineLimit(1)
+                subtitulo("Con \(q.conQuien)").lineLimit(1)
             }
             .padding(.top, 6)
             PropuestaKithCard(
@@ -166,7 +166,7 @@ struct MeetupDetailView: View {
                 .buttonStyle(.softPlain)
             }
             titulo("¿Dónde os veis?").padding(.top, 6)
-            subtitulo("Con \(q.otro.rol)").lineLimit(1)
+            subtitulo("Con \(q.conQuien)").lineLimit(1)
             PasosQuedada(actual: PasoQuedada(q)).padding(.vertical, 4)
         }
 

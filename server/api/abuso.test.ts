@@ -235,6 +235,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/presentaciones\\/([^/]+)\\/responder$": "/api/presentaciones/P-no-existe/responder",
       "^\\/api\\/presentaciones\\/([^/]+)\\/pedir$": "/api/presentaciones/P-no-existe/pedir",
       "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar", "^\\/api\\/salir$": "/api/salir",
+      "^\\/api\\/presentaciones\\/([^/]+)\\/bloquear$": "/api/presentaciones/P-no-existe/bloquear",
     };
     // Cerrar sesión y eliminar la cuenta van con una cuenta desechable: el barrido sigue con la de Ana.
     const desechable = await alta("raro-desechable", "Dani");

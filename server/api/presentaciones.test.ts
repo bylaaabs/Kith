@@ -286,3 +286,86 @@ test("adelantar sin conexion_id mueve todas las de las últimas 24 h: un tap nue
     assert.ok(lista.some((p: { otra?: { id: string } }) => p.otra?.id === CARLA), "sigue saliendo la presentación sembrada");
   } finally { await app.cerrar(); }
 });
+
+const pilaDe = (id: string) => nombreDe(id).split(" ")[0];
+
+test("(v1.5) porqué por papel: Bruno no ve las palabras de Carla hasta su sí; Carla ve sus palabras como cita", async () => {
+  const { app, llamar, entrar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const cita = RED.presentaciones[0].cita.texto as string;
+    const deAna = await sugerida();
+    assert.equal(deAna.cita, cita);
+    assert.ok(deAna.porque.startsWith(pilaDe(CARLA)), deAna.porque);
+    assert.ok(deAna.porque.includes(pilaDe(BRUNO)), deAna.porque);
+    const deBruno = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(deBruno.cita, undefined);
+    // El porqué de Bruno (regla de QA, sin nombres) cita a «alguien de la red de Ana»; la cita suelta no le llega hasta el sí.
+    assert.ok(deBruno.porque.includes(`la red de ${pilaDe(ANA)}`) && deBruno.porque.includes("buscas"), deBruno.porque);
+    await llamar("POST", `/api/presentaciones/${deAna.id}/presentar`, ta, { con_cafe: false });
+    const tc = await entrar(CARLA);
+    const deCarla = (await llamar("GET", "/api/presentaciones", tc)).json[0];
+    assert.equal(deCarla.cita, cita);
+    assert.ok(deCarla.porque.startsWith(pilaDe(BRUNO)) && deCarla.porque.includes("tú dices"), deCarla.porque);
+    await llamar("POST", `/api/presentaciones/${deAna.id}/responder`, tc, { acepta: true });
+    const revelada = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(revelada.cita, cita);
+    assert.ok(revelada.porque.startsWith(pilaDe(CARLA)), revelada.porque);
+  } finally { await app.cerrar(); }
+});
+
+test("(v1.5) el café directo trae nombre de Carla en otro, sin puesto", async () => {
+  const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 30 });
+  try {
+    const s = await sugerida();
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
+    await esperar(150);
+    const qid = (await llamar("GET", "/api/presentaciones", tb)).json[0].quedada_id;
+    const quedada = (await llamar("GET", `/api/quedadas/${qid}`, tb)).json;
+    assert.equal(quedada.otro.nombre, nombreDe(CARLA));
+    assert.equal(quedada.otro.rol, "");
+  } finally { await app.cerrar(); }
+});
+
+test("(v1.5) bloquear: la presentación desaparece para los tres, sus acciones dan 404 y queda la denuncia", async () => {
+  const { app, llamar, entrar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const s = await sugerida();
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
+    const tc = await entrar(CARLA);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/bloquear`, tc, {})).json.ok, true);
+    for (const t of [ta, tb, tc]) assert.deepEqual((await llamar("GET", "/api/presentaciones", t)).json, []);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/responder`, tc, { acepta: true })).status, 404);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/bloquear`, tb, {})).status, 404);
+    const fila = app.db.prepare("SELECT * FROM bloqueos").get() as any;
+    assert.equal(fila.usuario, CARLA);
+    assert.equal(fila.bloqueado, BRUNO);
+    assert.equal(fila.denuncia, 1);
+    assert.equal((app.db.prepare("SELECT estado FROM presentaciones WHERE id = ?").get(s.id) as any).estado, "rechazada");
+    // Alguien de fuera no puede bloquear.
+    const otro = await entrar("R001");
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/bloquear`, otro, {})).status, 404);
+  } finally { await app.cerrar(); }
+});
+
+test("(v1.5) bloquear cancela el café directo y, en propuesta, el sí automático de Carla ya no llega", async () => {
+  const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 30 });
+  try {
+    const s = await sugerida();
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
+    await esperar(150);
+    const qid = (await llamar("GET", "/api/presentaciones", tb)).json[0].quedada_id;
+    assert.ok(qid);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/bloquear`, tb, {})).json.ok, true);
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, tb)).json.estado, "cancelada");
+  } finally { await app.cerrar(); }
+  const t2 = await trio({ aceptaCarlaMs: 100 });
+  try {
+    const s = await t2.sugerida();
+    await t2.llamar("POST", `/api/presentaciones/${s.id}/presentar`, t2.ta, { con_cafe: true });
+    await t2.llamar("POST", `/api/presentaciones/${s.id}/bloquear`, t2.ta, {});
+    await esperar(300);
+    const fila = t2.app.db.prepare("SELECT estado, quedada_id FROM presentaciones WHERE id = ?").get(s.id) as any;
+    assert.equal(fila.estado, "rechazada");
+    assert.equal(fila.quedada_id, null);
+  } finally { await t2.app.cerrar(); }
+});

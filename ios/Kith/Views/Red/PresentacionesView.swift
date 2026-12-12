@@ -138,6 +138,9 @@ struct PresentacionDetalle: View {
     }
 
     @State private var pedido = false
+    /// Un fallo fuera de los botones de abajo (bloquear, desde el menú): su mensaje sale encima de la barra.
+    @State private var falloMenu = false
+    @State private var avisos = 0
     @State private var fase = Fase.ninguna
     @State private var cierre: CierreUnion?
     @State private var disparo = 0
@@ -156,10 +159,15 @@ struct PresentacionDetalle: View {
         }
         ScrollView {
             PresentacionContenido(
-                vista: vista, pedido: pedido, revelarAlAparecer: false,
+                vista: vista, pedido: pedido || vista.pedida, revelarAlAparecer: false,
                 unir: fase >= .viaje, contacto: fase >= .contacto,
                 cierreUnion: fase >= .cierre ? cierre : nil
-            ) { a in Task { _ = await accion(a) } }
+            ) { a in
+                Task {
+                    falloMenu = false
+                    if !(await accion(a)) { falloMenu = true; avisos += 1 }
+                }
+            }
                 .kithTarjeta(padding: 20)
                 .padding(.horizontal, Red.margin)
                 .padding(.vertical, 12)
@@ -171,8 +179,21 @@ struct PresentacionDetalle: View {
                     if voiceOver, fase >= .cierre {
                         Button("Listo") { cerrar() }.buttonStyle(.redPrincipal)
                     }
-                } else if acciones.hayAcciones {
-                    acciones
+                } else {
+                    VStack(spacing: 8) {
+                        if falloMenu {
+                            Text(fallo ?? "No ha salido. Prueba otra vez.")
+                                .font(.kithTexto(15, .semibold))
+                                .foregroundStyle(Theme.noche)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+                                .transition(.opacity)
+                        }
+                        if acciones.hayAcciones { acciones }
+                    }
                 }
             }
             .padding(.horizontal, Red.margin)
@@ -188,6 +209,8 @@ struct PresentacionDetalle: View {
             }
         }
         .sensoryFeedback(Haptics.presentado, trigger: exito)
+        .sensoryFeedback(Haptics.aviso, trigger: avisos)
+        .animation(.smooth(duration: 0.3), value: falloMenu)
         .task(id: disparo) { await correrUnion() }
         .presentationBackground { FondoKith(fondo: .match) }
         .presentationCornerRadius(Theme.cardRadius)

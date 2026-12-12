@@ -58,7 +58,7 @@ extension View {
     func aparicion(_ indice: Int) -> some View { modifier(AparicionEscalonada(indice: indice)) }
 }
 
-/// Botón secundario: cápsula de capa, sin borde, con el mismo hundido y vibración que el principal.
+/// Botón secundario sobre el azul: cápsula de cristal con texto blanco y filo blanco, con el mismo hundido y vibración que el principal.
 struct BotonSecundario: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
@@ -66,8 +66,9 @@ struct BotonSecundario: ButtonStyle {
         configuration.label
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .foregroundStyle(Red.texto)
-            .background(Red.capa, in: .capsule)
+            .foregroundStyle(.white)
+            .kithGlass(in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 1.5))
             .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, pulsado in pulsado }

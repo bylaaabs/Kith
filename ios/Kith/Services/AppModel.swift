@@ -44,6 +44,9 @@ final class AppModel {
     var papelVisto: PapelPresentacion?
     /// Sesión de quien abrió "Ver como", para volver a ella.
     @ObservationIgnored var sesionOriginal: Sesion?
+    /// Línea que confirma un cambio de persona de la demo ("Ahora eres Thomas"). La enseña Tus kith,
+    /// porque cambiar de persona recarga las pestañas y la sección de Yo que lo pidió desaparece.
+    var avisoDemo: String?
     var selectedTab: Tab = .propuestas
     /// Quedada que hay que abrir (al hacer match desde Propuestas).
     var quedadaAbierta: String?

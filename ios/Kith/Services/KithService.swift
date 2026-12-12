@@ -49,6 +49,8 @@ nonisolated protocol KithService: Sendable {
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion
     /// v1.4: solo `recibes` (Bruno), mientras sea `sugerida`: avisa a Ana de que quiere esa presentación.
     func pedir(presentacion id: String) async throws -> Presentacion
+    /// v1.5: bloquea a la persona de la tarjeta y la denuncia; la presentación desaparece para los tres.
+    func bloquear(presentacion id: String) async throws
     /// v1.3, solo demo: retrasa 24 h la conexión (la última si es nil) para que salgan las sugerencias.
     func adelantar(conexion id: String?) async throws
     /// v1.3: nombre y correo al final del alta de demo. `comunidad`: "nova" o "claude-community-madrid" (nil: la del alta).
@@ -68,6 +70,7 @@ extension KithService {
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func pedir(presentacion id: String) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
+    func bloquear(presentacion id: String) async throws { throw KithError.servidor("Presentaciones no disponibles.") }
     func adelantar(conexion id: String?) async throws { throw KithError.servidor("Solo disponible en la demo.") }
     func registro(nombre: String, email: String, comunidad: String?) async throws { throw KithError.servidor("Registro no disponible.") }
     func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion {

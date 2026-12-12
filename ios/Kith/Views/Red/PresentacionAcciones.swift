@@ -5,7 +5,7 @@ typealias AccionPresentacion = @MainActor (PresentacionAccion) async -> Bool
 
 /// Botones y nota al pie de una presentación, según papel y estado. Una sola acción principal.
 /// Vive aparte para poder fijarse abajo con `safeAreaInset` en la hoja de detalle.
-/// Va sobre el azul (las notas en blanco); el botón principal es noche y el secundario, hielo.
+/// Va sobre el azul (las notas en blanco); el botón principal es blanco con texto noche y el secundario, cristal con texto blanco.
 struct PresentacionAcciones: View {
     let vista: PresentacionVista
     /// Bruno ha pulsado "Pedírselo a Ana" y el servidor lo ha confirmado.
@@ -21,6 +21,8 @@ struct PresentacionAcciones: View {
     @State private var seleccion = 0
 
     private var estado: PresentacionVista.Estado { vista.estadoVisible }
+    /// Pedida en esta sesión o ya antes (el servidor lo recuerda): no se vuelve a ofrecer.
+    private var yaPedida: Bool { pedido || vista.pedida }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -48,7 +50,7 @@ struct PresentacionAcciones: View {
     var hayAcciones: Bool {
         switch (vista.papel, estado) {
         case (.presentas, .sugerida): true
-        case (.recibes, .sugerida): !pedido
+        case (.recibes, .sugerida): !yaPedida
         case (.tePresentan, .propuesta), (.tePresentan, .sugerida): true
         case (_, .aceptada): vista.puedeVerCafe
         default: false
@@ -63,7 +65,7 @@ struct PresentacionAcciones: View {
             conNota(.presentar, "Presentarlos", "\(otra) decide si quiere conocer a \(vista.quien.pila).", principal: false)
             pie("\(otra) decide. Si no quiere, nadie se entera.")
 
-        case (.recibes, .sugerida) where !pedido:
+        case (.recibes, .sugerida) where !yaPedida:
             Button { lanzar(.pedirleAAna) } label: { etiqueta(.pedirleAAna, "Pedírselo a \(vista.quien.pila)") }
                 .buttonStyle(.redPrincipal)
             pie("Solo os presentamos si también quiere.")
@@ -120,7 +122,7 @@ struct PresentacionAcciones: View {
             if principal {
                 Button { lanzar(a) } label: { etiqueta(a, titulo) }.buttonStyle(.redPrincipal)
             } else {
-                Button { lanzar(a) } label: { etiqueta(a, titulo, rueda: Theme.noche) }.buttonStyle(.redSecundario)
+                Button { lanzar(a) } label: { etiqueta(a, titulo, rueda: .white) }.buttonStyle(.redSecundario)
             }
             Text(nota)
                 .font(.kithTexto(15, .semibold))

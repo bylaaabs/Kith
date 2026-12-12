@@ -1,12 +1,47 @@
 import Foundation
+import UIKit
 
 /// Lo que llaman las pantallas de presentaciones (v1.4). Los errores salen en la alerta de siempre (`intentar`).
 extension AppModel {
     /// `true` si ha llegado la lista (la hoja usa el `false` para enseñar "Probar otra vez").
+    /// Con `silencioso` (el sondeo en vivo) un fallo no saca la alerta ni reintenta.
     @discardableResult
     func cargarPresentaciones(silencioso: Bool = false) async -> Bool {
-        guard let lista = await intentar(silencioso: silencioso, { try await $0.presentaciones() }) else { return false }
-        presentaciones = lista
+        guard let lista = await intentar(reintentos: silencioso ? 0 : 1, silencioso: silencioso, { try await $0.presentaciones() }) else { return false }
+        if lista != presentaciones { presentaciones = lista }
+        return true
+    }
+
+    /// Hay algo que puede cambiar desde el otro iPhone: Ana espera a que Bruno lo pida o a que Carla conteste,
+    /// Bruno espera a Ana o a Carla. Mientras, las pantallas de presentaciones sondean el servidor.
+    var presentacionesEnEspera: Bool {
+        presentaciones.contains { p in
+            switch (p.papel, p.estado) {
+            case (.presentas, .sugerida), (.presentas, .propuesta): true
+            case (.recibes, .sugerida), (.recibes, .propuesta), (.recibes, .rechazada): true
+            case (.recibes, .aceptada): p.conCafe && p.quedadaId == nil
+            default: false
+            }
+        }
+    }
+
+    /// Presentaciones en las que te toca hacer algo: presentar (Ana), pedirla (Bruno, si aún no) o contestar (Carla).
+    var presentacionesPendientes: Int {
+        presentaciones.filter { p in
+            switch (p.papel, p.estado) {
+            case (.presentas, .sugerida): true
+            case (.recibes, .sugerida): !p.pedida
+            case (.tePresentan, .propuesta): true
+            default: false
+            }
+        }.count
+    }
+
+    /// Bloquea y denuncia a la persona de la tarjeta. Sale de la lista al momento. `true` si ha ido bien.
+    @discardableResult
+    func bloquear(presentacion id: String) async -> Bool {
+        guard await intentar({ try await $0.bloquear(presentacion: id) }) != nil else { return false }
+        presentaciones.removeAll { $0.id == id }
         return true
     }
 
@@ -44,16 +79,16 @@ extension AppModel {
 
     /// "Ver como Carla" (atajo oculto en Yo, solo demo): cambia la sesión a Carla (R037) y recarga sus presentaciones.
     /// Guarda la sesión original para `volverAMiPapel`. Con cualquier otro papel equivale a volver.
+    /// La sesión de Carla vive solo en memoria: si se cierra la app, se vuelve a abrir con la de siempre.
+    /// Recarga todas las pestañas (son de Carla) y salta a Tus kith, donde está su presentación.
     func verComo(_ papel: PapelPresentacion) async {
         guard papel == .tePresentan else { await volverAMiPapel(); return }
         guard atajosDemo || servidorDemo else { errorMessage = "Solo disponible en la demo."; return }
         guard let sesion = await intentar({ try await $0.verComo(papel: papel) }) else { return }
         if sesionOriginal == nil, let token, let usuario { sesionOriginal = Sesion(token: token, usuario: usuario) }
-        // De paso: el Llavero sigue con tu sesión, así que al volver a abrir la app vuelves a ser tú.
         guardarSesion(sesion, persistir: false)
         papelVisto = papel
-        presentaciones = []
-        await cargarPresentaciones()
+        cambiarDePersona(aviso: "Ahora ves la app como \(Self.pila(sesion.usuario.nombre)).")
     }
 
     /// Solo demo: entra como una persona del kit (Ana o Bruno) y salta a Tus kith. `true` si ha ido bien.
@@ -64,10 +99,8 @@ extension AppModel {
         sesionOriginal = nil
         papelVisto = nil
         guardarSesion(sesion)
-        presentaciones = []
         paso = .listo
-        selectedTab = .red
-        recargas += 1
+        cambiarDePersona(aviso: "Ahora eres \(Self.pila(sesion.usuario.nombre)).")
         return true
     }
 
@@ -77,8 +110,21 @@ extension AppModel {
         guardarSesion(original)
         sesionOriginal = nil
         papelVisto = nil
+        cambiarDePersona(aviso: "Has vuelto a ser \(Self.pila(original.usuario.nombre)).")
+    }
+
+    /// Tras cambiar de persona: todas las pestañas se recargan con la sesión nueva y se abre Tus kith.
+    /// La vibración sale de aquí porque la pantalla que lo pidió se rehace con la recarga.
+    private func cambiarDePersona(aviso: String) {
         presentaciones = []
-        await cargarPresentaciones()
+        selectedTab = .red
+        avisoDemo = aviso
+        recargas += 1
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    private static func pila(_ nombre: String) -> String {
+        String(nombre.split(separator: " ").first ?? Substring(nombre))
     }
 
     /// Nombre y correo al final del alta. Si falla, el error llega a quien llama para reintentar.

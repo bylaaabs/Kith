@@ -14,7 +14,7 @@ struct PresentacionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            PresentacionContenido(vista: vista, pedido: pedido, revelarAlAparecer: revelarAlAparecer) { a in
+            PresentacionContenido(vista: vista, pedido: pedido || vista.pedida, revelarAlAparecer: revelarAlAparecer) { a in
                 Task { _ = await accion(a) }
             }
             .kithTarjeta(padding: 20)
@@ -48,7 +48,7 @@ struct PresentacionContenido: View {
             HStack(alignment: .top) {
                 CabeceraTrio(vista: vista, revelada: revelada, unir: unir, contacto: contacto)
                 Spacer(minLength: 0)
-                MenuSeguridad { accion($0) }
+                MenuSeguridad(nombre: vista.otra?.pila) { accion($0) }
             }
             .aparicion(0)
             Text("Presentación de tu red")
@@ -77,7 +77,7 @@ struct PresentacionContenido: View {
                     cuerpo
                 }
             }
-                .id(CuerpoId(estado: estado, pedido: pedido, union: cierreUnion != nil))
+                .id(CuerpoId(estado: estado, pedido: pedido, union: cierreUnion != nil, pedida: vista.pedida))
                 .transition(reducirMovimiento ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 .aparicion(3)
         }
@@ -107,6 +107,7 @@ struct PresentacionContenido: View {
         let estado: PresentacionVista.Estado
         let pedido: Bool
         let union: Bool
+        var pedida = false
     }
 
     // MARK: Cuerpo por papel y estado
@@ -115,7 +116,18 @@ struct PresentacionContenido: View {
         let otra = vista.otra?.pila ?? "ella"
         switch (vista.papel, estado) {
         case (.presentas, .sugerida):
-            PorqueBloque(porque: vista.porque)
+            VStack(alignment: .leading, spacing: 12) {
+                if let aviso = vista.avisoPedida {
+                    Label(aviso, systemImage: "hand.wave.fill")
+                        .font(.kith(.subheadline, .bold))
+                        .foregroundStyle(Theme.azul700)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Red.accentSoft, in: .capsule)
+                        .transition(.opacity)
+                }
+                PorqueBloque(porque: vista.porque)
+            }
         case (.presentas, .aceptada):
             cierre("\(otra) ha dicho que sí. Ya se lo hemos contado a \(vista.quien.pila).")
         case (.presentas, _):

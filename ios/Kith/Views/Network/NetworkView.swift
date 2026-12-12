@@ -50,6 +50,16 @@ struct NetworkView: View {
                             cerrar: { withAnimation(.smooth(duration: 0.25)) { avisoTap = false } })
                             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
                     }
+                    if let aviso = app.avisoDemo {
+                        Label(aviso, systemImage: "person.crop.circle.badge.checkmark")
+                            .font(.kithTexto(16, .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, minHeight: Theme.minTouch, alignment: .leading)
+                            .kithGlass(in: Capsule())
+                            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
                     if let hito {
                         TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -99,6 +109,23 @@ struct NetworkView: View {
             }
             .refreshable { await cargar() }
             .task(id: app.recargas) { await cargar() }
+            // Cambio de persona de la demo: se anuncia y se retira solo a los 3 s.
+            .task(id: app.avisoDemo) {
+                guard let aviso = app.avisoDemo else { return }
+                AccessibilityNotification.Announcement(aviso).post()
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled, app.avisoDemo == aviso else { return }
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.4)) { app.avisoDemo = nil }
+            }
+            // En vivo: si lo que esperas depende del otro iPhone, el contador se pone al día solo (cada 3 s).
+            .task(id: app.presentacionesEnEspera && !verPresentaciones) {
+                guard app.presentacionesEnEspera, !verPresentaciones else { return }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(3))
+                    guard !Task.isCancelled else { return }
+                    await app.cargarPresentaciones(silencioso: true)
+                }
+            }
             #if DEBUG
             .task { await prepararCaptura() }
             #endif
@@ -297,10 +324,8 @@ struct NetworkView: View {
         if nueva.servido != nil { Recordatorios.shared.quitarValoracion(nueva.id) }
     }
 
-    /// Presentaciones que esperan algo de ti (presentar, responder o ver la respuesta).
-    private var pendientes: Int {
-        app.presentaciones.filter { $0.estado == .sugerida || ($0.papel == .tePresentan && $0.estado == .propuesta) }.count
-    }
+    /// Presentaciones en las que te toca hacer algo (presentar, pedirla o contestar).
+    private var pendientes: Int { app.presentacionesPendientes }
 
     private var nombresPorConexion: [String: String] {
         Dictionary((conexiones ?? []).map { ($0.id, $0.otra.nombre) }, uniquingKeysWith: { a, _ in a })

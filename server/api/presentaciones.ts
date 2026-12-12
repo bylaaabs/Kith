@@ -41,6 +41,15 @@ export function montarPresentaciones(d: Deps) {
   const redDe = (id: string) =>
     (q("SELECT a, b FROM conexiones WHERE a = ? OR b = ?").all(id, id) as Fila[]).map((c) => (c.a === id ? c.b : c.a) as string);
 
+  // Bloqueos (en los dos sentidos): quien bloquea no vuelve a ver a esa persona en ninguna presentación, ni ella a él.
+  const bloqueadosDe = (id: string) =>
+    (q("SELECT usuario, bloqueado FROM bloqueos WHERE usuario = ? OR bloqueado = ?").all(id, id) as Fila[]).map((b) => (b.usuario === id ? b.bloqueado : b.usuario) as string);
+  const hayBloqueo = (p: Fila) => {
+    const ids = [p.presenta, p.a_quien, p.presentado];
+    const marcas = ids.map(() => "?").join(", ");
+    return !!q(`SELECT 1 FROM bloqueos WHERE presentacion_id = ? OR (usuario IN (${marcas}) AND bloqueado IN (${marcas})) LIMIT 1`).get(p.id, ...ids, ...ids);
+  };
+
   // ---------- Generar (perezoso, a las 24 h del café) ----------
   function generarPara(yo: string) {
     const limite = new Date(ahora() - HORAS_ESPERA * 3600000).toISOString();
@@ -52,7 +61,8 @@ export function montarPresentaciones(d: Deps) {
       q("INSERT OR IGNORE INTO presentaciones_hechas VALUES (?)").run(c.id);
       const a = personas.find((p) => p.id === c.a), b = personas.find((p) => p.id === c.b);
       if (!a || !b) continue;
-      for (const s of sugerirPresentaciones({ a, b, personas, redDe })) {
+      const bloqueados = [...bloqueadosDe(a.id), ...bloqueadosDe(b.id)];
+      for (const s of sugerirPresentaciones({ a, b, personas, redDe, bloqueados })) {
         q(`INSERT INTO presentaciones (id, conexion_id, presenta, a_quien, presentado, porque, cita, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(d.nuevoId("S"), c.id, s.presenta, s.a_quien, s.presentado, s.porque, JSON.stringify({ ...s.cita, busca: s.lo_que_busca }), ahora());
       }
@@ -73,9 +83,16 @@ export function montarPresentaciones(d: Deps) {
     return porquePara(papel, { cita: cita.texto, busca: cita.busca, presenta: nombre(p.presenta), recibe: nombre(p.a_quien), presentado: nombre(p.presentado), aceptada: p.estado === "aceptada" });
   }
 
+  function citaDe(p: Fila): string | undefined {
+    try { const c = JSON.parse(p.cita ?? "{}"); return typeof c?.texto === "string" && c.texto ? c.texto : undefined; } catch { return undefined; }
+  }
+
   function ver(p: Fila, yo: string) {
     const papel: Papel = yo === p.presenta ? "presentas" : yo === p.a_quien ? "recibes" : "te_presentan";
-    const base = { id: p.id, conexion_id: p.conexion_id, porque: porqueDe(p, papel), con_cafe: !!p.con_cafe };
+    // `cita` (v1.5): la frase literal de Carla para Ana, para Carla y para Bruno tras el sí de Carla.
+    const texto = citaDe(p);
+    const verCita = texto && (papel !== "recibes" || p.estado === "aceptada");
+    const base = { id: p.id, conexion_id: p.conexion_id, porque: porqueDe(p, papel), ...(verCita ? { cita: texto } : {}), con_cafe: !!p.con_cafe };
     if (yo === p.presenta) {
       return { ...base, papel: "presentas", estado: p.estado, otra: sinPuesto(p.presentado), ...(p.pedida ? { pedida: true } : {}) };
     }
@@ -96,7 +113,7 @@ export function montarPresentaciones(d: Deps) {
   function deLaPersona(id: string, yo: string): Fila {
     const p = q("SELECT * FROM presentaciones WHERE id = ?").get(id) as Fila | undefined;
     const involucrado = p && [p.presenta, p.a_quien, p.presentado].includes(yo);
-    if (!p || !involucrado || (yo === p.presentado && p.estado === "sugerida")) return falla(404, "No encuentro esa presentación.");
+    if (!p || !involucrado || (yo === p.presentado && p.estado === "sugerida") || hayBloqueo(p)) return falla(404, "No encuentro esa presentación.");
     return p;
   }
   const actual = (id: string) => q("SELECT * FROM presentaciones WHERE id = ?").get(id) as Fila;
@@ -104,7 +121,7 @@ export function montarPresentaciones(d: Deps) {
   function listar(yo: string) {
     generarPara(yo);
     return (q(`SELECT * FROM presentaciones WHERE (presenta = ? OR a_quien = ? OR presentado = ?) ORDER BY creada, id`).all(yo, yo, yo) as Fila[])
-      .filter((p) => p.presentado !== yo || p.estado !== "sugerida")
+      .filter((p) => (p.presentado !== yo || p.estado !== "sugerida") && !hayBloqueo(p))
       .map((p) => ver(p, yo));
   }
 
@@ -160,12 +177,29 @@ export function montarPresentaciones(d: Deps) {
     if (d.usuario(p.presentado)?.kit) d.programar(() => d.aceptarKith(qid, p.presentado));
   }
 
+  // Bloquear y denunciar desde una tarjeta: bloquea a la persona de la que trata (Ana y Bruno, a Carla; Carla, a Bruno),
+  // la presentación desaparece para los tres y nunca más sale otra entre ellos. Si Carla aún no había contestado, cuenta como un no
+  // (sea quien sea quien bloquea: así su "sí" automático de la demo ya no crea el café). Si ya había café directo, se cancela.
+  // La denuncia queda en la base para revisarla a mano.
+  function bloquear(yo: string, id: string, body: Fila) {
+    const p = deLaPersona(id, yo);
+    const bloqueado = yo === p.presentado ? p.a_quien : p.presentado;
+    q("INSERT OR REPLACE INTO bloqueos (usuario, bloqueado, presentacion_id, denuncia, en) VALUES (?, ?, ?, ?, ?)")
+      .run(yo, bloqueado, p.id, body.denuncia === false ? 0 : 1, ahora());
+    if (p.estado === "propuesta") contestar(p.id, false);
+    if (p.quedada_id) {
+      q(`UPDATE quedadas SET estado = 'cancelada', llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL, acepta_a = 0, acepta_b = 0
+         WHERE id = ? AND estado NOT IN ('cancelada', 'conectados')`).run(p.quedada_id);
+    }
+    return { ok: true };
+  }
+
   // ---------- Demo ----------
   // Retrasa 24 h una conexión, o sin conexion_id todas las del usuario de las últimas 24 h: en la demo
   // se hace un tap nuevo y luego se adelanta, y la presentación sembrada no puede depender de cuál fue la última.
   function adelantar(yo: string, body: Fila) {
     if (!d.atajosDemo) falla(404, "Ruta no encontrada.");
-    const desde = new Date(Date.now() - HORAS_ESPERA * 3600000).toISOString();
+    const desde = new Date(ahora() - HORAS_ESPERA * 3600000).toISOString();
     const filas = (body.conexion_id
       ? q("SELECT id, cuando FROM conexiones WHERE id = ? AND (a = ? OR b = ?)").all(String(body.conexion_id), yo, yo)
       : q("SELECT id, cuando FROM conexiones WHERE (a = ? OR b = ?) AND cuando > ?").all(yo, yo, desde)) as Fila[];
@@ -179,6 +213,7 @@ export function montarPresentaciones(d: Deps) {
     ["POST", /^\/api\/presentaciones\/([^/]+)\/presentar$/, ({ yo, body, params }) => presentar(yo, params[0], body)],
     ["POST", /^\/api\/presentaciones\/([^/]+)\/responder$/, ({ yo, body, params }) => responder(yo, params[0], body)],
     ["POST", /^\/api\/presentaciones\/([^/]+)\/pedir$/, ({ yo, params }) => pedir(yo, params[0])],
+    ["POST", /^\/api\/presentaciones\/([^/]+)\/bloquear$/, ({ yo, body, params }) => bloquear(yo, params[0], body)],
     ["POST", /^\/api\/demo\/adelantar$/, ({ yo, body }) => adelantar(yo, body)],
   ];
   return { rutas };
