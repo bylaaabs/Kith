@@ -229,7 +229,7 @@ Escribe en español neutro, sin adjetivos vacíos.`;
 function fichaAnonima(p: Persona): string {
   const prohibidos = identificables(p);
   const campos = CAMPOS_CITABLES.filter((c) => p.campos[c] && esAnonimo(p.campos[c], prohibidos)).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
-  return `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector} · Ciudad: ${p.ciudad}\n${campos}`;
+  return `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector ?? ""} · Ciudad: ${p.ciudad}\n${campos}`;
 }
 
 async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {

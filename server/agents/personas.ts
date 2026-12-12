@@ -27,7 +27,7 @@ export type Persona = {
   ciudad: string;
   area: string;
   seniority: string;
-  sector: string;
+  sector?: string;
   campos: Record<CampoCitable, string>;
   empresasObjetivo: string[]; // empresa_id de P26
   empresaActual: Etapa | null;
@@ -135,4 +135,21 @@ export function nombresEmpresas(): string[] {
   } catch {
     return [];
   }
+}
+
+// Acepta lo que mande el servidor: una Persona, un PerfilTexto con busca/ofrece, o un objeto suelto
+// con puesto/empresa/ciudad y respuestas p09…p26 (contrato v1.1).
+export function aPersona(x: Record<string, unknown>): Persona {
+  if (x && typeof x === "object" && "campos" in x) return x as unknown as Persona;
+  if (Array.isArray(x.busca)) return desdePerfilTexto(x as unknown as PerfilTexto);
+  const txt = (k: string) => (typeof x[k] === "string" ? (x[k] as string) : "");
+  const campos = Object.fromEntries(CAMPOS_CITABLES.map((c) => [c, txt(c)])) as Record<CampoCitable, string>;
+  campos.rol_actual ||= txt("puesto") || txt("rol");
+  campos.p11_conexiones_que_buscas ||= txt("texto");
+  const empresa = txt("empresa");
+  const empresaActual = empresa ? { empresa_id: "", empresa, puesto: campos.rol_actual, inicio: "", fin: null, actual: true } : null;
+  return {
+    id: txt("id") || "U-temporal", nombre: txt("nombre"), ciudad: txt("ciudad"), area: txt("area"), seniority: txt("seniority") || txt("nivel"),
+    sector: txt("sector"), campos, empresasObjetivo: [], empresaActual, historial: empresaActual ? [empresaActual] : [], contratando: txt("p23_contratando"), mensajesMes: "",
+  };
 }

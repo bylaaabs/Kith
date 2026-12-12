@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { dataset, desdePerfilTexto, type Persona, type PerfilTexto } from "./personas.ts";
+import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, type Relacion } from "./personas.ts";
 import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
@@ -27,8 +27,16 @@ export function semanaISO(d = new Date()): string {
 // --- Comunidad -----------------------------------------------------------------------------
 const pesos = (): Pesos => leerJSON<Pesos>(rutaEstado("pesos.json"), {});
 
+// El servidor puede pasar su fuente (kit + usuarios reales de SQLite). Si no, solo el kit.
+export type Fuente = { personas: () => Persona[]; relaciones: Relacion[] };
+let fuente: Fuente | null = null;
+export function configurarFuente(f: Fuente): void {
+  fuente = f;
+}
+const relaciones = () => fuente?.relaciones ?? dataset().relaciones;
+
 function personasDe(extra: PerfilTexto[] = []): Persona[] {
-  const { personas } = dataset();
+  const personas = fuente ? fuente.personas() : dataset().personas;
   const reales = extra.map(desdePerfilTexto);
   const ids = new Set(reales.map((p) => p.id));
   return [...personas.filter((p) => !ids.has(p.id)), ...reales];
@@ -38,7 +46,7 @@ async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise
   const personas = personasDe(extra);
   const perfiles: Perfil[] = [];
   for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
-  return crearComunidad(perfiles, dataset().relaciones, pesos());
+  return crearComunidad(perfiles, relaciones(), pesos());
 }
 
 // --- Textos (porqués) con caché por pareja --------------------------------------------------
@@ -83,9 +91,8 @@ async function enLotes<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Promi
 }
 
 // --- API ------------------------------------------------------------------------------------
-export async function etiquetar(p: PerfilTexto | Persona): Promise<Etiquetas> {
-  const persona = "campos" in p ? p : desdePerfilTexto(p);
-  return etiquetarPersona(persona);
+export async function etiquetar(p: PerfilTexto | Persona | Record<string, unknown>): Promise<Etiquetas> {
+  return etiquetarPersona(aPersona(p as Record<string, unknown>));
 }
 
 type Semana = { semana: string; generado: string; fuente: "claude" | "plantilla"; propuestas: Record<string, PropuestaMotor[]> };
@@ -94,7 +101,8 @@ const RUTA_SEMANA = rutaCache("semana.json");
 // Reparto de toda la comunidad. Cada lista va orientada: `a` es la persona de la clave.
 export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promise<Map<string, PropuestaMotor[]>> {
   const usarClaude = opts.usarClaude ?? hayClaude();
-  if (!usarClaude && !opts.extra?.length && !opts.sinCache) {
+  const soloKit = !fuente || fuente.personas().every((p) => /^R\d+$/.test(p.id));
+  if (!usarClaude && !opts.extra?.length && !opts.sinCache && soloKit) {
     const cache = leerJSON<Semana | null>(RUTA_SEMANA, null);
     if (cache) {
       const todas = new Map(Object.entries(cache.propuestas));
@@ -234,7 +242,10 @@ Haces una mini entrevista por voz: 3 o 4 preguntas cortas en español, de una en
 Usa el perfil importado de Nova para no preguntar lo que ya sabes y para concretar ("veo que llevas años en pagos: ¿...?").
 Mientras falte algo: terminado=false y la siguiente pregunta (máximo 25 palabras). Cuando lo tengas o tras 4 respuestas: terminado=true, pregunta vacía, y busca/ofrece como frases cortas con las palabras de la persona, regla como su frase, rol y ciudad.`;
 
-export async function turnoEntrevista(historial: Turno[], perfilNova?: PerfilTexto | null): Promise<ResultadoTurno> {
+export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | Record<string, unknown> | null): Promise<ResultadoTurno> {
+  // El servidor puede mandar el perfil con "puesto" en vez de "rol".
+  const n = nova as Record<string, unknown> | null | undefined;
+  const perfilNova: PerfilTexto | null = n ? { busca: [], ofrece: [], nivel: "", ...n, rol: String(n.rol ?? n.puesto ?? ""), ciudad: String(n.ciudad ?? ""), id: String(n.id ?? "") } as PerfilTexto : null;
   if (!hayClaude()) return entrevistaGuion(historial, perfilNova);
   try {
     const contexto = perfilNova ? `Perfil importado de Nova: ${JSON.stringify({ rol: perfilNova.rol, nivel: perfilNova.nivel, ciudad: perfilNova.ciudad, sector: perfilNova.sector, trayectoria: perfilNova.trayectoria })}` : "Sin perfil de Nova.";
