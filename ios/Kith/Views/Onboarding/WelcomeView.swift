@@ -37,7 +37,7 @@ struct WelcomeView: View {
                 }
                 // El estilo plain de iOS atenúa el contenido al deshabilitarlo.
                 .buttonStyle(EstiloCarta())
-                .allowsHitTesting(!abriendo && (!tieneIsla || aparecer == 1))
+                .allowsHitTesting(!abriendo && !firmando && (!tieneIsla || aparecer == 1))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Abrir la carta de Kith")
                 .accessibilityHint("Empieza la primera pregunta")
@@ -56,7 +56,7 @@ struct WelcomeView: View {
             yaTengoCuenta
                 .padding(.horizontal, Theme.margin)
                 .padding(.bottom, 8)
-                .opacity(aparecer >= 1 && apertura == nil ? 1 : 0)
+                .opacity(aparecer >= 1 && !abriendo ? 1 : 0)
                 .animation(.smooth(duration: 0.4), value: aparecer)
         }
         .safeAreaInset(edge: .top, spacing: 0) { KithWordmark(tinta: .white, alto: 46).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin).padding(.vertical, 8) }
@@ -169,7 +169,7 @@ struct WelcomeView: View {
                         .background(Color.white, in: .capsule)
                 }
             }
-            .disabled(firmando || apertura != nil)
+            .disabled(firmando || abriendo)
             .transition(.opacity.combined(with: .offset(y: 8)))
         } else {
             Button {
@@ -183,7 +183,7 @@ struct WelcomeView: View {
                     .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
             }
             .buttonStyle(.softPlain)
-            .disabled(aparecer < 1 || apertura != nil)
+            .disabled(aparecer < 1 || abriendo)
         }
     }
 
@@ -206,7 +206,7 @@ struct WelcomeView: View {
     }
 
     private func abrir() {
-        guard !abriendo, arribaReal < 54 || reducir || aparecer == 1 else { return }
+        guard !abriendo, !firmando, arribaReal < 54 || reducir || aparecer == 1 else { return }
         pista = false
         abriendo = true
     }
