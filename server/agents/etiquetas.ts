@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import { CAMPOS_CITABLES, type CampoCitable, type Persona } from "./personas.ts";
 import { perfilConceptos, conceptosBusca, reBusca, DOMINIO_DE, FUNCION_DE, type Concepto } from "./objetivo.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, MODELO } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, MODELO_TEXTO } from "./comun.ts";
 
 type Def = {
   nombre: string;
@@ -225,12 +225,13 @@ const LISTA = ETIQUETAS.map((e) => `- ${e}: ${nombreEtiqueta(e)}`).join("\n");
 export async function etiquetarClaude(p: Persona, cliente: Anthropic = clienteClaude()): Promise<Etiquetas> {
   const ficha = CAMPOS_CITABLES.filter((c) => p.campos[c]).map((c) => `${c}: ${p.campos[c]}`).join("\n");
   const r = await conPresupuesto("etiquetar", () => cliente.messages.parse({
-    model: MODELO,
+    model: MODELO_TEXTO,
     max_tokens: 4000,
+    ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
     output_config: { effort: "low", format: zodOutputFormat(SalidaZ) },
     system: `${SISTEMA}\n\nTAXONOMÍA:\n${LISTA}`,
     messages: [{ role: "user", content: `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector}\n${ficha}` }],
-  }));
+  }), MODELO_TEXTO);
   if (!r.parsed_output) throw new Error(`Etiquetado sin JSON (stop_reason: ${r.stop_reason})`);
   const convertir = (xs: z.infer<typeof ItemZ>[]): Item[] => xs.map((x) => {
     const literal = normalizarTexto(p.campos[x.campo] ?? "").includes(normalizarTexto(x.texto.trim()).replace(/[.,;:]+$/, ""));

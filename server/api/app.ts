@@ -315,6 +315,13 @@ export async function crearApp(o: Opciones = {}) {
     (q("SELECT COUNT(*) AS n FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").get(id, id, semanaISO(ahora())) as Fila).n as number;
 
   const generando = new Map<string, Promise<void>>();
+  // Empieza a calcular las propuestas sin esperar a que se pidan. GET /api/propuestas se engancha a este mismo cálculo.
+  function precalcularPropuestas(yo: string) {
+    if (generando.has(yo)) return;
+    const tarea = asegurarSemana(yo).finally(() => generando.delete(yo));
+    generando.set(yo, tarea);
+    tarea.catch((e) => console.warn(`[propuestas] no se pudieron precalcular para ${yo}: ${(e as Error).message}`)); // si falla, GET lo reintenta
+  }
   async function asegurarSemana(yo: string) {
     const semana = semanaISO(ahora());
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
@@ -593,6 +600,7 @@ export async function crearApp(o: Opciones = {}) {
          WHERE id = ?`)
         .run(JSON.stringify(busca), JSON.stringify(ofrece), regla || null, rol, rol, ciudad, ciudad, yo);
       buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
+      precalcularPropuestas(yo); // en segundo plano: cuando la app pida /api/propuestas, ya estarán (o casi)
       const candidatos = (q("SELECT COUNT(*) AS n FROM usuarios WHERE kit > 0").get() as Fila).n as number;
       return { usuario: verUsuario(usuario(yo)!), candidatos };
     }],
