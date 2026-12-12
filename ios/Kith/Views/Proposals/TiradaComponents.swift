@@ -1,9 +1,40 @@
 import SwiftUI
 
+/// Chip sobre el azul: texto blanco, relleno de cristal o solo contorno.
+struct ChipKith: View {
+    enum Estilo { case relleno, contorno }
+    let texto: String
+    var icono: String? = nil
+    var estilo: Estilo = .relleno
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icono {
+                Image(systemName: icono).font(.kithTexto(13, .bold)).accessibilityHidden(true)
+            }
+            Text(texto).lineLimit(1)
+        }
+        .font(.kithTexto(15, .semibold))
+        .foregroundStyle(Theme.tinta)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 32)
+        .background { fondo }
+    }
+
+    @ViewBuilder private var fondo: some View {
+        switch estilo {
+        case .relleno:
+            Color.clear.kithCristal(in: Capsule())
+        case .contorno:
+            Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1.2)
+        }
+    }
+}
+
 /// Chip corto con icono SF Symbol elegido por la etiqueta.
 struct AporteChip: View {
     let texto: String
-    var color: Color = Theme.accent
+    var color: Color = Theme.tinta
 
     var body: some View {
         Label {
@@ -11,10 +42,11 @@ struct AporteChip: View {
         } icon: {
             Image(systemName: Self.icono(texto)).foregroundStyle(color)
         }
-        .font(.kith(.footnote, .semibold))
+        .font(.kithTexto(14, .semibold))
+        .foregroundStyle(Theme.tinta)
         .padding(.horizontal, 11)
         .frame(minHeight: 32)
-        .background(color.opacity(0.14), in: .capsule)
+        .kithCristal(in: Capsule())
     }
 
     private static let iconos: [(String, String)] = [
@@ -62,7 +94,7 @@ struct LiveDot: View {
     }
 }
 
-/// Tarjeta del sitio donde estás: noche sobre el azul de Hoy, texto blanco (17,76:1) y botón azul con tinta noche.
+/// Tarjeta del sitio donde estás: cristal sobre el azul de Hoy, texto blanco y botón blanco.
 struct EventHeroCard: View {
     let evento: Evento
     let onEntrar: () -> Void
@@ -77,23 +109,18 @@ struct EventHeroCard: View {
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 Text("\(evento.asistentes) aquí")
-                    .font(.kithDato(13, .medium, relativeTo: .footnote))
+                    .font(.kithDato(14, .bold, relativeTo: .footnote))
                     .foregroundStyle(Theme.cielo)
                     .lineLimit(1)
                     .fixedSize()
             }
-            Button(action: onEntrar) {
-                Text("Ver quién hay")
-                    .font(.kith(.headline))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(Theme.onAccent)
-                    .background(Theme.azul, in: .capsule)
-            }
-            .buttonStyle(.plain)
+            Button("Ver quién hay", action: onEntrar)
+                .buttonStyle(.kithBlanco)
+                .frame(minHeight: 44)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.tinta)
         .padding(14)
-        .background(Theme.noche, in: .rect(cornerRadius: Theme.cardRadius))
+        .kithCristal(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Estás en \(evento.nombre), \(evento.asistentes) personas aquí")
     }
@@ -106,13 +133,38 @@ struct EventChip: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            Image(systemName: "mappin").accessibilityHidden(true)
             Text(evento.nombre).lineLimit(1)
-            if let distancia { Text("· \(Formato.distancia(km: distancia / 1000) ?? "")").foregroundStyle(Theme.pizarra) }
+            if let distancia {
+                Text("· \(Formato.distancia(km: distancia / 1000) ?? "")").foregroundStyle(.white.opacity(0.8))
+            }
         }
-        .font(.kithTexto(14, .medium))
-        .foregroundStyle(Theme.noche)
+        .font(.kithTexto(14, .semibold))
+        .foregroundStyle(Theme.tinta)
         .padding(.horizontal, 12)
         .frame(minHeight: 32)
-        .background(Theme.hielo, in: .capsule)
+        .kithCristal(in: Capsule())
+    }
+}
+
+/// Banda del evento (cabecera de la pantalla del evento): cristal y tinta blanca.
+struct EventBanner: View {
+    let evento: Evento
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(.white).frame(width: 8, height: 8)
+            Text("\(evento.lugar) · \(evento.nombre) · \(evento.asistentes) aquí")
+                .font(.kithTexto(14, .semibold))
+                .lineLimit(2)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.kithTexto(13, .bold)).foregroundStyle(.white.opacity(0.8))
+        }
+        .foregroundStyle(Theme.tinta)
+        .padding(.horizontal, 14)
+        .frame(minHeight: Theme.minTouch)
+        .kithCristal(in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(evento.nombre), \(evento.asistentes) personas")
     }
 }
