@@ -1,11 +1,11 @@
-# Despliegue del servidor en laaabs-2
+# Despliegue en laaabs-2 (API de Kith y landing)
 
 De un servidor vacío a `/api/salud` respondiendo. Todo corre en Docker: no hace falta Node en la máquina.
 
 ## Qué hay
 - `Dockerfile`: imagen con Node 26, la API y las dependencias del motor (Claude) y de Nova.
-- `compose.yaml`: el servicio `kith` y, opcional, el túnel de Cloudflare (perfil `tunel`).
-- `./datos/` (se crea solo, no se versiona): base de datos SQLite, estado del motor y sesión de Nova. Es lo único que hay que conservar entre despliegues.
+- `compose.yaml`: el servicio `kith` (API de la app, puerto `PORT`), el servicio `landing` (web con alta, puerto `LANDING_PORT`; código en `web/landing/`) y, opcional, el túnel de Cloudflare (perfil `tunel`). No hay Workers ni D1: todo corre en laaabs-2.
+- `./datos/` (se crea solo, no se versiona): base de datos de la app (`kith.db`), altas de la landing (`altas.db`), estado del motor y sesión de Nova. Es lo único que hay que conservar entre despliegues.
 - `.env` (copia de `.env.example`, no se versiona): claves y ajustes.
 
 ## 1. Preparar (una vez)
@@ -38,12 +38,15 @@ Abre `PORT` en el firewall. Con http, la app de iOS solo llega si se desactiva A
 
 **B. Túnel de Cloudflare (https, sin abrir puertos)**
 1. En Cloudflare Zero Trust > Networks > Tunnels, crea un túnel (tipo Cloudflared) y copia el token.
-2. En la pestaña "Public hostname" del túnel: `api.kithbynova.com` (el dominio tiene que estar en Cloudflare). Servicio: `HTTP` → `kith:8787`.
+2. En la pestaña "Public hostname" del túnel (el dominio tiene que estar en Cloudflare):
+   - `api.kithbynova.com` → `HTTP` · `kith:8787` (la app)
+   - `kithbynova.com` (y `www`) → `HTTP` · `landing:8788` (la landing)
 3. En el `.env`: `TUNNEL_TOKEN=...`, `BIND=127.0.0.1` y `KITH_PROXY_RED_PRIVADA=1`.
 4. Arranca:
 ```bash
 docker compose --profile tunel up -d --build
 curl https://api.kithbynova.com/api/salud
+curl https://kithbynova.com/api/stats
 ```
 El token del túnel lo crea Ángel y va solo en el `.env` de laaabs-2, nunca en el repo.
 
@@ -62,7 +65,8 @@ docker compose --profile tunel up -d --build    # sin --profile tunel si usas la
 ## 5. Logs y estado
 ```bash
 docker compose ps                     # "healthy" cuando /api/salud responde
-docker compose logs -f kith           # servidor
+docker compose logs -f kith           # API
+docker compose logs -f landing        # landing
 docker compose logs -f tunel          # túnel
 ```
 

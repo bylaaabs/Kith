@@ -1,4 +1,4 @@
-# Servidor de Kith (server/api) para desplegar en laaabs-2. Guía: docs/despliegue.md.
+# Servidor de Kith (server/api) y landing (web/landing) para desplegar en laaabs-2. Guía: docs/despliegue.md.
 FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
@@ -13,6 +13,7 @@ RUN npm ci --prefix server/agents --omit=dev --no-audit --no-fund \
 COPY package.json ./
 COPY shared ./shared
 COPY server ./server
+COPY web/landing ./web/landing
 
 # Lo que cambia y hay que conservar vive en /datos (volumen): base de datos, estado del motor y sesión de Nova.
 ENV PORT=8787 \

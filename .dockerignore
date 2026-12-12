@@ -5,7 +5,9 @@
 **/node_modules
 **/.DS_Store
 ios
-web
+web/*
+!web/landing
+web/landing/*.db*
 pitch
 docs
 resources
