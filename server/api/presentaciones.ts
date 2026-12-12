@@ -145,15 +145,16 @@ export function montarPresentaciones(d: Deps) {
   }
 
   // ---------- Demo ----------
-  // Retrasa 24 h la conexión (por defecto la última del usuario) para enseñar las presentaciones.
+  // Retrasa 24 h una conexión, o sin conexion_id todas las del usuario de las últimas 24 h: en la demo
+  // se hace un tap nuevo y luego se adelanta, y la presentación sembrada no puede depender de cuál fue la última.
   function adelantar(yo: string, body: Fila) {
     if (!d.atajosDemo) falla(404, "Ruta no encontrada.");
-    const id = body.conexion_id
-      ? q("SELECT id FROM conexiones WHERE id = ? AND (a = ? OR b = ?)").get(String(body.conexion_id), yo, yo)
-      : q("SELECT id FROM conexiones WHERE a = ? OR b = ? ORDER BY cuando DESC LIMIT 1").get(yo, yo);
-    if (!id) falla(404, "No encuentro esa conexión.");
-    const c = q("SELECT cuando FROM conexiones WHERE id = ?").get((id as Fila).id) as Fila;
-    q("UPDATE conexiones SET cuando = ? WHERE id = ?").run(new Date(Date.parse(c.cuando) - HORAS_ESPERA * 3600000).toISOString(), (id as Fila).id);
+    const desde = new Date(Date.now() - HORAS_ESPERA * 3600000).toISOString();
+    const filas = (body.conexion_id
+      ? q("SELECT id, cuando FROM conexiones WHERE id = ? AND (a = ? OR b = ?)").all(String(body.conexion_id), yo, yo)
+      : q("SELECT id, cuando FROM conexiones WHERE (a = ? OR b = ?) AND cuando > ?").all(yo, yo, desde)) as Fila[];
+    if (!filas.length && body.conexion_id) falla(404, "No encuentro esa conexión.");
+    for (const c of filas) q("UPDATE conexiones SET cuando = ? WHERE id = ?").run(new Date(Date.parse(c.cuando) - HORAS_ESPERA * 3600000).toISOString(), c.id);
     return { ok: true };
   }
 
