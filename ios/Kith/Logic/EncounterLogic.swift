@@ -1,17 +1,22 @@
 import Foundation
 
 /// Detecta un "agitar": varios picos de aceleración seguidos en poco tiempo, con pausa entre detecciones.
+/// Un pico cuenta al cruzar el umbral hacia arriba; para contar el siguiente la señal tiene que bajar antes
+/// de `rearm × threshold` (histéresis) y pasar al menos `minPeakGap`. Así un golpe en la mesa, que vibra
+/// muy rápido, cuenta como uno o dos picos y no como un agitado.
 nonisolated struct ShakeDetector: Sendable {
-    var threshold: Double = 1.8          // g de aceleración del usuario (sin gravedad)
+    var threshold: Double = 1.4          // g de aceleración del usuario (sin gravedad)
+    var rearm: Double = 0.6
+    var minPeakGap: TimeInterval = 0.06
     var peaksNeeded: Int = 3
     var window: TimeInterval = 0.8
     var cooldown: TimeInterval = 2.0
 
     private var peaks: [TimeInterval] = []
     private var lastShake: TimeInterval = -.infinity
-    private var aboveThreshold = false
+    private var armed = true
 
-    init(threshold: Double = 1.8, peaksNeeded: Int = 3, window: TimeInterval = 0.8, cooldown: TimeInterval = 2.0) {
+    init(threshold: Double = 1.4, peaksNeeded: Int = 3, window: TimeInterval = 0.8, cooldown: TimeInterval = 2.0) {
         self.threshold = threshold
         self.peaksNeeded = peaksNeeded
         self.window = window
@@ -20,10 +25,14 @@ nonisolated struct ShakeDetector: Sendable {
 
     /// Añade una muestra (módulo de la aceleración en g y su instante). Devuelve `true` al detectar un agitado.
     mutating func add(magnitude: Double, at time: TimeInterval) -> Bool {
-        let isAbove = magnitude >= threshold
-        defer { aboveThreshold = isAbove }
-        guard isAbove, !aboveThreshold else { return false }   // solo cuenta el flanco de subida
+        guard armed else {
+            if magnitude < threshold * rearm { armed = true }
+            return false
+        }
+        guard magnitude >= threshold else { return false }
+        armed = false
         guard time - lastShake >= cooldown else { return false }
+        if let last = peaks.last, time - last < minPeakGap { return false }
         peaks.append(time)
         peaks.removeAll { time - $0 > window }
         if peaks.count >= peaksNeeded {
@@ -40,21 +49,34 @@ nonisolated struct ShakeDetector: Sendable {
 }
 
 /// Decide cuándo dos iPhone se han "tocado".
+/// Con UWB las lecturas a pocos centímetros se quedan pegadas en ~0,05-0,3 m, así que el umbral es 0,20 m.
+/// Si el otro iPhone se pierde justo cuando estaba a menos de `lossThreshold`, también cuenta como tap
+/// (a esa distancia NearbyInteraction a veces deja de medir).
 nonisolated struct TapDetector: Sendable {
-    var threshold: Float = 0.10          // metros
+    var threshold: Float = 0.20          // metros
     var samplesNeeded: Int = 2           // lecturas seguidas por debajo del umbral, para no disparar por ruido
+    var lossThreshold: Float = 0.30
     private var closeSamples = 0
+    private var lastDistance: Float?
 
-    init(threshold: Float = 0.10, samplesNeeded: Int = 2) {
+    init(threshold: Float = 0.20, samplesNeeded: Int = 2) {
         self.threshold = threshold
         self.samplesNeeded = samplesNeeded
     }
 
-    /// Lectura de NearbyInteraction. Devuelve `true` cuando hay tap.
+    /// Lectura de NearbyInteraction (una por actualización). Devuelve `true` cuando hay tap.
     mutating func update(distance: Float?) -> Bool {
         guard let distance else { closeSamples = 0; return false }
+        lastDistance = distance
         if distance < threshold { closeSamples += 1 } else { closeSamples = 0 }
         return closeSamples >= samplesNeeded
+    }
+
+    /// NearbyInteraction ha perdido al otro iPhone. Devuelve `true` si estaba pegado al nuestro.
+    mutating func objectLost() -> Bool {
+        defer { lastDistance = nil; closeSamples = 0 }
+        guard let lastDistance else { return false }
+        return lastDistance < lossThreshold
     }
 
     /// Sin UWB: hay tap cuando los dos están conectados por Multipeer y se pulsa "Estamos juntos".

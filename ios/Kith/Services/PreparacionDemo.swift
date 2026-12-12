@@ -1,0 +1,83 @@
+import AVFoundation
+import Foundation
+import MultipeerConnectivity
+import NearbyInteraction
+
+/// Yo › "Preparar este iPhone para la demo": pide los permisos en orden, con la persona delante,
+/// para que no salten por sorpresa en Buscar delante del jurado.
+@Observable
+final class PreparacionDemo {
+    struct Paso: Identifiable {
+        let id: String
+        let nombre: String
+        var estado: String
+    }
+
+    private(set) var pasos: [Paso] = []
+    private(set) var preparando = false
+
+    @ObservationIgnored private var sesiones: [NISession] = []
+    @ObservationIgnored private var advertiser: MCNearbyServiceAdvertiser?
+    @ObservationIgnored private var browser: MCNearbyServiceBrowser?
+
+    func preparar(ubicacion: UbicacionEvento) async {
+        guard !preparando else { return }
+        preparando = true
+        defer { preparando = false }
+        pasos = []
+
+        // 1. Red local: la alerta sale al anunciar y buscar por Bonjour.
+        marcar("red", "Red local (ver el otro iPhone)", "Pidiendo…")
+        let peer = MCPeerID(displayName: "kith-preparar")
+        let a = MCNearbyServiceAdvertiser(peer: peer, discoveryInfo: nil, serviceType: PeerLink.serviceType)
+        let b = MCNearbyServiceBrowser(peer: peer, serviceType: PeerLink.serviceType)
+        a.startAdvertisingPeer()
+        b.startBrowsingForPeers()
+        advertiser = a
+        browser = b
+        try? await Task.sleep(for: .seconds(4))
+        a.stopAdvertisingPeer()
+        b.stopBrowsingForPeers()
+        advertiser = nil
+        browser = nil
+        marcar("red", "Red local (ver el otro iPhone)", "Pedido. Si dijiste que no: Ajustes › Kith › Red local.")
+
+        // 2. Dispositivos cercanos (NearbyInteraction): la alerta sale al arrancar una sesión.
+        let caps = NISession.deviceCapabilities
+        if caps.supportsPreciseDistanceMeasurement {
+            marcar("ni", "Dispositivos cercanos (distancia)", "Pidiendo…")
+            let s1 = NISession(), s2 = NISession()
+            if let t = s2.discoveryToken { s1.run(NINearbyPeerConfiguration(peerToken: t)) }
+            sesiones = [s1, s2]
+            try? await Task.sleep(for: .seconds(4))
+            sesiones.forEach { $0.invalidate() }
+            sesiones = []
+            let flecha = caps.supportsDirectionMeasurement ? "con flecha por UWB" : "flecha con ayuda de la cámara"
+            marcar("ni", "Dispositivos cercanos (distancia)", "Pedido (\(flecha)). Si dijiste que no: Ajustes › Kith.")
+        } else {
+            marcar("ni", "Dispositivos cercanos (distancia)", "Este iPhone no tiene UWB: se usará «Estamos juntos».")
+        }
+
+        // 3. Cámara: en iPhone 14 y posteriores orienta la flecha.
+        let camara: String
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: camara = "Permitida."
+        case .notDetermined: camara = await AVCaptureDevice.requestAccess(for: .video) ? "Permitida." : "Denegada: la flecha no se orientará en iPhone 14+."
+        default: camara = "Denegada: actívala en Ajustes › Kith › Cámara."
+        }
+        marcar("cam", "Cámara (orientar la flecha)", camara)
+
+        // 4. Ubicación: para saber si estás en el sitio del evento.
+        ubicacion.vigilar()
+        try? await Task.sleep(for: .seconds(1))
+        marcar("loc", "Ubicación (estás en el evento)", ubicacion.denegada ? "Denegada: usa Yo › Demo › «Estoy en el evento»." : "Pedida.")
+    }
+
+    private func marcar(_ id: String, _ nombre: String, _ estado: String) {
+        if let i = pasos.firstIndex(where: { $0.id == id }) {
+            pasos[i].estado = estado
+        } else {
+            pasos.append(Paso(id: id, nombre: nombre, estado: estado))
+        }
+    }
+}

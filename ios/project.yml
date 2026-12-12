@@ -5,8 +5,8 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
 configFiles:
-  Debug: Config/Signing.xcconfig
-  Release: Config/Signing.xcconfig
+  Debug: Config/Kith.xcconfig
+  Release: Config/Kith.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -36,12 +36,15 @@ targets:
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: "En iPhone 14 y posteriores Kith usa la cámara, sin grabar nada, para orientar la flecha hacia la persona con la que has quedado."
+        KITH_SERVER_URL: "$(KITH_SERVER_URL)"
         NSNearbyInteractionUsageDescription: "Kith usa la cercanía para guiarte hasta la persona con la que has quedado y detectar cuando juntáis los iPhone."
         NSLocalNetworkUsageDescription: "Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos."
         NSBonjourServices: [_kith-tap._tcp, _kith-tap._udp]
         NSMicrophoneUsageDescription: "Kith usa el micrófono para la entrevista por voz con tu agente."
         NSSpeechRecognitionUsageDescription: "Kith transcribe en tu iPhone lo que le cuentas a tu agente."
         NSLocationWhenInUseUsageDescription: "Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí. No guarda tu ubicación."
+        NSCalendarsWriteOnlyAccessUsageDescription: "Kith añade tu quedada al Calendario solo si se lo pides. No lee tus eventos."
         NSMotionUsageDescription: "Kith detecta cuando agitas el móvil para descubrir a gente en un evento."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

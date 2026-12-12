@@ -1,4 +1,4 @@
-# Contrato app iOS ↔ servidor ↔ motor (v1)
+# Contrato app iOS ↔ servidor ↔ motor (v1.2)
 
 Una sola fuente de verdad. Si hay que cambiarlo, se cambia aquí primero y se avisa.
 
@@ -29,8 +29,8 @@ type Propuesta = {
   estado: "pendiente" | "aceptada" | "pasada" | "match" | "caducada"
   quedada_id?: string                 // cuando estado = "match"
   semana: string                      // "2026-W50"
-  encaje_para_ti?: number             // 0-100: cuánto te aporta esta persona (puntuacion_a del motor, escalada)
-  encaje_para_el_otro?: number        // 0-100: cuánto le aportas tú
+  encaje_para_ti: number              // 0-100: cuánto te aporta esta persona (puntuacion_a del motor escalada; si falta, estimado con las etiquetas)
+  encaje_para_el_otro: number         // 0-100: cuánto le aportas tú (siempre presente)
   te_aporta?: string[]                // 2-3 etiquetas cortas (≤3 palabras), p. ej. ["Mentoría", "Producto"]
   le_aportas?: string[]               // ídem, lo que tú le das
 }
@@ -41,6 +41,8 @@ type Quedada = {
   locales: Local[]                    // sugeridos, patrocinados marcados
   local?: Local, hora?: string
   propuesta_por_mi?: boolean
+  propuesta_por?: "kith" | "yo" | "otro"   // v1.2: "kith" = la propone el sistema al hacer match
+  yo_acepto?: boolean, otro_acepto?: boolean // v1.2: solo si propuesta_por = "kith"
   estado: "eligiendo" | "propuesta" | "confirmada" | "llegado" | "conectados" | "cancelada"
   yo_llegado: boolean, otro_llegado: boolean
   otro_ni_token?: string              // base64 del NIDiscoveryToken del otro, solo cuando los dos han llegado
@@ -50,37 +52,41 @@ type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: 
 type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: string,
                   pregunta?: string, servido?: boolean, origen: "quedada" | "evento" | "encuentro" }
 type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ciudad: string,
-                 foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean }
+                 foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean,
+                 disponibilidad: Franja[] }   // v1.2
+// v1.2. Entre semana (lab) o fin de semana (fin) × mañana 9-12 / comida 13-16 / tarde 17-20, hora de Madrid.
+type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-comida" | "fin-tarde"
 ```
 
 ## Endpoints
 
 | Método y ruta | Entrada | Salida |
 |---|---|---|
-| `GET /api/salud` | | `{ ok, demo, version }` |
+| `GET /api/salud` | | `{ ok, demo, version, motor, motivo, motor_degradado }`. `demo` es `true` solo si el servidor arrancó con `DEMO=1`; que el motor real falle o sea el stub va aparte en `motor_degradado` (la app no simula nada por eso) |
 | `POST /api/demo/entrar` | `{ persona_id: "R007" }` | `{ token, usuario: Usuario }` |
-| `POST /api/alta` | `{ apple_user: string, nombre: string, email?: string, nova_perfil?: string }` (`nova_perfil`: URL o texto para buscar en Nova Recruiter) | `{ token, usuario: Usuario }` con el perfil importado de Nova si lo hay |
+| `POST /api/alta` | `{ apple_user: string, nombre: string, email?: string, nova_perfil?: string, disponibilidad?: Franja[] }` (`nova_perfil`: URL o texto para buscar en Nova Recruiter) | `{ token, usuario: Usuario }` con el perfil importado de Nova si lo hay |
 | `POST /api/entrevista/turno` | `{ historial: {quien:"agente"\|"yo", texto}[] }` (la voz se transcribe en el iPhone) | `{ pregunta?: string, terminado: boolean, usuario?: Usuario }` (al terminar guarda busca/ofrece/regla) |
 | `GET /api/yo` | | `Usuario` |
+| `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s) | `Usuario` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
-| `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`) |
+| `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas) |
 | `GET /api/quedadas` | | `Quedada[]` |
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
-| `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` |
-| `POST /api/quedadas/:id/confirmar` | | `Quedada` |
+| `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith; pasa a `propuesta_por: "yo"` y la confirma el otro) |
+| `POST /api/quedadas/:id/confirmar` | | `Quedada`. Si `propuesta_por = "kith"`, marca `yo_acepto` y pasa a `confirmada` cuando han aceptado los dos. Si la propuso una persona, la confirma la otra (409 si la confirma quien la propuso) |
 | `POST /api/quedadas/:id/llegado` | `{ ni_token?: string }` | `Quedada` |
-| `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s |
+| `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada |
 | `GET /api/red` | | `Conexion[]` |
 | `POST /api/conexiones/:id/valoracion` | `{ servido: boolean }` | `Conexion` |
 | `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes, lat, lon, radio_m }` o `null` (geocerca del evento: centro y radio en metros) |
 | `POST /api/eventos/:id/checkin` | | `{ ok }` |
 | `GET /api/eventos/:id/sala` | | `{ propuestas: Propuesta[] }` (quién te conviene en la sala, a ciegas) |
-| `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s |
+| `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s (la propuesta trae `quedada_id`: el tap va en modo quedada). El servidor espera hasta 6 s a que llegue el otro y otros 6 s a la propuesta (timeout del cliente: 16 s). Si nadie llega devuelve `{}` y cierra el agitado: uno que llegue después no se empareja con él. Solo con `DEMO=1` (o `KIT_AGITA=1`) empareja con alguien del kit si no agita nadie más |
 | `POST /api/demo/pareja` | `{ a, b, match? }` | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone) |
 | `GET /api/locales` | `?quedada=Q…` | `Local[]` (patrocinados primero, dentro de la distancia máxima) |
 
-`MultipeerConnectivity`: servicio `kith-tap`; cada iPhone anuncia `{ id, nombre }` y el NI token. El tap se detecta cuando NearbyInteraction da < 0,1 m (o, sin UWB, al pulsar "estamos juntos" con los dos conectados por Multipeer).
+`MultipeerConnectivity`: servicio `kith-tap`; `displayName` fijo `kith-<id>`, `discoveryInfo` `{ id, n, q }` (`q` = id de la quedada: en una quedada solo se conecta con el iPhone que anuncia la misma). Por la sesión van `{ id, nombre, ni_token }` (se reenvía en cada reconexión y cuando cambia el token) y `{ "tap": true }` cuando un iPhone detecta el tap: el otro dispara también. El tap se detecta con dos lecturas de NearbyInteraction < 0,20 m seguidas (o si se pierde al otro estando a < 0,30 m), o al pulsar "Estamos juntos", siempre visible si hay quedada o par conectado. El token NI que llega por Multipeer manda sobre el del servidor; al reabrir Buscar se sube el nuevo con `/llegado`.
 
 ## Motor (`server/agents/index.ts`) que usa el servidor
 
@@ -97,6 +103,7 @@ registrarSenal(s: { de: string, a: string, tipo: "acepta"|"pasa"|"tap"|"servido"
 `PropuestaMotor = { a, b, puntuacion, puntuacion_a, puntuacion_b, porque_para_a, porque_para_b, pregunta, citas: Cita[], verificada }`.
 
 Notas:
+- **Quedada propuesta por Kith (v1.2).** Al hacer match el servidor crea la quedada en `propuesta` con `propuesta_por: "kith"`: hora = primera franja común de los dos en los próximos 7 días (al menos 1 h después; mañana 10:00, comida 13:30, tarde 18:00, hora de Madrid); si no hay común, la primera de cualquiera de los dos; si ninguno tiene, mañana a las 18:00. Local = el primero de `ordenarLocales` (patrocinados primero dentro de la distancia máxima). La app enseña "Kith os propone: jueves 18:00 en <local>" con **Aceptar** (`/confirmar`) y **Cambiar** (`/proponer`). Las personas del kit tienen una disponibilidad fija por su id y aceptan solas. Las quedadas del agitar siguen naciendo `confirmada` en Nova House.
 - Si tú aceptas y el otro pasa, sigues viendo `aceptada` (no se revela el rechazo) hasta que caduca.
 - `PerfilTexto` = los campos de `Persona` en `server/agents/personas.ts` (puesto, empresa, ciudad y respuestas p09…p26).
 - `/api/salud` añade `motor: "real" | "stub"` y `motivo`.
