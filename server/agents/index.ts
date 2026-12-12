@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, type Relacion } from "./personas.ts";
 import { etiquetar as etiquetarPersona, etiquetasRapidas, hashPerfil, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
-import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
+import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Config, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, arranque, VARIANTES_PLANTILLA, type PropuestaMotor } from "./match.ts";
 import { parsearPrevia } from "./previa.ts";
@@ -58,6 +58,9 @@ async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise
   for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
   return crearComunidad(perfiles, relaciones(), pesos());
 }
+
+// La comunidad tal como la ve el motor (kit + Nova + usuarios reales), sin Claude. La usa la traza de Nova (traza.ts).
+export const comunidadPara = (extra: PerfilTexto[] = []) => comunidad(extra, false);
 
 // Pares dentro de una comunidad común (misma regla que la preselección del stub).
 const dentroDeComunidad = (com: Comunidad, p: Par) => compartenComunidad(com.perfiles.get(p.a)!.persona, com.perfiles.get(p.b)!.persona);
@@ -186,12 +189,13 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
 
 // Candidatos de una persona por orden: primero los que pasan el umbral; si no hay bastantes, el resto,
 // para no quedarse nunca con 0 propuestas.
-function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = []): Par[] {
+// cfg permite recalcular el orden con otra configuración (p. ej. pesoNova: 0 para la traza "Sin Nova").
+export function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = [], cfg: Config = CONFIG): Par[] {
   const excluir = new Set(excluirIds);
-  const demanda = calcularDemanda(todosLosPares(com).filter((p) => dentroDeComunidad(com, p)));
+  const demanda = calcularDemanda(todosLosPares(com, undefined, cfg).filter((p) => dentroDeComunidad(com, p)));
   const todos = [...com.perfiles.values()]
     .filter((o) => !excluir.has(o.persona.id) && compartenComunidad(yo.persona, o.persona))
-    .map((o) => mutuo(yo, o, com))
+    .map((o) => mutuo(yo, o, com, cfg))
     .filter((p): p is Par => !!p);
   const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
   return [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, yo.persona.id));

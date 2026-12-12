@@ -51,7 +51,8 @@ export function crearComunidad(perfiles: Perfil[], relaciones: Relacion[], pesos
 }
 
 export type Cobertura = { busca: Item; ofrece: Item; valor: number };
-export type Valor = { s: number; cubiertas: Cobertura[]; extras: string[]; nova?: Encaje };
+// s_base: s antes de mezclar el encaje de Nova (para enseñar cuánto aporta Nova; no cambia s).
+export type Valor = { s: number; s_base?: number; cubiertas: Cobertura[]; extras: string[]; nova?: Encaje };
 
 const PESO_OFRECE = { 1: 0.65, 2: 0.85, 3: 1 } as const;
 const DEPENDE_DOMINIO = new Set<Etiqueta>(["mentoria", "empleo", "talento", "entrevistas", "revisar_cv", "aprender_sector", "liderazgo"]);
@@ -126,11 +127,12 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
   // Nova: ¿encaja B con lo que A busca, tal como lo entiende el agente de búsqueda de Nova?
   const crit = criteriosDe(A.persona);
   const nova = encajeNova(crit, B.persona);
+  const s_base = Math.round(s * 1000) / 1000;
   if (nova.dimensiones) {
     const w = cfg.pesoNova * (crit.fuente === "nova" ? 1 : 0.5);
     s = (1 - w) * s + w * nova.e;
   }
-  return { s: Math.round(s * 1000) / 1000, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras, nova };
+  return { s: Math.round(s * 1000) / 1000, s_base, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras, nova };
 }
 
 export type Par = {

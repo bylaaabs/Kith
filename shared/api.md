@@ -105,6 +105,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). Se guarda sin URL, email, teléfono, edad, nombre ni empresa y con máximo 300 caracteres; si no queda nada, 400 | `Usuario` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
 | `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
+| `GET /api/propuestas/:id/traza` | | `TrazaNova` (v1.5, ver abajo). 404 si la propuesta no es tuya. Si el motor no conoce a alguno de los dos (usuario real sin persona en el motor, motor sin dependencias) o falla: `{ disponible: false }` con 200 |
 | `GET /api/quedadas` | | `Quedada[]` |
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
 | `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith; pasa a `propuesta_por: "yo"` y la confirma el otro). `local_id` tiene que ser uno de `GET /api/locales?quedada=:id`; `hora`, ISO 8601 futura (máximo 30 días) dentro de 9-12, 13-16 o 17-20 hora de Madrid. Si no, `400` |
@@ -129,6 +130,25 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `GET /api/locales` | `?quedada=Q…` | `Local[]` (patrocinados primero, dentro de la distancia máxima) |
 
 `MultipeerConnectivity`: servicio `kith-tap`; `displayName` fijo `kith-<id>`, `discoveryInfo` `{ id, n, q }` (`q` = id de la quedada: en una quedada solo se conecta con el iPhone que anuncia la misma). Por la sesión van `{ id, nombre, ni_token }` (se reenvía en cada reconexión y cuando cambia el token) y `{ "tap": true }` cuando un iPhone detecta el tap: el otro dispara también. El tap se detecta con dos lecturas de NearbyInteraction < 0,20 m seguidas (o si se pierde al otro estando a < 0,30 m), o al pulsar "Estamos juntos", siempre visible si hay quedada o par conectado. El token NI que llega por Multipeer manda sobre el del servidor; al reabrir Buscar se sube el nuevo con `/llegado`.
+
+## v1.5 Traza Nova
+
+"Así te ha encontrado Nova": cómo ha llegado el motor a esta propuesta y cuánto ha decidido Nova Recruiter. Sale del mismo motor que propone (`server/agents/traza.ts`); con `DEMO=1`, de la caché versionada (`nova-criterios.json`, etiquetas), sin red.
+
+```ts
+type TrazaNova =
+  | { disponible: false }
+  | { disponible: true,
+      criterios: { roles: string[], sectores: string[], seniority: string[], ubicaciones: string[] }, // lo que Nova entiende que buscas (máx. 4 por grupo, sin enumerados MUST/CURRENT…)
+      fuente_criterios: "nova" | "reglas",   // "reglas": Nova aún no ha leído tu texto; la app lo dice ("Leído por Kith")
+      embudo: { comunidad, de_nova, comparten, pasan_tau, a_claude, por_semana: number }, // monótono desde comparten
+      nova: { e: number, motivos: string[], peso: number },  // e ∈ [0,1] encaje con tus criterios; motivos "rol: …", "sector: …", "nivel: …", "ubicación: …"; peso efectivo en s(tú←otro)
+      desglose: { sin_nova: number, final: number, aporte_nova: number }, // s(tú←otro) antes y después de mezclar Nova; aporte_nova = final − sin_nova (puede ser < 0)
+      contrafactual: { rango_con_nova: number, rango_sin_nova: number, // puesto de esta persona en tu orden con y sin Nova (pesoNova = 0)
+                       sin_nova: { rol, nivel, ciudad, sector: string }[] } } // a quién te habría tocado sin Nova (máx. 2), solo ficha
+```
+
+Todo pasa por el filtro de anonimato (`problemas`): criterios y motivos que nombran a alguien o una empresa se quitan. Nunca salen ids ni nombres.
 
 ## Motor (`server/agents/index.ts`) que usa el servidor
 

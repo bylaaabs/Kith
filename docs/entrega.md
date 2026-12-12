@@ -36,3 +36,7 @@ Arranque en un ordenador limpio con Node 26: `npm run demo` (sin claves ni red, 
   - Xcode 27 exigía `nonisolated` en 40 formas de SwiftUI;
   - las preguntas del alta eran fijas y una estaba mal formulada, así que se reescribieron;
   - el alta por voz se quitó después de hablar con mentores.
+
+## Demo: Con/Sin Nova
+
+R007 (busca Head of Product o CPO) con R080, de su semana en caché: 5.ª sin Nova, 2.ª con Nova (`node --test server/agents/traza.test.ts` la imprime; en la app, "Cómo te ha encontrado Nova" en el porqué de la propuesta).
