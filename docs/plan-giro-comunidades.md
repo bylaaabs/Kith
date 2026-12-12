@@ -76,7 +76,7 @@ ios/KithTests/KithTests.swift
   - `Usuario.comunidades: string[]`
   - `Propuesta.comunidad: string`
   - `Conexion.comunidad?: string`
-  - `Presentacion = { id, conexion_id, papel: "presentas" | "te_presentan" | "recibes", estado: "sugerida" | "propuesta" | "aceptada" | "rechazada", porque, otra?: PersonaRevelada, con_cafe: boolean, quedada_id? }`. `otra` solo va en `presentas` (Carla), en `recibes` (Ana) y en `te_presentan` cuando `estado = aceptada`.
+  - `Presentacion = { id, conexion_id, papel: "presentas" | "te_presentan" | "recibes", estado: "sugerida" | "propuesta" | "aceptada" | "rechazada", porque, otra?: PersonaRevelada, con_cafe: boolean, quedada_id? }`. Papeles: `presentas` = Ana (tiene el contacto), `recibes` = Bruno (a quien le interesa), `te_presentan` = Carla (la presentada). `otra` va en `presentas` (Ana ve a Carla) y en `te_presentan` (Carla ve a Bruno, para decidir); en `recibes` (Bruno) solo cuando `estado = aceptada`.
 - [ ] **Step 3:** Endpoints nuevos:
   - `GET /api/presentaciones`
   - `POST /api/presentaciones/:id/presentar { con_cafe }`
@@ -222,8 +222,8 @@ Tabla `presentaciones (id, conexion_id, presenta, a_quien, presentado, porque, c
 - Modify: `server/api/presentaciones.ts`, `server/api/presentaciones.test.ts`
 
 - [ ] **Step 1:** Tests que fallan:
-  - Ana (`recibes`, tiene el contacto) ve a Carla con nombre, foto y porqué.
-  - Bruno (`te_presentan`) ve el porqué y **ningún dato de Carla**: se comprueba que su nombre no aparece en todo el JSON.
+  - Ana (`presentas`, tiene el contacto) ve a Carla con nombre, foto y porqué.
+  - Bruno (`recibes`) ve el porqué y **ningún dato de Carla**: se comprueba que su nombre no aparece en todo el JSON.
   - Carla no ve nada hasta que Ana presenta.
   - `presentar` → Carla ve "Ana te quiere presentar a Bruno".
   - Carla `responder { acepta: false }` → Bruno sigue sin ver su nombre, nunca.
@@ -285,9 +285,9 @@ Tabla `presentaciones (id, conexion_id, presenta, a_quien, presentado, porque, c
 - Create: `ios/Kith/Views/Red/PresentacionCard.swift`
 - Modify: `ios/Kith/Views/Network/NetworkView.swift`, `ios/Kith/Views/Proposals/ProposalsView.swift` (destacado en Inicio), `ios/Kith/Views/Me/MeView.swift`
 
-- [ ] **Step 1:** Ana (`recibes`): "En tu red está Carla. Le puede interesar a Bruno", con foto, porqué, **Presentar** y **Proponer un café entre los dos**.
-- [ ] **Step 2:** Bruno (`te_presentan`): "Ana conoce a alguien que te puede interesar", el porqué y **Pedírselo a Ana**. Cuando Carla acepta, la tarjeta pasa a enseñar a Carla.
-- [ ] **Step 3:** Carla (`presentas`): "Ana te quiere presentar a Bruno", con **Aceptar** y **Pasar**.
+- [ ] **Step 1:** Ana (`presentas`): "En tu red está Carla. Le puede interesar a Bruno", con foto, porqué, **Presentar** y **Proponer un café entre los dos**.
+- [ ] **Step 2:** Bruno (`recibes`): "Ana conoce a alguien que te puede interesar", el porqué y **Pedírselo a Ana**. Cuando Carla acepta, la tarjeta pasa a enseñar a Carla.
+- [ ] **Step 3:** Carla (`te_presentan`): "Ana te quiere presentar a Bruno", con **Aceptar** y **Pasar**.
 - [ ] **Step 4:** Dónde aparecen: dentro de la ficha del encuentro en Mi red, y una tarjeta destacada en Inicio cuando hay alguna nueva.
 - [ ] **Step 5:** Botón oculto en Yo (con pulsación larga sobre la versión, solo con demo activo): "Adelantar 24 h".
 - [ ] **Step 6:** Probar en simulador sin red y con el servidor en `DEMO=1`. Capturas de los tres papeles.
