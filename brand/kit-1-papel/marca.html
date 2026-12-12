@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kith, guía de marca (kit 1, Papel)</title>
 <meta name="description" content="Guía de marca viva de Kith: cafés profesionales a ciegas. Concepto, logo, símbolo, color, tipografía, componentes, voz y movimiento.">
-<meta name="theme-color" content="#F3EBDD">
+<meta name="theme-color" content="#F4F6F9">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,19 +26,19 @@
     <g id="k-punto"><circle cx="169.6" cy="16.6" r="13.6" fill="currentColor"/></g>
     <!-- Taza del símbolo, centrada en el origen, asa a la izquierda -->
     <g id="s-plato">
-      <circle r="31" fill="#FBF7F0" stroke="#1D1A16" stroke-width="1.75"/>
+      <circle r="31" fill="#FFFFFF" stroke="#1D1A16" stroke-width="1.75"/>
       <path d="M-20 0H-30.5" stroke="#1D1A16" stroke-width="6" stroke-linecap="round"/>
-      <circle r="19" fill="#FBF7F0" stroke="#1D1A16" stroke-width="3"/>
+      <circle r="19" fill="#FFFFFF" stroke="#1D1A16" stroke-width="3"/>
     </g>
     <g id="s-taza"><use href="#s-plato"/><circle r="13.5" fill="#6B4528"/></g>
     <g id="s-taza-vacia"><use href="#s-plato"/><circle r="8.5" fill="none" stroke="#6B4528" stroke-width="1.5" opacity=".7"/></g>
     <g id="s-mesa">
-      <circle cx="120" cy="120" r="104" fill="#E8DDC8"/>
-      <circle cx="120" cy="120" r="96" fill="none" stroke="#D9CDB8" stroke-width="1.5"/>
+      <circle cx="120" cy="120" r="104" fill="#E2E7EE"/>
+      <circle cx="120" cy="120" r="96" fill="none" stroke="#CBD3DE" stroke-width="1.5"/>
     </g>
     <g id="s-cartel">
       <g transform="rotate(-45 120 120)">
-        <rect x="96" y="111" width="48" height="18" rx="2.5" fill="#FBF7F0" stroke="#1D1A16" stroke-width="1.75"/>
+        <rect x="96" y="111" width="48" height="18" rx="2.5" fill="#FFFFFF" stroke="#1D1A16" stroke-width="1.75"/>
         <path d="M97 120H143" stroke="#1D1A16" stroke-width="1.25"/>
       </g>
     </g>
@@ -75,10 +75,6 @@
 
 <!-- PORTADA -->
 <section class="portada" id="portada" aria-labelledby="portada-titulo">
-  <p class="portada__cabecera kith-etiqueta">
-    <span data-l="es">guía de marca, edición 1</span><span data-l="en">brand guide, issue 1</span>
-    <span data-l="es">madrid, diciembre de 2026</span><span data-l="en">madrid, december 2026</span>
-  </p>
   <h1 class="portada__marca" id="portada-titulo">
     <svg viewBox="0 -4 396 160" role="img" aria-label="Kith"><use href="#k-letras"/><use href="#k-taza"/></svg>
   </h1>
@@ -87,16 +83,16 @@
     <figure class="mesa-viva" aria-labelledby="mesa-leyenda">
       <svg class="mesa-viva__svg" viewBox="0 0 240 240" aria-hidden="true">
         <g class="mv-mesa">
-          <circle cx="120" cy="120" r="104" fill="#E8DDC8"/>
-          <circle cx="120" cy="120" r="96" fill="none" stroke="#D9CDB8" stroke-width="1.5"/>
+          <circle cx="120" cy="120" r="104" fill="#E2E7EE"/>
+          <circle cx="120" cy="120" r="96" fill="none" stroke="#CBD3DE" stroke-width="1.5"/>
         </g>
-        <path class="mv-hilo" d="M78 78L162 162" fill="none" stroke="#23396E" stroke-width="2" stroke-linecap="round"/>
+        <path class="mv-hilo" d="M78 78L162 162" fill="none" stroke="#23396E" stroke-width="2" stroke-linecap="round" pathLength="1"/>
         <g class="mv-taza mv-taza--a">
           <g transform="translate(78 78)">
             <use href="#s-plato"/>
             <circle class="mv-cafe" r="13.5" fill="#6B4528"/>
             <circle class="mv-poso" r="8.5" fill="none" stroke="#6B4528" stroke-width="1.5"/>
-            <circle class="mv-vapor" r="14" fill="none" stroke="#6B4528" stroke-width="1"/>
+            <path class="vapor" d="M0 -15c-4-4 4-7 0-11s4-7 0-11s4-7 0-6" fill="none" stroke="#5E554A" stroke-width="1.5" stroke-linecap="round"/>
           </g>
         </g>
         <g class="mv-taza mv-taza--b">
@@ -104,7 +100,7 @@
             <use href="#s-plato"/>
             <circle class="mv-cafe" r="13.5" fill="#6B4528"/>
             <circle class="mv-poso" r="8.5" fill="none" stroke="#6B4528" stroke-width="1.5"/>
-            <circle class="mv-vapor" r="14" fill="none" stroke="#6B4528" stroke-width="1"/>
+            <path class="vapor" d="M0 -15c-4-4 4-7 0-11s4-7 0-11s4-7 0-6" fill="none" stroke="#5E554A" stroke-width="1.5" stroke-linecap="round"/>
           </g>
         </g>
         <g class="mv-cartel"><use href="#s-cartel"/></g>
@@ -115,7 +111,7 @@
           <span data-l="es">Dos tazas y un porqué.</span><span data-l="en">Two cups and a reason.</span>
         </span>
         <button type="button" class="btn btn--texto mesa-viva__otra" data-mesa-reproducir>
-          <span data-l="es">Servir otra vez</span><span data-l="en">Pour again</span>
+          <span data-l="es">Servir un café</span><span data-l="en">Pour a coffee</span>
         </button>
       </figcaption>
     </figure>
@@ -126,31 +122,25 @@
         <span data-l="en">You won't know who.<br> You'll know why.</span>
       </p>
       <p class="portada__entradilla">
-        <span data-l="es">Kith junta a dos profesionales que pueden ayudarse, les reserva mesa en un bar y no les dice nada más que el motivo. Al terminar el café, se ven las caras de verdad. Esta guía es la mesa puesta: todo lo que hace falta para que cualquier pantalla de Kith se sienta igual de tranquila.</span>
-        <span data-l="en">Kith pairs two professionals who can help each other, books them a table at a bar and tells them nothing but the reason. When the coffee's done, they find out who they've been talking to. This guide is the table, set: everything a Kith screen needs to feel just as calm.</span>
+        <span data-l="es">Kith junta a dos profesionales que pueden ayudarse, les reserva mesa en un bar y no les dice nada más que el motivo. Al terminar el café, se ven las caras de verdad. Esta guía es la mesa puesta: lo que necesita cualquier pantalla de Kith para sonar, verse y moverse igual.</span>
+        <span data-l="en">Kith pairs two professionals who can help each other, books them a table at a bar and tells them nothing but the reason. When the coffee's done, they find out who they've been talking to. This guide is the table, set: what any Kith screen needs to sound, look and move the same way.</span>
       </p>
-      <nav class="indice" aria-labelledby="indice-titulo">
-        <h2 class="indice__titulo kith-etiqueta" id="indice-titulo"><span data-l="es">en este número</span><span data-l="en">in this issue</span></h2>
-        <ol>
-          <li><a href="#concepto"><span data-l="es">Concepto</span><span data-l="en">The idea</span></a></li>
-          <li><a href="#logo">Logo</a></li>
-          <li><a href="#simbolo"><span data-l="es">Símbolo</span><span data-l="en">Symbol</span></a></li>
-          <li><a href="#color">Color</a></li>
-          <li><a href="#tipografia"><span data-l="es">Tipografía</span><span data-l="en">Typography</span></a></li>
-          <li><a href="#componentes"><span data-l="es">Componentes</span><span data-l="en">Components</span></a></li>
-          <li><a href="#voz"><span data-l="es">Voz</span><span data-l="en">Voice</span></a></li>
-          <li><a href="#movimiento"><span data-l="es">Movimiento</span><span data-l="en">Motion</span></a></li>
-        </ol>
+      <nav class="indice" aria-label="Capítulos de la guía" data-aria-en="Guide chapters">
+        <a href="#concepto"><span data-l="es">Concepto</span><span data-l="en">The idea</span></a>
+        <a href="#logo">Logo</a>
+        <a href="#simbolo"><span data-l="es">Símbolo</span><span data-l="en">Symbol</span></a>
+        <a href="#color">Color</a>
+        <a href="#tipografia"><span data-l="es">Tipografía</span><span data-l="en">Typography</span></a>
+        <a href="#componentes"><span data-l="es">Componentes</span><span data-l="en">Components</span></a>
+        <a href="#voz"><span data-l="es">Voz</span><span data-l="en">Voice</span></a>
+        <a href="#movimiento"><span data-l="es">Movimiento</span><span data-l="en">Motion</span></a>
       </nav>
     </div>
   </div>
 </section>
 
-<!-- 1. CONCEPTO -->
+<!-- CONCEPTO -->
 <section class="capitulo" id="concepto" aria-labelledby="concepto-t">
-  <div class="capitulo__margen">
-    <p class="kith-etiqueta">1</p>
-  </div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="concepto-t"><span data-l="es">A ciegas, no a oscuras</span><span data-l="en">Blind, not in the dark</span></h2>
 
@@ -176,28 +166,27 @@
       </div>
       <div class="principio">
         <h3><span data-l="es">La mesa es la interfaz</span><span data-l="en">The table is the interface</span></h3>
-        <p><span data-l="es">La app dura poco en pantalla. Lo importante pasa en el bar, así que las pantallas son cortas, quietas y se apartan.</span><span data-l="en">The app barely stays on screen. What matters happens at the bar, so screens are short, still and get out of the way.</span></p>
+        <p><span data-l="es">La app dura poco en pantalla. Lo importante pasa en el bar, así que las pantallas son cortas y se apartan pronto.</span><span data-l="en">The app barely stays on screen. What matters happens at the bar, so screens are short, still and get out of the way.</span></p>
       </div>
       <div class="principio">
-        <h3><span data-l="es">Sin prisa</span><span data-l="en">No rush</span></h3>
-        <p><span data-l="es">Un café dura una hora. Nada parpadea, nada cuenta hacia atrás para meter presión. El ritmo es el de una mañana tranquila.</span><span data-l="en">A coffee takes an hour. Nothing blinks, nothing counts down to pressure you. The pace is a slow morning.</span></p>
+        <h3><span data-l="es">Nada corre más que el café</span><span data-l="en">Nothing moves faster than the coffee</span></h3>
+        <p><span data-l="es">Un café dura una hora. Nada parpadea ni cuenta hacia atrás para meter presión. La app va al ritmo de la mesa.</span><span data-l="en">A coffee takes an hour. Nothing blinks or counts down to pressure you. The app keeps the table's pace.</span></p>
       </div>
     </div>
 
     <h3 class="subtitulo"><span data-l="es">Cómo funciona, en cinco momentos</span><span data-l="en">How it works, in five moments</span></h3>
     <ol class="momentos">
-      <li><span class="kith-etiqueta">1</span><b><span data-l="es">Alta</span><span data-l="en">Sign up</span></b><span data-l="es">Entras con Apple y contestas qué buscas y en qué puedes ayudar.</span><span data-l="en">Sign in with Apple and say what you need and how you can help.</span></li>
-      <li><span class="kith-etiqueta">2</span><b><span data-l="es">El porqué</span><span data-l="en">The reason</span></b><span data-l="es">Claude junta a dos personas que ganan las dos y os reserva día, hora y bar.</span><span data-l="en">Claude pairs two people who both win and books a day, a time and a bar.</span></li>
-      <li><span class="kith-etiqueta">3</span><b><span data-l="es">Aceptas</span><span data-l="en">You say yes</span></b><span data-l="es">Solo ves el motivo. Aceptas o dices «ahora no».</span><span data-l="en">You only see the reason. Accept, or say "not now".</span></li>
-      <li><span class="kith-etiqueta">4</span><b><span data-l="es">Os buscáis</span><span data-l="en">You find each other</span></b><span data-l="es">En el bar, una flecha y una distancia os acercan.</span><span data-l="en">At the bar, an arrow and a distance bring you together.</span></li>
-      <li><span class="kith-etiqueta">5</span><b><span data-l="es">Fin del café</span><span data-l="en">Coffee's done</span></b><span data-l="es">Pasada la hora, y si fuisteis los dos, se revela todo.</span><span data-l="en">After the hour, and only if you both came, everything is revealed.</span></li>
+      <li><b><span data-l="es">Alta</span><span data-l="en">Sign up</span></b><span data-l="es">Entras con Apple y contestas qué buscas y en qué puedes ayudar.</span><span data-l="en">Sign in with Apple and say what you need and how you can help.</span></li>
+      <li><b><span data-l="es">El porqué</span><span data-l="en">The reason</span></b><span data-l="es">Claude junta a dos personas que ganan las dos y os reserva día, hora y bar.</span><span data-l="en">Claude pairs two people who both win and books a day, a time and a bar.</span></li>
+      <li><b><span data-l="es">Aceptas</span><span data-l="en">You say yes</span></b><span data-l="es">Solo ves el motivo. Aceptas o dices «ahora no».</span><span data-l="en">You only see the reason. Accept, or say "not now".</span></li>
+      <li><b><span data-l="es">Os buscáis</span><span data-l="en">You find each other</span></b><span data-l="es">En el bar, una flecha y una distancia os acercan.</span><span data-l="en">At the bar, an arrow and a distance bring you together.</span></li>
+      <li><b><span data-l="es">Fin del café</span><span data-l="en">Coffee's done</span></b><span data-l="es">Pasada la hora, y si fuisteis los dos, se revela todo.</span><span data-l="en">After the hour, and only if you both came, everything is revealed.</span></li>
     </ol>
   </div>
 </section>
 
-<!-- 2. LOGO -->
+<!-- LOGO -->
 <section class="capitulo" id="logo" aria-labelledby="logo-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">2</p></div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="logo-t"><span data-l="es">El punto de la i es una taza</span><span data-l="en">The dot on the i is a cup</span></h2>
     <p class="texto">
@@ -265,9 +254,8 @@
   </div>
 </section>
 
-<!-- 3. SÍMBOLO -->
+<!-- SÍMBOLO -->
 <section class="capitulo" id="simbolo" aria-labelledby="simbolo-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">3</p></div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="simbolo-t"><span data-l="es">La mesa para dos</span><span data-l="en">A table for two</span></h2>
     <p class="texto">
@@ -300,19 +288,19 @@
     <ol class="fotogramas">
       <li>
         <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#s-mesa"/><use href="#s-taza" transform="translate(56 56)" opacity=".55"/><use href="#s-taza" transform="translate(184 184) rotate(180)" opacity=".55"/></svg>
-        <p><span class="kith-etiqueta">1</span><span data-l="es">Os sirven. Las tazas entran desde fuera y se posan con un rebote mínimo.</span><span data-l="en">Coffee's served. The cups slide in and settle with the smallest bounce.</span></p>
+        <p><span data-l="es">Os sirven. Las tazas llegan desde fuera y se posan sin rebote.</span><span data-l="en">Coffee's served. The cups slide in and settle, no bounce.</span></p>
       </li>
       <li>
         <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#s-mesa"/><use href="#s-taza" transform="translate(78 78)"/><use href="#s-taza" transform="translate(162 162) rotate(180)"/><use href="#s-cartel"/></svg>
-        <p><span class="kith-etiqueta">2</span><span data-l="es">Aparece el porqué. El cartel cae en el centro.</span><span data-l="en">The reason appears. The sign lands in the middle.</span></p>
+        <p><span data-l="es">Aparece el porqué. El cartel se desliza hasta el centro.</span><span data-l="en">The reason appears. The sign slides to the middle.</span></p>
       </li>
       <li>
-        <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#s-mesa"/><use href="#s-taza" transform="translate(78 78)"/><use href="#s-taza" transform="translate(162 162) rotate(180)"/><use href="#s-cartel"/><circle cx="78" cy="78" r="22" fill="none" stroke="#6B4528" stroke-width="1" opacity=".5"/><circle cx="162" cy="162" r="22" fill="none" stroke="#6B4528" stroke-width="1" opacity=".5"/></svg>
-        <p><span class="kith-etiqueta">3</span><span data-l="es">La hora. El vapor sube despacio, dos veces.</span><span data-l="en">The hour. Steam rises slowly, twice.</span></p>
+        <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#s-mesa"/><use href="#s-taza" transform="translate(78 78)"/><use href="#s-taza" transform="translate(162 162) rotate(180)"/><use href="#s-cartel"/><path d="M78 63c-4-4 4-7 0-11s4-7 0-11s4-7 0-6M162 177c4 4-4 7 0 11s-4 7 0 11s-4 7 0 6" fill="none" stroke="#5E554A" stroke-width="1.5" stroke-linecap="round" opacity=".7"/></svg>
+        <p><span data-l="es">La hora. El vapor sube despacio, dos veces.</span><span data-l="en">The hour. Steam rises slowly, twice.</span></p>
       </li>
       <li>
         <svg viewBox="0 0 240 240" aria-hidden="true"><use href="#s-mesa"/><path d="M78 78L162 162" stroke="#23396E" stroke-width="2" stroke-linecap="round"/><use href="#s-taza-vacia" transform="translate(78 78)"/><use href="#s-taza-vacia" transform="translate(162 162) rotate(180)"/></svg>
-        <p><span class="kith-etiqueta">4</span><span data-l="es">Fin del café. Las tazas se vacían, el cartel se va y queda un hilo entre los dos.</span><span data-l="en">Coffee's done. The cups empty, the sign goes and a thread remains between you.</span></p>
+        <p><span data-l="es">Fin del café. Las tazas se vacían, el cartel se va y queda un hilo entre los dos.</span><span data-l="en">Coffee's done. The cups empty, the sign goes and a thread remains between you.</span></p>
       </li>
     </ol>
 
@@ -327,14 +315,13 @@
   </div>
 </section>
 
-<!-- 4. COLOR -->
+<!-- COLOR -->
 <section class="capitulo" id="color" aria-labelledby="color-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">4</p></div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="color-t"><span data-l="es">Papel, tinta y un café</span><span data-l="en">Paper, ink and a coffee</span></h2>
     <p class="texto">
-      <span data-l="es">Una página de Kith es sobre todo papel. La tinta escribe, el azul de estilográfica marca lo que se puede tocar y el café solo aparece en las tazas y en algún dato. Pulsa un color para copiar su código.</span>
-      <span data-l="en">A Kith page is mostly paper. Ink writes, fountain-pen blue marks what you can tap, and coffee only shows up in the cups and the odd figure. Tap a colour to copy its code.</span>
+      <span data-l="es">Una página de Kith es sobre todo papel. La tinta escribe, el azul de estilográfica marca lo que se puede tocar y el café solo aparece en las tazas. Pulsa un color para copiar su código.</span>
+      <span data-l="en">A Kith page is mostly paper. Ink writes, fountain-pen blue marks what you can tap, and coffee only shows up in the cups. Tap a colour to copy its code.</span>
     </p>
 
     <div class="proporcion" role="img" aria-label="Proporción de uso: papel 68 por ciento, tinta 16, hondo 8, leche 5, azul 2, café 1" data-aria-en="Share of use: paper 68 percent, ink 16, deep 8, milk 5, blue 2, coffee 1">
@@ -348,41 +335,41 @@
     <p class="kith-etiqueta proporcion__pie"><span data-l="es">proporción en una pantalla tipo: 68 papel, 16 tinta, 8 hondo, 5 leche, 2 azul, 1 café</span><span data-l="en">share of a typical screen: 68 paper, 16 ink, 8 deep, 5 milk, 2 blue, 1 coffee</span></p>
 
     <div class="muestras">
-      <button type="button" class="muestra muestra--papel" data-hex="#F3EBDD">
+      <button type="button" class="muestra muestra--papel" data-hex="#F4F6F9">
         <span class="muestra__nombre">Papel</span>
-        <span class="muestra__hex kith-etiqueta">#F3EBDD</span>
-        <span class="muestra__rol"><span data-l="es">Fondo de todo. Papel sin estucar.</span><span data-l="en">Background for everything. Uncoated paper.</span></span>
-        <span class="muestra__ratio kith-etiqueta"><span data-l="es">tinta encima</span><span data-l="en">ink on top</span> 14.64:1</span>
+        <span class="muestra__hex kith-etiqueta">#F4F6F9</span>
+        <span class="muestra__rol"><span data-l="es">Fondo de todo. Papel de carta con un punto de azul.</span><span data-l="en">Background for everything. Letter paper with a hint of blue.</span></span>
+        <span class="muestra__ratio kith-etiqueta"><span data-l="es">tinta encima</span><span data-l="en">ink on top</span> 16.01:1</span>
       </button>
       <button type="button" class="muestra muestra--tinta" data-hex="#1D1A16">
         <span class="muestra__nombre">Tinta</span>
         <span class="muestra__hex kith-etiqueta">#1D1A16</span>
         <span class="muestra__rol"><span data-l="es">Texto, trazo, botón principal.</span><span data-l="en">Text, line work, primary button.</span></span>
-        <span class="muestra__ratio kith-etiqueta"><span data-l="es">leche encima</span><span data-l="en">milk on top</span> 16.23:1</span>
+        <span class="muestra__ratio kith-etiqueta"><span data-l="es">leche encima</span><span data-l="en">milk on top</span> 17.33:1</span>
       </button>
       <button type="button" class="muestra muestra--azul" data-hex="#23396E">
         <span class="muestra__nombre"><span data-l="es">Azul estilográfica</span><span data-l="en">Fountain-pen blue</span></span>
         <span class="muestra__hex kith-etiqueta">#23396E</span>
         <span class="muestra__rol"><span data-l="es">Enlaces, foco, selección. Lo que se toca.</span><span data-l="en">Links, focus, selection. What you can touch.</span></span>
-        <span class="muestra__ratio kith-etiqueta"><span data-l="es">sobre papel</span><span data-l="en">on paper</span> 9.43:1</span>
+        <span class="muestra__ratio kith-etiqueta"><span data-l="es">sobre papel</span><span data-l="en">on paper</span> 10.31:1</span>
       </button>
-      <button type="button" class="muestra muestra--hondo" data-hex="#E8DDC8">
+      <button type="button" class="muestra muestra--hondo" data-hex="#E2E7EE">
         <span class="muestra__nombre">Hondo</span>
-        <span class="muestra__hex kith-etiqueta">#E8DDC8</span>
+        <span class="muestra__hex kith-etiqueta">#E2E7EE</span>
         <span class="muestra__rol"><span data-l="es">La mesa. Superficies hundidas.</span><span data-l="en">The table. Sunken surfaces.</span></span>
-        <span class="muestra__ratio kith-etiqueta"><span data-l="es">tinta encima</span><span data-l="en">ink on top</span> 12.88:1</span>
+        <span class="muestra__ratio kith-etiqueta"><span data-l="es">tinta encima</span><span data-l="en">ink on top</span> 13.95:1</span>
       </button>
-      <button type="button" class="muestra muestra--leche" data-hex="#FBF7F0">
+      <button type="button" class="muestra muestra--leche" data-hex="#FFFFFF">
         <span class="muestra__nombre">Leche</span>
-        <span class="muestra__hex kith-etiqueta">#FBF7F0</span>
-        <span class="muestra__rol"><span data-l="es">Loza, tarjetas, campos.</span><span data-l="en">Crockery, cards, fields.</span></span>
-        <span class="muestra__ratio kith-etiqueta"><span data-l="es">tinta encima</span><span data-l="en">ink on top</span> 16.23:1</span>
+        <span class="muestra__hex kith-etiqueta">#FFFFFF</span>
+        <span class="muestra__rol"><span data-l="es">Loza, campos, la tarjeta a ciegas.</span><span data-l="en">Crockery, fields, the blind card.</span></span>
+        <span class="muestra__ratio kith-etiqueta"><span data-l="es">tinta encima</span><span data-l="en">ink on top</span> 17.33:1</span>
       </button>
       <button type="button" class="muestra muestra--cafe" data-hex="#6B4528">
         <span class="muestra__nombre"><span data-l="es">Café</span><span data-l="en">Coffee</span></span>
         <span class="muestra__hex kith-etiqueta">#6B4528</span>
-        <span class="muestra__rol"><span data-l="es">Solo en tazas y cifras cortas.</span><span data-l="en">Only in cups and short figures.</span></span>
-        <span class="muestra__ratio kith-etiqueta"><span data-l="es">sobre papel</span><span data-l="en">on paper</span> 7.08:1</span>
+        <span class="muestra__rol"><span data-l="es">Solo ilustración: el café de las tazas.</span><span data-l="en">Illustration only: the coffee in the cups.</span></span>
+        <span class="muestra__ratio kith-etiqueta"><span data-l="es">sobre papel</span><span data-l="en">on paper</span> 7.74:1</span>
       </button>
     </div>
     <p class="copiado kith-etiqueta" role="status" aria-live="polite"></p>
@@ -392,9 +379,9 @@
       <caption class="visually-hidden"><span data-l="es">Contraste de los colores secundarios y de estado</span><span data-l="en">Contrast of secondary and state colours</span></caption>
       <thead><tr><th scope="col">Token</th><th scope="col">Hex</th><th scope="col"><span data-l="es">Sobre</span><span data-l="en">On</span></th><th scope="col"><span data-l="es">Ratio</span><span data-l="en">Ratio</span></th></tr></thead>
       <tbody>
-        <tr><td><span class="punto" style="background:#5E554A"></span>tinta-2</td><td>#5E554A</td><td><span data-l="es">papel</span><span data-l="en">paper</span></td><td>6.17:1 AA</td></tr>
-        <tr><td><span class="punto" style="background:#8A7D6B"></span>borde-campo</td><td>#8A7D6B</td><td><span data-l="es">papel</span><span data-l="en">paper</span></td><td><span data-l="es">3.39:1 (componentes)</span><span data-l="en">3.39:1 (components)</span></td></tr>
-        <tr><td><span class="punto" style="background:#D9CDB8"></span><span data-l="es">línea</span><span data-l="en">line</span></td><td>#D9CDB8</td><td><span data-l="es">papel</span><span data-l="en">paper</span></td><td><span data-l="es">1.33:1, solo decorativa</span><span data-l="en">1.33:1, decorative only</span></td></tr>
+        <tr><td><span class="punto" style="background:#5E554A"></span>tinta-2</td><td>#5E554A</td><td><span data-l="es">papel</span><span data-l="en">paper</span></td><td>6.75:1 AA</td></tr>
+        <tr><td><span class="punto" style="background:#74808F"></span>borde-campo</td><td>#74808F</td><td><span data-l="es">papel</span><span data-l="en">paper</span></td><td><span data-l="es">3.71:1 (componentes)</span><span data-l="en">3.71:1 (components)</span></td></tr>
+        <tr><td><span class="punto" style="background:#CBD3DE"></span><span data-l="es">línea</span><span data-l="en">line</span></td><td>#CBD3DE</td><td><span data-l="es">papel</span><span data-l="en">paper</span></td><td><span data-l="es">1.39:1, solo decorativa</span><span data-l="en">1.39:1, decorative only</span></td></tr>
         <tr><td><span class="punto" style="background:#2E6B46"></span>ok</td><td>#2E6B46</td><td><span data-l="es">su suave</span><span data-l="en">its tint</span> #E2EDDF</td><td>5.26:1 AA</td></tr>
         <tr><td><span class="punto" style="background:#865608"></span><span data-l="es">aviso</span><span data-l="en">notice</span></td><td>#865608</td><td><span data-l="es">su suave</span><span data-l="en">its tint</span> #F6E7C9</td><td>5.13:1 AA</td></tr>
         <tr><td><span class="punto" style="background:#A1342A"></span>error</td><td>#A1342A</td><td><span data-l="es">su suave</span><span data-l="en">its tint</span> #F6DFD9</td><td>5.42:1 AA</td></tr>
@@ -404,14 +391,13 @@
   </div>
 </section>
 
-<!-- 5. TIPOGRAFÍA -->
+<!-- TIPOGRAFÍA -->
 <section class="capitulo" id="tipografia" aria-labelledby="tipo-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">5</p></div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="tipo-t"><span data-l="es">Tres voces en la misma página</span><span data-l="en">Three voices on one page</span></h2>
 
     <div class="especimen especimen--display">
-      <p class="especimen__meta kith-etiqueta">Newsreader, <span data-l="es">titulares y el porqué</span><span data-l="en">headlines and the reason</span></p>
+      <h3 class="especimen__meta">Newsreader, <span data-l="es">titulares y el porqué</span><span data-l="en">headlines and the reason</span></h3>
       <p class="especimen__muestra-display"><span data-l="es">Os hemos reservado mesa.</span><span data-l="en">We saved you a table.</span></p>
       <p class="kith-porque especimen__porque"><span data-l="es">«Tú buscas a alguien que haya montado un equipo comercial desde cero. Esta persona lo ha hecho dos veces y ahora necesita ayuda con el diseño de su producto.»</span><span data-l="en">"You're looking for someone who has built a sales team from scratch. This person has done it twice, and now needs help with product design."</span></p>
       <p class="especimen__nota"><span data-l="es">Serif editorial con eje de tamaño óptico: a 72 se afila para titular, a 16 se abre para leer. La itálica ligera se reserva para el porqué, la única frase escrita solo para ti.</span><span data-l="en">An editorial serif with an optical-size axis: at 72 it sharpens for headlines, at 16 it opens up for reading. The light italic is kept for the reason, the one sentence written just for you.</span></p>
@@ -419,12 +405,12 @@
 
     <div class="especimen-par">
       <div class="especimen">
-        <p class="especimen__meta kith-etiqueta">Schibsted Grotesk, <span data-l="es">lectura e interfaz</span><span data-l="en">reading and interface</span></p>
+        <h3 class="especimen__meta">Schibsted Grotesk, <span data-l="es">lectura e interfaz</span><span data-l="en">reading and interface</span></h3>
         <p class="especimen__muestra-body"><span data-l="es">Si no puedes ir, avisa antes de las 21:00 del día anterior y buscamos otra fecha. No pasa nada.</span><span data-l="en">If you can't make it, tell us before 9 pm the day before and we'll find another date. No harm done.</span></p>
         <p class="especimen__nota"><span data-l="es">Una grotesca nacida en una redacción de prensa. Clara, algo estrecha, sin adornos. Pesos 400, 500 y 600.</span><span data-l="en">A grotesque born in a newsroom. Clear, slightly narrow, no frills. Weights 400, 500 and 600.</span></p>
       </div>
       <div class="especimen">
-        <p class="especimen__meta kith-etiqueta">Fragment Mono, <span data-l="es">horas, distancias, etiquetas</span><span data-l="en">times, distances, labels</span></p>
+        <h3 class="especimen__meta">Fragment Mono, <span data-l="es">horas, distancias, etiquetas</span><span data-l="en">times, distances, labels</span></h3>
         <p class="especimen__muestra-mono">mar 15 dic, 9:30<br>12 m<br>0:58 / 1:00</p>
         <p class="especimen__nota"><span data-l="es">Para lo que se mide. Siempre en minúsculas, nunca en párrafos.</span><span data-l="en">For what gets measured. Always lowercase, never in paragraphs.</span></p>
       </div>
@@ -444,9 +430,8 @@
   </div>
 </section>
 
-<!-- 6. COMPONENTES -->
+<!-- COMPONENTES -->
 <section class="capitulo" id="componentes" aria-labelledby="comp-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">6</p></div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="comp-t"><span data-l="es">Lo que se toca</span><span data-l="en">What you touch</span></h2>
 
@@ -459,7 +444,7 @@
         <button type="button" class="btn btn--texto"><span data-l="es">Cambiar la hora</span><span data-l="en">Change the time</span></button>
         <span class="fila-botones__par"><button type="button" class="btn btn--principal" disabled><span data-l="es">Fin del café</span><span data-l="en">Coffee's done</span></button><span class="kith-etiqueta"><span data-l="es">se abre pasada la hora</span><span data-l="en">opens after the hour</span></span></span>
       </div>
-      <p class="comp-nota"><span data-l="es">Todos miden 48 px de alto y son redondos como el borde de una taza. El principal va en tinta, no en color: en Kith la acción importante es sobria. Desactivado, «Fin del café» explica por qué en el texto de al lado, nunca solo con el gris.</span><span data-l="en">They're all 48 px tall and round like the rim of a cup. The primary one is ink, not colour: on Kith the important action is calm. When "Coffee's done" is disabled, the text next to it says why, never just the grey.</span></p>
+      <p class="comp-nota"><span data-l="es">Todos miden 48 px de alto y son redondos como el borde de una taza. El principal va en tinta, no en color: en Kith la acción importante es sobria. Desactivado, «Fin del café» explica por qué en el texto de al lado, nunca solo con el gris.</span><span data-l="en">They're all 48 px tall and round like the rim of a cup. The primary one is ink, not colour: on Kith the important action is plain. When "Coffee's done" is disabled, the text next to it says why, never just the grey.</span></p>
     </div>
 
     <div class="comp-bloque comp-bloque--doble">
@@ -501,13 +486,13 @@
         <div class="ciega-demo__fila">
           <article class="ciega" id="panel-ciega" role="tabpanel" aria-labelledby="tab-antes" data-fase="antes">
             <header class="ciega__cabeza">
-              <span class="kith-etiqueta"><span data-l="es">tu próximo café</span><span data-l="en">your next coffee</span></span>
+              <span class="ciega__titulo"><span data-l="es">Tu próximo café</span><span data-l="en">Your next coffee</span></span>
               <span class="ciega__marca" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#s-mini-a"/></svg></span>
             </header>
-            <p class="ciega__cuando"><span class="num" aria-hidden="true">1</span><span data-l="es">Martes 15, 9:30</span><span data-l="en">Tuesday 15th, 9:30</span></p>
+            <p class="ciega__cuando"><span data-l="es">Martes 15, 9:30</span><span data-l="en">Tuesday 15th, 9:30</span></p>
             <p class="ciega__donde kith-etiqueta"><span data-l="es">café alameda, calle de ejemplo 12 (bar de ejemplo)</span><span data-l="en">café alameda, 12 example street (sample bar)</span></p>
 
-            <div class="ciega__quien" aria-live="polite"><span class="num" aria-hidden="true">2</span>
+            <div class="ciega__quien" aria-live="polite">
               <div class="ciega__huecos">
                 <span class="hueco hueco--nombre"><span class="visually-hidden" data-l="es">Nombre oculto hasta el fin del café</span><span class="visually-hidden" data-l="en">Name hidden until coffee's done</span></span>
                 <span class="hueco hueco--cargo"></span>
@@ -521,15 +506,15 @@
               </div>
             </div>
 
-            <div class="ciega__porque" data-solo="antes fin"><span class="num" aria-hidden="true">3</span>
-              <p class="kith-etiqueta"><span data-l="es">por qué os juntamos</span><span data-l="en">why we paired you</span></p>
+            <div class="ciega__porque" data-solo="antes fin">
+              <p class="ciega__rotulo"><span data-l="es">Por qué os juntamos</span><span data-l="en">Why we paired you</span></p>
               <p class="kith-porque"><span data-l="es">Tú buscas a alguien que haya montado un equipo comercial desde cero. Esta persona lo ha hecho dos veces y ahora necesita ayuda con el diseño de su producto.</span><span data-l="en">You're looking for someone who has built a sales team from scratch. This person has done it twice, and now needs help with product design.</span></p>
             </div>
 
             <div class="ciega__brujula" data-solo="bar">
               <svg class="brujula" viewBox="0 0 120 120" aria-hidden="true">
-                <circle cx="60" cy="60" r="56" fill="none" stroke="#D9CDB8" stroke-width="1.5"/>
-                <circle cx="60" cy="60" r="38" fill="none" stroke="#D9CDB8" stroke-width="1.5" stroke-dasharray="2 5"/>
+                <circle cx="60" cy="60" r="56" fill="none" stroke="#CBD3DE" stroke-width="1.5"/>
+                <circle cx="60" cy="60" r="38" fill="none" stroke="#CBD3DE" stroke-width="1.5" stroke-dasharray="2 5"/>
                 <g class="brujula__flecha"><path d="M60 18L74 62H46Z" fill="#23396E"/><circle cx="60" cy="60" r="6" fill="#1D1A16"/></g>
               </svg>
               <div>
@@ -538,7 +523,7 @@
               </div>
             </div>
 
-            <footer class="ciega__acciones"><span class="num" aria-hidden="true">4</span>
+            <footer class="ciega__acciones">
               <div data-solo="antes">
                 <button type="button" class="btn btn--principal"><span data-l="es">Aceptar el café</span><span data-l="en">Accept the coffee</span></button>
                 <button type="button" class="btn btn--contorno"><span data-l="es">Ahora no</span><span data-l="en">Not now</span></button>
@@ -588,9 +573,8 @@
   </div>
 </section>
 
-<!-- 7. VOZ -->
+<!-- VOZ -->
 <section class="capitulo capitulo--noche" id="voz" data-tema="noche" aria-labelledby="voz-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">7</p></div>
   <div class="capitulo__cuerpo">
     <h2 class="capitulo__titulo" id="voz-t"><span data-l="es">Como quien te presenta a alguien en la barra</span><span data-l="en">Like someone introducing you at the bar</span></h2>
     <p class="texto">
@@ -598,9 +582,21 @@
       <span data-l="en">Kith talks like the waiter who knows you: few words, specific, unhurried, no back-patting. It says day, time, place and reason. It never pretends to be your friend and never sells.</span>
     </p>
 
+    <figure class="correccion" data-probeta="correccion">
+      <p class="correccion__linea">
+        <span data-l="es"><del class="correccion__vieja">Rechazar<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7C30 5 64 8 98 5" pathLength="1"/></svg></del> <ins class="correccion__nueva">Ahora no</ins></span>
+        <span data-l="en"><del class="correccion__vieja">Decline<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7C30 5 64 8 98 5" pathLength="1"/></svg></del> <ins class="correccion__nueva">Not now</ins></span>
+      </p>
+      <figcaption>
+        <span data-l="es">Así corrige Kith: tacha a la vista y escribe la palabra buena al lado. Tachado y palabra nueva en 1600 ms, con la curva de pluma.</span>
+        <span data-l="en">This is how Kith corrects itself: strike out in plain sight, then write the right word beside it. Strike and new word in 1600 ms, on the pen curve.</span>
+        <button type="button" class="btn btn--contorno" data-repetir="correccion"><span data-l="es">Corregir otra vez</span><span data-l="en">Correct again</span></button>
+      </figcaption>
+    </figure>
+
     <div class="dice">
       <div class="dice__col">
-        <h3 class="kith-etiqueta"><span data-l="es">decimos</span><span data-l="en">we say</span></h3>
+        <h3 class="dice__titulo"><span data-l="es">Decimos</span><span data-l="en">We say</span></h3>
         <ul>
           <li><span data-l="es">Os hemos reservado mesa.</span><span data-l="en">We saved you a table.</span></li>
           <li><span data-l="es">Ahora no.</span><span data-l="en">Not now.</span></li>
@@ -610,7 +606,7 @@
         </ul>
       </div>
       <div class="dice__col dice__col--no">
-        <h3 class="kith-etiqueta"><span data-l="es">no decimos</span><span data-l="en">we don't say</span></h3>
+        <h3 class="dice__titulo"><span data-l="es">No decimos</span><span data-l="en">We don't say</span></h3>
         <ul>
           <li><span data-l="es">¡Tenemos tu match perfecto!</span><span data-l="en">We found your perfect match!</span></li>
           <li><span data-l="es">Rechazar</span><span data-l="en">Decline</span></li>
@@ -633,44 +629,109 @@
   </div>
 </section>
 
-<!-- 8. MOVIMIENTO -->
+<!-- MOVIMIENTO -->
 <section class="capitulo" id="movimiento" aria-labelledby="mov-t">
-  <div class="capitulo__margen"><p class="kith-etiqueta">8</p></div>
   <div class="capitulo__cuerpo">
-    <h2 class="capitulo__titulo" id="mov-t"><span data-l="es">Al ritmo de una mañana tranquila</span><span data-l="en">At the pace of a slow morning</span></h2>
+    <h2 class="capitulo__titulo" id="mov-t"><span data-l="es">Se mueve como la tinta</span><span data-l="en">It moves like ink</span></h2>
     <p class="texto">
-      <span data-l="es">Nada se mueve porque sí. Se mueve lo que tú tocas y lo que cambia de estado: una taza que llega, una tarjeta que se gira, un nombre que aparece. Si tu sistema pide menos movimiento, todo llega ya colocado.</span>
-      <span data-l="en">Nothing moves for its own sake. What moves is what you touch and what changes state: a cup arriving, a card turning, a name appearing. If your system asks for reduced motion, everything arrives already in place.</span>
+      <span data-l="es">En Kith se mueve lo que se movería encima de una mesa: un trazo de pluma, un sobre que alguien desliza, una taza que se posa. Física lenta, sin rebote y nada que brille. El texto no entra con fundido: está ahí desde el principio. Si tu sistema pide menos movimiento, todo aparece ya colocado.</span>
+      <span data-l="en">On Kith, things move the way they would on a table: a pen stroke, an envelope someone slides across, a cup set down. Slow physics, no bounce, nothing that glows. Text never fades in: it's there from the start. If your system asks for reduced motion, everything is already in place.</span>
     </p>
 
-    <ul class="tiempos" data-tiempos>
-      <li style="--d:160"><span class="kith-etiqueta">--kith-dur-rapida</span><span class="tiempos__ms kith-etiqueta">160 ms</span><span class="tiempos__pista"><span class="tiempos__bola"></span></span><span class="tiempos__uso"><span data-l="es">hover, foco, chips</span><span data-l="en">hover, focus, chips</span></span></li>
-      <li style="--d:240"><span class="kith-etiqueta">--kith-dur-base</span><span class="tiempos__ms kith-etiqueta">240 ms</span><span class="tiempos__pista"><span class="tiempos__bola"></span></span><span class="tiempos__uso"><span data-l="es">paneles, avisos, acordeones</span><span data-l="en">panels, notices, accordions</span></span></li>
-      <li style="--d:600"><span class="kith-etiqueta">--kith-dur-servir</span><span class="tiempos__ms kith-etiqueta">600 ms</span><span class="tiempos__pista"><span class="tiempos__bola"></span></span><span class="tiempos__uso"><span data-l="es">una taza que entra en la mesa</span><span data-l="en">a cup arriving at the table</span></span></li>
-      <li style="--d:900"><span class="kith-etiqueta">--kith-dur-revelar</span><span class="tiempos__ms kith-etiqueta">900 ms</span><span class="tiempos__pista"><span class="tiempos__bola"></span></span><span class="tiempos__uso"><span data-l="es">fin del café: aparece quién era</span><span data-l="en">coffee's done: who it was appears</span></span></li>
-    </ul>
-
-    <div class="mov-demos">
-      <figure class="mov-demo">
-        <div class="escalon" data-escalon aria-hidden="true">
-          <svg viewBox="-34 -34 68 68"><use href="#s-taza"/></svg>
-          <svg viewBox="-34 -34 68 68"><use href="#s-taza"/></svg>
-          <svg viewBox="-34 -34 68 68"><use href="#s-taza"/></svg>
-          <svg viewBox="-34 -34 68 68"><use href="#s-taza"/></svg>
-          <svg viewBox="-34 -34 68 68"><use href="#s-taza"/></svg>
-          <svg viewBox="-34 -34 68 68"><use href="#s-taza"/></svg>
+    <div class="banco">
+      <figure class="probeta" data-probeta="trazo">
+        <div class="probeta__escena probeta__escena--trazo" aria-hidden="true">
+          <p class="probeta__frase"><span data-l="es">Sabrás por qué.</span><span data-l="en">You'll know why.</span><svg class="probeta__subrayado" viewBox="0 0 240 18" preserveAspectRatio="none"><path d="M3 11C46 6 92 5 138 8S206 12 237 6" pathLength="1"/></svg></p>
         </div>
-        <figcaption><span class="kith-etiqueta">--kith-escalon 50 ms</span> <span data-l="es">Las entradas en grupo llegan una detrás de otra, con la curva de posar.</span><span data-l="en">Group entrances arrive one after another, on the settle curve.</span></figcaption>
+        <figcaption>
+          <b><span data-l="es">Trazo de pluma</span><span data-l="en">Pen stroke</span></b>
+          <span data-l="es">Arranca despacio, como una pluma que carga tinta, y acaba firme. Se dibuja una vez y se queda.</span><span data-l="en">It starts slow, like a pen taking up ink, and finishes firm. It draws once and stays.</span>
+          <code>--kith-ease-pluma, 1200 ms</code>
+        </figcaption>
+        <button type="button" class="btn btn--contorno probeta__repetir" data-repetir="trazo"><span data-l="es">Repetir</span><span data-l="en">Replay</span><span class="visually-hidden" data-l="es"> el trazo</span><span class="visually-hidden" data-l="en"> the stroke</span></button>
       </figure>
-      <figure class="mov-demo">
-        <div class="curvas" aria-hidden="true">
-          <svg viewBox="0 0 100 100"><path d="M4 96C26 36 40 4 96 4" fill="none" stroke="#1D1A16" stroke-width="2"/><path d="M4 96H96M4 96V4" stroke="#D9CDB8" stroke-width="1" fill="none"/></svg>
-          <svg viewBox="0 0 100 100"><path d="M4 96C36 -28 59 4 96 4" fill="none" stroke="#23396E" stroke-width="2"/><path d="M4 96H96M4 96V4" stroke="#D9CDB8" stroke-width="1" fill="none"/></svg>
+
+      <figure class="probeta" data-probeta="hoja">
+        <div class="probeta__escena probeta__escena--hoja" aria-hidden="true">
+          <svg class="probeta__sobre" viewBox="0 0 220 140">
+            <rect x="1.5" y="1.5" width="217" height="137" rx="6" fill="#FFFFFF" stroke="#1D1A16" stroke-width="1.75"/>
+            <path d="M3 4l107 74L217 4" fill="none" stroke="#1D1A16" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M3 136l78-56M217 136l-78-56" fill="none" stroke="#CBD3DE" stroke-width="1.5"/>
+            <g transform="translate(170 18)"><rect width="32" height="32" rx="3" fill="#E2E7EE" stroke="#74808F" stroke-width="1" stroke-dasharray="2 2"/><use href="#s-mini-a" color="#23396E"/></g>
+          </svg>
         </div>
-        <figcaption><span class="kith-etiqueta">ease-salida / ease-posar</span> <span data-l="es">Entra rápido y se posa despacio. El rebote es el de una taza sobre su plato, nunca el de una pelota.</span><span data-l="en">Comes in fast, settles slowly. The bounce is a cup on its saucer, never a ball.</span></figcaption>
+        <figcaption>
+          <b><span data-l="es">Hoja</span><span data-l="en">Sheet</span></b>
+          <span data-l="es">El sobre llega un poco torcido y se endereza al posarse, sin pasarse de sitio. Vale para hojas, sobres y la tarjeta que se destapa.</span><span data-l="en">The envelope arrives slightly askew and straightens as it lands, without overshooting. Use it for sheets, envelopes and the card that uncovers.</span>
+          <code>--kith-ease-hoja, 560 ms, <span data-l="es">de -1.2° a 0°</span><span data-l="en">from -1.2° to 0°</span></code>
+        </figcaption>
+        <button type="button" class="btn btn--contorno probeta__repetir" data-repetir="hoja"><span data-l="es">Repetir</span><span data-l="en">Replay</span><span class="visually-hidden" data-l="es"> el sobre</span><span class="visually-hidden" data-l="en"> the envelope</span></button>
+      </figure>
+
+      <figure class="probeta" data-probeta="posar">
+        <div class="probeta__escena probeta__escena--posar" aria-hidden="true">
+          <svg class="probeta__mesa" viewBox="0 0 240 240">
+            <use href="#s-mesa"/>
+            <g class="probeta__taza probeta__taza--a"><use href="#s-taza" transform="translate(78 78)"/></g>
+            <g class="probeta__taza probeta__taza--b"><use href="#s-taza" transform="translate(162 162) rotate(180)"/></g>
+          </svg>
+        </div>
+        <figcaption>
+          <b><span data-l="es">Posar</span><span data-l="en">Set down</span></b>
+          <span data-l="es">Cada taza llega, se posa y se queda. La segunda espera 80 ms a la primera. Sin rebote.</span><span data-l="en">Each cup arrives, settles and stays. The second waits 80 ms for the first. No bounce.</span>
+          <code>--kith-ease-posar, 480 ms + 80 ms</code>
+        </figcaption>
+        <button type="button" class="btn btn--contorno probeta__repetir" data-repetir="posar"><span data-l="es">Repetir</span><span data-l="en">Replay</span><span class="visually-hidden" data-l="es"> las tazas</span><span class="visually-hidden" data-l="en"> the cups</span></button>
       </figure>
     </div>
-    <button type="button" class="btn btn--contorno" data-mov-reproducir><span data-l="es">Reproducir los tiempos</span><span data-l="en">Play the timings</span></button>
+
+    <p class="texto estampa-nota">
+      <span data-l="es">Al pulsar, un botón se estampa: baja 1 px y su sombra de tinta, sólida y sin desenfoque, pasa de 2 px a 0. Pruébalo en cualquier «Repetir».</span>
+      <span data-l="en">When pressed, a button gets stamped: it drops 1 px and its solid ink shadow, with no blur, goes from 2 px to 0. Try it on any "Replay".</span>
+    </p>
+
+    <table class="tabla-mov">
+      <caption class="visually-hidden"><span data-l="es">Curvas y duraciones del movimiento de Kith</span><span data-l="en">Kith motion curves and durations</span></caption>
+      <thead><tr><th scope="col">Token</th><th scope="col"><span data-l="es">Curva</span><span data-l="en">Curve</span></th><th scope="col"><span data-l="es">Duración</span><span data-l="en">Duration</span></th><th scope="col"><span data-l="es">Uso</span><span data-l="en">Use</span></th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row"><code>--kith-ease-pluma</code></th>
+          <td><span class="curva"><svg viewBox="-2 -2 44 44" aria-hidden="true"><path class="curva__ejes" d="M0 0V40H40"/><path class="curva__linea" d="M0 40C22 38 10 0 40 0"/></svg><code>0.55, 0.05, 0.25, 1</code></span></td>
+          <td><code>--kith-dur-trazo</code> 1200 ms</td>
+          <td><span data-l="es">Subrayados y firmas. Una vez, nunca en bucle.</span><span data-l="en">Underlines and signatures. Once, never looped.</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><code>--kith-ease-pluma</code></th>
+          <td><span class="curva"><svg viewBox="-2 -2 44 44" aria-hidden="true"><path class="curva__ejes" d="M0 0V40H40"/><path class="curva__linea" d="M0 40C22 38 10 0 40 0"/></svg><code>0.55, 0.05, 0.25, 1</code></span></td>
+          <td><code>--kith-dur-correccion</code> 1600 ms</td>
+          <td><span data-l="es">Tachar una palabra y escribir la buena al lado.</span><span data-l="en">Striking a word out and writing the right one beside it.</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><code>--kith-ease-hoja</code></th>
+          <td><span class="curva"><svg viewBox="-2 -2 44 44" aria-hidden="true"><path class="curva__ejes" d="M0 0V40H40"/><path class="curva__linea" d="M0 40C12 40 4 0 40 0"/></svg><code>0.3, 0, 0.1, 1</code></span></td>
+          <td><code>--kith-dur-hoja</code> 560 ms</td>
+          <td><span data-l="es">Hojas, sobres y la tarjeta que se destapa al terminar el café.</span><span data-l="en">Sheets, envelopes and the card that uncovers when the coffee's done.</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><code>--kith-ease-posar</code></th>
+          <td><span class="curva"><svg viewBox="-2 -2 44 44" aria-hidden="true"><path class="curva__ejes" d="M0 0V40H40"/><path class="curva__linea" d="M0 40C8 12 8 0 40 0"/></svg><code>0.2, 0.7, 0.2, 1</code></span></td>
+          <td><code>--kith-dur-posar</code> 480 ms<br><code>--kith-escalon-taza</code> 80 ms</td>
+          <td><span data-l="es">Tazas que se posan, de 0.98 a tamaño completo.</span><span data-l="en">Cups being set down, from 0.98 to full size.</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><code>--kith-ease-hoja</code></th>
+          <td><span class="curva"><svg viewBox="-2 -2 44 44" aria-hidden="true"><path class="curva__ejes" d="M0 0V40H40"/><path class="curva__linea" d="M0 40C12 40 4 0 40 0"/></svg><code>0.3, 0, 0.1, 1</code></span></td>
+          <td><code>--kith-dur-vapor</code> 2400 ms × 2</td>
+          <td><span data-l="es">El vapor del símbolo. Es el único bucle: sube dos veces y se para.</span><span data-l="en">The symbol's steam. The only loop: it rises twice and stops.</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><code>--kith-ease-salida</code></th>
+          <td><span class="curva"><svg viewBox="-2 -2 44 44" aria-hidden="true"><path class="curva__ejes" d="M0 0V40H40"/><path class="curva__linea" d="M0 40C8.8 15.6 14.4 0 40 0"/></svg><code>0.22, 0.61, 0.36, 1</code></span></td>
+          <td><code>--kith-dur-hover</code> 200 ms</td>
+          <td><span data-l="es">Hover, foco y la estampa del botón.</span><span data-l="en">Hover, focus and the button stamp.</span></td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </section>
 

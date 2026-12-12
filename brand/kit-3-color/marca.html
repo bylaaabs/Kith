@@ -60,13 +60,13 @@
 <!-- ═══ Portada ═══ -->
 <section class="portada" id="portada" aria-labelledby="lema">
   <div class="envoltura">
-    <svg class="portada__logo entra" style="--i:0" viewBox="0 6 198 94" role="img" aria-labelledby="logoTitulo logoDesc">
+    <svg class="portada__logo entra k-poso" data-estado="lleno" id="heroPoso" style="--i:0" viewBox="0 6 198 94" role="img" aria-labelledby="logoTitulo logoDesc">
       <title id="logoTitulo">Kith</title>
       <desc id="logoDesc">El punto de la i es una taza vista desde arriba. Al terminar el café aparece una cara en el fondo.</desc>
       <path class="letras" fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/>
       <circle cx="75" cy="22" r="10.5" fill="#FFFFFF"/>
-      <g transform="translate(75 22)"><g class="cara" id="heroCara" fill="none" stroke="#FF5A1F" stroke-width="1.7" stroke-linecap="round"></g></g>
-      <circle class="cafe" id="heroCafe" cx="75" cy="22" r="8" fill="#2A120A"/>
+      <g transform="translate(75 22)"><g class="k-poso__cara" id="heroCara" fill="none" stroke="#FF5A1F" stroke-width="1.7" stroke-linecap="round"></g></g>
+      <circle class="k-poso__cafe" cx="75" cy="22" r="8" fill="#2A120A"/>
       <path fill="none" stroke="#2A120A" stroke-width="3.5" stroke-linecap="round" d="M87.25 22A12.25 12.25 0 1 1 62.75 22A12.25 12.25 0 1 1 87.25 22ZM88 22H92"/>
     </svg>
 
@@ -77,7 +77,7 @@
       </h1>
       <div class="entra" style="--i:3">
         <p class="portada__texto">
-          <span lang="es">Kith junta a dos profesionales que pueden ayudarse, les reserva mesa en un bar y no os cuenta quién es el otro hasta que termina el café.</span>
+          <span lang="es">Kith junta a dos profesionales que pueden ayudarse, les reserva mesa en un bar y no les cuenta quién es el otro hasta que termina el café.</span>
           <span lang="en">Kith pairs two professionals who can help each other, books them a table in a bar, and keeps the other person a mystery until the coffee is done.</span>
         </p>
         <div class="portada__acciones">
@@ -105,12 +105,12 @@
     <div class="concepto">
       <div class="concepto__pieza">
         <h3>Kith</h3>
-        <p><span lang="es">Palabra inglesa real para la gente que conoces de verdad. Viene de <em>kith and kin</em>: los tuyos y los de tu sangre. Cuatro letras, ninguna sobra.</span><span lang="en">A real English word for the people you actually know. It comes from <em>kith and kin</em>: your friends and your family. Four letters, none spare.</span></p>
+        <p><span lang="es">Palabra inglesa, antigua y poco usada, para la gente que conoces de verdad. Viene de la expresión kith and kin: los tuyos y los de tu sangre. Cuatro letras, ninguna sobra.</span><span lang="en">An old, rarely used English word for the people you actually know. It comes from the phrase kith and kin: your friends and your family. Four letters, none spare.</span></p>
         <p><span lang="es">Se escribe siempre Kith, con K mayúscula. En la app no hay perfiles ni contactos: hay kith, gente con la que ya te has tomado un café.</span><span lang="en">Always written Kith, capital K. The app has no profiles and no contacts: it has kith, people you've already had coffee with.</span></p>
       </div>
       <div class="concepto__pieza">
         <h3>Poso</h3>
-        <p><span lang="es">En España se dice que el futuro se lee en los posos del café. Poso es una taza vista desde arriba con una cara en el fondo: no la ves hasta que te acabas el café.</span><span lang="en">In Spain they say you can read the future in coffee grounds, the <em>poso</em>. Poso is a cup seen from above with a face at the bottom: you can't see it until you finish your coffee.</span></p>
+        <p><span lang="es">En España se dice que el futuro se lee en los posos del café. Poso es una taza vista desde arriba con una cara en el fondo: no la ves hasta que te acabas el café.</span><span lang="en">In Spain they say you can read the future in coffee grounds, the poso. Poso is a cup seen from above with a face at the bottom: you can't see it until you finish your coffee.</span></p>
         <p><span lang="es">Es el producto en un dibujo: cita a ciegas, una hora de café y, al final, se revela quién era.</span><span lang="en">It's the product in one drawing: a blind date, an hour of coffee, and then the reveal.</span></p>
       </div>
       <div class="concepto__pieza">
@@ -130,7 +130,7 @@
 </section>
 
 <!-- ═══ Logo ═══ -->
-<section class="seccion seccion--espuma" id="logo" aria-labelledby="t-logo">
+<section class="seccion seccion--butano" id="logo" aria-labelledby="t-logo">
   <div class="envoltura seccion__rejilla">
     <div class="seccion__cabeza">
       <h2 id="t-logo">Logo</h2>
@@ -169,7 +169,7 @@
           </div>
           <div class="lamina lamina--blanca">
             <svg viewBox="0 0 198 94" role="img" aria-label="Kith sobre blanco" style="color:#2A120A"><use href="#k-logo"/></svg>
-            <p class="pie-lamina"><span lang="es">Sobre blanco o espuma.</span><span lang="en">On white or espuma.</span></p>
+            <p class="pie-lamina"><span lang="es">Sobre blanco.</span><span lang="en">On white.</span></p>
           </div>
           <div class="lamina lamina--espresso">
             <svg viewBox="0 0 198 94" role="img" aria-label="Kith sobre espresso" style="color:#FFFFFF;--cafe:#FF5A1F"><use href="#k-logo"/></svg>
@@ -179,7 +179,7 @@
       </div>
 
       <div class="bloque">
-        <h3><span lang="es">Así no</span><span lang="en">Don't</span></h3>
+        <h3><span lang="es">Así no se usa</span><span lang="en">How not to use it</span></h3>
         <div class="mal">
           <figure>
             <div class="mal__caja"><svg viewBox="0 0 198 94" preserveAspectRatio="none" style="color:#2A120A;width:92%;height:40px" aria-hidden="true"><use href="#k-logo"/></svg></div>
@@ -202,7 +202,7 @@
             <figcaption><span lang="es">No lo vistas de red social azul.</span><span lang="en">Don't dress it in social-network blue.</span></figcaption>
           </figure>
           <figure>
-            <div class="mal__caja"><svg viewBox="0 6 198 94" aria-hidden="true"><path fill="none" stroke="#2A120A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/><path fill="none" stroke="#FFF1EA" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/><circle cx="75" cy="22" r="8" fill="#2A120A"/><circle cx="75" cy="22" r="12.25" fill="none" stroke="#2A120A" stroke-width="3.5"/></svg></div>
+            <div class="mal__caja"><svg viewBox="0 6 198 94" aria-hidden="true"><path fill="none" stroke="#2A120A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/><path fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/><circle cx="75" cy="22" r="8" fill="#2A120A"/><circle cx="75" cy="22" r="12.25" fill="none" stroke="#2A120A" stroke-width="3.5"/></svg></div>
             <figcaption><span lang="es">No lo conviertas en contorno.</span><span lang="en">Don't turn it into an outline.</span></figcaption>
           </figure>
         </div>
@@ -216,17 +216,17 @@
   <div class="envoltura seccion__rejilla">
     <div class="seccion__cabeza">
       <h2 id="t-poso">Poso</h2>
-      <p class="apoyo"><span lang="es">El personaje no habla. Se bebe. Arrastra el tiempo de café y, cuando pase la hora, termínalo.</span><span lang="en">The character doesn't talk. You drink it. Drag the coffee time and, once the hour is up, finish it.</span></p>
+      <p class="apoyo"><span lang="es">El personaje no habla: se bebe. Arrastra el tiempo de café y, cuando pase la hora, termínalo.</span><span lang="en">The character doesn't talk: you drink it. Drag the coffee time and, once the hour is up, finish it.</span></p>
     </div>
     <div class="poso">
       <div class="poso__escena">
-        <svg viewBox="0 0 120 120" role="img" aria-labelledby="t-posoimg">
+        <svg class="k-poso" data-estado="lleno" id="posoSvg" viewBox="0 0 120 120" role="img" aria-labelledby="t-posoimg">
           <title id="t-posoimg">Poso: taza vista desde arriba</title>
           <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
           <path d="M95 60H105" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
           <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
-          <g transform="translate(60 60) scale(2.6)"><g class="cara" id="posoCara" fill="none" stroke="#FF5A1F" stroke-width="1.5" stroke-linecap="round"></g></g>
-          <g class="cafe" id="posoCafe">
+          <g transform="translate(60 60) scale(2.6)"><g class="k-poso__cara" id="posoCara" fill="none" stroke="#FF5A1F" stroke-width="1.5" stroke-linecap="round"></g></g>
+          <g class="k-poso__cafe" id="posoCafe">
             <circle cx="60" cy="60" r="27" fill="#2A120A"/>
             <path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
           </g>
@@ -244,7 +244,7 @@
           </button>
         </div>
         <p class="apoyo" id="finAyuda" aria-live="polite"><span lang="es">Se activa a los 60 minutos y solo si los dos estáis en el bar.</span><span lang="en">Unlocks at 60 minutes, and only if you're both at the bar.</span></p>
-        <div class="revelado es-oculto" id="revelado" hidden>
+        <div class="revelado" id="revelado" hidden>
           <div class="revelado__avatar"><svg viewBox="-10 -10 20 20" aria-hidden="true"><g id="avatarCara" fill="none" stroke="#2A120A" stroke-width="1.7" stroke-linecap="round"></g></svg></div>
           <div>
             <strong>Marta G.</strong>
@@ -252,12 +252,12 @@
             <small><span lang="es">Perfil de ejemplo, inventado para esta guía.</span><span lang="en">Sample profile, made up for this guide.</span></small>
           </div>
         </div>
-        <ol class="pasos" style="margin-top:var(--k-space-4)">
-          <li><span><strong><span lang="es">En reposo</span><span lang="en">At rest</span></strong><span class="apoyo"><span lang="es">Taza llena, brillo de crema. Así va en tarjetas y avisos.</span><span lang="en">Full cup, a glint of crema. This is how it sits on cards and alerts.</span></span></span></li>
-          <li><span><strong><span lang="es">Tres sorbos</span><span lang="en">Three sips</span></strong><span class="apoyo"><span lang="es">El café baja a saltos, con pausas. Nunca de golpe.</span><span lang="en">The coffee drops in steps, with pauses. Never all at once.</span></span></span></li>
-          <li><span><strong><span lang="es">Se revela</span><span lang="en">The reveal</span></strong><span class="apoyo"><span lang="es">Al final aparece una cara. Cada café, una distinta.</span><span lang="en">A face appears at the bottom. A different one every coffee.</span></span></span></li>
-          <li><span><strong><span lang="es">Parpadea</span><span lang="en">The blink</span></strong><span class="apoyo"><span lang="es">Un parpadeo de 200 ms para decir hola. Nada más.</span><span lang="en">One 200 ms blink to say hello. That's it.</span></span></span></li>
-        </ol>
+        <dl class="estados-poso">
+          <div><dt><span lang="es">En reposo</span><span lang="en">At rest</span></dt><dd><span lang="es">Taza llena con su brillo de crema. Así va en tarjetas y avisos.</span><span lang="en">A full cup with a glint of crema. This is how it sits on cards and alerts.</span></dd></div>
+          <div><dt><span lang="es">Tres sorbos</span><span lang="en">Three sips</span></dt><dd><span lang="es">El café baja a saltos de 400 ms con pausas de 250 ms, nunca de golpe.</span><span lang="en">The coffee drops in 400 ms steps with 250 ms pauses, never all at once.</span></dd></div>
+          <div><dt><span lang="es">Asoma</span><span lang="en">The face</span></dt><dd><span lang="es">Cuando no queda café, la cara sube con muelle y se pasa un poco. Cada café, una distinta.</span><span lang="en">Once the coffee is gone, the face springs up and overshoots a little. A different one every coffee.</span></dd></div>
+          <div><dt><span lang="es">Parpadea</span><span lang="en">The blink</span></dt><dd><span lang="es">Cierra en 70 ms y abre en 130 ms, una vez cada 6 segundos mientras espera. Es el único bucle de la marca.</span><span lang="en">Closes in 70 ms, opens in 130 ms, once every 6 seconds while it waits. It's the only loop in the brand.</span></dd></div>
+        </dl>
       </div>
     </div>
   </div>
@@ -283,18 +283,14 @@
     <div class="envoltura seccion__rejilla">
       <div class="seccion__cabeza">
         <h2><span lang="es">Paleta</span><span lang="en">Palette</span></h2>
-        <p class="apoyo"><span lang="es">Un color valiente y una tinta de café. El resto, para que respiren.</span><span lang="en">One brave colour and a coffee ink. Everything else gives them room.</span></p>
+        <p class="apoyo"><span lang="es">Un color valiente y una tinta de café. El blanco les deja sitio y las secciones se turnan entre los tres.</span><span lang="en">One brave colour and a coffee ink. White gives them room, and sections take turns between the three.</span></p>
       </div>
       <div>
         <div class="muestras">
           <div class="muestra muestra--grande">
             <div class="muestra__color" style="background:#2A120A;color:#FFFFFF"><span>Espresso</span></div>
             <div class="muestra__info"><strong><span lang="es">Tinta, texto y acción</span><span lang="en">Ink, text and action</span></strong><span class="k-dato">#2A120A</span>
-              <ul class="ratios"><li>17.66:1 / blanco</li><li>15.99:1 / espuma</li><li>5.66:1 / butano</li></ul></div>
-          </div>
-          <div class="muestra">
-            <div class="muestra__color" style="background:#FFF1EA"></div>
-            <div class="muestra__info"><strong>Espuma</strong><span class="k-dato">#FFF1EA</span><ul class="ratios"><li><span lang="es">superficies</span><span lang="en">surfaces</span></li></ul></div>
+              <ul class="ratios"><li>17.66:1 / blanco</li><li>5.66:1 / butano</li></ul></div>
           </div>
           <div class="muestra">
             <div class="muestra__color" style="background:#FFFFFF"></div>
@@ -306,7 +302,7 @@
           </div>
           <div class="muestra">
             <div class="muestra__color" style="background:#6E5A50"></div>
-            <div class="muestra__info"><strong><span lang="es">Poso (gris)</span><span lang="en">Poso (grey)</span></strong><span class="k-dato">#6E5A50</span><ul class="ratios"><li>6.48:1 / blanco</li><li>5.87:1 / espuma</li></ul></div>
+            <div class="muestra__info"><strong><span lang="es">Poso (gris)</span><span lang="en">Poso (grey)</span></strong><span class="k-dato">#6E5A50</span><ul class="ratios"><li>6.48:1 / blanco</li><li><span lang="es">nunca sobre butano</span><span lang="en">never on butano</span></li></ul></div>
           </div>
           <div class="muestra">
             <div class="muestra__color" style="background:#F0D6C8"></div>
@@ -316,16 +312,20 @@
             <div class="muestra__color" style="background:#FF8A5C"></div>
             <div class="muestra__info"><strong><span lang="es">Butano claro</span><span lang="en">Light butano</span></strong><span class="k-dato">#FF8A5C</span><ul class="ratios"><li>7.60:1 / espresso</li></ul></div>
           </div>
+          <div class="muestra">
+            <div class="muestra__color" style="background:#D9C6BC"></div>
+            <div class="muestra__info"><strong>Leche</strong><span class="k-dato">#D9C6BC</span><ul class="ratios"><li>10.72:1 / espresso</li><li><span lang="es">texto 2 en oscuro</span><span lang="en">text 2 on dark</span></li></ul></div>
+          </div>
         </div>
 
         <div class="bloque" style="margin-top:var(--k-space-7)">
           <h3><span lang="es">Proporción en pantalla</span><span lang="en">On-screen proportion</span></h3>
-          <div class="proporcion" role="img" aria-label="Blanco 45 %, butano 30 %, espresso 15 %, espuma 10 %">
-            <span style="width:45%;background:#FFFFFF">45 %</span>
+          <div class="proporcion" role="img" aria-label="Blanco 50 %, butano 30 %, espresso 20 %">
+            <span style="width:50%;background:#FFFFFF">50 %</span>
             <span style="width:30%;background:#FF5A1F">30 %</span>
-            <span style="width:15%;background:#2A120A;color:#FFFFFF">15 %</span>
-            <span style="width:10%;background:#FFF1EA">10 %</span>
+            <span style="width:20%;background:#2A120A;color:#FFFFFF">20 %</span>
           </div>
+          <p class="apoyo" style="margin-top:var(--k-space-3);font-size:var(--k-text-pequeno)"><span lang="es">Las secciones se alternan entre butano, blanco y espresso. Nunca dos iguales seguidas y nunca un fondo crema.</span><span lang="en">Sections alternate between butano, white and espresso. Never two of the same in a row, and never a cream background.</span></p>
         </div>
 
         <div class="bloque" style="margin-top:var(--k-space-7)">
@@ -342,7 +342,7 @@
 </section>
 
 <!-- ═══ Tipografía ═══ -->
-<section class="seccion seccion--espuma" id="tipo" aria-labelledby="t-tipo">
+<section class="seccion seccion--espresso" id="tipo" aria-labelledby="t-tipo">
   <div class="envoltura seccion__rejilla">
     <div class="seccion__cabeza">
       <h2 id="t-tipo"><span lang="es">Tipografía</span><span lang="en">Typography</span></h2>
@@ -386,7 +386,7 @@
   <div class="envoltura seccion__rejilla">
     <div class="seccion__cabeza">
       <h2 id="t-comp"><span lang="es">Componentes</span><span lang="en">Components</span></h2>
-      <p class="apoyo"><span lang="es">Todos funcionan. Pruébalos: con el ratón, con el dedo y con el teclado.</span><span lang="en">They all work. Try them with a mouse, a finger and a keyboard.</span></p>
+      <p class="apoyo"><span lang="es">Todos funcionan: pruébalos con el ratón, con el dedo y con el teclado. Al pulsar, cada botón se aplasta y vuelve con muelle.</span><span lang="en">They all work: try them with a mouse, a finger and a keyboard. Press any button and it squashes, then springs back.</span></p>
     </div>
     <div>
       <div class="ciega">
@@ -479,7 +479,7 @@
             </div>
             <div>
               <p class="brujula__dist" id="distancia" aria-live="polite">24 m</p>
-              <p class="brujula__pista" id="pista"><span lang="es">Acércate. Está a tu izquierda.</span><span lang="en">Get closer. They're on your left.</span></p>
+              <p class="brujula__pista" id="pista"><span lang="es">Acércate, está a tu izquierda.</span><span lang="en">Get closer, they're on your left.</span></p>
               <button class="k-btn k-btn--sec" type="button" id="acercarse"><span lang="es">Acercarse</span><span lang="en">Get closer</span></button>
             </div>
           </div>
@@ -501,7 +501,7 @@
 </section>
 
 <!-- ═══ Voz ═══ -->
-<section class="seccion seccion--espuma" id="voz" aria-labelledby="t-voz">
+<section class="seccion seccion--espresso" id="voz" aria-labelledby="t-voz">
   <div class="envoltura seccion__rejilla">
     <div class="seccion__cabeza">
       <h2 id="t-voz"><span lang="es">Voz</span><span lang="en">Voice</span></h2>
@@ -511,7 +511,7 @@
       <div class="rasgos">
         <div class="rasgo"><h3><span lang="es">Discreta</span><span lang="en">Discreet</span></h3><p><span lang="es">Guarda el secreto hasta el final. Nunca insinúa quién es.</span><span lang="en">Keeps the secret until the end. Never hints at who it is.</span></p></div>
         <div class="rasgo"><h3><span lang="es">Cálida</span><span lang="en">Warm</span></h3><p><span lang="es">Tutea y habla de bares, cafés y mesas, no de leads ni de networking.</span><span lang="en">Casual and talks about bars, coffee and tables, not leads or networking.</span></p></div>
-        <div class="rasgo"><h3><span lang="es">Exacta</span><span lang="en">Exact</span></h3><p><span lang="es">Horas, metros y minutos de verdad. Nada de "pronto" ni "cerca".</span><span lang="en">Real times, metres and minutes. No "soon" or "nearby".</span></p></div>
+        <div class="rasgo"><h3><span lang="es">Exacta</span><span lang="en">Exact</span></h3><p><span lang="es">Horas, metros y minutos exactos. Nada de "pronto" ni "cerca".</span><span lang="en">Exact times, metres and minutes. No "soon" or "nearby".</span></p></div>
       </div>
 
       <div class="bloque palabras" style="margin-top:var(--k-space-7)">
@@ -533,7 +533,7 @@
           <thead><tr><th scope="col"><span lang="es">Dónde</span><span lang="en">Where</span></th><th scope="col"><span lang="es">Español</span><span lang="en">Spanish</span></th><th scope="col"><span lang="es">Inglés</span><span lang="en">English</span></th></tr></thead>
           <tbody>
             <tr><th scope="row">Hero</th><td>No sabrás con quién. Sabrás por qué.</td><td>You won't know who. You'll know why.</td></tr>
-            <tr><th scope="row"><span lang="es">Subtítulo</span><span lang="en">Subhead</span></th><td>Un café de una hora con alguien que puede ayudarte. Y al revés.</td><td>An hour of coffee with someone who can help you. And the other way round.</td></tr>
+            <tr><th scope="row"><span lang="es">Subtítulo</span><span lang="en">Subhead</span></th><td>Un café de una hora con alguien que puede ayudarte y a quien tú puedes ayudar.</td><td>An hour-long coffee with someone who can help you, and who you can help in return.</td></tr>
             <tr><th scope="row"><span lang="es">Botón</span><span lang="en">Button</span></th><td>Aceptar el café</td><td>Accept the coffee</td></tr>
             <tr><th scope="row"><span lang="es">Botón</span><span lang="en">Button</span></th><td>Fin del café</td><td>Coffee's done</td></tr>
             <tr><th scope="row"><span lang="es">Aviso</span><span lang="en">Alert</span></th><td>Tu café es mañana a las 9:30 en Café Lumbre.</td><td>Your coffee is tomorrow at 9:30 at Café Lumbre.</td></tr>
@@ -550,39 +550,97 @@
 </section>
 
 <!-- ═══ Movimiento ═══ -->
-<section class="seccion" id="movimiento" aria-labelledby="t-mov">
-  <div class="envoltura seccion__rejilla">
-    <div class="seccion__cabeza">
+<section class="seccion seccion--butano banco-seccion" id="movimiento" aria-labelledby="t-mov">
+  <div class="envoltura">
+    <div class="banco__cabeza">
       <h2 id="t-mov"><span lang="es">Movimiento</span><span lang="en">Motion</span></h2>
-      <p class="apoyo"><span lang="es">Todo se mueve como un café: sin prisa al empezar y con calma al acabar. Con "reducir movimiento" activo, nada se anima.</span><span lang="en">Everything moves like coffee: slow to start, calm to finish. With "reduce motion" on, nothing animates.</span></p>
+      <p class="banco__entrada"><span lang="es">La firma es goma con peso: lo que tocas se aplasta, lo que cae acelera y bota una vez antes de pararse. Es el único kit con rebote. Toca las tres piezas.</span><span lang="en">The signature is rubber with weight: what you touch squashes, what falls speeds up and bounces once before it stops. It's the only kit that bounces. Try the three pieces.</span></p>
     </div>
-    <div>
-      <ul class="principios">
-        <li><strong><span lang="es">Se revela, no aparece</span><span lang="en">Revealed, not shown</span></strong><span lang="es">Lo nuevo sale de debajo de algo, como la cara bajo el café.</span><span lang="en">New things come out from under something, like the face under the coffee.</span></li>
-        <li><strong><span lang="es">Un momento por pantalla</span><span lang="en">One moment per screen</span></strong><span lang="es">Una sola animación grande por vista. El resto, respuesta a lo que tocas.</span><span lang="en">One big animation per view. Everything else answers your touch.</span></li>
-        <li><strong><span lang="es">Escalón de 50 ms</span><span lang="en">50 ms steps</span></strong><span lang="es">Las listas entran de una en una, nunca a la vez.</span><span lang="en">Lists enter one item at a time, never all together.</span></li>
-      </ul>
-      <div class="tiempos" style="margin-top:var(--k-space-6)" id="tiempos">
-        <div class="tiempo" data-dur="--k-dur-rapida" data-ease="--k-ease-out">
-          <span class="tiempo__nombre"><strong><span lang="es">Rápida</span><span lang="en">Quick</span></strong><span class="k-dato">160 ms / hover, chips</span></span>
-          <span class="pista"><i></i></span>
-          <button class="k-btn k-btn--sec" type="button"><span lang="es">Probar</span><span lang="en">Play</span></button>
+
+    <div class="banco">
+      <div class="banco__piezas">
+
+        <div class="mov mov--poso">
+          <svg class="k-poso mov__poso" data-estado="lleno" id="bancoPoso" viewBox="0 0 120 120" role="img" aria-labelledby="t-bancoposo">
+            <title id="t-bancoposo">Poso en el banco de pruebas</title>
+            <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
+            <path d="M95 60H105" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
+            <g class="k-poso__cara" fill="none" stroke="#FF5A1F" stroke-width="3.5" stroke-linecap="round">
+              <g class="k-poso__ojos"><path d="M51 53v4"/><path d="M69 53v4"/></g>
+              <path d="M51 65c5 5 13 5 18 0"/>
+            </g>
+            <g class="k-poso__cafe">
+              <circle cx="60" cy="60" r="27" fill="#2A120A"/>
+              <path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <div class="mov__texto">
+            <button class="k-btn" type="button" id="bancoBeber"><span lang="es">Beber</span><span lang="en">Drink</span></button>
+            <p><span lang="es">Tres sorbos y asoma la cara. Pulsa otra vez y la taza se rellena pasándose un poco.</span><span lang="en">Three sips and the face peeks out. Press again and the cup refills, overshooting a little.</span></p>
+            <p class="k-dato">3 &times; 400 ms + 2 &times; 250 ms / 700 ms</p>
+          </div>
         </div>
-        <div class="tiempo" data-dur="--k-dur-base" data-ease="--k-ease-out">
-          <span class="tiempo__nombre"><strong>Base</strong><span class="k-dato">240 ms / <span lang="es">avisos</span><span lang="en">alerts</span></span></span>
-          <span class="pista"><i></i></span>
-          <button class="k-btn k-btn--sec" type="button"><span lang="es">Probar</span><span lang="en">Play</span></button>
+
+        <div class="mov mov--boton">
+          <button class="k-btn mov__aprieta" type="button"><span lang="es">Aprieta</span><span lang="en">Squeeze</span></button>
+          <div class="mov__texto">
+            <p><span lang="es">Al pulsar se estrecha y crece un poco, como goma apretada por los lados. Al soltar vuelve con muelle.</span><span lang="en">Pressed, it narrows and grows a little, like rubber squeezed from the sides. Released, it springs back.</span></p>
+            <p class="k-dato">scale(0.94, 1.04) / 90 ms / 420 ms</p>
+          </div>
         </div>
-        <div class="tiempo" data-dur="--k-dur-revelar" data-ease="--k-ease-back">
-          <span class="tiempo__nombre"><strong><span lang="es">Revelar</span><span lang="en">Reveal</span></strong><span class="k-dato">600 ms / <span lang="es">rebote</span><span lang="en">back</span></span></span>
-          <span class="pista"><i></i></span>
-          <button class="k-btn k-btn--sec" type="button"><span lang="es">Probar</span><span lang="en">Play</span></button>
+
+        <div class="mov mov--pegatina">
+          <div class="pegatina-zona" id="pegatinaZona">
+            <div class="pegatina__giro">
+              <div class="pegatina">
+                <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#k-poso"/></svg>
+                <span>
+                  <strong><span lang="es">Mesa reservada</span><span lang="en">Table booked</span></strong>
+                  <span class="k-dato"><span lang="es">jue 17 dic 09:30</span><span lang="en">thu 17 dec 09:30</span></span>
+                </span>
+              </div>
+            </div>
+            <span class="pegatina-sombra" aria-hidden="true"></span>
+          </div>
+          <div class="mov__texto">
+            <button class="k-btn k-btn--sec" type="button" id="soltar"><span lang="es">Soltar</span><span lang="en">Drop it</span></button>
+            <p><span lang="es">Cae 40 px acelerando, se aplasta contra el suelo y bota una sola vez.</span><span lang="en">It falls 40 px, speeding up, squashes against the floor and bounces just once.</span></p>
+            <p class="k-dato">360 ms + 280 ms</p>
+          </div>
         </div>
-        <div class="tiempo" data-dur="--k-dur-sorbo" data-ease="sorbos">
-          <span class="tiempo__nombre"><strong><span lang="es">Sorbo</span><span lang="en">Sip</span></strong><span class="k-dato">3000 ms / <span lang="es">3 tramos</span><span lang="en">3 steps</span></span></span>
-          <span class="pista"><i></i></span>
-          <button class="k-btn k-btn--sec" type="button"><span lang="es">Probar</span><span lang="en">Play</span></button>
-        </div>
+
+      </div>
+
+      <div class="curvas">
+        <h3><span lang="es">Curvas y tiempos</span><span lang="en">Curves and timings</span></h3>
+        <table>
+          <caption class="oculto-visual"><span lang="es">Curvas de movimiento del kit, con su valor, su duración y su uso</span><span lang="en">The kit's motion curves, with value, duration and use</span></caption>
+          <thead><tr><th scope="col"><span lang="es">Curva</span><span lang="en">Curve</span></th><th scope="col"><span lang="es">Valor y tiempo</span><span lang="en">Value and time</span></th><th scope="col"><span lang="es">Para qué</span><span lang="en">What for</span></th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row"><svg class="curva" viewBox="-6 -30 112 136" aria-hidden="true"><path class="curva__caja" d="M0 0H100V100H0Z"/><path d="M0 100C34 -56 64 0 100 0"/></svg><span>Muelle</span></th>
+              <td><code class="k-dato">--k-ease-muelle</code><span class="k-dato">0.34, 1.56, 0.64, 1</span><span class="k-dato">420 ms</span></td>
+              <td><span lang="es">Volver al soltar, llegar y asomar. Se pasa un 10 % y vuelve.</span><span lang="en">Springing back, arriving, peeking out. Overshoots by 10 % and settles.</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><svg class="curva" viewBox="-6 -30 112 136" aria-hidden="true"><path class="curva__caja" d="M0 0H100V100H0Z"/><path d="M0 100C55 100 100 55 100 0"/></svg><span><span lang="es">Caída</span><span lang="en">Fall</span></span></th>
+              <td><code class="k-dato">--k-ease-caida</code><span class="k-dato">0.55, 0, 1, 0.45</span><span class="k-dato">360 ms + 280 ms</span></td>
+              <td><span lang="es">Piezas que caen: salen despacio y llegan rápido. Después, un bote con muelle.</span><span lang="en">Falling pieces: slow to leave, fast to land. Then one springy bounce.</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><svg class="curva" viewBox="-6 -30 112 136" aria-hidden="true"><path class="curva__caja" d="M0 0H100V100H0Z"/><path d="M0 100C30 100 40 0 100 0"/></svg><span><span lang="es">Aplastar</span><span lang="en">Squash</span></span></th>
+              <td><code class="k-dato">--k-ease-aplastar</code><span class="k-dato">0.3, 0, 0.4, 1</span><span class="k-dato">90 ms</span></td>
+              <td><span lang="es">El botón bajo el dedo. Firme y sin rebote.</span><span lang="en">The button under your finger. Firm, no bounce.</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><svg class="curva" viewBox="-6 -30 112 136" aria-hidden="true"><path class="curva__caja" d="M0 0H100V100H0Z"/><path d="M0 100C55 100 35 0 100 0"/></svg><span>Sorbo</span></th>
+              <td><code class="k-dato">--k-ease-sorbo</code><span class="k-dato">0.55, 0, 0.35, 1</span><span class="k-dato">3 &times; 400 ms</span></td>
+              <td><span lang="es">Poso se bebe en tres sorbos con pausas de 250 ms. Se rellena en 700 ms con muelle.</span><span lang="en">Poso is drunk in three sips with 250 ms pauses. It refills in 700 ms with a spring.</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="curvas__nota"><span lang="es">Parpadeo de Poso: 70 ms cierra y 130 ms abre, cada 6 s. Color y fondo cambian en 160 ms. Con "reducir movimiento" activo, todos los tiempos pasan a 0 y cada pieza salta a su estado final.</span><span lang="en">Poso's blink: 70 ms to close, 130 ms to open, every 6 s. Colour and background change in 160 ms. With "reduce motion" on, every timing drops to 0 and each piece jumps to its final state.</span></p>
       </div>
     </div>
   </div>

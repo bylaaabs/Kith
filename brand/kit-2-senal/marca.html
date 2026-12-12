@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kith: guía de marca, kit 2 Señal</title>
   <meta name="description" content="Guía de marca viva de Kith, kit 2 Señal: concepto, logo, símbolo, color, tipografía, componentes, voz y movimiento.">
-  <meta name="theme-color" content="#F4F4F0">
+  <meta name="theme-color" content="#E8E9EB">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +30,9 @@
     <symbol id="kt-mesa" viewBox="0 0 24 24">
       <path d="M2.5 8.5 H21.5 M6.5 8.5 V20 M17.5 8.5 V20" fill="none" stroke="currentColor" stroke-width="2"/>
     </symbol>
+    <!-- Regla de 600 px: tick cada 10, marca larga cada 50 -->
+    <pattern id="regla-10" width="10" height="40" patternUnits="userSpaceOnUse"><rect x="0" y="28" width="1" height="8" fill="currentColor"/></pattern>
+    <pattern id="regla-50" width="50" height="40" patternUnits="userSpaceOnUse"><rect x="0" y="18" width="1" height="18" fill="currentColor"/></pattern>
   </defs>
 </svg>
 
@@ -40,7 +43,7 @@
     <div class="barra__fila">
       <a class="barra__logo" href="#concepto" aria-label="Kith">
         <svg viewBox="-4 -10 145 72" aria-hidden="true"><use href="#kt-wordmark"/></svg>
-        <span class="barra__kit"><span data-l="es">kit 2 / señal</span><span data-l="en">kit 2 / signal</span></span>
+        <span class="barra__kit"><span data-l="es">kit 2, señal</span><span data-l="en">kit 2, signal</span></span>
       </a>
       <nav class="barra__nav" aria-label="Secciones" data-al-en="Sections">
         <a href="#logo">Logo</a>
@@ -73,30 +76,33 @@
   <!-- ============ CONCEPTO ============ -->
   <section class="hero" id="concepto">
     <div class="envoltura">
-      <p class="hero__ruta"><b>kith</b> / <span data-l="es">guía de marca</span><span data-l="en">brand guide</span> / kit 2 <span data-l="es">señal</span><span data-l="en">signal</span></p>
       <h1>
         <span data-l="es">No sabrás con quién.</span><span data-l="en">You won't know who.</span>
         <span data-l="es">Sabrás por qué.</span><span data-l="en">You'll know why.</span>
       </h1>
 
-      <div class="traza" id="traza">
-        <p class="kt-porque kt-porque--hero" id="traza-porque">
+      <div class="traza">
+        <p class="kt-porque kt-porque--hero kt-porque--traza" id="traza-porque">
           <span class="kt-porque__punto"></span>
-          <span class="kt-porque__texto"><span id="traza-texto"></span><span class="cursor" aria-hidden="true"></span></span>
+          <span class="traza__extremo traza__extremo--tu" aria-hidden="true"><span data-l="es">tú</span><span data-l="en">you</span></span>
+          <span class="kt-porque__texto">
+            <span class="sr"><span data-l="es">Tú quieres montar tu primer equipo de ventas; la otra persona ya lo ha hecho y busca a alguien que sepa de producto, como tú.</span><span data-l="en">You want to build your first sales team; they've done it before and need someone who knows product, like you.</span></span>
+            <span class="teclea" aria-hidden="true">
+              <span class="teclea__molde"><span data-l="es">Tú quieres montar tu primer equipo de ventas; la otra persona ya lo ha hecho y busca a alguien que sepa de producto, como tú.</span><span data-l="en">You want to build your first sales team; they've done it before and need someone who knows product, like you.</span></span>
+              <span class="teclea__vivo" id="traza-texto"><span data-l="es">Tú quieres montar tu primer equipo de ventas; la otra persona ya lo ha hecho y busca a alguien que sepa de producto, como tú.</span><span data-l="en">You want to build your first sales team; they've done it before and need someone who knows product, like you.</span></span>
+            </span>
+          </span>
+          <span class="traza__extremo traza__extremo--otro" aria-hidden="true"><span data-l="es">alguien que aún no conoces</span><span data-l="en">someone you haven't met yet</span></span>
           <span class="kt-porque__punto"></span>
         </p>
-        <div class="traza__pie" aria-hidden="true">
-          <span data-l="es">tú</span><span data-l="en">you</span>
-          <span data-l="es">alguien que aún no conoces</span><span data-l="en">someone you haven't met yet</span>
-        </div>
       </div>
 
       <div class="concepto">
         <div class="concepto__texto">
-          <p data-l="es">Kith junta a dos profesionales que pueden ayudarse de verdad y os cita en un bar. Antes del café no ves nombre, foto ni empresa: solo una línea con el porqué.</p>
-          <p data-l="en">Kith pairs two professionals who can genuinely help each other and books you a table. Before the coffee you see no name, photo or company: just one line with the why.</p>
-          <p data-l="es">La dirección Señal lo cuenta como lo contaría un buen producto de software: blanco roto y grafito, un solo acento que marca lo que importa, y el porqué escrito en mono, como un dato que viaja entre dos puntos anónimos. Precisa, pero con mesa y café de por medio.</p>
-          <p data-l="en">The Signal direction tells it the way good software would: off-white and graphite, a single accent for what matters, and the why set in mono, like a data packet travelling between two anonymous points. Precise, with a table and a coffee in between.</p>
+          <p data-l="es">Kith junta a dos profesionales que pueden ayudarse el uno al otro y os cita en un bar. Antes del café no ves nombre, foto ni empresa: solo una línea con el porqué.</p>
+          <p data-l="en">Kith pairs two professionals who can help each other and books you a table. Before the coffee you see no name, photo or company: just one line with the why.</p>
+          <p data-l="es">La dirección Señal lo cuenta como un instrumento de precisión: gris aluminio y grafito, un solo acento para lo que importa y el porqué escrito en mono, como la cota que mide la distancia entre dos puntos anónimos. Exacta, pero con mesa y café de por medio.</p>
+          <p data-l="en">The Signal direction tells it like a precision instrument: aluminium grey and graphite, one accent for what matters, and the why set in mono, like the dimension line between two anonymous points. Exact, with a table and a coffee in between.</p>
         </div>
         <div class="concepto__datos">
           <div class="dato-fila">
@@ -125,7 +131,7 @@
     <div class="envoltura">
       <div class="seccion__cab">
         <h2 id="logo-t">Logo</h2>
-        <p class="seccion__spec">logo.svg / <span data-l="es">monolínea de 8 u, altura de x 40 de 56</span><span data-l="en">8 u monoline, x-height 40 of 56</span></p>
+        <p class="seccion__spec">logo.svg, <span data-l="es">monolínea de 8 u, altura de x 40 de 56</span><span data-l="en">8 u monoline, x-height 40 of 56</span></p>
       </div>
       <p class="seccion__intro" data-l="es">Kith dibujado a mano con un solo grosor de línea, el mismo trazo que une a las dos personas en el símbolo. Cortes rectos y altura de x grande para que se lea a 16 px. El punto de la i es un anillo vacío: alguien que todavía no conoces.</p>
       <p class="seccion__intro" data-l="en">Kith drawn by hand with a single stroke weight, the same line that joins the two people in the symbol. Square cuts and a tall x-height so it reads at 16 px. The dot on the i is an empty ring: someone you haven't met yet.</p>
@@ -152,15 +158,15 @@
       <div class="versiones">
         <div class="version version--papel">
           <svg viewBox="-4 -10 145 72" role="img" aria-label="Kith"><use href="#kt-wordmark"/></svg>
-          <p><span data-l="es">principal: grafito sobre papel</span><span data-l="en">primary: graphite on paper</span></p>
+          <p><span data-l="es">principal: grafito sobre aluminio, anillo en señal</span><span data-l="en">primary: graphite on aluminium, ring in signal</span></p>
         </div>
         <div class="version version--noche">
           <svg viewBox="-4 -10 145 72" role="img" aria-label="Kith"><use href="#kt-wordmark"/></svg>
           <p><span data-l="es">sobre noche: anillo #FF6A33</span><span data-l="en">on night: ring #FF6A33</span></p>
         </div>
-        <div class="version version--senal">
+        <div class="version version--tinta">
           <svg viewBox="-4 -10 145 72" role="img" aria-label="Kith"><use href="#kt-wordmark"/></svg>
-          <p><span data-l="es">sobre señal: todo grafito</span><span data-l="en">on signal: all graphite</span></p>
+          <p><span data-l="es">a una tinta: todo grafito, para sellos y papel</span><span data-l="en">one ink: all graphite, for stamps and print</span></p>
         </div>
       </div>
 
@@ -200,58 +206,49 @@
   <section class="seccion" id="simbolo" aria-labelledby="simbolo-t">
     <div class="envoltura">
       <div class="seccion__cab">
-        <h2 id="simbolo-t"><span data-l="es">El pulso</span><span data-l="en">The pulse</span></h2>
-        <p class="seccion__spec">simbolo.svg / favicon.svg</p>
+        <h2 id="simbolo-t"><span data-l="es">Símbolo</span><span data-l="en">Symbol</span></h2>
+        <p class="seccion__spec">simbolo.svg, favicon.svg</p>
       </div>
       <div class="simbolo-zona">
         <div class="simbolo-lamina" id="simbolo-lamina" data-estado="ciegas">
           <svg class="sim" viewBox="0 0 96 64" role="img" aria-labelledby="sim-desc">
-            <title id="sim-desc">Dos anillos unidos por una línea que sube y baja en el centro</title>
-            <path class="sim__pata" pathLength="1" d="M18 44 H33 V22"/>
-            <path class="sim__pata" pathLength="1" d="M78 44 H63 V22"/>
-            <path class="sim__porque" pathLength="1" d="M28.5 22 H49"/>
-            <path class="sim__porque" pathLength="1" d="M67.5 22 H47"/>
-            <circle class="sim__anillo-fill" cx="11" cy="44" r="7"/>
-            <circle class="sim__anillo-fill" cx="85" cy="44" r="7"/>
+            <title id="sim-desc">Dos anillos unidos por una línea con un escalón en el centro. El tramo de arriba, en señal, es el porqué.</title>
+            <path class="sim__tablero" d="M28.5 22 H67.5"/>
+            <path class="sim__pata" d="M18 44 H33 V22"/>
+            <path class="sim__pata" d="M63 22 V44 H78"/>
+            <path class="sim__porque" d="M28.5 22 H67.5"/>
             <circle class="sim__anillo" cx="11" cy="44" r="7"/>
             <circle class="sim__anillo" cx="85" cy="44" r="7"/>
-            <circle class="sim__pulso" r="2.6">
-              <animateMotion id="sim-mov" dur="2.4s" begin="indefinite" repeatCount="indefinite" path="M18 44 H33 V22 H63 V44 H78" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear"/>
-            </circle>
           </svg>
           <div class="simbolo-lamina__estado">
             <div class="segmentado" role="group" aria-label="Estado del símbolo" data-al-en="Symbol state">
+              <button type="button" data-estado="espera" aria-pressed="false"><span data-l="es">esperando cita</span><span data-l="en">waiting</span></button>
               <button type="button" data-estado="ciegas" aria-pressed="true"><span data-l="es">a ciegas</span><span data-l="en">blind</span></button>
-              <button type="button" data-estado="camino" aria-pressed="false"><span data-l="es">buscándoos</span><span data-l="en">finding each other</span></button>
               <button type="button" data-estado="revelado" aria-pressed="false"><span data-l="es">fin del café</span><span data-l="en">coffee's done</span></button>
             </div>
+            <p class="simbolo-lamina__lectura" id="sim-lectura" aria-live="polite">
+              <span data-estado-txt="espera"><span data-l="es">Aún no hay cita. El tramo del porqué avanza un tick cada 2400 ms: es el único bucle de la marca.</span><span data-l="en">No coffee yet. The why segment moves one tick every 2400 ms: the only loop in the brand.</span></span>
+              <span data-estado-txt="ciegas"><span data-l="es">Hay cita. El tramo del porqué se completa en pasos de 4 px y se queda fijo.</span><span data-l="en">There's a coffee. The why segment completes in 4 px steps and stays put.</span></span>
+              <span data-estado-txt="revelado"><span data-l="es">Fin del café. Los anillos se rellenan en dos pasos: ya sabéis quién es quién.</span><span data-l="en">Coffee's done. The rings fill in two steps: now you know who's who.</span></span>
+            </p>
           </div>
         </div>
 
         <div class="lecturas">
           <div class="lectura">
-            <svg viewBox="0 0 96 64" aria-hidden="true"><g fill="none" stroke-width="6"><path d="M18 44 H33 V22 H63 V44 H78" stroke="var(--kt-acento)"/><circle cx="11" cy="44" r="7" stroke="currentColor"/><circle cx="85" cy="44" r="7" stroke="currentColor"/></g></svg>
-            <div>
-              <h3><span data-l="es">Una señal</span><span data-l="en">A signal</span></h3>
-              <p data-l="es">Dos puntos anónimos y una línea de datos entre ellos. El salto del centro es el pulso: la razón por la que esa línea existe.</p>
-              <p data-l="en">Two anonymous points and a data line between them. The step in the middle is the pulse: the reason that line exists.</p>
-            </div>
+            <h3><span data-l="es">Se lee como una señal.</span><span data-l="en">It reads as a signal.</span></h3>
+            <p data-l="es">Dos puntos anónimos y una línea de datos entre ellos. El escalón del centro marca la razón por la que esa línea existe.</p>
+            <p data-l="en">Two anonymous points and a data line between them. The step in the middle marks the reason that line exists.</p>
           </div>
           <div class="lectura">
-            <svg viewBox="0 0 96 64" aria-hidden="true"><g fill="none" stroke-width="6"><path d="M18 44 H33 V22 M63 22 V44 H78" stroke="currentColor" opacity=".35"/><path d="M28.5 22 H67.5 M33 22 V48 M63 22 V48" stroke="var(--kt-acento)"/><circle cx="11" cy="44" r="7" stroke="currentColor"/><circle cx="85" cy="44" r="7" stroke="currentColor"/></g></svg>
-            <div>
-              <h3><span data-l="es">Una mesa</span><span data-l="en">A table</span></h3>
-              <p data-l="es">El mismo salto es una mesa de bar vista de lado, con una persona a cada lado. El porqué es el tablero: lo que tenéis delante.</p>
-              <p data-l="en">The same step is a café table seen from the side, one person on each end. The why is the tabletop: what sits between you.</p>
-            </div>
+            <h3><span data-l="es">Y como una mesa vista de lado.</span><span data-l="en">And as a table seen from the side.</span></h3>
+            <p data-l="es">Una persona a cada extremo. El porqué es el tablero: lo que tenéis delante cuando os sentáis.</p>
+            <p data-l="en">One person at each end. The why is the tabletop: what sits between you once you sit down.</p>
           </div>
           <div class="lectura">
-            <svg viewBox="0 0 96 64" aria-hidden="true"><g fill="none" stroke-width="6"><path d="M18 44 H33 V22 M63 22 V44 H78" stroke="currentColor"/><path d="M28.5 22 H67.5" stroke="var(--kt-acento)"/><circle cx="11" cy="44" r="7" stroke="var(--kt-acento)" fill="var(--kt-acento)"/><circle cx="85" cy="44" r="7" stroke="var(--kt-acento)" fill="var(--kt-acento)"/></g></svg>
-            <div>
-              <h3><span data-l="es">Un final</span><span data-l="en">An ending</span></h3>
-              <p data-l="es">Con el fin del café los anillos se rellenan: ya sabéis quién es quién. Es el único momento en el que la señal toca a las personas.</p>
-              <p data-l="en">When the coffee's done, the rings fill in: now you know who's who. It's the only moment the signal touches the people.</p>
-            </div>
+            <h3><span data-l="es">Y como un final.</span><span data-l="en">And as an ending.</span></h3>
+            <p data-l="es">Con el fin del café los anillos se rellenan. Es el único momento en el que la señal toca a las personas.</p>
+            <p data-l="en">When the coffee's done, the rings fill in. It's the only moment the signal touches the people.</p>
           </div>
         </div>
       </div>
@@ -263,80 +260,73 @@
     <div class="envoltura">
       <div class="seccion__cab">
         <h2 id="color-t">Color</h2>
-        <p class="seccion__spec">--kt-* / <span data-l="es">contraste WCAG 2.2</span><span data-l="en">WCAG 2.2 contrast</span></p>
+        <p class="seccion__spec">--kt-*, <span data-l="es">contraste WCAG 2.2</span><span data-l="en">WCAG 2.2 contrast</span></p>
       </div>
-      <p class="seccion__intro" data-l="es">Papel y grafito hacen casi todo el trabajo. La señal es escasa a propósito: si una pantalla tiene dos cosas en naranja, sobra una.</p>
-      <p class="seccion__intro" data-l="en">Paper and graphite do almost all the work. Signal is scarce on purpose: if a screen has two orange things, one of them goes.</p>
+      <p class="seccion__intro" data-l="es">Aluminio y grafito hacen casi todo el trabajo. La señal solo marca ticks, cursores, la línea del porqué y estados. Nunca rellena un bloque ni una sección, y nunca pinta una frase entera.</p>
+      <p class="seccion__intro" data-l="en">Aluminium and graphite do almost all the work. Signal only marks ticks, cursors, the why line and states. It never fills a block or a section, and never colours a whole sentence.</p>
 
       <div class="proporcion" aria-hidden="true">
-        <span style="flex:66;background:var(--kt-papel);color:var(--kt-grafito-2)">papel 66</span>
-        <span style="flex:16;background:var(--kt-blanco);color:var(--kt-grafito-2)">blanco 16</span>
-        <span style="flex:14;background:var(--kt-grafito);color:var(--kt-papel)">grafito 14</span>
-        <span style="flex:4;background:var(--kt-senal);color:var(--kt-grafito);padding-left:4px;padding-right:0">4</span>
+        <span style="flex:66;background:var(--kt-papel);color:var(--kt-grafito-2)"><span data-l="es">aluminio 66</span><span data-l="en">aluminium 66</span></span>
+        <span style="flex:16;background:var(--kt-blanco);color:var(--kt-grafito-2)"><span data-l="es">blanco 16</span><span data-l="en">white 16</span></span>
+        <span style="flex:16;background:var(--kt-grafito);color:var(--kt-papel)"><span data-l="es">grafito 16 + señal 2</span><span data-l="en">graphite 16 + signal 2</span></span>
       </div>
-      <p class="proporcion__pie" data-l="es">Proporción orientativa por pantalla. La señal nunca pasa del 5 %.</p>
-      <p class="proporcion__pie" data-l="en">Rough share per screen. Signal never goes above 5%.</p>
+      <p class="proporcion__pie" data-l="es">Proporción orientativa por pantalla. La señal no llega al 2 %: vive dentro de líneas de 2 px.</p>
+      <p class="proporcion__pie" data-l="en">Rough share per screen. Signal stays under 2%: it lives inside 2 px lines.</p>
 
       <ul class="paleta" id="paleta">
         <li class="color-fila">
-          <span class="color-fila__muestra" style="background:#F4F4F0"></span>
-          <span class="color-fila__nombre"><strong><span data-l="es">Papel</span><span data-l="en">Paper</span></strong><button class="copiar" type="button" data-hex="#F4F4F0">#F4F4F0</button></span>
-          <span class="color-fila__rol"><span data-l="es">Fondo de todo. Blanco roto, ni crema ni gris frío.</span><span data-l="en">The base of everything. Off-white, neither cream nor cold grey.</span></span>
-          <span class="contraste"><span><i style="background:#1D1E21;color:#F4F4F0">A</i>15.1 AAA</span></span>
+          <span class="color-fila__muestra" style="background:#E8E9EB"></span>
+          <span class="color-fila__nombre"><strong><span data-l="es">Aluminio</span><span data-l="en">Aluminium</span></strong><button class="copiar" type="button" data-hex="#E8E9EB">#E8E9EB</button></span>
+          <span class="color-fila__rol"><span data-l="es">Fondo de página. Gris frío de instrumento, nunca crema. Token: --kt-papel.</span><span data-l="en">Page background. Cool instrument grey, never cream. Token: --kt-papel.</span></span>
+          <span class="contraste"><span><i style="background:#1D1E21;color:#E8E9EB">A</i>13.72 AAA</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#FFFFFF"></span>
           <span class="color-fila__nombre"><strong><span data-l="es">Blanco</span><span data-l="en">White</span></strong><button class="copiar" type="button" data-hex="#FFFFFF">#FFFFFF</button></span>
-          <span class="color-fila__rol"><span data-l="es">Superficies que suben: tarjetas, campos, láminas.</span><span data-l="en">Raised surfaces: cards, fields, panels.</span></span>
-          <span class="contraste"><span><i style="background:#1D1E21;color:#FFF">A</i>16.7 AAA</span></span>
+          <span class="color-fila__rol"><span data-l="es">Superficies de instrumento: la lámina del logo, la del símbolo, los campos y las pantallas.</span><span data-l="en">Instrument surfaces: the logo plate, the symbol plate, fields and screens.</span></span>
+          <span class="contraste"><span><i style="background:#1D1E21;color:#FFF">A</i>16.67 AAA</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#1D1E21"></span>
           <span class="color-fila__nombre"><strong><span data-l="es">Grafito</span><span data-l="en">Graphite</span></strong><button class="copiar" type="button" data-hex="#1D1E21">#1D1E21</button></span>
           <span class="color-fila__rol"><span data-l="es">Texto, logo, líneas del porqué y botón principal.</span><span data-l="en">Text, logo, the why lines and the primary button.</span></span>
-          <span class="contraste"><span><i style="background:#F4F4F0;color:#1D1E21">A</i><span data-l="es">sobre papel</span><span data-l="en">on paper</span> 15.1</span></span>
+          <span class="contraste"><span><i style="background:#E8E9EB;color:#1D1E21">A</i><span data-l="es">sobre aluminio</span><span data-l="en">on aluminium</span> 13.72</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#5C5E64"></span>
           <span class="color-fila__nombre"><strong><span data-l="es">Grafito 2</span><span data-l="en">Graphite 2</span></strong><button class="copiar" type="button" data-hex="#5C5E64">#5C5E64</button></span>
           <span class="color-fila__rol"><span data-l="es">Texto secundario y descripciones.</span><span data-l="en">Secondary text and descriptions.</span></span>
-          <span class="contraste"><span><i style="background:#F4F4F0;color:#5C5E64">A</i>5.9 AA</span><span><i style="background:#FFF;color:#5C5E64">A</i>6.5 AA</span></span>
+          <span class="contraste"><span><i style="background:#E8E9EB;color:#5C5E64">A</i>5.34 AA</span><span><i style="background:#FFF;color:#5C5E64">A</i>6.48 AA</span></span>
         </li>
         <li class="color-fila">
-          <span class="color-fila__muestra" style="background:#696B71"></span>
-          <span class="color-fila__nombre"><strong><span data-l="es">Grafito 3</span><span data-l="en">Graphite 3</span></strong><button class="copiar" type="button" data-hex="#696B71">#696B71</button></span>
-          <span class="color-fila__rol"><span data-l="es">Pistas, metadatos y placeholders. Es el gris más claro que se permite en texto.</span><span data-l="en">Hints, metadata and placeholders. The lightest grey allowed for text.</span></span>
-          <span class="contraste"><span><i style="background:#F4F4F0;color:#696B71">A</i>4.8 AA</span><span><i style="background:#FFF;color:#696B71">A</i>5.3 AA</span></span>
+          <span class="color-fila__muestra" style="background:#55575D"></span>
+          <span class="color-fila__nombre"><strong><span data-l="es">Grafito 3</span><span data-l="en">Graphite 3</span></strong><button class="copiar" type="button" data-hex="#55575D">#55575D</button></span>
+          <span class="color-fila__rol"><span data-l="es">Pistas, metadatos y placeholders. Sube de tono en la ronda 2 para pasar AA sobre aluminio.</span><span data-l="en">Hints, metadata and placeholders. Darkened in round 2 to pass AA on aluminium.</span></span>
+          <span class="contraste"><span><i style="background:#E8E9EB;color:#55575D">A</i>5.95 AA</span><span><i style="background:#FFF;color:#55575D">A</i>7.22 AAA</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#F94C10"></span>
           <span class="color-fila__nombre"><strong><span data-l="es">Señal</span><span data-l="en">Signal</span></strong><button class="copiar" type="button" data-hex="#F94C10">#F94C10</button></span>
-          <span class="color-fila__rol"><span data-l="es">El único acento: el porqué, el pulso, el foco y una acción por pantalla. No es texto de cuerpo.</span><span data-l="en">The only accent: the why, the pulse, focus and one action per screen. Never body text.</span></span>
-          <span class="contraste"><span><i style="background:#F94C10;color:#1D1E21">A</i><span data-l="es">grafito encima</span><span data-l="en">graphite on it</span> 4.8</span><span><i style="background:#F4F4F0;color:#F94C10">■</i><span data-l="es">sobre papel</span><span data-l="en">on paper</span> 3.1</span></span>
+          <span class="color-fila__rol"><span data-l="es">Ticks, cursores, la línea del porqué y estados. Sobre aluminio solo acompaña: nunca es lo único que da la información.</span><span data-l="en">Ticks, cursors, the why line and states. On aluminium it only supports: it's never the only carrier of information.</span></span>
+          <span class="contraste"><span><i style="background:#1D1E21;color:#F94C10">■</i><span data-l="es">sobre grafito</span><span data-l="en">on graphite</span> 4.82</span><span><i style="background:#E8E9EB;color:#F94C10">■</i><span data-l="es">sobre aluminio</span><span data-l="en">on aluminium</span> 2.85</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#B5390A"></span>
           <span class="color-fila__nombre"><strong><span data-l="es">Señal tinta</span><span data-l="en">Signal ink</span></strong><button class="copiar" type="button" data-hex="#B5390A">#B5390A</button></span>
-          <span class="color-fila__rol"><span data-l="es">La señal cuando tiene que ser texto pequeño.</span><span data-l="en">Signal when it has to be small text.</span></span>
-          <span class="contraste"><span><i style="background:#F4F4F0;color:#B5390A">A</i>5.4 AA</span><span><i style="background:#FDE9DF;color:#B5390A">A</i>5.0 AA</span></span>
-        </li>
-        <li class="color-fila">
-          <span class="color-fila__muestra" style="background:#FDE9DF"></span>
-          <span class="color-fila__nombre"><strong><span data-l="es">Señal suave</span><span data-l="en">Signal soft</span></strong><button class="copiar" type="button" data-hex="#FDE9DF">#FDE9DF</button></span>
-          <span class="color-fila__rol"><span data-l="es">Fondo del porqué y de los avisos.</span><span data-l="en">Background for the why and for notices.</span></span>
-          <span class="contraste"><span><i style="background:#FDE9DF;color:#1D1E21">A</i>14.2 AAA</span></span>
+          <span class="color-fila__rol"><span data-l="es">El anillo de foco y la señal cuando tiene que leerse.</span><span data-l="en">The focus ring, and signal when it has to be read.</span></span>
+          <span class="contraste"><span><i style="background:#E8E9EB;color:#B5390A">A</i>4.86 AA</span><span><i style="background:#FFF;color:#B5390A">A</i>5.91 AA</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#17181B"></span>
           <span class="color-fila__nombre"><strong><span data-l="es">Noche</span><span data-l="en">Night</span></strong><button class="copiar" type="button" data-hex="#17181B">#17181B</button></span>
           <span class="color-fila__rol"><span data-l="es">Modo oscuro y la pantalla del encuentro en el bar. Señal pasa a #FF6A33.</span><span data-l="en">Dark mode and the in-bar finding screen. Signal shifts to #FF6A33.</span></span>
-          <span class="contraste"><span><i style="background:#17181B;color:#EDEDE8">A</i>15.1 AAA</span><span><i style="background:#17181B;color:#FF6A33">A</i>6.2 AA</span></span>
+          <span class="contraste"><span><i style="background:#17181B;color:#EDEDE8">A</i>15.12 AAA</span><span><i style="background:#17181B;color:#FF6A33">A</i>6.22 AA</span></span>
         </li>
         <li class="color-fila">
           <span class="color-fila__muestra" style="background:#1F7A55"></span>
           <span class="color-fila__nombre"><strong>OK / Error</strong><span><button class="copiar" type="button" data-hex="#1F7A55">#1F7A55</button> <button class="copiar" type="button" data-hex="#B4232A">#B4232A</button></span></span>
           <span class="color-fila__rol"><span data-l="es">Solo estados: los dos habéis llegado, o un campo mal escrito.</span><span data-l="en">States only: you've both arrived, or a field needs fixing.</span></span>
-          <span class="contraste"><span><i style="background:#FFF;color:#1F7A55">A</i>5.3 AA</span><span><i style="background:#FFF;color:#B4232A">A</i>6.5 AA</span></span>
+          <span class="contraste"><span><i style="background:#FFF;color:#1F7A55">A</i>5.29 AA</span><span><i style="background:#FFF;color:#B4232A">A</i>6.53 AA</span></span>
         </li>
       </ul>
     </div>
@@ -347,7 +337,7 @@
     <div class="envoltura">
       <div class="seccion__cab">
         <h2 id="tipo-t"><span data-l="es">Tipografía</span><span data-l="en">Typography</span></h2>
-        <p class="seccion__spec">Google Fonts / 3 <span data-l="es">familias</span><span data-l="en">families</span></p>
+        <p class="seccion__spec">Google Fonts, 3 <span data-l="es">familias</span><span data-l="en">families</span></p>
       </div>
       <div class="tipos">
         <div class="tipo">
@@ -355,7 +345,7 @@
             <strong>Albert Sans</strong>
             <p data-l="es">Titulares y botones. Grotesk geométrica, tensa a -0.04 em en grande. Aporta la parte humana: curvas abiertas y redondas.</p>
             <p data-l="en">Headlines and buttons. A geometric grotesk, tightened to -0.04 em at size. It brings the human part: open, round curves.</p>
-            <code>600 / 500 / --kt-font-display</code>
+            <code>600, 500, --kt-font-display</code>
           </div>
           <p class="muestra-display"><span data-l="es">Os vemos el jueves a las 18:30.</span><span data-l="en">See you both Thursday at 6:30.</span>
             <small data-l="es">Mesa para dos en un bar de ejemplo.</small><small data-l="en">Table for two at an example bar.</small></p>
@@ -365,7 +355,7 @@
             <strong>Atkinson Hyperlegible Next</strong>
             <p data-l="es">Lectura. Hecha para que cada letra se distinga. En una app que se usa andando por la calle, se nota.</p>
             <p data-l="en">Reading. Built so every letter stays distinct. In an app you use while walking down the street, that matters.</p>
-            <code>400 / 500 / 600 / --kt-font-texto</code>
+            <code>400, 500, 600, --kt-font-texto</code>
           </div>
           <div class="muestra-texto">
             <p data-l="es">Cuéntanos qué buscas ahora y en qué puedes ayudar. Con eso buscamos a alguien que gane tanto como tú, y os ponemos día, hora y sitio.</p>
@@ -379,11 +369,11 @@
             <strong>Martian Mono</strong>
             <p data-l="es">La protagonista. Es la voz de la señal: el porqué, la hora, el sitio y la distancia. Su eje de ancho deja meter un porqué largo en un móvil sin bajar el cuerpo.</p>
             <p data-l="en">The lead. It's the voice of the signal: the why, the time, the place and the distance. Its width axis fits a long why on a phone without shrinking the size.</p>
-            <code>300 / 400 / 500 / wdth 75-112.5</code>
+            <code>300, 400, 500, wdth 75-112.5</code>
           </div>
           <div class="muestra-mono">
-            <p class="muestra-mono__cifra" id="muestra-cifra" aria-label="4,2 m">4,2 m</p>
-            <p class="kt-porque" id="muestra-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto"><span data-l="es">Tú quieres tu primer cliente B2B; ella vende a empresas y necesita a alguien que sepa de diseño.</span><span data-l="en">You want your first B2B client; she sells to companies and needs someone who knows design.</span></span><span class="kt-porque__punto"></span></p>
+            <p class="muestra-mono__cifra" id="muestra-cifra">4,2 m</p>
+            <p class="kt-porque" id="muestra-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto"><span data-l="es">Tú quieres tu primer cliente B2B; la otra persona vende a empresas y necesita a alguien que sepa de diseño.</span><span data-l="en">You want your first B2B client; they sell to companies and need someone who knows design.</span></span><span class="kt-porque__punto"></span></p>
             <div class="muestra-mono__datos">
               <span class="kt-dato"><span data-l="es">jue 17 dic, 18:30</span><span data-l="en">thu 17 dec, 6:30 pm</span></span>
               <span class="kt-dato"><span data-l="es">bar de ejemplo, 600 m</span><span data-l="en">example bar, 600 m</span></span>
@@ -394,15 +384,15 @@
         </div>
       </div>
 
-      <div class="escala" aria-label="Escala tipográfica" data-al-en="Type scale">
-        <div class="escala__fila"><code>mega / 44-96</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-display);letter-spacing:-0.04em;line-height:1"><span data-l="es">Sabrás por qué.</span><span data-l="en">You'll know why.</span></span></div>
-        <div class="escala__fila"><code>h1 / 36</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-h1);letter-spacing:-0.03em"><span data-l="es">Tu próximo café</span><span data-l="en">Your next coffee</span></span></div>
-        <div class="escala__fila"><code>h2 / 28</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-h2);letter-spacing:-0.02em"><span data-l="es">Ya tienes el porqué</span><span data-l="en">The why is in</span></span></div>
-        <div class="escala__fila"><code>h3 / 22</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-h3);letter-spacing:-0.01em"><span data-l="es">Qué buscas ahora</span><span data-l="en">What you're after now</span></span></div>
-        <div class="escala__fila"><code>lead / 19</code><span style="font-size:var(--kt-text-lead)"><span data-l="es">Un café de una hora con alguien que puede ayudarte.</span><span data-l="en">An hour-long coffee with someone who can help.</span></span></div>
-        <div class="escala__fila"><code>body / 16</code><span><span data-l="es">Acepta antes de las 21:00 o se lo ofrecemos a otra persona.</span><span data-l="en">Accept before 9 pm or we offer it to someone else.</span></span></div>
-        <div class="escala__fila"><code><span data-l="es">porqué</span><span data-l="en">why</span> / 15 mono</code><span style="font-family:var(--kt-font-mono);font-size:var(--kt-text-porque);font-stretch:87.5%"><span data-l="es">ella busca socio técnico; tú lo eres</span><span data-l="en">she needs a technical co-founder; you are one</span></span></div>
-        <div class="escala__fila"><code>dato / 13 mono</code><span class="kt-dato" style="color:var(--kt-texto)">18:30 / 600 m / 4,2 m</span></div>
+      <div class="escala" aria-label="Escala tipográfica" data-al-en="Type scale" role="group">
+        <div class="escala__fila"><code>mega, 44-96</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-display);letter-spacing:-0.04em;line-height:1"><span data-l="es">Sabrás por qué.</span><span data-l="en">You'll know why.</span></span></div>
+        <div class="escala__fila"><code>h1, 36</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-h1);letter-spacing:-0.03em"><span data-l="es">Tu próximo café</span><span data-l="en">Your next coffee</span></span></div>
+        <div class="escala__fila"><code>h2, 28</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-h2);letter-spacing:-0.02em"><span data-l="es">Ya tienes el porqué</span><span data-l="en">The why is in</span></span></div>
+        <div class="escala__fila"><code>h3, 22</code><span style="font-family:var(--kt-font-display);font-weight:600;font-size:var(--kt-text-h3);letter-spacing:-0.01em"><span data-l="es">Qué buscas ahora</span><span data-l="en">What you're after now</span></span></div>
+        <div class="escala__fila"><code>lead, 19</code><span style="font-size:var(--kt-text-lead)"><span data-l="es">Un café de una hora con alguien que puede ayudarte.</span><span data-l="en">An hour-long coffee with someone who can help.</span></span></div>
+        <div class="escala__fila"><code>body, 16</code><span><span data-l="es">Acepta antes de las 21:00 o se lo ofrecemos a otra persona.</span><span data-l="en">Accept before 9 pm or we offer it to someone else.</span></span></div>
+        <div class="escala__fila"><code><span data-l="es">porqué</span><span data-l="en">why</span>, 15 mono</code><span style="font-family:var(--kt-font-mono);font-size:var(--kt-text-porque);font-stretch:87.5%"><span data-l="es">la otra persona busca socio técnico; tú lo eres</span><span data-l="en">they need a technical co-founder; you are one</span></span></div>
+        <div class="escala__fila"><code>dato, 13 mono</code><span class="kt-dato" style="color:var(--kt-texto)">18:30, 600 m, 4,2 m</span></div>
       </div>
     </div>
   </section>
@@ -412,10 +402,10 @@
     <div class="envoltura">
       <div class="seccion__cab">
         <h2 id="compo-t"><span data-l="es">Componentes</span><span data-l="en">Components</span></h2>
-        <p class="seccion__spec">.kt-btn / .kt-campo / .kt-chip / .kt-porque / .kt-aviso</p>
+        <p class="seccion__spec">.kt-btn, .kt-campo, .kt-chip, .kt-porque, .kt-aviso</p>
       </div>
       <div class="compo">
-        <div class="telefono" aria-label="Pantalla de ejemplo de la app" data-al-en="Sample app screen">
+        <div class="telefono" role="group" aria-label="Pantalla de ejemplo de la app" data-al-en="Sample app screen">
           <div class="telefono__pantalla">
             <div class="telefono__estado"><span>9:41</span><span class="telefono__isla" aria-hidden="true"></span><span>5G</span></div>
             <div class="telefono__titulo">
@@ -423,8 +413,8 @@
               <span class="kt-dato"><span data-l="es">jue 17 dic</span><span data-l="en">thu 17 dec</span></span>
             </div>
             <div class="kt-aviso" id="app-aviso" role="status">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 11 H5 V5 H11 V11 H15" fill="none" stroke="var(--kt-acento)" stroke-width="2"/></svg>
-              <p id="app-aviso-texto"></p>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 11 H5 V5 H11 V11 H15" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <p id="app-aviso-texto">Ya tienes el porqué. Decide antes de las 21:00.</p>
             </div>
 
             <article class="cita" id="cita">
@@ -432,15 +422,15 @@
                 <div class="cita__quien">
                   <span class="cita__avatar" id="cita-avatar" aria-hidden="true">?</span>
                   <div>
-                    <div class="cita__nombre" id="cita-nombre"></div>
-                    <div class="kt-dato" id="cita-sub"></div>
+                    <div class="cita__nombre" id="cita-nombre">Alguien a ciegas</div>
+                    <div class="kt-dato" id="cita-sub">sin nombre ni foto</div>
                   </div>
                 </div>
                 <span class="kt-dato" style="color:var(--kt-texto)">18:30</span>
               </div>
               <div>
                 <div class="cita__porque-etq"><span data-l="es">por qué os juntamos</span><span data-l="en">why we paired you</span></div>
-                <p class="kt-porque" id="cita-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto"><span data-l="es">Tú buscas tu primera ronda. Ella ya levantó una y quiere entrar en retail, de donde vienes tú.</span><span data-l="en">You're raising your first round. She's raised one and wants into retail, where you come from.</span></span><span class="kt-porque__punto"></span></p>
+                <p class="kt-porque" id="cita-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto"><span data-l="es">Tú buscas tu primera ronda. La otra persona ya levantó una y quiere entrar en retail, de donde vienes tú.</span><span data-l="en">You're raising your first round. They've raised one and want into retail, where you come from.</span></span><span class="kt-porque__punto"></span></p>
               </div>
               <div class="cita__sitio">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#kt-mesa"/></svg>
@@ -456,8 +446,8 @@
             <div class="encuentro" id="encuentro" hidden>
               <div class="encuentro__flecha"><svg viewBox="0 0 24 24" id="flecha" aria-hidden="true"><path d="M12 2 L20 21 L12 16.5 L4 21 Z" fill="currentColor"/></svg></div>
               <div>
-                <div class="encuentro__metros" id="metros" aria-live="polite">12,0<small>m</small></div>
-                <p id="encuentro-texto"></p>
+                <div class="encuentro__metros" id="metros">12<small>m</small></div>
+                <p id="encuentro-texto" aria-live="polite"></p>
               </div>
             </div>
             <button class="kt-btn" type="button" id="btn-fin" hidden><span data-l="es">Fin del café</span><span data-l="en">Coffee's done</span></button>
@@ -467,7 +457,7 @@
 
         <div class="piezas">
           <div class="pieza">
-            <div class="pieza__cab"><h3><span data-l="es">Botones</span><span data-l="en">Buttons</span></h3><code>44 px / radius 10</code></div>
+            <div class="pieza__cab"><h3><span data-l="es">Botones</span><span data-l="en">Buttons</span></h3><code>44 px, radius 10</code></div>
             <div class="fila-botones">
               <button class="kt-btn" type="button"><span data-l="es">Apuntarme a la lista</span><span data-l="en">Join the list</span></button>
               <button class="kt-btn kt-btn--senal" type="button"><span data-l="es">Aceptar el café</span><span data-l="en">Accept the coffee</span></button>
@@ -475,8 +465,8 @@
               <button class="kt-btn kt-btn--fantasma" type="button"><span data-l="es">Cambiar mi disponibilidad</span><span data-l="en">Change my availability</span></button>
               <button class="kt-btn" type="button" aria-disabled="true"><span data-l="es">Fin del café</span><span data-l="en">Coffee's done</span></button>
             </div>
-            <p class="nota" data-l="es">Grafito para la acción normal. Señal solo para la decisión del momento, una por pantalla. Al pasar por encima aparece una raya de señal abajo, como un subrayado de datos.</p>
-            <p class="nota" data-l="en">Graphite for regular actions. Signal only for the decision of the moment, one per screen. On hover a signal line appears underneath, like a data underline.</p>
+            <p class="nota" data-l="es">Grafito para la acción normal. La decisión del momento lleva un cursor en señal, una por pantalla. Al pulsar cualquiera, un tick naranja de 2 px recorre la base en 6 pasos.</p>
+            <p class="nota" data-l="en">Graphite for regular actions. The decision of the moment carries a signal cursor, one per screen. Press any of them and a 2 px orange tick runs along the base in 6 steps.</p>
           </div>
 
           <div class="pieza">
@@ -490,14 +480,14 @@
               </div>
               <button class="kt-btn" type="submit"><span data-l="es">Apuntarme a la lista</span><span data-l="en">Join the list</span></button>
             </form>
-            <div class="kt-aviso kt-aviso--ok" id="lista-ok" role="status" hidden>
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5 L6.5 12 L13.5 4" fill="none" stroke="var(--kt-ok)" stroke-width="2"/></svg>
+            <div class="kt-aviso kt-aviso--ok lista-ok" id="lista-ok" role="status" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path class="lista-ok__check" pathLength="1" d="M2.5 8.5 L6.5 12 L13.5 4" fill="none" stroke="var(--kt-ok)" stroke-width="2"/></svg>
               <p id="lista-ok-texto"></p>
             </div>
           </div>
 
           <div class="pieza">
-            <div class="pieza__cab"><h3><span data-l="es">Chips del cuestionario</span><span data-l="en">Questionnaire chips</span></h3><code>.kt-chip / aria-pressed</code></div>
+            <div class="pieza__cab"><h3><span data-l="es">Chips del cuestionario</span><span data-l="en">Questionnaire chips</span></h3><code>.kt-chip, aria-pressed</code></div>
             <p class="nota" style="color:var(--kt-texto)"><span data-l="es">Qué buscas ahora. Elige hasta dos.</span><span data-l="en">What you're after now. Pick up to two.</span></p>
             <div class="fila-chips" id="chips">
               <button class="kt-chip" type="button" aria-pressed="true"><span data-l="es">primer cliente</span><span data-l="en">first client</span></button>
@@ -516,15 +506,15 @@
           <div class="pieza">
             <div class="pieza__cab"><h3><span data-l="es">Avisos</span><span data-l="en">Notices</span></h3><code>.kt-aviso</code></div>
             <div class="avisos">
-              <div class="kt-aviso"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 11 H5 V5 H11 V11 H15" fill="none" stroke="var(--kt-acento)" stroke-width="2"/></svg><p><span data-l="es">Tu café es mañana a las 18:30. Ya tienes el porqué.</span><span data-l="en">Your coffee is tomorrow at 6:30 pm. The why is waiting.</span></p><span class="kt-aviso__hora"><span data-l="es">hace 2 min</span><span data-l="en">2 min ago</span></span></div>
+              <div class="kt-aviso"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 11 H5 V5 H11 V11 H15" fill="none" stroke="currentColor" stroke-width="2"/></svg><p><span data-l="es">Tu café es mañana a las 18:30. Ya tienes el porqué.</span><span data-l="en">Your coffee is tomorrow at 6:30 pm. The why is waiting.</span></p><span class="kt-aviso__hora"><span data-l="es">hace 2 min</span><span data-l="en">2 min ago</span></span></div>
               <div class="kt-aviso kt-aviso--ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5 L6.5 12 L13.5 4" fill="none" stroke="var(--kt-ok)" stroke-width="2"/></svg><p><span data-l="es">Los dos estáis en el bar. Buscaos con el móvil.</span><span data-l="en">You're both at the bar. Use your phone to find each other.</span></p></div>
               <div class="kt-aviso kt-aviso--error"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="var(--kt-error)" stroke-width="2"/></svg><p><span data-l="es">El final se abre a la hora, y solo si los dos estáis aquí.</span><span data-l="en">The reveal unlocks after an hour, and only if you're both here.</span></p></div>
             </div>
           </div>
 
           <div class="pieza">
-            <div class="pieza__cab"><h3><span data-l="es">Estado vacío</span><span data-l="en">Empty state</span></h3><code>.kt-porque</code></div>
-            <p class="kt-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto" style="background:var(--kt-hundido);box-shadow:none;color:var(--kt-texto-2)"><span data-l="es">buscando a alguien que gane tanto como tú</span><span data-l="en">looking for someone who gains as much as you do</span></span><span class="kt-porque__punto" style="border-style:dashed"></span></p>
+            <div class="pieza__cab"><h3><span data-l="es">Estado vacío</span><span data-l="en">Empty state</span></h3><code>.kt-porque--vacio</code></div>
+            <p class="kt-porque kt-porque--vacio"><span class="kt-porque__punto"></span><span class="kt-porque__texto"><span data-l="es">buscando a alguien que gane tanto como tú</span><span data-l="en">looking for someone who gains as much as you do</span></span><span class="kt-porque__punto"></span></p>
             <p class="nota" data-l="es">Aún no hay café para ti. Mientras tanto, revisa tus tardes libres: cuantas más, antes encontramos a alguien.</p>
             <p class="nota" data-l="en">No coffee for you yet. Meanwhile, check your free evenings: the more you add, the sooner we find someone.</p>
           </div>
@@ -559,8 +549,8 @@
           </div>
           <div class="palabras">
             <div><h4><span data-l="es">Sí</span><span data-l="en">Yes</span></h4>
-              <ul data-l="es"><li>café</li><li>porqué</li><li>a ciegas</li><li>mesa</li><li>os juntamos</li><li>ganáis los dos</li><li>de verdad</li></ul>
-              <ul data-l="en"><li>coffee</li><li>the why</li><li>blind</li><li>table</li><li>we paired you</li><li>you both gain</li><li>for real</li></ul>
+              <ul data-l="es"><li>café</li><li>porqué</li><li>a ciegas</li><li>mesa</li><li>os juntamos</li><li>ganáis los dos</li><li>en persona</li></ul>
+              <ul data-l="en"><li>coffee</li><li>the why</li><li>blind</li><li>table</li><li>we paired you</li><li>you both gain</li><li>in person</li></ul>
             </div>
             <div class="no"><h4>No</h4>
               <ul data-l="es"><li>networking</li><li>conecta</li><li>sinergia</li><li>match perfecto</li><li>algoritmo</li><li>potencial</li><li>comunidad</li></ul>
@@ -568,7 +558,7 @@
             </div>
           </div>
         </div>
-        <ol class="frases">
+        <ul class="frases">
           <li class="frase"><span class="frase__donde">hero</span><span class="frase__texto"><span data-l="es">No sabrás con quién. Sabrás por qué.</span><span data-l="en">You won't know who. You'll know why.</span></span></li>
           <li class="frase"><span class="frase__donde"><span data-l="es">subtítulo</span><span data-l="en">subhead</span></span><span class="frase__texto"><span data-l="es">Un café de una hora con alguien que puede ayudarte y a quien tú puedes ayudar.</span><span data-l="en">An hour-long coffee with someone who can help you, and whom you can help back.</span></span></li>
           <li class="frase"><span class="frase__donde"><span data-l="es">botón</span><span data-l="en">button</span></span><span class="frase__texto"><span data-l="es">Aceptar el café</span><span data-l="en">Accept the coffee</span></span></li>
@@ -579,7 +569,9 @@
           <li class="frase"><span class="frase__donde"><span data-l="es">vacío</span><span data-l="en">empty</span></span><span class="frase__texto"><span data-l="es">Aún no hay café para ti. Buscamos a alguien que gane tanto como tú.</span><span data-l="en">No coffee yet. We're finding someone who gains as much as you do.</span></span></li>
           <li class="frase"><span class="frase__donde">error</span><span class="frase__texto"><span data-l="es">A ese correo le falta la arroba. Revísalo y vuelve a probar.</span><span data-l="en">That email is missing an @. Check it and try again.</span></span></li>
           <li class="frase"><span class="frase__donde"><span data-l="es">lista</span><span data-l="en">waitlist</span></span><span class="frase__texto"><span data-l="es">Apuntado. Cuando abramos en Madrid, eres de los primeros.</span><span data-l="en">You're on the list. When we open in Madrid, you're near the front.</span></span></li>
-        </ol>
+        </ul>
+        <p class="voz__color nota" data-l="es">El naranja nunca colorea una frase entera. Si algo de texto tiene que ir en señal, es un dato corto: una hora, una distancia.</p>
+        <p class="voz__color nota" data-l="en">Orange never colours a whole sentence. If any text goes in signal, it's a short datum: a time, a distance.</p>
       </div>
     </div>
   </section>
@@ -589,32 +581,109 @@
     <div class="envoltura">
       <div class="seccion__cab">
         <h2 id="mov-t"><span data-l="es">Movimiento</span><span data-l="en">Motion</span></h2>
-        <p class="seccion__spec">--kt-dur-* / --kt-ease-*</p>
+        <p class="seccion__spec">--kt-dur-*, --kt-ease-*</p>
       </div>
-      <div class="mov" id="mov">
-        <div>
-          <ul class="pistas">
-            <li class="pista" style="--d:var(--kt-dur-tic);--e:var(--kt-ease-precisa)"><code><b>tic</b>120 ms</code><div class="pista__riel"><span class="pista__punto"></span></div></li>
-            <li class="pista" style="--d:var(--kt-dur-paso);--e:var(--kt-ease-precisa)"><code><b>paso</b>180 ms</code><div class="pista__riel"><span class="pista__punto"></span></div></li>
-            <li class="pista" style="--d:var(--kt-dur-panel);--e:var(--kt-ease-salida)"><code><b>panel</b>240 ms</code><div class="pista__riel"><span class="pista__punto"></span></div></li>
-            <li class="pista" style="--d:var(--kt-dur-revelado);--e:var(--kt-ease-salida)"><code><b>revelado</b>600 ms</code><div class="pista__riel"><span class="pista__punto"></span></div></li>
-            <li class="pista" style="--d:var(--kt-dur-trazo);--e:var(--kt-ease-trazo)"><code><b>trazo</b>900 ms</code><div class="pista__riel"><span class="pista__punto"></span></div></li>
-          </ul>
-          <div class="fila-botones" style="margin-top:var(--kt-space-5)">
-            <button class="kt-btn kt-btn--linea" type="button" id="btn-mov"><span data-l="es">Reproducir</span><span data-l="en">Play</span></button>
+      <p class="seccion__intro" data-l="es">La firma es la calibración: todo se mueve como un instrumento que se ajusta. Por ticks, sin rebote, sin escalar y sin fundidos de texto. Si algo se mueve, es porque ha cambiado un dato.</p>
+      <p class="seccion__intro" data-l="en">The signature is calibration: everything moves like an instrument settling in. In ticks, with no bounce, no scaling and no text fades. If something moves, a value has changed.</p>
+
+      <div class="banco" id="banco">
+        <div class="banco__mando">
+          <button class="kt-btn" type="button" id="btn-calibrar"><span data-l="es">Calibrar</span><span data-l="en">Calibrate</span></button>
+          <p class="kt-dato"><span data-l="es">tres cursores a la vez, 1200 ms cada uno</span><span data-l="en">three cursors at once, 1200 ms each</span></p>
+        </div>
+
+        <div class="regla-banco">
+          <div class="regla-banco__fila regla-banco__fila--regla">
+            <span></span>
+            <svg class="regla" viewBox="0 0 601 40" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="0" y="0" width="601" height="40" fill="url(#regla-10)"/>
+              <rect x="0" y="0" width="601" height="40" fill="url(#regla-50)"/>
+              <rect x="0" y="39" width="601" height="1" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="regla-banco__fila regla-banco__fila--cifras" aria-hidden="true">
+            <span></span>
+            <div class="regla__cifras"><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span><span>600 px</span></div>
+          </div>
+          <div class="regla-banco__fila">
+            <code>linear</code>
+            <div class="carril"><span class="carril__mueve" style="--curva: var(--kt-ease-barrido)"><span class="carril__cursor"></span></span></div>
+          </div>
+          <div class="regla-banco__fila">
+            <code><span data-l="es">ajuste</span><span data-l="en">settle</span></code>
+            <div class="carril"><span class="carril__mueve" style="--curva: var(--kt-ease-ajuste)"><span class="carril__cursor"></span></span></div>
+          </div>
+          <div class="regla-banco__fila">
+            <code>steps(12)</code>
+            <div class="carril"><span class="carril__mueve" style="--curva: var(--kt-ease-regla)"><span class="carril__cursor"></span></span></div>
           </div>
         </div>
-        <div>
-          <div class="escalon" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span></div>
-          <p class="nota" data-l="es">Entrada escalonada de 50 ms entre piezas, 240 ms cada una. Solo una por pantalla, al llegar.</p>
-          <p class="nota" data-l="en">Staggered entrance, 50 ms between items, 240 ms each. Only one per screen, on arrival.</p>
-          <ul class="mov__reglas">
-            <li><span data-l="es">Las líneas se dibujan desde las personas hacia el centro: el porqué se encuentra en medio.</span><span data-l="en">Lines draw from the people towards the middle: the why meets halfway.</span></li>
-            <li><span data-l="es">El pulso solo se mueve mientras os buscáis en el bar. El resto del tiempo, quieto.</span><span data-l="en">The pulse only moves while you're finding each other at the bar. Otherwise, it stays still.</span></li>
-            <li><span data-l="es">Con "reducir movimiento" activado todo llega en su sitio, sin trazos ni tecleo.</span><span data-l="en">With "reduce motion" on, everything simply appears in place, no drawing or typing.</span></li>
-          </ul>
+
+        <div class="banco__lecturas">
+          <div class="contador">
+            <p class="contador__cifra">
+              <span class="contador__ventana" aria-hidden="true"><span class="contador__tira"><span>24</span><span>23</span><span>22</span><span>21</span><span>20</span><span>19</span><span>18</span><span>17</span><span>16</span><span>15</span><span>14</span><span>13</span><span>12</span><span>11</span><span>10</span><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>0</span></span></span><span class="contador__unidad" aria-hidden="true">m</span>
+              <span class="sr"><span data-l="es">0 metros</span><span data-l="en">0 metres</span></span>
+            </p>
+            <p class="nota" data-l="es">Distancia en el bar: de 24 m a 0 m, un metro por tic de 120 ms. Dígitos tabulares que saltan; nunca pasan por decimales.</p>
+            <p class="nota" data-l="en">Distance at the bar: 24 m down to 0 m, one metre per 120 ms tick. Tabular digits that jump; never through decimals.</p>
+          </div>
+          <div class="banco__porque">
+            <p class="kt-porque kt-porque--banco" id="banco-porque">
+              <span class="kt-porque__punto"></span>
+              <span class="kt-porque__texto">
+                <span class="sr"><span data-l="es">La otra persona busca socio técnico; tú lo eres y quieres entender cómo se vende a empresas.</span><span data-l="en">They're looking for a technical co-founder; you are one, and you want to learn how to sell to companies.</span></span>
+                <span class="teclea" aria-hidden="true">
+                  <span class="teclea__molde"><span data-l="es">La otra persona busca socio técnico; tú lo eres y quieres entender cómo se vende a empresas.</span><span data-l="en">They're looking for a technical co-founder; you are one, and you want to learn how to sell to companies.</span></span>
+                  <span class="teclea__vivo" id="banco-texto"><span data-l="es">La otra persona busca socio técnico; tú lo eres y quieres entender cómo se vende a empresas.</span><span data-l="en">They're looking for a technical co-founder; you are one, and you want to learn how to sell to companies.</span></span>
+                </span>
+              </span>
+              <span class="kt-porque__punto"></span>
+            </p>
+            <p class="nota" data-l="es">La línea del porqué se traza en linear en 1200 ms; el tramo naranja avanza por ticks y la frase se teclea a 22 ms por carácter.</p>
+            <p class="nota" data-l="en">The why line draws in linear over 1200 ms; the orange segment advances in ticks and the sentence types at 22 ms per character.</p>
+          </div>
         </div>
       </div>
+
+      <ul class="curvas">
+        <li class="curva">
+          <svg class="curva__plot" viewBox="-4 -4 72 52" aria-hidden="true"><path class="curva__eje" d="M0 0 V44 H64"/><path class="curva__linea" d="M0 44 C12.8 44 0 0 64 0"/></svg>
+          <div class="curva__nombre"><code>--kt-ease-precisa</code><span class="kt-dato">cubic-bezier(0.2, 0, 0, 1)</span></div>
+          <p class="curva__uso"><span data-l="es">Hover y foco. Tic 120 ms y paso 180 ms.</span><span data-l="en">Hover and focus. Tick 120 ms and step 180 ms.</span></p>
+        </li>
+        <li class="curva">
+          <svg class="curva__plot" viewBox="-4 -4 72 52" aria-hidden="true"><path class="curva__eje" d="M0 0 V44 H64"/><path class="curva__linea" d="M0 44 C32 44 6.4 0 64 0"/></svg>
+          <div class="curva__nombre"><code>--kt-ease-ajuste</code><span class="kt-dato">cubic-bezier(0.5, 0, 0.1, 1)</span></div>
+          <p class="curva__uso"><span data-l="es">Cursores y agujas, 600 ms. La aguja llega y se asienta sin pasarse.</span><span data-l="en">Cursors and needles, 600 ms. The needle arrives and settles without overshooting.</span></p>
+        </li>
+        <li class="curva">
+          <svg class="curva__plot" viewBox="-4 -4 72 52" aria-hidden="true"><path class="curva__eje" d="M0 0 V44 H64"/><path class="curva__linea" d="M0 44 L64 0"/></svg>
+          <div class="curva__nombre"><code>--kt-ease-barrido</code><span class="kt-dato">linear</span></div>
+          <p class="curva__uso"><span data-l="es">Barridos, 1200 ms: la línea del porqué que se traza.</span><span data-l="en">Sweeps, 1200 ms: the why line drawing itself.</span></p>
+        </li>
+        <li class="curva">
+          <svg class="curva__plot" viewBox="-4 -4 72 52" aria-hidden="true"><path class="curva__eje" d="M0 0 V44 H64"/><path class="curva__linea" d="M0 44 H10.7 V36.7 H21.3 V29.3 H32 V22 H42.7 V14.7 H53.3 V7.3 H64 V0"/></svg>
+          <div class="curva__nombre"><code>--kt-ease-tic</code><span class="kt-dato">steps(6, jump-end)</span></div>
+          <p class="curva__uso"><span data-l="es">El tick de 2 px de los botones, 120 ms.</span><span data-l="en">The 2 px button tick, 120 ms.</span></p>
+        </li>
+        <li class="curva">
+          <svg class="curva__plot" viewBox="-4 -4 72 52" aria-hidden="true"><path class="curva__eje" d="M0 0 V44 H64"/><path class="curva__linea" d="M0 44 H32 V22 H64 V0"/></svg>
+          <div class="curva__nombre"><code>--kt-ease-revelar</code><span class="kt-dato">steps(2, jump-end)</span></div>
+          <p class="curva__uso"><span data-l="es">Fin del café: los anillos se rellenan en dos pasos, 600 ms.</span><span data-l="en">Coffee's done: the rings fill in two steps, 600 ms.</span></p>
+        </li>
+        <li class="curva">
+          <svg class="curva__plot" viewBox="-4 -4 72 52" aria-hidden="true"><path class="curva__eje" d="M0 0 V44 H64"/><path class="curva__linea" d="M0 44 H8 V38.5 H16 V33 H24 V27.5 H32 V22 H40 V16.5 H48 V11 H56 V5.5 H64 V0"/></svg>
+          <div class="curva__nombre"><code>--kt-dur-espera</code><span class="kt-dato">2400 ms, steps(8)</span></div>
+          <p class="curva__uso"><span data-l="es">El único bucle: el tramo del porqué del símbolo avanza un tick mientras esperas cita.</span><span data-l="en">The only loop: the symbol's why segment moves one tick while you wait for a coffee.</span></p>
+        </li>
+      </ul>
+
+      <ul class="mov__reglas">
+        <li><span data-l="es">Nada rebota, nada gira libre y nada late. El texto no entra con fundido: está en su sitio desde el principio.</span><span data-l="en">Nothing bounces, nothing spins freely and nothing pulses. Text never fades in: it's in place from the start.</span></li>
+        <li><span data-l="es">Lo que se mueve de forma continua solo usa transform y opacity.</span><span data-l="en">Anything that moves continuously only uses transform and opacity.</span></li>
+        <li><span data-l="es">Con "reducir movimiento" activado todo está ya en su posición final: cursores al final de la regla, contador en 0 m y el porqué escrito entero.</span><span data-l="en">With "reduce motion" on, everything is already in its final position: cursors at the end of the ruler, counter at 0 m and the why fully written.</span></li>
+      </ul>
     </div>
   </section>
 </main>

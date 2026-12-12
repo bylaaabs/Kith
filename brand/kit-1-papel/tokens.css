@@ -12,37 +12,39 @@
 
 :root {
   /* ---------- Color: paleta fija ---------- */
-  --kith-papel: #F3EBDD;        /* fondo de página: papel sin estucar */
-  --kith-leche: #FBF7F0;        /* superficie elevada: tarjetas, campos, loza de las tazas */
-  --kith-hondo: #E8DDC8;        /* superficie hundida: la mesa, bloques secundarios */
+  --kith-papel: #F4F6F9;        /* fondo de página: papel de carta azulado */
+  --kith-leche: #FFFFFF;        /* superficie elevada: campos, loza de las tazas */
+  --kith-hondo: #E2E7EE;        /* superficie hundida: la mesa, bloques secundarios */
   --kith-tinta: #1D1A16;        /* texto y trazo: tinta con un punto de café */
   --kith-tinta-2: #5E554A;      /* texto secundario */
-  --kith-linea: #D9CDB8;        /* separadores decorativos (no sirve para bordes de controles: 1.33:1) */
-  --kith-borde-campo: #8A7D6B;  /* borde de campos y chips */
+  --kith-linea: #CBD3DE;        /* separadores decorativos (no sirve para bordes de controles: 1.39:1) */
+  --kith-borde-campo: #74808F;  /* borde de campos, chips y botones de contorno */
   --kith-azul: #23396E;         /* azul de estilográfica: acción, enlaces, foco */
   --kith-azul-claro: #B9C6EA;   /* azul sobre fondos tinta */
-  --kith-cafe: #6B4528;         /* café: ilustración y acentos de dato, nunca texto largo */
+  --kith-cafe: #6B4528;         /* café: solo ilustración (tazas). No es color de texto */
 
-  /* Contraste del texto (WCAG 2.1):
-     tinta sobre papel      14.64:1  AAA
-     tinta sobre leche      16.23:1  AAA
-     tinta sobre hondo      12.88:1  AAA
-     tinta-2 sobre papel     6.17:1  AA
-     tinta-2 sobre leche     6.84:1  AA
-     tinta-2 sobre hondo     5.43:1  AA
-     azul sobre papel        9.43:1  AAA
-     leche sobre azul       10.45:1  AAA (botón de acción)
-     leche sobre tinta      16.23:1  AAA (botón principal, bloques de noche)
+  /* Contraste del texto (WCAG 2.1, recalculado el 12 dic con el papel azulado):
+     tinta sobre papel      16.01:1  AAA
+     tinta sobre leche      17.33:1  AAA
+     tinta sobre hondo      13.95:1  AAA
+     tinta-2 sobre papel     6.75:1  AA
+     tinta-2 sobre leche     7.31:1  AAA
+     tinta-2 sobre hondo     5.88:1  AA
+     azul sobre papel       10.31:1  AAA
+     azul sobre hondo        8.98:1  AAA
+     leche sobre azul       11.16:1  AAA (botón de acción)
+     leche sobre tinta      17.33:1  AAA (botón principal, bloques de noche)
      azul-claro sobre tinta 10.18:1  AAA
-     café sobre papel        7.08:1  AAA (solo cifras y etiquetas cortas)
-     borde-campo sobre papel 3.39:1 y sobre leche 3.76:1: pasa el 3:1 de componentes */
+     café sobre papel        7.74:1  (solo ilustración; si algún día lleva texto, pasa AAA)
+     borde-campo sobre papel 3.71:1, sobre leche 4.02:1 y sobre hondo 3.23:1: pasa el 3:1 de componentes
+     línea sobre papel       1.39:1: solo decorativa */
 
   /* Estados: color de texto e icono + fondo suave */
-  --kith-ok: #2E6B46;           /* 5.36:1 sobre papel, 5.26:1 sobre su suave */
+  --kith-ok: #2E6B46;           /* 5.86:1 sobre papel, 5.26:1 sobre su suave */
   --kith-ok-suave: #E2EDDF;
-  --kith-aviso: #865608;        /* 5.30:1 sobre papel, 5.13:1 sobre su suave */
+  --kith-aviso: #865608;        /* 5.79:1 sobre papel, 5.13:1 sobre su suave */
   --kith-aviso-suave: #F6E7C9;
-  --kith-error: #A1342A;        /* 5.83:1 sobre papel, 5.42:1 sobre su suave */
+  --kith-error: #A1342A;        /* 6.38:1 sobre papel, 5.42:1 sobre su suave */
   --kith-error-suave: #F6DFD9;
 
   /* ---------- Color: roles semánticos (lo que usan los componentes) ---------- */
@@ -58,7 +60,7 @@
   --kith-accion-hover: var(--kith-azul);
   --kith-enlace: var(--kith-azul);
   --kith-foco: var(--kith-azul);
-  --kith-seleccion: #D7DEF2;                 /* fondo de chip activo; azul encima 8.30:1, tinta-2 5.43:1 */
+  --kith-seleccion: #D7DEF2;                 /* fondo de chip activo; azul encima 8.30:1, tinta-2 5.43:1, tinta 12.89:1 */
 
   /* ---------- Tipografía ---------- */
   --kith-font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
@@ -100,21 +102,38 @@
   --kith-tactil: 48px;          /* alto mínimo de cualquier control (44 px es el suelo) */
   --kith-trazo: 1.5px;          /* trazo de ilustración y bordes de control */
 
-  /* ---------- Sombras: luz de mañana, baja y cálida ---------- */
-  --kith-sombra-1: 0 1px 0 rgba(29, 26, 22, 0.06), 0 2px 6px -2px rgba(80, 56, 30, 0.10);
-  --kith-sombra-2: 0 1px 0 rgba(29, 26, 22, 0.05), 0 14px 32px -14px rgba(80, 56, 30, 0.28);
+  /* ---------- Sombras: luz de ventana, baja y fría. Nunca halos ni brillos ---------- */
+  --kith-sombra-1: 0 1px 0 rgba(29, 26, 22, 0.06), 0 2px 6px -2px rgba(29, 40, 66, 0.10);
+  --kith-sombra-2: 0 1px 0 rgba(29, 26, 22, 0.05), 0 14px 32px -14px rgba(29, 40, 66, 0.24);
   --kith-sombra-taza: 6px 8px 0 -2px rgba(107, 69, 40, 0.12); /* la sombra de una taza con sol de lado */
+  --kith-sombra-estampa: 0 2px 0 0 var(--kith-tinta);         /* botón en reposo: tinta sólida bajo el borde, sin desenfoque */
+  --kith-sombra-estampada: 0 0 0 0 var(--kith-tinta);         /* botón pulsado: la tinta ya está en el papel */
 
-  /* ---------- Movimiento ---------- */
-  --kith-dur-rapida: 160ms;     /* hover, foco, chips */
-  --kith-dur-base: 240ms;       /* paneles, avisos, acordeones */
-  --kith-dur-servir: 600ms;     /* una taza que entra en la mesa */
-  --kith-dur-revelar: 900ms;    /* fin del café: aparece quién era */
-  --kith-dur-vapor: 2400ms;     /* un ciclo de vapor sobre el café */
-  --kith-escalon: 50ms;         /* retraso entre elementos de una entrada escalonada */
-  --kith-ease-salida: cubic-bezier(0.22, 0.61, 0.36, 1);  /* entra rápido, se posa despacio */
-  --kith-ease-posar: cubic-bezier(0.32, 1.25, 0.55, 1);   /* rebote mínimo: una taza sobre el plato */
-  --kith-ease-vaiven: cubic-bezier(0.65, 0, 0.35, 1);
+  /* ---------- Movimiento: tinta y papel ----------
+     Física lenta, sin rebote y nada que brille. Solo se animan transform, opacity y stroke-dashoffset.
+     Qué se mueve: trazos (una vez, nunca en bucle), hojas y sobres que se deslizan, tazas que se posan.
+     Qué no se mueve: el texto (nunca entra con fundido), nada gira en bucle, no hay halos.
+     Único bucle: el vapor del símbolo, 2 ciclos y se para. */
+  --kith-ease-pluma: cubic-bezier(0.55, 0.05, 0.25, 1);   /* arranca despacio, como una pluma que carga tinta, y acaba firme: trazos */
+  --kith-ease-hoja: cubic-bezier(0.3, 0, 0.1, 1);         /* una hoja o un sobre que se desliza sobre la mesa */
+  --kith-ease-posar: cubic-bezier(0.2, 0.7, 0.2, 1);      /* una taza que se posa: llega y se queda, sin rebote */
+  --kith-ease-salida: cubic-bezier(0.22, 0.61, 0.36, 1);  /* hover, foco y cambios de color */
+  --kith-ease-vaiven: cubic-bezier(0.65, 0, 0.35, 1);     /* heredado: solo lo usan las landings de la ronda 1. No usar en piezas nuevas */
+
+  --kith-dur-hover: 200ms;        /* hover y foco */
+  --kith-dur-rapida: 200ms;       /* chips, cambios de color (mismo valor que hover) */
+  --kith-dur-base: 240ms;         /* paneles, avisos, acordeones */
+  --kith-dur-posar: 480ms;        /* una taza que se posa en la mesa */
+  --kith-dur-hoja: 560ms;         /* una hoja o un sobre que se desliza y se queda */
+  --kith-dur-servir: 600ms;       /* heredado de la ronda 1 (landings); en piezas nuevas, --kith-dur-posar */
+  --kith-dur-revelar: 900ms;      /* fin del café: aparece quién era */
+  --kith-dur-trazo: 1200ms;       /* un subrayado o una firma que se dibuja */
+  --kith-dur-correccion: 1600ms;  /* un tachado y la palabra nueva encima */
+  --kith-dur-vapor: 2400ms;       /* un ciclo de vapor sobre el café */
+  --kith-vapor-ciclos: 2;         /* el vapor sube dos veces y se para */
+  --kith-escalon: 50ms;           /* retraso entre elementos de una entrada escalonada */
+  --kith-escalon-taza: 80ms;      /* retraso entre la primera y la segunda taza */
+  --kith-giro-hoja: -1.2deg;      /* inclinación de la que parte una hoja antes de posarse en 0deg */
 }
 
 /* Bloques de noche (sobremesa): inversión local, no un modo oscuro completo.
@@ -123,10 +142,10 @@
   --kith-fondo: var(--kith-tinta);
   --kith-superficie: #29251F;
   --kith-superficie-2: #342E27;
-  --kith-texto: var(--kith-papel);           /* 14.64:1 */
-  --kith-texto-2: #C9BFAE;                   /* 9.53:1 sobre tinta */
-  --kith-borde: #3D362E;
-  --kith-borde-control: #8E8271;             /* 4.6:1 sobre tinta */
+  --kith-texto: var(--kith-papel);           /* 16.01:1 */
+  --kith-texto-2: #AFB8C6;                   /* 8.66:1 sobre tinta */
+  --kith-borde: #3A3833;
+  --kith-borde-control: #7D8796;             /* 4.77:1 sobre tinta */
   --kith-accion: var(--kith-papel);
   --kith-accion-texto: var(--kith-tinta);
   --kith-accion-hover: var(--kith-azul-claro);
@@ -136,13 +155,23 @@
   color-scheme: dark;
 }
 
+/* Menos movimiento: todo llega ya en su estado final */
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --kith-dur-hover: 0ms;
     --kith-dur-rapida: 0ms;
     --kith-dur-base: 0ms;
+    --kith-dur-posar: 0ms;
+    --kith-dur-hoja: 0ms;
     --kith-dur-servir: 0ms;
     --kith-dur-revelar: 0ms;
+    --kith-dur-trazo: 0ms;
+    --kith-dur-correccion: 0ms;
+    --kith-dur-vapor: 0ms;
+    --kith-vapor-ciclos: 1;
     --kith-escalon: 0ms;
+    --kith-escalon-taza: 0ms;
+    --kith-giro-hoja: 0deg;
   }
 }
 

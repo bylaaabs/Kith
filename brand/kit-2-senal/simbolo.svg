@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" width="192" height="128" role="img" aria-labelledby="kith-sim-t">
   <title id="kith-sim-t">Símbolo de Kith: dos personas y la mesa que las une</title>
-  <!-- El pulso. Dos anillos (dos personas anónimas) unidos por una línea de datos.
-       En el centro la línea sube y baja: es un pulso de señal y, a la vez, una mesa de bar vista de lado.
+  <!-- La señal. Dos anillos (dos personas anónimas) unidos por una línea de datos.
+       En el centro la línea sube y baja: es un escalón de señal y, a la vez, una mesa de bar vista de lado.
        El tramo de arriba (en señal) es el porqué: lo único que sabes antes del café.
-       Al revelar, los anillos se rellenan. Grafito #1D1E21 + señal #F94C10. -->
+       Al revelar, los anillos se rellenan. Grafito #1D1E21 + señal #F94C10.
+       Clases para animarlo cuando va dentro del HTML (ver marca.html, sección Símbolo):
+       sim__pata (las dos patas), sim__porque (el tramo naranja), sim__anillo (las dos personas). -->
   <g fill="none" stroke-width="5" stroke-linejoin="miter">
-    <path d="M18 44 H33 V22" stroke="#1D1E21"/>
-    <path d="M63 22 V44 H78" stroke="#1D1E21"/>
-    <path d="M28.5 22 H67.5" stroke="#F94C10"/>
-    <circle cx="11" cy="44" r="7" stroke="#1D1E21"/>
-    <circle cx="85" cy="44" r="7" stroke="#1D1E21"/>
+    <path class="sim__pata" d="M18 44 H33 V22" stroke="#1D1E21"/>
+    <path class="sim__pata" d="M63 22 V44 H78" stroke="#1D1E21"/>
+    <path class="sim__porque" d="M28.5 22 H67.5" stroke="#F94C10"/>
+    <circle class="sim__anillo" cx="11" cy="44" r="7" stroke="#1D1E21"/>
+    <circle class="sim__anillo" cx="85" cy="44" r="7" stroke="#1D1E21"/>
   </g>
 </svg>

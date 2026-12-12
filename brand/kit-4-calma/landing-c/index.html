@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kith · Cafés profesionales a ciegas</title>
-<meta name="description" content="Kith junta a dos profesionales que pueden ayudarse y los cita a ciegas en un bar. No sabrás con quién. Sabrás por qué. Proyecto del hackathon Claude Community × Nova, Madrid, 11-13 dic 2026.">
-<meta name="theme-color" content="#F3F4EF">
+<title>Kith: cómo junta a dos personas, por dentro</title>
+<meta name="description" content="El sistema de Kith por dentro: cuestionario, Claude empareja, bar destacado, buscar y fin del café. Proyecto del hackathon Claude Community × Nova, Madrid, 11-13 dic 2026, equipo laaabs.">
+<meta name="theme-color" content="#E1E8E0">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kith">
 <meta property="og:locale" content="es_ES">
 <meta property="og:locale:alternate" content="en_GB">
-<meta property="og:title" content="Kith · No sabrás con quién. Sabrás por qué.">
-<meta property="og:description" content="Un café a ciegas con alguien que puede ayudarte, y a quien tú puedes ayudar. Hackathon Claude Community × Nova, Madrid, 11-13 dic 2026.">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Kith · No sabrás con quién. Sabrás por qué.">
-<meta name="twitter:description" content="Un café a ciegas con alguien que puede ayudarte, y a quien tú puedes ayudar.">
+<meta property="og:title" content="Kith: cómo junta a dos personas, por dentro">
+<meta property="og:description" content="Cinco pasos desde el cuestionario hasta el fin del café. Hackathon Claude Community × Nova, Madrid, 11-13 dic 2026.">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kith: cómo junta a dos personas, por dentro">
+<meta name="twitter:description" content="Cinco pasos desde el cuestionario hasta el fin del café.">
+<meta name="twitter:image" content="og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&family=Zen+Maru+Gothic:wght@500;700&display=swap">
@@ -34,12 +38,11 @@
     </g>
     <circle cx="73" cy="15.5" r="7" fill="#86A08B"/>
   </symbol>
-  <symbol id="flecha-junta" viewBox="0 0 120 120">
-    <path d="M60 33L37.5 84L60 72.5Z"/><path d="M60 33L82.5 84L60 72.5Z"/>
-  </symbol>
-  <symbol id="flecha" viewBox="0 0 120 120">
-    <path d="M57 33L37.5 84L57 72.5Z"/><path d="M63 33L82.5 84L63 72.5Z"/>
-  </symbol>
+  <symbol id="g-cuest" viewBox="0 0 28 28"><path d="M7 9H21M7 14H21M7 19H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="g-claude" viewBox="0 0 28 28"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.500" cy="14" r="6"/><circle cx="17.500" cy="14" r="6"/></g></symbol>
+  <symbol id="g-bar" viewBox="0 0 28 28"><path d="M7 10H19V15A6 6 0 0 1 13 21A6 6 0 0 1 7 15ZM19 12H21A2.500 2.500 0 0 1 21 17H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="g-buscar" viewBox="0 0 120 120"><g fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path d="M55.500 33L36 84L55.500 72.500Z"/><path d="M64.500 33L84 84L64.500 72.500Z"/></g></symbol>
+  <symbol id="g-fin" viewBox="0 0 120 120"><g fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"><path d="M60 33L37.500 84L60 72.500Z"/><path d="M60 33L82.500 84L60 72.500Z"/></g></symbol>
 </svg>
 
 <a class="solo-lector" href="#contenido"><span data-l="es">Saltar al contenido</span><span data-l="en">Skip to content</span></a>
@@ -50,8 +53,8 @@
       <svg viewBox="0 0 180 92" aria-hidden="true"><use href="#kith"/></svg>
     </a>
     <nav class="cab__nav" id="nav" aria-label="Secciones">
-      <a href="#como"><span data-l="es">Cómo funciona</span><span data-l="en">How it works</span></a>
-      <a href="#datos"><span data-l="es">Datos</span><span data-l="en">Data</span></a>
+      <a href="#sistema"><span data-l="es">El sistema</span><span data-l="en">The system</span></a>
+      <a href="#datos"><span data-l="es">Datos de Nova</span><span data-l="en">Nova data</span></a>
       <a href="#negocio"><span data-l="es">Negocio</span><span data-l="en">Business</span></a>
       <a href="#equipo"><span data-l="es">Equipo</span><span data-l="en">Team</span></a>
       <a href="#enlaces"><span data-l="es">Enlaces</span><span data-l="en">Links</span></a>
@@ -69,341 +72,281 @@
 
 <main id="contenido">
 
-  <!-- INICIO -->
-  <section class="inicio" id="inicio">
-    <div class="contenedor inicio__rejilla">
-      <div class="inicio__texto">
-        <p class="insignia ent">
-          <span class="insignia__punto k-respira" aria-hidden="true"></span>
-          <span data-l="es">Claude Community × Nova · Madrid · 11-13 dic 2026</span>
-          <span data-l="en">Claude Community × Nova · Madrid · 11-13 Dec 2026</span>
-        </p>
-        <h1 class="ent">
-          <span data-l="es">No sabrás con quién. Sabrás por qué.</span>
-          <span data-l="en">You won't know who. You'll know why.</span>
-        </h1>
-        <p class="lead ent" data-l="es">Kith es una app de iOS de cafés profesionales a ciegas: Claude junta a dos personas que ganan las dos, os cita en un bar y, al acabar el café, os conocéis de verdad.</p>
-        <p class="lead ent" data-l="en">Kith is an iOS app for blind professional coffees: Claude pairs two people who both win, sets you up in a bar, and when the coffee is over, you actually get to know each other.</p>
-        <div class="fila ent">
-          <a class="boton boton--primario" href="#como"><span data-l="es">Ver cómo funciona</span><span data-l="en">See how it works</span></a>
-          <a class="boton boton--secundario" href="https://github.com/bylaaabs/Claude-x-Nova" target="_blank" rel="noopener"><span data-l="es">Repositorio</span><span data-l="en">Repository</span><span class="solo-lector" data-l="es"> (se abre en otra pestaña)</span><span class="solo-lector" data-l="en"> (opens in a new tab)</span></a>
+  <section class="hero" id="inicio" aria-labelledby="titulo">
+    <div class="contenedor">
+      <h1 id="titulo"><span data-l="es">Cómo junta Kith a dos personas, por dentro.</span><span data-l="en">How Kith brings two people together, from the inside.</span></h1>
+      <div class="hero__apoyo">
+        <p class="lead" data-l="es">Kith nació en el hackathon Claude Community × Nova, en Madrid, del 11 al 13 de diciembre de 2026. Lo hace el equipo laaabs. El reto de Nova: reinventar el networking con IA.</p>
+        <p class="lead" data-l="en">Kith was born at the Claude Community × Nova hackathon in Madrid, 11 to 13 December 2026. It's built by team laaabs. Nova's challenge: reinvent networking with AI.</p>
+        <div class="hero__accion">
+          <button class="boton boton--primario" type="button" id="recorrer"><span data-l="es">Recorrer</span><span data-l="en">Run through</span></button>
+          <p class="nota" id="estado-recorrido" role="status"><span data-l="es">Cada nodo lleva a su sección.</span><span data-l="en">Each node leads to its section.</span></p>
         </div>
       </div>
 
-      <div class="inicio__visual ent" aria-hidden="true">
-        <svg class="faro" viewBox="0 0 120 120" id="faro">
-          <circle class="anillo anillo--1 k-respira" cx="60" cy="60" r="55" fill="none" stroke="#86A08B" stroke-opacity=".28" stroke-width=".8"/>
-          <circle class="anillo anillo--2 k-respira" cx="60" cy="60" r="41" fill="none" stroke="#86A08B" stroke-opacity=".5" stroke-width=".8"/>
-          <g class="mitad mitad--i" fill="#86A08B" stroke="#86A08B" stroke-width="3" stroke-linejoin="round"><path d="M55.5 33L36 84L55.5 72.5Z"/></g>
-          <g class="mitad mitad--d" fill="#86A08B" stroke="#86A08B" stroke-width="3" stroke-linejoin="round"><path d="M64.5 33L84 84L64.5 72.5Z"/></g>
+      <figure class="sistema" id="sistema" aria-labelledby="sistema-titulo">
+        <figcaption class="solo-lector" id="sistema-titulo"><span data-l="es">Diagrama del sistema de Kith en cinco nodos</span><span data-l="en">Diagram of the Kith system in five nodes</span></figcaption>
+        <svg class="lineas lineas--h" viewBox="0 0 1100 130" aria-hidden="true" focusable="false">
+          <path data-seg="0a" d="M70 60C150 8 230 8 310 60"/>
+          <path data-seg="0b" d="M70 60C150 112 230 112 310 60"/>
+          <path data-seg="1" d="M310 60C400 20 460 100 550 60"/>
+          <path data-seg="2" d="M550 60C640 20 700 100 790 60"/>
+          <path data-seg="3" d="M790 60C880 20 940 100 1030 60"/>
+          <circle class="punto" data-punto="0" r="5" cx="0" cy="0"/><circle class="punto" data-punto="1" r="5" cx="0" cy="0"/>
         </svg>
-        <div class="ciega ciega--hero">
-          <div class="ciega__cabeza">
-            <span class="ciega__silueta"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="9" r="4" fill="none" stroke="#5B6660" stroke-width="1.6" stroke-dasharray="2 3"/><path d="M4.5 21c.8-4 3.8-6 7.5-6s6.700 2 7.500 6" fill="none" stroke="#5B6660" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/></svg></span>
-            <div><strong data-l="es">Tu café de jueves</strong><strong data-l="en">Your Thursday coffee</strong><span class="k-cifra ciega__hora">18:30</span></div>
-          </div>
-          <p class="ciega__porque" data-l="es">Esta persona cerró una ronda semilla y ahora necesita ordenar sus ventas. Tú buscas justo lo contrario.</p>
-          <p class="ciega__porque" data-l="en">This person closed a seed round and now needs to get their sales in order. You're looking for exactly the opposite.</p>
-          <span class="ciega__nota" data-l="es">Ejemplo. Sin nombre, foto, empresa ni cargo.</span>
-          <span class="ciega__nota" data-l="en">Example. No name, photo, company or title.</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- CÓMO FUNCIONA -->
-  <section class="seccion" id="como">
-    <div class="contenedor">
-      <div class="cabeza">
-        <p class="etiqueta"><span data-l="es">Por dentro</span><span data-l="en">Inside</span></p>
-        <h2><span data-l="es">Cinco pasos, y en ninguno sabes quién es.</span><span data-l="en">Five steps, and in none of them do you know who it is.</span></h2>
-        <p class="lead" data-l="es">Toca o pasa el cursor por cada paso para ver qué ocurre.</p>
-        <p class="lead" data-l="en">Tap or hover each step to see what happens.</p>
-      </div>
-
-      <div class="flujo" id="flujo">
-        <div class="flujo__nodos" role="tablist" aria-label="Pasos de Kith" aria-orientation="horizontal">
-          <button class="nodo" role="tab" id="t1" aria-controls="p1" aria-selected="true" data-i="0"><span class="nodo__n k-cifra">1</span><span class="nodo__t"><span data-l="es">Cuestionario</span><span data-l="en">Questionnaire</span></span></button>
-          <button class="nodo" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1" data-i="1"><span class="nodo__n k-cifra">2</span><span class="nodo__t"><span data-l="es">Claude os empareja</span><span data-l="en">Claude pairs you</span></span></button>
-          <button class="nodo" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" data-i="2"><span class="nodo__n k-cifra">3</span><span class="nodo__t"><span data-l="es">Bar destacado</span><span data-l="en">Featured bar</span></span></button>
-          <button class="nodo" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1" data-i="3"><span class="nodo__n k-cifra">4</span><span class="nodo__t"><span data-l="es">Buscar</span><span data-l="en">Find</span></span></button>
-          <button class="nodo" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1" data-i="4"><span class="nodo__n k-cifra">5</span><span class="nodo__t"><span data-l="es">Fin del café</span><span data-l="en">End of coffee</span></span></button>
-        </div>
-
-        <div class="flujo__paneles">
-          <!-- 1 -->
-          <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
-            <div class="panel__texto">
-              <h3><span data-l="es">Entras con Apple y respondes siete preguntas.</span><span data-l="en">You sign in with Apple and answer seven questions.</span></h3>
-              <p data-l="es">Es un cuestionario corto, basado en el de Nova. Lo que cuentas aquí es lo único que Claude sabe de ti, y lo único que usa para decidir con quién te junta.</p>
-              <p data-l="en">A short questionnaire based on Nova's. What you say here is all Claude knows about you, and all it uses to decide who to pair you with.</p>
-            </div>
-            <div class="panel__visual">
-              <ul class="preguntas">
-                <li><span data-l="es">Qué buscas ahora</span><span data-l="en">What you're looking for now</span></li>
-                <li><span data-l="es">En qué puedes ayudar</span><span data-l="en">What you can help with</span></li>
-                <li><span data-l="es">Sector</span><span data-l="en">Sector</span></li>
-                <li><span data-l="es">Nivel</span><span data-l="en">Level</span></li>
-                <li><span data-l="es">Tu reto</span><span data-l="en">Your challenge</span></li>
-                <li><span data-l="es">A quién te gustaría conocer</span><span data-l="en">Who you'd like to meet</span></li>
-                <li><span data-l="es">Qué te hace contestar a un desconocido</span><span data-l="en">What makes you answer a stranger</span></li>
-              </ul>
-            </div>
-          </div>
-          <!-- 2 -->
-          <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
-            <div class="panel__texto">
-              <h3><span data-l="es">Claude junta a dos que ganan las dos.</span><span data-l="en">Claude pairs two people who both win.</span></h3>
-              <p data-l="es">Cada una puede ayudar en lo que busca la otra, y coincidís en disponibilidad. Claude crea la cita solo: día, hora y bar. Solo recibes una frase con el porqué.</p>
-              <p data-l="en">Each can help with what the other is looking for, and your availability overlaps. Claude sets up the meeting by itself: day, time and place. All you get is one sentence with the why.</p>
-            </div>
-            <div class="panel__visual">
-              <div class="cruce">
-                <div class="cruce__persona">
-                  <span class="cruce__quien" data-l="es">Tú</span><span class="cruce__quien" data-l="en">You</span>
-                  <p><b data-l="es">Buscas</b><b data-l="en">You want</b> <span data-l="es">ordenar tus ventas</span><span data-l="en">to sort out your sales</span></p>
-                  <p><b data-l="es">Ayudas con</b><b data-l="en">You help with</b> <span data-l="es">levantar una ronda</span><span data-l="en">raising a round</span></p>
-                </div>
-                <svg class="cruce__flecha" viewBox="0 0 120 120" width="56" height="56" aria-hidden="true"><use href="#flecha-junta" fill="#86A08B" stroke="#86A08B" stroke-width="5" stroke-linejoin="round"/></svg>
-                <div class="cruce__persona">
-                  <span class="cruce__quien" data-l="es">La otra persona</span><span class="cruce__quien" data-l="en">The other person</span>
-                  <p><b data-l="es">Busca</b><b data-l="en">Wants</b> <span data-l="es">levantar una ronda</span><span data-l="en">to raise a round</span></p>
-                  <p><b data-l="es">Ayuda con</b><b data-l="en">Helps with</b> <span data-l="es">ordenar ventas</span><span data-l="en">sorting out sales</span></p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <!-- 3 -->
-          <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
-            <div class="panel__texto">
-              <h3><span data-l="es">Si en la zona hay un bar destacado, la cita va allí.</span><span data-l="en">If there's a featured bar nearby, the meeting goes there.</span></h3>
-              <p data-l="es">Los bares y restaurantes pagan por salir destacados como sitio de la cita. No pagan por visita. Es el negocio de Kith, y lo contamos más abajo.</p>
-              <p data-l="en">Bars and restaurants pay to be featured as the meeting place. They don't pay per visit. That's Kith's business, and we explain it below.</p>
-              <a class="enlace-flecha" href="#negocio"><span data-l="es">Ver el modelo de negocio</span><span data-l="en">See the business model</span></a>
-            </div>
-            <div class="panel__visual">
-              <div class="ciega ciega--panel">
-                <div class="ciega__cabeza">
-                  <span class="ciega__silueta"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 4h10l-1 9a4 4 0 0 1-8 0L7 4Z M17 6h1.500a2 2 0 0 1 0 5H16.500 M6 20h12" fill="none" stroke="#5B6660" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <div><strong data-l="es">Jueves, 18:30</strong><strong data-l="en">Thursday, 6:30 pm</strong><span class="ciega__nota" data-l="es">Bar de ejemplo · destacado</span><span class="ciega__nota" data-l="en">Example bar · featured</span></div>
-                </div>
-                <p class="ciega__porque" data-l="es">Tu café empieza en 20 minutos. El sitio está a 12 minutos andando.</p>
-                <p class="ciega__porque" data-l="en">Your coffee starts in 20 minutes. The place is a 12-minute walk.</p>
-                <div class="fila"><span class="boton boton--primario boton--sm" aria-hidden="true"><span data-l="es">Aceptar el café</span><span data-l="en">Accept the coffee</span></span><span class="boton boton--secundario boton--sm" aria-hidden="true"><span data-l="es">Ahora no</span><span data-l="en">Not now</span></span></div>
-              </div>
-            </div>
-          </div>
-          <!-- 4 -->
-          <div class="panel panel--bar" role="tabpanel" id="p4" aria-labelledby="t4" data-theme="bar" hidden>
-            <div class="panel__texto">
-              <h3><span data-l="es">En el bar, os buscáis con el móvil.</span><span data-l="en">At the bar, you find each other by phone.</span></h3>
-              <p data-l="es">Acercáis los móviles y una flecha con la distancia os apunta el uno al otro, como Buscar de Apple. Las dos pantallas se tiñen del mismo salvia y laten a la vez. Esa pequeña incomodidad de buscaros es parte del café.</p>
-              <p data-l="en">You bring your phones closer and an arrow with the distance points you at each other, like Apple's Find My. Both screens turn the same sage and pulse together. That small awkwardness of looking for each other is part of the coffee.</p>
-            </div>
-            <div class="panel__visual">
-              <div class="moviles">
-                <div class="movil"><div class="movil__pantalla k-late"><span class="movil__isla"></span><svg class="movil__flecha" viewBox="0 0 120 120" aria-hidden="true"><use href="#flecha"/></svg><div><div class="movil__metros k-cifra"><span class="dist">12</span><span class="unidad">m</span></div><div class="movil__dir" data-l="es">Cerca</div><div class="movil__dir" data-l="en">Close</div></div></div></div>
-                <div class="movil"><div class="movil__pantalla k-late"><span class="movil__isla"></span><svg class="movil__flecha" viewBox="0 0 120 120" aria-hidden="true"><use href="#flecha"/></svg><div><div class="movil__metros k-cifra"><span class="dist">12</span><span class="unidad">m</span></div><div class="movil__dir" data-l="es">Cerca</div><div class="movil__dir" data-l="en">Close</div></div></div></div>
-              </div>
-            </div>
-          </div>
-          <!-- 5 -->
-          <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5" hidden>
-            <div class="panel__texto">
-              <h3><span data-l="es">Al acabar el café, se revela todo.</span><span data-l="en">When the coffee ends, everything is revealed.</span></h3>
-              <p data-l="es">El botón "Fin del café" aparece pasada una hora como mínimo y solo si los dos fuisteis. Entonces ves nombre, foto, empresa y cargo. La conexión solo existe si os habéis visto en persona.</p>
-              <p data-l="en">The "End of coffee" button appears after at least one hour and only if you both showed up. Then you see name, photo, company and title. The connection only exists if you've met in person.</p>
-            </div>
-            <div class="panel__visual">
-              <div class="ciega ciega--panel" id="revelado" data-estado="oculto">
-                <div class="ciega__cabeza">
-                  <span class="ciega__silueta" id="rev-silueta"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="none" stroke="#5B6660" stroke-width="1.6" stroke-dasharray="2 3"/><path d="M4.500 21c.8-4 3.800-6 7.500-6s6.700 2 7.500 6" fill="none" stroke="#5B6660" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/></svg></span>
-                  <div class="rev-ocultos">
-                    <strong class="rev-nombre"><span class="rev-no"><span data-l="es">Nombre oculto</span><span data-l="en">Name hidden</span></span><span class="rev-si"><span data-l="es">Marta</span><span data-l="en">Marta</span></span></strong>
-                    <span class="ciega__nota rev-linea"><span class="rev-no"><span data-l="es">Empresa y cargo ocultos</span><span data-l="en">Company and title hidden</span></span><span class="rev-si"><span data-l="es">Fundadora, logística</span><span data-l="en">Founder, logistics</span></span></span>
-                  </div>
-                </div>
-                <p class="ciega__porque rev-no" data-l="es">Todavía no sabes quién es. Sabes por qué.</p>
-                <p class="ciega__porque rev-no" data-l="en">You don't know who it is yet. You know why.</p>
-                <p class="ciega__porque rev-si" data-l="es">Ya os conocéis. Ahora también sabes quién era.</p>
-                <p class="ciega__porque rev-si" data-l="en">Now you've met. Now you also know who it was.</p>
-                <div class="fila">
-                  <button class="boton boton--primario boton--sm" type="button" id="rev-boton" aria-pressed="false"><span data-l="es">Fin del café</span><span data-l="en">End of coffee</span></button>
-                  <button class="boton boton--secundario boton--sm rev-si" type="button" id="rev-volver"><span data-l="es">Volver a ocultar</span><span data-l="en">Hide again</span></button>
-                </div>
-                <span class="ciega__nota" data-l="es">Persona inventada, solo para la demo.</span>
-                <span class="ciega__nota" data-l="en">Made-up person, for the demo only.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- DATOS -->
-  <section class="seccion seccion--noche" id="datos" data-theme="bar">
-    <div class="contenedor">
-      <div class="cabeza">
-        <p class="etiqueta"><span data-l="es">El problema, con números</span><span data-l="en">The problem, in numbers</span></p>
-        <h2><span data-l="es">Lo difícil no es tener contactos. Es atreverse a usarlos.</span><span data-l="en">The hard part isn't having contacts. It's daring to use them.</span></h2>
-        <p class="lead" data-l="es">Del dataset de Nova: 200 profesionales y 415 relaciones.</p>
-        <p class="lead" data-l="en">From Nova's dataset: 200 professionals and 415 relationships.</p>
-      </div>
-
-      <ul class="cifras">
-        <li class="cifra-fila">
-          <div class="cifra-fila__n"><span class="k-cifra grande" data-n="196">196</span><span class="k-cifra sobre">/ 415</span></div>
-          <div class="cifra-fila__t"><p data-l="es"><b>No se atrevería a pedir ayuda.</b> De las 415 relaciones, 291 son débiles, y en 196 la persona no pediría ayuda.</p><p data-l="en"><b>Wouldn't dare ask for help.</b> Of the 415 relationships, 291 are weak, and in 196 the person wouldn't ask for help.</p>
-            <div class="barra" role="img" aria-label="196 / 415"><span style="--w:47.2%"></span></div></div>
-        </li>
-        <li class="cifra-fila">
-          <div class="cifra-fila__n"><span class="k-cifra grande">91</span><span class="k-cifra sobre">/ 200</span></div>
-          <div class="cifra-fila__t"><p data-l="es"><b>Reciben mensajes que parecen escritos con IA</b>, a menudo o casi siempre. Un mensaje más no abre puertas.</p><p data-l="en"><b>Get messages that look AI-written</b>, often or almost always. One more message doesn't open doors.</p>
-            <div class="barra" role="img" aria-label="91 / 200"><span style="--w:45.5%"></span></div></div>
-        </li>
-        <li class="cifra-fila">
-          <div class="cifra-fila__n"><span class="k-cifra grande">63</span><span class="k-cifra sobre">/ 200</span></div>
-          <div class="cifra-fila__t"><p data-l="es"><b>Se sienten incómodos haciendo networking.</b> Kith quita la parte de abordar a un desconocido.</p><p data-l="en"><b>Feel uncomfortable networking.</b> Kith removes the part where you approach a stranger.</p>
-            <div class="barra" role="img" aria-label="63 / 200"><span style="--w:31.5%"></span></div></div>
-        </li>
-        <li class="cifra-fila">
-          <div class="cifra-fila__n"><span class="k-cifra grande">63</span><span class="k-cifra sobre">/ 200</span></div>
-          <div class="cifra-fila__t"><p data-l="es"><b>Su canal más útil son los antiguos compañeros.</b> LinkedIn lo es para 20. Lo que funciona es la gente que ya os conoce.</p><p data-l="en"><b>Their most useful channel is former colleagues.</b> LinkedIn is for 20. What works is people who already know you.</p>
-            <div class="barra" role="img" aria-label="63 / 200"><span style="--w:31.5%"></span></div></div>
-        </li>
-        <li class="cifra-fila">
-          <div class="cifra-fila__n"><span class="k-cifra grande">40</span><span class="k-cifra sobre">/ 200</span></div>
-          <div class="cifra-fila__t"><p data-l="es"><b>Piden algo cara a cara</b> cuando describen su herramienta ideal.</p><p data-l="en"><b>Ask for something face to face</b> when they describe their ideal tool.</p>
-            <div class="barra" role="img" aria-label="40 / 200"><span style="--w:20%"></span></div></div>
-        </li>
-      </ul>
-
-      <div class="charla">
-        <p class="charla__t" data-l="es">De la charla de Nova</p><p class="charla__t" data-l="en">From Nova's talk</p>
-        <div class="charla__par">
-          <div><span class="k-cifra grande grande--claro">13×</span><p data-l="es">más probabilidad de ser contratados tienen los recomendados.</p><p data-l="en">more likely to be hired: people who come recommended.</p></div>
-          <div><span class="k-cifra grande grande--claro">95<span class="grande__unidad">%</span></span><p data-l="es">de los contratados por los clientes de Nova no vienen de ofertas publicadas.</p><p data-l="en">of the people hired by Nova's clients don't come from posted job ads.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- NEGOCIO -->
-  <section class="seccion" id="negocio">
-    <div class="contenedor negocio">
-      <div class="negocio__texto">
-        <p class="etiqueta"><span data-l="es">Modelo de negocio</span><span data-l="en">Business model</span></p>
-        <h2><span data-l="es">Los bares pagan por ser el sitio de la cita.</span><span data-l="en">Bars pay to be where the meeting happens.</span></h2>
-        <p class="lead" data-l="es">Los usuarios no pagan por quedar. Los bares y restaurantes pagan por salir destacados como sitio de la cita, y no por visita: es publicidad. Si en una zona hay un local que paga, la cita va a ese.</p>
-        <p class="lead" data-l="en">Users don't pay to meet. Bars and restaurants pay to be featured as the meeting place, not per visit: it's advertising. If there's a paying venue in an area, the meeting goes there.</p>
-        <p class="nota" data-l="es">Pruébalo con el interruptor. Los tres sitios son de ejemplo, no hay ningún bar asociado todavía.</p>
-        <p class="nota" data-l="en">Try the switch. The three places are examples; no bar is a partner yet.</p>
-      </div>
-
-      <div class="simula">
-        <div class="simula__cab">
-          <span class="simula__t" data-l="es">Zona de ejemplo</span><span class="simula__t" data-l="en">Example area</span>
-          <button class="interruptor" type="button" role="switch" aria-checked="false" id="paga">
-            <span class="interruptor__pista" aria-hidden="true"><span class="interruptor__bola"></span></span>
-            <span class="interruptor__txt"><span data-l="es">Un bar paga por salir destacado</span><span data-l="en">A bar pays to be featured</span></span>
-          </button>
-        </div>
-        <ul class="sitios" id="sitios">
-          <li class="sitio" data-sitio="0"><span class="sitio__nombre"><span data-l="es">Café Ejemplo Plaza</span><span data-l="en">Example Plaza Café</span></span><span class="sitio__d k-cifra">4 min</span><span class="sitio__marca"></span></li>
-          <li class="sitio" data-sitio="1"><span class="sitio__nombre"><span data-l="es">Bar Ejemplo Norte</span><span data-l="en">Example North Bar</span></span><span class="sitio__d k-cifra">7 min</span><span class="sitio__marca"></span></li>
-          <li class="sitio" data-sitio="2"><span class="sitio__nombre"><span data-l="es">Restaurante Ejemplo Mercado</span><span data-l="en">Example Market Restaurant</span></span><span class="sitio__d k-cifra">12 min</span><span class="sitio__marca"><span class="etq-dest" data-l="es">Destacado</span><span class="etq-dest" data-l="en">Featured</span></span></li>
+        <svg class="lineas lineas--v" viewBox="0 0 136 670" aria-hidden="true" focusable="false">
+          <path data-seg="0a" d="M68 40C6 90 6 160 68 210"/>
+          <path data-seg="0b" d="M68 40C130 90 130 160 68 210"/>
+          <path data-seg="1" d="M68 210C50 250 86 310 68 350"/>
+          <path data-seg="2" d="M68 350C50 390 86 450 68 490"/>
+          <path data-seg="3" d="M68 490C50 530 86 590 68 630"/>
+          <circle class="punto" data-punto="0" r="5" cx="0" cy="0"/><circle class="punto" data-punto="1" r="5" cx="0" cy="0"/>
+        </svg>
+        <ul class="sistema__nodos">
+          <li style="--x:6.3636;--y:40"><a class="nodo" href="#s-cuestionario" data-n="0"><span class="nodo__disco"><span class="anillo" aria-hidden="true"></span><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><use href="#g-cuest"/></svg></span><span class="nodo__nombre"><span data-l="es">Cuestionario</span><span data-l="en">Questionnaire</span></span></a></li>
+          <li style="--x:28.1818;--y:210"><a class="nodo" href="#s-claude" data-n="1"><span class="nodo__disco"><span class="anillo" aria-hidden="true"></span><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><use href="#g-claude"/></svg></span><span class="nodo__nombre"><span data-l="es">Claude empareja</span><span data-l="en">Claude pairs you</span></span></a></li>
+          <li style="--x:50;--y:350"><a class="nodo" href="#s-bar" data-n="2"><span class="nodo__disco"><span class="anillo" aria-hidden="true"></span><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><use href="#g-bar"/></svg></span><span class="nodo__nombre"><span data-l="es">Bar destacado</span><span data-l="en">Featured venue</span></span></a></li>
+          <li style="--x:71.8182;--y:490"><a class="nodo" href="#s-buscar" data-n="3"><span class="nodo__disco"><span class="anillo" aria-hidden="true"></span><svg viewBox="0 0 28 28" width="32" height="32" aria-hidden="true"><use href="#g-buscar"/></svg></span><span class="nodo__nombre"><span data-l="es">Buscar</span><span data-l="en">Find each other</span></span></a></li>
+          <li style="--x:93.6364;--y:630"><a class="nodo" href="#s-fin" data-n="4"><span class="nodo__disco"><span class="anillo" aria-hidden="true"></span><svg viewBox="0 0 28 28" width="32" height="32" aria-hidden="true"><use href="#g-fin"/></svg></span><span class="nodo__nombre"><span data-l="es">Fin del café</span><span data-l="en">End of the coffee</span></span></a></li>
         </ul>
-        <div class="simula__res" aria-live="polite">
-          <span class="simula__res-t" data-l="es">Vuestra cita va a</span><span class="simula__res-t" data-l="en">Your meeting goes to</span>
-          <strong id="res-sitio"></strong>
-          <span class="nota" id="res-motivo"></span>
+      </figure>
+    </div>
+  </section>
+
+  <div class="contenedor pasos">
+
+    <section class="paso" id="s-cuestionario" aria-labelledby="h-cuestionario">
+      <div class="paso__texto">
+        <span class="nodo__disco nodo__disco--ancla" aria-hidden="true"><span class="anillo"></span><svg viewBox="0 0 28 28" width="28" height="28"><use href="#g-cuest"/></svg></span>
+        <h2 id="h-cuestionario"><span data-l="es">Entras con Apple y contestas siete preguntas.</span><span data-l="en">You sign in with Apple and answer seven questions.</span></h2>
+        <p data-l="es">Qué buscas ahora, en qué puedes ayudar, tu sector, tu nivel, tu reto, a quién te gustaría conocer y qué te hace contestar a un desconocido. Está basado en el cuestionario de Nova y es corto.</p>
+        <p data-l="en">What you're after now, where you can help, your sector, your level, your challenge, who you'd like to meet and what makes you answer a stranger. It's based on Nova's questionnaire and it's short.</p>
+        <p data-l="es">No hay perfil público, ni foto, ni feed. Las respuestas sirven para una sola cosa: que Claude encuentre a alguien a quien puedas ayudar y que pueda ayudarte.</p>
+        <p data-l="en">There's no public profile, no photo, no feed. The answers do one thing: let Claude find someone you can help and who can help you.</p>
+      </div>
+      <div class="mini mini--ficha">
+        <ul class="preguntas">
+          <li><span data-l="es">Qué buscas ahora</span><span data-l="en">What you're after now</span></li>
+          <li><span data-l="es">En qué puedes ayudar</span><span data-l="en">Where you can help</span></li>
+          <li><span data-l="es">Sector</span><span data-l="en">Sector</span></li>
+          <li><span data-l="es">Nivel</span><span data-l="en">Level</span></li>
+          <li><span data-l="es">Tu reto</span><span data-l="en">Your challenge</span></li>
+          <li><span data-l="es">A quién te gustaría conocer</span><span data-l="en">Who you'd like to meet</span></li>
+          <li><span data-l="es">Qué te hace contestar a un desconocido</span><span data-l="en">What makes you answer a stranger</span></li>
+        </ul>
+        <p class="nota"><span data-l="es">Las siete preguntas del alta, sin respuestas de ejemplo.</span><span data-l="en">The seven sign-up questions, with no sample answers.</span></p>
+      </div>
+    </section>
+
+    <section class="paso" id="s-claude" aria-labelledby="h-claude">
+      <div class="paso__texto">
+        <span class="nodo__disco nodo__disco--ancla" aria-hidden="true"><span class="anillo"></span><svg viewBox="0 0 28 28" width="28" height="28"><use href="#g-claude"/></svg></span>
+        <h2 id="h-claude"><span data-l="es">Claude junta a dos personas que ganan las dos.</span><span data-l="en">Claude pairs two people who both gain.</span></h2>
+        <p data-l="es">Para cada par comprueba dos cosas: que cada una pueda ayudar en lo que busca la otra y que coincidan en disponibilidad. Si se cumplen las dos, crea la cita sola: día, hora y bar.</p>
+        <p data-l="en">For each pair it checks two things: that each can help with what the other is after, and that their availability overlaps. If both hold, it creates the meeting itself: day, time and venue.</p>
+        <p data-l="es">Lo único que recibes es una frase breve con el porqué. No ves nombre, foto, empresa ni cargo. Aceptas o no.</p>
+        <p data-l="en">All you get is one short sentence with the why. No name, photo, company or job title. You accept or you don't.</p>
+      </div>
+      <div class="mini mini--porque">
+        <div class="porque__dos">
+          <p><strong data-l="es">Tú</strong><strong data-l="en">You</strong><span data-l="es">Buscas entrar en retail.</span><span data-l="en">You want to get into retail.</span></p>
+          <p><strong data-l="es">La otra persona</strong><strong data-l="en">The other person</strong><span data-l="es">Vendió a grandes cadenas y necesita a alguien de logística.</span><span data-l="en">Sold to big chains and needs someone in logistics.</span></p>
+        </div>
+        <svg class="porque__lineas" viewBox="0 0 300 90" aria-hidden="true" focusable="false">
+          <path data-seg="p1" d="M75 0C75 40 150 30 150 70"/>
+          <path data-seg="p2" d="M225 0C225 40 150 30 150 70"/>
+          <circle class="porque__union" cx="150" cy="70" r="6"/>
+          <circle class="porque__onda" cx="150" cy="70" r="14" fill="none"/>
+          <circle class="punto" data-punto="0" r="4" cx="0" cy="0"/><circle class="punto" data-punto="1" r="4" cx="0" cy="0"/>
+        </svg>
+        <p class="porque__frase"><span data-l="es">Los dos ganáis: esta persona sabe lo que buscas y tú sabes lo que necesita.</span><span data-l="en">You both gain: this person knows what you're after, and you know what they need.</span></p>
+        <div class="mini__pie">
+          <p class="nota"><span data-l="es">Ejemplo escrito por nosotros.</span><span data-l="en">Example written by us.</span></p>
+          <button class="boton boton--secundario boton--sm" type="button" id="emparejar"><span data-l="es">Emparejar otra vez</span><span data-l="en">Pair again</span></button>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- EQUIPO -->
-  <section class="seccion" id="equipo">
-    <div class="contenedor equipo">
-      <div class="cabeza cabeza--ancha">
-        <p class="etiqueta"><span data-l="es">Equipo</span><span data-l="en">Team</span></p>
-        <h2>laaabs.</h2>
-        <p class="lead" data-l="es">Tres personas, un fin de semana en Madrid y una pregunta: qué pasaría si conocer a alguien útil fuera tan fácil como quedar a tomar un café.</p>
-        <p class="lead" data-l="en">Three people, one weekend in Madrid and one question: what if meeting someone useful were as easy as meeting for a coffee.</p>
+    <section class="paso" id="s-bar" aria-labelledby="h-bar">
+      <div class="paso__texto">
+        <span class="nodo__disco nodo__disco--ancla" aria-hidden="true"><span class="anillo"></span><svg viewBox="0 0 28 28" width="28" height="28"><use href="#g-bar"/></svg></span>
+        <h2 id="h-bar"><span data-l="es">El bar lo pone quien paga por salir destacado.</span><span data-l="en">The venue is chosen by whoever pays to be featured.</span></h2>
+        <p data-l="es">Los bares y restaurantes pagan por aparecer destacados como sitio de la cita, no por visita. Si en la zona hay un local que paga, la cita va a ese.</p>
+        <p data-l="en">Bars and restaurants pay to be featured as the meeting place, not per visit. If there's a paying venue in the area, the meeting goes there.</p>
+        <p data-l="es">Si ninguno paga, la cita va al más cercano. Para el local es publicidad: recibe a dos personas que se van a quedar una hora como mínimo.</p>
+        <p data-l="en">If none pays, it goes to the nearest. For the venue it's advertising: it welcomes two people who will stay at least an hour.</p>
       </div>
-      <ul class="personas">
-        <li class="persona"><span class="persona__ini" aria-hidden="true">A</span><strong>Antonio</strong></li>
-        <li class="persona"><span class="persona__ini persona__ini--arena" aria-hidden="true">Á</span><strong>Álvaro</strong></li>
-        <li class="persona"><span class="persona__ini persona__ini--suave" aria-hidden="true">Á</span><strong>Ángel</strong></li>
-      </ul>
-    </div>
-  </section>
+      <div class="mini mini--bar">
+        <ul class="sitios" id="sitios">
+          <li class="sitio"><span data-l="es">Café Ejemplo Plaza</span><span data-l="en">Example Plaza Café</span><small class="nota"><span data-l="es">a 4 minutos andando</span><span data-l="en">4 minutes on foot</span></small></li>
+          <li class="sitio"><span data-l="es">Bar Ejemplo Norte</span><span data-l="en">Example North Bar</span><small class="nota"><span data-l="es">a 9 minutos andando</span><span data-l="en">9 minutes on foot</span></small></li>
+          <li class="sitio"><span data-l="es">Restaurante Ejemplo Mercado</span><span data-l="en">Example Market Restaurant</span><small class="nota"><span data-l="es">a 12 minutos andando</span><span data-l="en">12 minutes on foot</span></small></li>
+        </ul>
+        <button class="interruptor" type="button" role="switch" id="paga" aria-checked="false">
+          <span class="interruptor__pista" aria-hidden="true"><span class="interruptor__bola"></span></span>
+          <span data-l="es">El restaurante del mercado paga por salir destacado</span><span data-l="en">The market restaurant pays to be featured</span>
+        </button>
+        <div class="resultado" role="status">
+          <p class="resultado__sitio"><span data-l="es">La cita va a</span><span data-l="en">The meeting goes to</span> <strong id="res-sitio"></strong></p>
+          <p class="nota" id="res-motivo"></p>
+          <p class="sello" id="sello" hidden><span data-l="es">Bar destacado de ejemplo</span><span data-l="en">Featured venue example</span></p>
+        </div>
+      </div>
+    </section>
 
-  <!-- ENLACES -->
-  <section class="seccion" id="enlaces">
+    <section class="paso" id="s-buscar" aria-labelledby="h-buscar">
+      <div class="paso__texto">
+        <span class="nodo__disco nodo__disco--ancla" aria-hidden="true"><span class="anillo"></span><svg viewBox="0 0 28 28" width="32" height="32"><use href="#g-buscar"/></svg></span>
+        <h2 id="h-buscar"><span data-l="es">En el bar os encontráis acercando los móviles.</span><span data-l="en">At the venue you find each other by bringing the phones closer.</span></h2>
+        <p data-l="es">La pantalla enseña una flecha y la distancia, como Buscar de Apple. Cada uno lleva la mitad de la flecha, y a cero metros las dos se juntan.</p>
+        <p data-l="en">The screen shows an arrow and the distance, like Apple's Find My. Each of you carries half of the arrow, and at zero metres the two halves meet.</p>
+        <p data-l="es">Buscaros tiene una pequeña incomodidad, y es parte de la experiencia. Mueve la distancia para ver cómo se acercan.</p>
+        <p data-l="en">Looking for each other is a little awkward, and that's part of the experience. Move the distance to watch them come closer.</p>
+      </div>
+      <div class="mini mini--buscar" data-theme="bar">
+        <div class="brujula" id="brujula" style="--d:12">
+          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="#86A08B" stroke-width="1.500"><circle cx="60" cy="60" r="55" stroke-opacity=".4"/><circle cx="60" cy="60" r="41" stroke-opacity=".6"/></g>
+            <circle class="brujula__onda" cx="60" cy="60" r="30" fill="none" stroke="#B3C7B6" stroke-width="1.500"/>
+            <g fill="#86A08B" stroke="#86A08B" stroke-width="6" stroke-linejoin="round">
+              <g class="mitad mitad--i"><path d="M55.500 33L36 84L55.500 72.500Z"/></g>
+              <g class="mitad mitad--d"><path d="M64.500 33L84 84L64.500 72.500Z"/></g>
+            </g>
+          </svg>
+          <p class="brujula__cifra k-cifra"><span id="dist">12</span> m</p>
+        </div>
+        <div class="deslizador">
+          <label for="distancia"><span data-l="es">Distancia entre los dos móviles</span><span data-l="en">Distance between the two phones</span></label>
+          <input id="distancia" type="range" min="0" max="24" step="1" value="12" aria-describedby="dist-estado">
+          <p class="nota" id="dist-estado" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="paso" id="s-fin" aria-labelledby="h-fin">
+      <div class="paso__texto">
+        <span class="nodo__disco nodo__disco--ancla" aria-hidden="true"><span class="anillo"></span><svg viewBox="0 0 28 28" width="32" height="32"><use href="#g-fin"/></svg></span>
+        <h2 id="h-fin"><span data-l="es">Al acabar el café, un botón revela quién era.</span><span data-l="en">When the coffee ends, one button reveals who it was.</span></h2>
+        <p data-l="es">Pasada una hora como mínimo, y solo si los dos fuisteis, aparece Fin del café. Al pulsarlo se muestra todo de la otra persona.</p>
+        <p data-l="en">After at least an hour, and only if you both showed up, End of the coffee appears. Pressing it shows everything about the other person.</p>
+        <p data-l="es">Si uno no fue, no se revela nada. La conexión solo existe si os habéis visto en persona.</p>
+        <p data-l="en">If one of you didn't show, nothing is revealed. The connection only exists if you met in person.</p>
+      </div>
+      <div class="mini mini--fin">
+        <div class="ciega" id="ciega" data-estado="oculto">
+          <div class="ciega__oculta" id="ciega-oculta">
+            <p class="ciega__porque"><span data-l="es">Los dos ganáis: esta persona sabe lo que buscas y tú sabes lo que necesita.</span><span data-l="en">You both gain: this person knows what you're after, and you know what they need.</span></p>
+            <p class="nota"><span data-l="es">Nombre, foto, empresa y cargo: ocultos hasta el fin del café.</span><span data-l="en">Name, photo, company and job title: hidden until the coffee ends.</span></p>
+          </div>
+          <div class="ciega__revelada" id="ciega-revelada" hidden>
+            <p class="ciega__nombre"><span data-l="es">Nora, persona de ejemplo</span><span data-l="en">Nora, example person</span></p>
+            <p class="nota"><span data-l="es">Responsable de logística en una empresa de ejemplo.</span><span data-l="en">Head of logistics at an example company.</span></p>
+          </div>
+          <span class="ciega__onda" aria-hidden="true"></span>
+        </div>
+        <div class="mini__pie">
+          <button class="boton boton--primario" type="button" id="fin-boton"><span data-l="es">Fin del café</span><span data-l="en">End of the coffee</span></button>
+          <button class="enlace-boton" type="button" id="fin-volver" hidden><span data-l="es">Volver a ocultar</span><span data-l="en">Hide again</span></button>
+        </div>
+        <p class="nota"><span data-l="es">Persona y empresa inventadas para el ejemplo.</span><span data-l="en">Person and company invented for the example.</span></p>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="fuera">
     <div class="contenedor">
-      <div class="cabeza">
-        <p class="etiqueta"><span data-l="es">Enlaces</span><span data-l="en">Links</span></p>
-        <h2><span data-l="es">Todo el proyecto, en un sitio.</span><span data-l="en">The whole project, in one place.</span></h2>
-      </div>
-      <ul class="enlaces">
-        <li><a class="enl enl--vivo" href="https://github.com/bylaaabs/Claude-x-Nova" target="_blank" rel="noopener">
-          <span class="enl__t"><span data-l="es">Repositorio</span><span data-l="en">Repository</span></span>
-          <span class="enl__d" data-l="es">El código en GitHub.</span><span class="enl__d" data-l="en">The code on GitHub.</span>
-          <span class="enl__pie">github.com/bylaaabs/Claude-x-Nova <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 11L11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </a></li>
-        <li><div class="enl enl--pronto" aria-disabled="true">
-          <span class="enl__t"><span data-l="es">Demo</span><span data-l="en">Demo</span></span>
-          <span class="enl__d" data-l="es">La app en marcha.</span><span class="enl__d" data-l="en">The app running.</span>
-          <span class="enl__pie"><span data-l="es">Próximamente</span><span data-l="en">Coming soon</span></span>
-        </div></li>
-        <li><div class="enl enl--pronto" aria-disabled="true">
-          <span class="enl__t"><span data-l="es">Vídeo</span><span data-l="en">Video</span></span>
-          <span class="enl__d" data-l="es">El café, contado en un minuto.</span><span class="enl__d" data-l="en">The coffee, told in a minute.</span>
-          <span class="enl__pie"><span data-l="es">Próximamente</span><span data-l="en">Coming soon</span></span>
-        </div></li>
-        <li><div class="enl enl--pronto" aria-disabled="true">
-          <span class="enl__t"><span data-l="es">Deck</span><span data-l="en">Deck</span></span>
-          <span class="enl__d" data-l="es">La presentación del jurado.</span><span class="enl__d" data-l="en">The pitch for the jury.</span>
-          <span class="enl__pie"><span data-l="es">Próximamente</span><span data-l="en">Coming soon</span></span>
-        </div></li>
-      </ul>
-    </div>
-  </section>
+      <h2 class="fuera__titulo"><span data-l="es">Lo que queda fuera del sistema.</span><span data-l="en">What sits outside the system.</span></h2>
 
-  <!-- LISTA DE ESPERA -->
-  <section class="seccion seccion--espera" id="espera">
-    <div class="contenedor espera">
-      <div class="espera__texto">
-        <svg class="espera__simbolo k-respira" viewBox="0 0 120 120" width="72" height="72" aria-hidden="true"><circle cx="60" cy="60" r="55" fill="none" stroke="#86A08B" stroke-opacity=".5" stroke-width="2"/><circle cx="60" cy="60" r="41" fill="none" stroke="#86A08B" stroke-opacity=".7" stroke-width="2"/><use href="#flecha-junta" fill="#86A08B" stroke="#86A08B" stroke-width="6" stroke-linejoin="round"/></svg>
-        <h2><span data-l="es">Cuando haya café, estarás en la lista.</span><span data-l="en">When there's coffee, you'll be on the list.</span></h2>
-        <p class="lead" data-l="es">Deja tu correo y te apuntamos a la lista de espera de la app de iOS.</p>
-        <p class="lead" data-l="en">Leave your email and we'll add you to the waitlist for the iOS app.</p>
-      </div>
-      <div class="espera__forma">
-        <form id="forma-espera" novalidate>
-          <div class="campo" id="campo-correo" data-estado="">
-            <label for="correo"><span data-l="es">Correo</span><span data-l="en">Email</span></label>
-            <div class="campo__fila">
-              <input id="correo" name="correo" type="email" inputmode="email" autocomplete="email" data-ph-es="tu@correo.com" data-ph-en="you@email.com" placeholder="tu@correo.com" aria-describedby="ayuda-correo">
-              <button class="boton boton--primario" type="submit"><span data-l="es">Apuntarme</span><span data-l="en">Join</span></button>
+      <section class="bloque" id="datos" aria-labelledby="h-datos">
+        <h3 id="h-datos"><span data-l="es">Datos de Nova</span><span data-l="en">Nova data</span></h3>
+        <div class="bloque__cuerpo">
+        <table class="tabla-datos">
+          <caption class="solo-lector"><span data-l="es">Datos del dataset de Nova con su fuente</span><span data-l="en">Figures from Nova's dataset with their source</span></caption>
+          <thead class="solo-lector"><tr><th scope="col"><span data-l="es">Cifra</span><span data-l="en">Figure</span></th><th scope="col"><span data-l="es">Qué dice</span><span data-l="en">What it says</span></th><th scope="col"><span data-l="es">Fuente</span><span data-l="en">Source</span></th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span data-l="es">91 de 200</span><span data-l="en">91 of 200</span></th><td><span data-l="es">reciben a menudo o casi siempre mensajes que parecen escritos con IA.</span><span data-l="en">often or almost always get messages that look written by AI.</span></td><td class="nota"><span data-l="es">Dataset de Nova, 200 profesionales</span><span data-l="en">Nova dataset, 200 professionals</span></td></tr>
+            <tr><th scope="row"><span data-l="es">63 de 200</span><span data-l="en">63 of 200</span></th><td><span data-l="es">tienen como canal más útil a los antiguos compañeros. LinkedIn lo es para 20.</span><span data-l="en">find former colleagues their most useful channel. For 20, it's LinkedIn.</span></td><td class="nota"><span data-l="es">Dataset de Nova, 200 profesionales</span><span data-l="en">Nova dataset, 200 professionals</span></td></tr>
+            <tr><th scope="row"><span data-l="es">291 de 415</span><span data-l="en">291 of 415</span></th><td><span data-l="es">relaciones son débiles. En 196, la persona no se atrevería a pedir ayuda.</span><span data-l="en">relationships are weak. In 196, the person wouldn't dare ask for help.</span></td><td class="nota"><span data-l="es">Dataset de Nova, 415 relaciones</span><span data-l="en">Nova dataset, 415 relationships</span></td></tr>
+            <tr><th scope="row"><span data-l="es">40 de 200</span><span data-l="en">40 of 200</span></th><td><span data-l="es">piden algo cara a cara al describir su herramienta ideal.</span><span data-l="en">ask for something face to face when they describe their ideal tool.</span></td><td class="nota"><span data-l="es">Dataset de Nova, 200 profesionales</span><span data-l="en">Nova dataset, 200 professionals</span></td></tr>
+            <tr><th scope="row"><span data-l="es">63 de 200</span><span data-l="en">63 of 200</span></th><td><span data-l="es">se sienten incómodos haciendo networking.</span><span data-l="en">feel uncomfortable networking.</span></td><td class="nota"><span data-l="es">Dataset de Nova, 200 profesionales</span><span data-l="en">Nova dataset, 200 professionals</span></td></tr>
+          </tbody>
+        </table>
+        <div class="frases-charla">
+          <p class="frase-dato"><span data-l="es">Los recomendados tienen unas 13 veces más probabilidad de ser contratados.</span><span data-l="en">Referred candidates are about 13 times more likely to be hired.</span> <small class="nota"><span data-l="es">Fuente: charla de Nova.</span><span data-l="en">Source: Nova talk.</span></small></p>
+          <p class="frase-dato"><span data-l="es">El 95 % de los contratados por los clientes de Nova no vienen de ofertas publicadas.</span><span data-l="en">95% of the people hired by Nova's clients don't come from published job ads.</span> <small class="nota"><span data-l="es">Fuente: charla de Nova.</span><span data-l="en">Source: Nova talk.</span></small></p>
+        </div>
+        </div>
+      </section>
+
+      <section class="bloque" id="negocio" aria-labelledby="h-negocio">
+        <h3 id="h-negocio"><span data-l="es">Negocio</span><span data-l="en">Business</span></h3>
+        <div class="bloque__texto">
+          <p class="lead" data-l="es">Los bares y restaurantes pagan por salir destacados como sitio de la cita. Pagan por salir, no por visita. </p>
+          <p class="lead" data-l="en">Bars and restaurants pay to be featured as the meeting place. They pay for being listed, not per visit. </p>
+          <p class="lead" data-l="es">Los sitios de ejemplo de esta página están inventados: Café Ejemplo Plaza, Bar Ejemplo Norte y Restaurante Ejemplo Mercado.</p>
+          <p class="lead" data-l="en">The venues on this page are made up: Example Plaza Café, Example North Bar and Example Market Restaurant.</p>
+        </div>
+      </section>
+
+      <section class="bloque" id="equipo" aria-labelledby="h-equipo">
+        <h3 id="h-equipo"><span data-l="es">Equipo</span><span data-l="en">Team</span></h3>
+        <div class="bloque__cuerpo">
+        <p class="firmas"><span>Antonio</span> <span>Álvaro</span> <span>Ángel</span></p>
+        <p class="nota"><span data-l="es">Los tres somos laaabs.</span><span data-l="en">The three of us are laaabs.</span></p>
+        </div>
+      </section>
+
+      <section class="bloque" id="enlaces" aria-labelledby="h-enlaces">
+        <h3 id="h-enlaces"><span data-l="es">Enlaces</span><span data-l="en">Links</span></h3>
+        <dl class="enlaces">
+          <div><dt><span data-l="es">Guía de marca</span><span data-l="en">Brand guide</span></dt><dd><a href="../marca.html"><span data-l="es">Abrir la guía de marca</span><span data-l="en">Open the brand guide</span></a></dd></div>
+          <div><dt><span data-l="es">Código</span><span data-l="en">Code</span></dt><dd><span data-l="es">Repo privado durante el hackathon</span><span data-l="en">Private repo during the hackathon</span></dd></div>
+          <div><dt>Demo</dt><dd><span data-l="es">Próximamente</span><span data-l="en">Coming soon</span></dd></div>
+          <div><dt><span data-l="es">Vídeo</span><span data-l="en">Video</span></dt><dd><span data-l="es">Próximamente</span><span data-l="en">Coming soon</span></dd></div>
+          <div><dt>Deck</dt><dd><span data-l="es">Próximamente</span><span data-l="en">Coming soon</span></dd></div>
+        </dl>
+      </section>
+
+      <section class="bloque espera" id="espera" aria-labelledby="h-espera">
+        <div class="espera__texto">
+          <svg class="espera__simbolo k-respira" id="simbolo-espera" viewBox="0 0 120 120" width="88" height="88" aria-hidden="true" focusable="false">
+            <g fill="none" stroke="#86A08B" stroke-width="2"><circle cx="60" cy="60" r="55" stroke-opacity=".4"/><circle cx="60" cy="60" r="41" stroke-opacity=".6"/></g>
+            <circle class="espera__onda" cx="60" cy="60" r="30" fill="none" stroke="#6B8772" stroke-width="2"/>
+            <g fill="#86A08B" stroke="#86A08B" stroke-width="6" stroke-linejoin="round">
+              <g class="mitad mitad--i"><path d="M55.500 33L36 84L55.500 72.500Z"/></g>
+              <g class="mitad mitad--d"><path d="M64.500 33L84 84L64.500 72.500Z"/></g>
+            </g>
+          </svg>
+          <h3 id="h-espera"><span data-l="es">Cuando haya café, estarás en la lista.</span><span data-l="en">When there's coffee, you'll be on the list.</span></h3>
+          <p class="lead" data-l="es">Deja tu correo y te apuntamos a la lista de espera de la app de iOS.</p>
+          <p class="lead" data-l="en">Leave your email and we'll add you to the waitlist for the iOS app.</p>
+        </div>
+        <div class="espera__forma">
+          <form id="forma-espera" novalidate>
+            <div class="campo" id="campo-correo" data-estado="">
+              <label for="correo"><span data-l="es">Correo</span><span data-l="en">Email</span></label>
+              <div class="campo__fila">
+                <input id="correo" name="correo" type="email" inputmode="email" autocomplete="email" data-ph-es="tu@correo.com" data-ph-en="you@email.com" placeholder="tu@correo.com" aria-describedby="ayuda-correo">
+                <button class="boton boton--primario" type="submit"><span data-l="es">Apuntarme</span><span data-l="en">Join</span></button>
+              </div>
+              <p class="campo__ayuda" id="ayuda-correo" role="status"></p>
             </div>
-            <p class="campo__ayuda" id="ayuda-correo" role="status"></p>
-          </div>
-          <p class="nota espera__nota"><span data-l="es">Todavía no hay servidor: tu correo se guarda solo en este navegador y no enviamos ningún mensaje.</span><span data-l="en">There's no server yet: your email is saved only in this browser and we don't send any message.</span></p>
-        </form>
-        <div class="exito" id="exito" hidden>
-          <span class="exito__marca" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <div>
-            <strong data-l="es">Apuntado. Lo hemos guardado en este navegador.</strong><strong data-l="en">You're on the list. Saved in this browser.</strong>
-            <p class="nota"><span id="exito-correo"></span> · <span data-l="es">Todavía no enviamos correos: es una demo del hackathon.</span><span data-l="en">We don't send emails yet: this is a hackathon demo.</span></p>
-            <button class="enlace-boton" type="button" id="otro-correo"><span data-l="es">Usar otro correo</span><span data-l="en">Use another email</span></button>
+            <p class="nota espera__nota"><span data-l="es">Todavía no hay servidor: tu correo se guarda solo en este navegador y no enviamos ningún mensaje.</span><span data-l="en">There's no server yet: your email is saved only in this browser and we don't send any message.</span></p>
+          </form>
+          <div class="exito" id="exito" hidden>
+            <span class="exito__marca" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <div>
+              <strong data-l="es">Apuntado. Lo hemos guardado en este navegador.</strong><strong data-l="en">You're on the list. Saved in this browser.</strong>
+              <p class="nota"><span id="exito-correo"></span></p>
+              <p class="nota"><span data-l="es">Todavía no enviamos correos: es una demo del hackathon.</span><span data-l="en">We don't send emails yet: this is a hackathon demo.</span></p>
+              <button class="enlace-boton" type="button" id="otro-correo"><span data-l="es">Usar otro correo</span><span data-l="en">Use another email</span></button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
-  </section>
+  </div>
 </main>
 
 <footer class="pie">

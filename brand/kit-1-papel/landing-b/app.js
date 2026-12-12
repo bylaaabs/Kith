@@ -2,37 +2,42 @@
   var root = document.documentElement;
   root.classList.add('js');
   var CLAVE = 'kith-b-lista', CLAVE_LANG = 'kith-lang';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Idioma ES/EN: el texto en español vive en el HTML, el inglés en data-en ---------- */
+  /* ---------- Idioma ES/EN: el español vive en el HTML, el inglés en data-en ---------- */
   var T = {
     es: {
-      title: 'Kith. Cafés profesionales a ciegas',
-      desc: 'No sabrás con quién. Sabrás por qué. Un café a ciegas con alguien que puede ayudarte, y a quien tú puedes ayudar. Lista de espera en Madrid.',
+      title: 'Kith. Conocer gente es sentarse a una mesa',
+      desc: 'Por qué el networking falla y qué propone Kith: cafés profesionales a ciegas en Madrid. No sabrás con quién. Sabrás por qué.',
       vacio: 'Escribe tu correo para apuntarte.',
       malo: 'Ese correo no está completo. Revisa lo que va después de la @.',
       ok: 'Apuntado. Guardamos tu correo en este navegador hasta que abramos Madrid.',
-      menu: 'Abrir menú', menuC: 'Cerrar menú',
-      fin: 'Fin del café', otra: 'Volver a empezar',
-      revelado: 'Ahora sí. Ya sabes quién era, y queda un hilo entre los dos.',
-      ph: 'nombre@empresa.com'
+      ph: 'nombre@empresa.com',
+      fin: 'Fin del café', otra: 'Volver a ocultar',
+      nota0: 'Ejemplo inventado. Prueba el botón: es el único momento en que aparece el nombre.',
+      nota1: 'Ahora sí. Ya sabes quién era (persona de ejemplo, inventada).'
     },
     en: {
-      title: 'Kith. Blind professional coffees',
-      desc: "You won't know who. You'll know why. A blind coffee with someone who can help you, and whom you can help back. Waiting list in Madrid.",
+      title: 'Kith. Meeting people is sitting down at a table',
+      desc: "Why networking fails and what Kith proposes: blind professional coffees in Madrid. You won't know who. You'll know why.",
       vacio: 'Type your email to join.',
       malo: "That email isn't complete. Check what comes after the @.",
       ok: "You're on the list. We've kept your email in this browser until Madrid opens.",
-      menu: 'Open menu', menuC: 'Close menu',
-      fin: "Coffee's done", otra: 'Start again',
-      revelado: 'Now you know who it was, and there is a thread between the two of you.',
-      ph: 'name@company.com'
+      ph: 'name@company.com',
+      fin: "Coffee's done", otra: 'Hide it again',
+      nota0: 'Made-up example. Try the button: that is the only moment the name appears.',
+      nota1: 'Now you know who it was (an example person, made up).'
     }
   };
   var lang = 'es', nodos = [];
   document.querySelectorAll('[data-en]').forEach(function (el) {
     nodos.push({ el: el, es: el.innerHTML, en: el.getAttribute('data-en') });
   });
+  var hoja = document.getElementById('hoja'), fin = document.getElementById('fin'), finNota = document.getElementById('fin-nota');
+  function estadoFin() {
+    var a = hoja.classList.contains('abierta');
+    fin.textContent = a ? T[lang].otra : T[lang].fin;
+    finNota.textContent = a ? T[lang].nota1 : T[lang].nota0;
+  }
   function aplicar(l) {
     lang = l;
     root.lang = l;
@@ -45,96 +50,59 @@
     });
     document.querySelectorAll('.idioma button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === l)); });
     document.getElementById('correo').placeholder = T[l].ph;
-    var m = document.getElementById('menu');
-    m.setAttribute('aria-label', m.getAttribute('aria-expanded') === 'true' ? T[l].menuC : T[l].menu);
+    estadoFin();
     if (!document.getElementById('exito').hidden) mostrarExito();
     else if (!document.getElementById('correo-msg').hidden) validar(true);
-    var fin = document.getElementById('fin');
-    fin.textContent = escena.classList.contains('hecho') ? T[l].otra : T[l].fin;
-    var nota = document.getElementById('fin-nota');
-    if (escena.classList.contains('hecho')) nota.textContent = T[l].revelado;
     try { localStorage.setItem(CLAVE_LANG, l); } catch (e) {}
+    colocarNotas();
   }
   document.querySelectorAll('.idioma button').forEach(function (b) {
     b.addEventListener('click', function () { aplicar(b.dataset.lang); });
   });
 
-  /* ---------- Menú móvil ---------- */
-  var menu = document.getElementById('menu'), nav = document.getElementById('nav');
-  function cerrarMenu() { nav.classList.remove('abierto'); menu.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-label', T[lang].menu); }
-  menu.addEventListener('click', function () {
-    var abre = menu.getAttribute('aria-expanded') !== 'true';
-    nav.classList.toggle('abierto', abre);
-    menu.setAttribute('aria-expanded', String(abre));
-    menu.setAttribute('aria-label', abre ? T[lang].menuC : T[lang].menu);
-  });
-  nav.addEventListener('click', function (e) { if (e.target.closest('a')) cerrarMenu(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarMenu(); });
-
-  /* ---------- Cabecera y capítulo actual ---------- */
-  var cab = document.getElementById('cab');
-  function scrollCab() { cab.classList.toggle('es-scroll', window.scrollY > 8); }
-  window.addEventListener('scroll', scrollCab, { passive: true }); scrollCab();
-  var enlaces = [].slice.call(nav.querySelectorAll('a'));
-  var secciones = enlaces.map(function (a) { return document.querySelector(a.getAttribute('href')); });
-  function actual() {
-    var y = window.scrollY + window.innerHeight * 0.35, idx = -1;
-    secciones.forEach(function (s, i) { if (s.offsetTop <= y) idx = i; });
-    var fin = document.getElementById('lista');
-    if (fin.offsetTop <= y) idx = -1;
-    enlaces.forEach(function (a, i) { if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  /* ---------- Notas al margen (escritorio): cada nota baja hasta la línea de su frase ---------- */
+  var ancho = window.matchMedia('(min-width: 1100px)');
+  function colocarNotas() {
+    document.querySelectorAll('.bloque').forEach(function (b) {
+      var notas = [].slice.call(b.querySelectorAll('.nota'));
+      if (!notas.length) return;
+      var cont = b.querySelector('.notas');
+      if (!ancho.matches) { notas.forEach(function (n) { n.style.top = ''; }); cont.style.minHeight = ''; return; }
+      var base = cont.getBoundingClientRect().top, libre = 0;
+      notas.forEach(function (n) {
+        var ref = b.querySelector('.ref[data-n="' + n.id + '"]'), y = 0;
+        if (ref) {
+          var r = ref.getClientRects(); r = r[0];
+          y = r.top - base + r.height / 2 - 11;
+        }
+        var top = Math.max(y, libre);
+        n.style.top = top + 'px';
+        libre = top + n.offsetHeight + 12;
+      });
+      cont.style.minHeight = libre + 'px';
+    });
   }
-  window.addEventListener('scroll', actual, { passive: true }); actual();
+  ancho.addEventListener('change', colocarNotas);
+  window.addEventListener('resize', colocarNotas);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(colocarNotas);
 
-  /* ---------- Puntos de los datos ---------- */
-  document.querySelectorAll('.puntos').forEach(function (p) {
-    var n = +p.dataset.n, on = +p.dataset.on, f = document.createDocumentFragment();
-    for (var i = 0; i < n; i++) {
-      var d = document.createElement('i');
-      if (i < on) d.className = 'on';
-      d.style.setProperty('--i', i);
-      f.appendChild(d);
-    }
-    p.appendChild(f);
-  });
+  /* La línea de tinta de cada nota se dibuja una vez, al pasar el ratón o enfocar su frase */
+  function vista(e) {
+    var r = e.target.closest && e.target.closest('.ref');
+    if (!r) return;
+    var n = document.getElementById(r.getAttribute('data-n'));
+    if (n) n.classList.add('vista');
+  }
+  document.addEventListener('mouseover', vista);
+  document.addEventListener('focusin', vista);
 
-  /* ---------- Revelado al hacer scroll ---------- */
-  var rvs = document.querySelectorAll('.rv, .dato');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('en'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-    rvs.forEach(function (el) { io.observe(el); });
-  } else { rvs.forEach(function (el) { el.classList.add('en'); }); }
-
-  /* ---------- Escena del café ---------- */
-  var escena = document.getElementById('escena'), hora = document.getElementById('hora');
-  var pasos = [].slice.call(escena.querySelectorAll('.paso'));
-  function ir(i) {
-    if (escena.dataset.paso === String(i)) return;
-    escena.dataset.paso = i;
-    pasos.forEach(function (p, k) { p.classList.toggle('activo', k === i); });
-    hora.textContent = pasos[i].dataset.hora;
-    if (i < 4) { escena.classList.remove('hecho'); estadoFin(); }
-  }
-  function elegirPaso() {
-    /* El paso activo es el último cuyo arranque ya ha cruzado la línea: así no vuelve a las 8:12 entre pasos ni al pasar el último. */
-    var linea = window.innerHeight * (window.innerWidth < 900 ? 0.62 : 0.5), mejor = 0;
-    pasos.forEach(function (p, k) { if (p.getBoundingClientRect().top < linea) mejor = k; });
-    var er = escena.getBoundingClientRect();
-    if (er.top > window.innerHeight * 0.6) mejor = 0;
-    ir(mejor);
-  }
-  pasos[0].classList.add('activo');
-  window.addEventListener('scroll', elegirPaso, { passive: true });
-  window.addEventListener('resize', elegirPaso);
-  function estadoFin() {
-    var hecho = escena.classList.contains('hecho');
-    document.getElementById('fin').textContent = hecho ? T[lang].otra : T[lang].fin;
-    document.getElementById('fin-nota').textContent = hecho ? T[lang].revelado : '';
-  }
-  document.getElementById('fin').addEventListener('click', function () {
-    escena.classList.toggle('hecho');
+  /* ---------- Fin del café: la hoja que tapaba el nombre se desliza ---------- */
+  var quien = document.getElementById('quien'), tapa = document.getElementById('tapa');
+  fin.addEventListener('click', function () {
+    var abre = !hoja.classList.contains('abierta');
+    hoja.classList.toggle('abierta', abre);
+    if (abre) { quien.hidden = false; tapa.setAttribute('aria-hidden', 'true'); }
+    else { quien.hidden = true; tapa.removeAttribute('aria-hidden'); }
     estadoFin();
   });
 
@@ -170,6 +138,5 @@
   var g = null; try { g = localStorage.getItem(CLAVE_LANG); } catch (e) {}
   var param = /[?&]lang=(es|en)/.exec(location.search);
   var ini = param ? param[1] : g || 'es';
-  if (ini === 'en') aplicar('en');
-  elegirPaso();
+  if (ini === 'en') aplicar('en'); else colocarNotas();
 })();

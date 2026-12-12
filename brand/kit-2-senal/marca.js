@@ -1,4 +1,5 @@
-/* Guía de marca de Kith, kit 2 Señal. Sin dependencias. */
+/* Guía de marca de Kith, kit 2 Señal. Sin dependencias.
+   Regla de la ronda 2: el texto ya está en el HTML. El JS solo lo reescribe por pasos (tecleo) o cambia estados. */
 (function () {
   "use strict";
 
@@ -8,12 +9,13 @@
 
   var TEXTOS = {
     es: {
-      traza: "Tú quieres montar tu primer equipo de ventas; ella ya lo ha hecho. Ella busca a alguien que sepa de producto, como tú.",
+      traza: "Tú quieres montar tu primer equipo de ventas; la otra persona ya lo ha hecho y busca a alguien que sepa de producto, como tú.",
+      banco: "La otra persona busca socio técnico; tú lo eres y quieres entender cómo se vende a empresas.",
       avisoInicial: "Ya tienes el porqué. Decide antes de las 21:00.",
       avisoAceptado: "Aceptado. Cuando llegues al bar, te guiamos hasta su mesa.",
       avisoAhoraNo: "Hecho. No se lo diremos: buscaremos otro café para los dos.",
       avisoJuntos: "Los dos estáis en el bar. Buscaos con el móvil.",
-      avisoRevelado: "Fin del café. Ya os conocéis: la conexión queda guardada.",
+      avisoRevelado: "Fin del café. Ya os conocéis: el contacto queda guardado.",
       anonimo: "Alguien a ciegas",
       anonimoSub: "sin nombre ni foto",
       revelado: "Marta, ejemplo",
@@ -24,18 +26,19 @@
       errorVacio: "Escribe tu correo para apuntarte.",
       errorArroba: "A ese correo le falta la arroba. Revísalo y vuelve a probar.",
       errorFormato: "Ese correo no parece completo. Revisa lo que va después de la arroba.",
-      listaOk: "Apuntado con {correo}. Cuando abramos en Madrid, eres de los primeros. (Demo: se guarda solo en este navegador.)",
+      listaOk: "Apuntado con {correo}. Cuando abramos en Madrid, eres de los primeros. Demo: se guarda solo en este navegador.",
       copiado: "Copiado: {hex}",
       noCopiado: "No se ha podido copiar. Selecciona {hex} a mano.",
       maxChips: "Elige dos como mucho. Quita uno para cambiarlo."
     },
     en: {
-      traza: "You want to build your first sales team; she's done it before. She needs someone who knows product, like you.",
+      traza: "You want to build your first sales team; they've done it before and need someone who knows product, like you.",
+      banco: "They're looking for a technical co-founder; you are one, and you want to learn how to sell to companies.",
       avisoInicial: "The why is in. Decide before 9 pm.",
       avisoAceptado: "Accepted. When you get to the bar, we'll guide you to their table.",
       avisoAhoraNo: "Done. We won't tell them: we'll find another coffee for both of you.",
       avisoJuntos: "You're both at the bar. Use your phone to find each other.",
-      avisoRevelado: "Coffee's done. Now you know each other: the connection is saved.",
+      avisoRevelado: "Coffee's done. Now you know each other: the contact is saved.",
       anonimo: "Someone, blind",
       anonimoSub: "no name, no photo",
       revelado: "Marta, example",
@@ -46,7 +49,7 @@
       errorVacio: "Type your email to join.",
       errorArroba: "That email is missing an @. Check it and try again.",
       errorFormato: "That email looks incomplete. Check what comes after the @.",
-      listaOk: "You're on the list with {correo}. When we open in Madrid, you're near the front. (Demo: saved in this browser only.)",
+      listaOk: "You're on the list with {correo}. When we open in Madrid, you're near the front. Demo: saved in this browser only.",
       copiado: "Copied: {hex}",
       noCopiado: "Couldn't copy. Select {hex} by hand.",
       maxChips: "Pick two at most. Remove one to swap it."
@@ -57,12 +60,40 @@
   var t = function (k) { return TEXTOS[idioma][k]; };
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var ms = function (nombre, defecto) {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(nombre));
+    return isNaN(v) ? defecto : v;
+  };
 
   function leer(clave) { try { return localStorage.getItem(clave); } catch (e) { return null; } }
   function guardar(clave, valor) { try { localStorage.setItem(clave, valor); return true; } catch (e) { return false; } }
 
+  /* ---------- Tecleo: reescribe un texto ya visible, un carácter por --kt-dur-tecleo ---------- */
+  var tecleos = {};
+  function escribir(id, frase, conTecleo, espera) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    clearTimeout(tecleos[id]);
+    if (!conTecleo || reducir) { el.textContent = frase; return; }
+    var paso = ms("--kt-dur-tecleo", 22);
+    var cursor = document.createElement("span");
+    cursor.className = "cursor";
+    var i = 0;
+    el.textContent = "";
+    el.appendChild(cursor);
+    function teclea() {
+      i += 1;
+      el.textContent = frase.slice(0, i);
+      if (i < frase.length) {
+        el.appendChild(cursor);
+        tecleos[id] = setTimeout(teclea, paso);
+      }
+    }
+    tecleos[id] = setTimeout(teclea, espera || 0);
+  }
+
   /* ---------- Idioma ---------- */
-  function aplicarIdioma(nuevo) {
+  function aplicarIdioma(nuevo, conTecleo) {
     idioma = nuevo;
     document.documentElement.lang = nuevo;
     $$("[data-idioma]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.idioma === nuevo)); });
@@ -73,54 +104,15 @@
     });
     document.title = nuevo === "es" ? "Kith: guía de marca, kit 2 Señal" : "Kith: brand guide, kit 2 Signal";
     guardar(CLAVE_IDIOMA, nuevo);
-    pintarTraza(true);
+    escribir("traza-texto", t("traza"), conTecleo, 0);
+    escribir("banco-texto", t("banco"), false);
     pintarDemo();
     var ok = $("#lista-ok");
     if (!ok.hidden && ok.dataset.correo) $("#lista-ok-texto").textContent = t("listaOk").replace("{correo}", ok.dataset.correo);
   }
   $$("[data-idioma]").forEach(function (b) {
-    b.addEventListener("click", function () { aplicarIdioma(b.dataset.idioma); });
+    b.addEventListener("click", function () { aplicarIdioma(b.dataset.idioma, false); });
   });
-
-  /* ---------- Hero: la línea se dibuja y el porqué se escribe ---------- */
-  var traza = $("#traza");
-  var trazaTexto = $("#traza-texto");
-  var temporizador = null;
-  var trazaLista = false;
-
-  function pintarTraza(inmediato) {
-    clearTimeout(temporizador);
-    if (inmediato || reducir || trazaLista) {
-      trazaTexto.textContent = t("traza");
-      traza.classList.add("is-dibujado", "is-hecho");
-      traza.classList.remove("is-tecleando");
-      trazaLista = true;
-      return;
-    }
-    var frase = t("traza");
-    var i = 0;
-    trazaTexto.textContent = "";
-    traza.classList.add("is-tecleando");
-    (function teclea() {
-      i += 1;
-      trazaTexto.textContent = frase.slice(0, i);
-      if (i < frase.length) {
-        temporizador = setTimeout(teclea, 22);
-      } else {
-        traza.classList.remove("is-tecleando");
-        traza.classList.add("is-hecho");
-        trazaLista = true;
-      }
-    })();
-  }
-
-  function arrancarHero() {
-    if (reducir) { pintarTraza(true); return; }
-    requestAnimationFrame(function () {
-      traza.classList.add("is-dibujado");
-      temporizador = setTimeout(function () { pintarTraza(false); }, 900);
-    });
-  }
 
   /* ---------- Logo: guías de construcción ---------- */
   var btnGuias = $("#btn-guias");
@@ -130,33 +122,14 @@
     $("#logo-lamina").classList.toggle("is-guias", activo);
   });
 
-  /* ---------- Símbolo: estados ---------- */
+  /* ---------- Símbolo: estados. El CSS hace el resto ---------- */
   var lamina = $("#simbolo-lamina");
-  var mov = document.getElementById("sim-mov");
-  function estadoSimbolo(estado) {
-    lamina.dataset.estado = estado;
-    $$("#simbolo-lamina [data-estado]").forEach(function (b) {
-      if (b === lamina) return;
-      b.setAttribute("aria-pressed", String(b.dataset.estado === estado));
-    });
-    try {
-      if (estado === "camino" && !reducir) mov.beginElement();
-      else mov.endElement();
-    } catch (e) { /* SMIL no disponible: el pulso queda quieto */ }
-  }
   $$(".segmentado button").forEach(function (b) {
-    b.addEventListener("click", function () { estadoSimbolo(b.dataset.estado); });
+    b.addEventListener("click", function () {
+      lamina.dataset.estado = b.dataset.estado;
+      $$(".segmentado button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    });
   });
-
-  /* Dibujo del símbolo al entrar en pantalla */
-  function alVer(el, fn) {
-    if (!("IntersectionObserver" in window)) { fn(); return; }
-    var io = new IntersectionObserver(function (entradas) {
-      entradas.forEach(function (e) { if (e.isIntersecting) { fn(); io.disconnect(); } });
-    }, { threshold: 0.35 });
-    io.observe(el);
-  }
-  alVer(lamina, function () { lamina.classList.add("is-dibujado"); });
 
   /* ---------- Copiar color ---------- */
   var tostada = $("#tostada");
@@ -165,7 +138,7 @@
     tostada.textContent = texto;
     tostada.classList.add("is-visible");
     clearTimeout(tostadaT);
-    tostadaT = setTimeout(function () { tostada.classList.remove("is-visible"); }, 2200);
+    tostadaT = setTimeout(function () { tostada.classList.remove("is-visible"); }, 2400);
   }
   $$(".copiar").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -188,7 +161,7 @@
     $("#ancho-valor").textContent = ancho.value;
   });
 
-  /* ---------- Demo de la app ---------- */
+  /* ---------- Demo de la app: match a ciegas, encuentro por proximidad, fin del café ---------- */
   var demo = { paso: "inicio", metros: 12 };
   var metrosT = null;
 
@@ -198,6 +171,7 @@
     var claveAviso = { inicio: "avisoInicial", aceptado: "avisoAceptado", ahoraNo: "avisoAhoraNo", juntos: "avisoJuntos", revelado: "avisoRevelado" }[demo.paso];
     $("#app-aviso-texto").textContent = t(claveAviso);
     aviso.classList.toggle("kt-aviso--ok", demo.paso === "juntos" || demo.paso === "revelado" || demo.paso === "aceptado");
+    /* Antes del fin del café la identidad no está en el DOM: ni visible ni para lectores de pantalla */
     var revelado = demo.paso === "revelado";
     $("#cita-nombre").textContent = revelado ? t("revelado") : t("anonimo");
     $("#cita-sub").textContent = revelado ? t("reveladoSub") : t("anonimoSub");
@@ -212,27 +186,28 @@
     pintarMetros();
   }
 
+  /* La distancia baja de metro en metro: dígitos tabulares que saltan, nunca decimales intermedios */
   function pintarMetros() {
     var m = demo.metros;
-    $("#metros").innerHTML = m.toFixed(1).replace(".", idioma === "es" ? "," : ".") + "<small>m</small>";
-    $("#encuentro-texto").textContent = m > 6 ? t("giraIzq") : (m > 1.5 ? t("recto") : t("aqui"));
-    var giro = m > 6 ? -38 : (m > 1.5 ? -8 : 0);
+    $("#metros").innerHTML = m + "<small>m</small>";
+    $("#encuentro-texto").textContent = m > 6 ? t("giraIzq") : (m > 1 ? t("recto") : t("aqui"));
+    var giro = m > 6 ? -38 : (m > 1 ? -8 : 0);
     $("#flecha").style.transform = "rotate(" + giro + "deg)";
   }
 
   function acercar() {
     clearInterval(metrosT);
-    if (reducir) { demo.metros = 1.2; demo.paso = "juntos"; pintarDemo(); return; }
+    if (reducir) { demo.metros = 1; demo.paso = "juntos"; pintarDemo(); return; }
     metrosT = setInterval(function () {
-      demo.metros = Math.max(1.2, demo.metros - 0.6);
-      if (demo.metros <= 1.2) { clearInterval(metrosT); demo.paso = "juntos"; pintarDemo(); return; }
+      demo.metros = Math.max(1, demo.metros - 1);
+      if (demo.metros <= 1) { clearInterval(metrosT); demo.paso = "juntos"; pintarDemo(); return; }
       pintarMetros();
-    }, 260);
+    }, ms("--kt-dur-tic", 120) * 3);
   }
 
   $("#btn-aceptar").addEventListener("click", function () { demo.paso = "aceptado"; demo.metros = 12; pintarDemo(); acercar(); $("#btn-reiniciar").focus({ preventScroll: true }); });
-  $("#btn-ahora-no").addEventListener("click", function () { demo.paso = "ahoraNo"; pintarDemo(); });
-  $("#btn-fin").addEventListener("click", function () { demo.paso = "revelado"; pintarDemo(); });
+  $("#btn-ahora-no").addEventListener("click", function () { demo.paso = "ahoraNo"; pintarDemo(); $("#btn-reiniciar").focus({ preventScroll: true }); });
+  $("#btn-fin").addEventListener("click", function () { demo.paso = "revelado"; pintarDemo(); $("#btn-reiniciar").focus({ preventScroll: true }); });
   $("#btn-reiniciar").addEventListener("click", function () { clearInterval(metrosT); demo.paso = "inicio"; demo.metros = 12; pintarDemo(); $("#btn-aceptar").focus(); });
 
   /* ---------- Chips: máximo dos ---------- */
@@ -280,19 +255,15 @@
     form.hidden = true;
   });
 
-  /* ---------- Movimiento ---------- */
-  var movZona = $("#mov");
-  $("#btn-mov").addEventListener("click", function () {
-    movZona.classList.remove("is-play");
-    void movZona.offsetWidth;
-    movZona.classList.add("is-play");
+  /* ---------- Banco de calibración: reposo = estado final; Calibrar lo repite ---------- */
+  var banco = $("#banco");
+  $("#btn-calibrar").addEventListener("click", function () {
+    banco.classList.remove("is-calibrando");
+    void banco.offsetWidth;
+    banco.classList.add("is-calibrando");
+    escribir("banco-texto", t("banco"), true, ms("--kt-dur-barrido", 1200));
   });
-  alVer(movZona, function () { movZona.classList.add("is-play"); });
 
-  /* ---------- Arranque ---------- */
-  aplicarIdioma(idioma);
-  trazaLista = false;
-  traza.classList.remove("is-dibujado", "is-hecho");
-  trazaTexto.textContent = "";
-  arrancarHero();
+  /* ---------- Arranque: el hero teclea su porqué una vez, sobre el texto que ya estaba ---------- */
+  aplicarIdioma(idioma, true);
 })();

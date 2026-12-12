@@ -46,37 +46,51 @@
   window.addEventListener('scroll', marcarBarra, { passive: true });
   marcarBarra();
 
-  /* ---------- La mesa viva ---------- */
+  /* ---------- La mesa viva ----------
+     En reposo se ve el símbolo entero. El botón cuenta una cita completa; con menos movimiento,
+     salta directamente al final (y vuelve al reposo si se pulsa otra vez). */
   var mesa = document.querySelector('.mesa-viva');
   var fase = document.querySelector('.mesa-viva__fase');
+  var reposo = { es: 'Dos tazas y un porqué.', en: 'Two cups and a reason.' };
   var fases = [
     { t: 0, es: 'Os sirven.', en: 'Coffee is served.' },
-    { t: 1000, es: 'En el cartel, el porqué.', en: 'On the sign, the reason.' },
-    { t: 1700, es: 'Una hora de café.', en: 'An hour of coffee.' },
-    { t: 4700, es: 'Fin del café. Ahora sí: sabéis quiénes sois.', en: "Coffee's done. Now you know who." }
+    { t: 600, es: 'En el cartel, el porqué.', en: 'On the sign, the reason.' },
+    { t: 1200, es: 'Una hora de café.', en: 'An hour of coffee.' },
+    { t: 5800, es: 'Fin del café. Ahora sí: sabéis quiénes sois.', en: "Coffee's done. Now you know who." }
   ];
   var temporizadores = [];
 
   function escribirFase(f) {
     fase.innerHTML = '<span data-l="es">' + f.es + '</span><span data-l="en">' + f.en + '</span>';
   }
+  function reiniciarClase(el, clase) {
+    el.classList.remove(clase);
+    void el.getBoundingClientRect(); /* fuerza el reinicio de la animación */
+    el.classList.add(clase);
+  }
   function servir() {
     temporizadores.forEach(clearTimeout);
     temporizadores = [];
     if (menosMovimiento.matches) {
-      mesa.classList.toggle('terminada');
-      escribirFase(mesa.classList.contains('terminada') ? fases[3] : { es: 'Dos tazas y un porqué.', en: 'Two cups and a reason.' });
+      var fin = !mesa.classList.contains('sirviendo');
+      mesa.classList.toggle('sirviendo', fin);
+      escribirFase(fin ? fases[3] : reposo);
       return;
     }
-    mesa.classList.remove('sirviendo', 'terminada');
-    void mesa.offsetWidth; /* reinicia las animaciones */
-    mesa.classList.add('sirviendo');
+    reiniciarClase(mesa, 'sirviendo');
     fases.forEach(function (f) {
       temporizadores.push(setTimeout(function () { escribirFase(f); }, f.t));
     });
   }
   document.querySelector('[data-mesa-reproducir]').addEventListener('click', servir);
-  if (!menosMovimiento.matches) servir();
+
+  /* ---------- Banco de pruebas: Repetir ----------
+     El reposo ya es el estado final; .en-marcha vuelve a correr la animación desde el principio. */
+  document.querySelectorAll('[data-repetir]').forEach(function (b) {
+    var probeta = document.querySelector('[data-probeta="' + b.getAttribute('data-repetir') + '"]');
+    if (!probeta) return;
+    b.addEventListener('click', function () { reiniciarClase(probeta, 'en-marcha'); });
+  });
 
   /* ---------- Muestras de color: copiar ---------- */
   var copiado = document.querySelector('.copiado');
@@ -198,17 +212,6 @@
   botonOcultar.addEventListener('click', function () {
     tapar();
     botonRevelar.focus();
-  });
-
-  /* ---------- Movimiento: reproducir tiempos ---------- */
-  var tiempos = document.querySelector('[data-tiempos]');
-  var escalon = document.querySelector('[data-escalon]');
-  document.querySelector('[data-mov-reproducir]').addEventListener('click', function () {
-    [tiempos, escalon].forEach(function (el) {
-      el.classList.remove('jugando');
-      void el.offsetWidth;
-      el.classList.add('jugando');
-    });
   });
 
   /* Idioma inicial: el guardado o, si no hay, español */

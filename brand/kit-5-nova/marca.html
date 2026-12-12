@@ -73,8 +73,8 @@
 <!-- HERO -->
 <section class="hero" id="inicio">
   <div class="hero__texto">
-    <p class="hero__meta kith-dato" data-en="Brand guide, kit 5. Version 1, 12 Dec 2026">Guía de marca, kit 5. Versión 1, 12 dic 2026</p>
     <h1 class="hero__titulo" data-en="You won't know who.<br>You'll know why.">No sabrás con quién.<br>Sabrás por qué.</h1>
+    <span class="hero__trazo" aria-hidden="true"></span>
     <p class="hero__lead" data-en="Kith is an iOS app for blind professional coffees. AI pairs two people who can help each other, picks the day, the time and the bar, and you only find out who it was once the coffee is over. This guide sets how it looks and how it speaks.">Kith es una app de iOS de cafés profesionales a ciegas. La IA junta a dos personas que pueden ayudarse, elige día, hora y bar, y solo al acabar el café sabes quién era. Esta guía fija cómo se ve y cómo habla.</p>
     <p class="hero__nova" data-en="Built for the Nova community.">Pensado para la comunidad Nova.</p>
     <div class="hero__acciones">
@@ -91,37 +91,36 @@
       </div>
       <svg class="brujula" viewBox="0 0 240 240" aria-hidden="true">
         <g class="brujula__dial"><circle cx="120" cy="120" r="104"/><circle class="brujula__marcas" cx="120" cy="120" r="96"/></g>
-        <g class="brujula__persona"><circle class="brujula__halo" cx="91" cy="120" r="14"/><circle class="brujula__punto" cx="91" cy="120" r="14"/></g>
-        <g class="brujula__flecha"><use href="#k-flecha" x="34" y="54" width="132" height="132"/></g>
+        <g class="brujula__persona"><circle class="brujula__punto" cx="91" cy="120" r="14"/></g>
+        <g class="brujula__flecha"><g class="brujula__giro"><use href="#k-flecha" x="34" y="54" width="132" height="132"/></g></g>
       </svg>
       <p class="telefono__distancia"><span class="js-distancia">24</span><span class="telefono__unidad">m</span></p>
       <p class="telefono__estado js-estado" aria-live="polite">Sigue la flecha</p>
       <p class="telefono__porque" data-en="Why: you need someone who has sold to big chains; this person needs product.">Por qué: tú buscas a quien haya vendido a cadenas; esta persona busca producto.</p>
       <button type="button" class="boton boton--primario telefono__fin" disabled tabindex="-1" data-en="Coffee's over">Fin del café</button>
       <p class="telefono__nota kith-dato js-nota" data-en="Unlocks after 1 h together">Se activa tras 1 h juntos</p>
-      <div class="telefono__revelado" aria-hidden="true">
-        <div class="avatar">MR</div>
-        <p class="telefono__nombre">Marta R.</p>
-        <p class="telefono__cargo" data-en="Product at a fintech, 8 years">Producto en una fintech, 8 años</p>
-        <p class="telefono__ejemplo kith-dato" data-en="example profile">perfil de ejemplo</p>
+      <div class="telefono__revelado" hidden>
+        <div class="avatar" aria-hidden="true">I</div>
+        <p class="telefono__nombre" data-en="Inés, <span>example person</span>">Inés, <span>persona de ejemplo</span></p>
+        <p class="telefono__cargo" data-en="Product at a fintech">Producto en una fintech</p>
+        <span class="velo" aria-hidden="true"></span>
       </div>
     </div>
     <figcaption id="demo-hero-pie" class="telefono__pie">
-      <span data-en="In the bar you find each other by bringing phones closer: arrow and distance. The profile only opens at the end of the coffee.">En el bar os encontráis acercando los móviles: flecha y distancia. El perfil solo se abre al acabar el café.</span>
-      <button type="button" class="enlace-boton js-pausa" aria-pressed="false" data-en="Pause">Pausar</button>
+      <span data-en="In the bar you find each other by bringing phones closer: arrow and distance. The profile only opens when you press «Coffee's over».">En el bar os encontráis acercando los móviles: flecha y distancia. El perfil solo se abre cuando pulsas «Fin del café».</span>
+      <button type="button" class="enlace-boton js-repetir-hero" data-en="Replay">Repetir</button>
     </figcaption>
   </figure>
 </section>
 
-<!-- 01 CONCEPTO -->
+<!-- CONCEPTO -->
 <section class="seccion" id="concepto" aria-labelledby="t-concepto">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">01</p>
     <h2 id="t-concepto" data-en="People you actually know">Gente que conoces de verdad</h2>
   </header>
   <div class="seccion__cuerpo">
-    <p class="parrafo-grande" data-en="<em>Kith</em> is an old English word, from <em>kith and kin</em>: the people you really know. Not the contact you accepted without looking. Kith is what's left after a coffee.">
-      <em>Kith</em> es una palabra inglesa antigua, de <em>kith and kin</em>: la gente que conoces de verdad. No el contacto que aceptaste sin mirar. Kith es lo que queda después de un café.</p>
+    <p class="parrafo-grande" data-en="Kith is an old English word, from «kith and kin»: the people you actually know. Not the contact you accepted without looking. Kith is what's left after a coffee.">
+      Kith es una palabra inglesa antigua, de «kith and kin»: la gente que conoces de verdad. No el contacto que aceptaste sin mirar. Kith es lo que queda después de un café.</p>
 
     <div class="anatomia">
       <svg class="anatomia__fig" viewBox="0 0 120 120" role="img" aria-label="Símbolo de Kith con sus tres partes" data-en-aria-label="Kith symbol and its three parts"><use href="#k-simbolo"/></svg>
@@ -149,10 +148,9 @@
   </div>
 </section>
 
-<!-- 02 LOGO -->
+<!-- LOGO -->
 <section class="seccion" id="logo" aria-labelledby="t-logo">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">02</p>
     <h2 id="t-logo">Logo</h2>
   </header>
   <div class="seccion__cuerpo">
@@ -244,38 +242,37 @@
   </div>
 </section>
 
-<!-- 03 SÍMBOLO -->
+<!-- SÍMBOLO -->
 <section class="seccion" id="simbolo" aria-labelledby="t-simbolo">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">03</p>
     <h2 id="t-simbolo" data-en="The symbol moves like the coffee">El símbolo se mueve como el café</h2>
   </header>
   <div class="seccion__cuerpo">
-    <p class="parrafo" data-en="The symbol is the compass from the app. It has four states, one for each moment of the meeting. Tap them.">El símbolo es la brújula de la app. Tiene cuatro estados, uno por cada momento de la cita. Tócalos.</p>
+    <p class="parrafo" data-en="The symbol is the compass from the app. It has four states, one for each moment of the meeting. Tap them. Only the logo state has a loop: the gap opens and closes 2 px every 3.2 s.">El símbolo es la brújula de la app. Tiene cuatro estados, uno por cada momento de la cita. Tócalos. Solo el estado del logo tiene bucle: el hueco se abre y se cierra 2 px cada 3,2 s.</p>
     <div class="simbolo-demo">
-      <div class="simbolo-demo__lienzo" id="demo-simbolo" data-fase="buscar">
+      <div class="simbolo-demo__lienzo" id="demo-simbolo" data-fase="juntos">
         <svg class="brujula brujula--grande" viewBox="0 0 240 240" role="img" aria-label="Símbolo animado de Kith" data-en-aria-label="Animated Kith symbol">
           <g class="brujula__dial"><circle cx="120" cy="120" r="104"/><circle class="brujula__marcas" cx="120" cy="120" r="96"/></g>
-        <g class="brujula__persona"><circle class="brujula__halo" cx="91" cy="120" r="14"/><circle class="brujula__punto" cx="91" cy="120" r="14"/></g>
-          <g class="brujula__flecha"><use href="#k-flecha" x="34" y="54" width="132" height="132"/></g>
+          <g class="brujula__persona"><circle class="brujula__punto" cx="91" cy="120" r="14"/></g>
+          <g class="brujula__flecha"><g class="brujula__giro"><use href="#k-flecha" x="34" y="54" width="132" height="132"/></g></g>
         </svg>
       </div>
       <div class="fases" role="radiogroup" aria-label="Estado del símbolo" data-en-aria-label="Symbol state">
-        <button type="button" role="radio" aria-checked="true" data-fase="buscar">
+        <button type="button" role="radio" aria-checked="false" data-fase="buscar">
           <span class="fases__nombre" data-en="Searching">Buscando</span>
-          <span class="fases__desc" data-en="The arrow sweeps and settles. The other person is still a mystery.">La flecha barre y se asienta. La otra persona aún no existe.</span>
+          <span class="fases__desc" data-en="The arrow turns 140° and locks onto the dot without overshooting. The other person isn't there yet.">La flecha gira 140° y encaja sin pasarse. La otra persona aún no aparece.</span>
         </button>
         <button type="button" role="radio" aria-checked="false" data-fase="cerca">
           <span class="fases__nombre" data-en="Close">Cerca</span>
-          <span class="fases__desc" data-en="Under 5 m: the dot appears hollow and pulses.">A menos de 5 m: el punto aparece hueco y late.</span>
+          <span class="fases__desc" data-en="Under 5 m the dot slides in, still hollow.">A menos de 5 m el punto entra, todavía hueco.</span>
         </button>
-        <button type="button" role="radio" aria-checked="false" data-fase="juntos">
+        <button type="button" role="radio" aria-checked="true" data-fase="juntos">
           <span class="fases__nombre" data-en="Together">Juntos</span>
-          <span class="fases__desc" data-en="The dot fills in. This is the logo state.">El punto se llena. Es el estado del logo.</span>
+          <span class="fases__desc" data-en="The dot fills in. This is the logo state, and the only one with a loop.">El punto se llena. Es el estado del logo, y el único con bucle.</span>
         </button>
         <button type="button" role="radio" aria-checked="false" data-fase="revelar">
           <span class="fases__nombre" data-en="Coffee's over">Fin del café</span>
-          <span class="fases__desc" data-en="The gap closes. Arrow and person touch.">El hueco se cierra. Flecha y persona se tocan.</span>
+          <span class="fases__desc" data-en="The arrow moves 6 units: the gap closes.">La flecha avanza 6 unidades: el hueco se cierra.</span>
         </button>
       </div>
     </div>
@@ -291,10 +288,9 @@
   </div>
 </section>
 
-<!-- 04 COLOR -->
+<!-- COLOR -->
 <section class="seccion" id="color" aria-labelledby="t-color">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">04</p>
     <h2 id="t-color" data-en="Night, and one person in colour">Noche, y una persona en color</h2>
   </header>
   <div class="seccion__cuerpo">
@@ -344,28 +340,24 @@
   </div>
 </section>
 
-<!-- 05 TIPOGRAFÍA -->
+<!-- TIPOGRAFÍA -->
 <section class="seccion" id="tipografia" aria-labelledby="t-tipo">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">05</p>
     <h2 id="t-tipo" data-en="Three voices, one table">Tres voces, una mesa</h2>
   </header>
   <div class="seccion__cuerpo">
     <div class="tipo">
       <div class="tipo__fila">
-        <p class="tipo__quien kith-dato">Funnel Display 600</p>
         <p class="tipo__muestra tipo__muestra--display" data-en="Thursday, 18:30.<br>Someone is waiting for you.">Jueves, 18:30.<br>Alguien te espera.</p>
-        <p class="tipo__uso" data-en="Headlines and the big numbers in the app. Tight tracking (−0.03em), never in capitals.">Titulares y las cifras grandes de la app. Tracking cerrado (−0.03em), nunca en mayúsculas.</p>
+        <p class="tipo__uso" data-en="<span class=&quot;tipo__quien kith-dato&quot;>Funnel Display 600</span> Headlines and the big numbers in the app. Tight tracking (−0.03em), never in capitals."><span class="tipo__quien kith-dato">Funnel Display 600</span> Titulares y las cifras grandes de la app. Tracking cerrado (−0.03em), nunca en mayúsculas.</p>
       </div>
       <div class="tipo__fila">
-        <p class="tipo__quien kith-dato">Funnel Sans 400 / 500</p>
         <p class="tipo__muestra tipo__muestra--body" data-en="You're looking for someone who has sold to big retail chains. This person has done it for six years, and now needs what you know: building a product from scratch.">Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho durante seis años, y ahora necesita lo que tú sabes: montar un producto desde cero.</p>
-        <p class="tipo__uso" data-en="Everything you read: the «why», onboarding, notices. 16 px minimum, line-height 1.55.">Todo lo que se lee: el porqué, el alta, los avisos. 16 px mínimo, interlineado 1.55.</p>
+        <p class="tipo__uso" data-en="<span class=&quot;tipo__quien kith-dato&quot;>Funnel Sans 400 / 500</span> Everything you read: the «why», onboarding, notices. 16 px minimum, line-height 1.55."><span class="tipo__quien kith-dato">Funnel Sans 400 / 500</span> Todo lo que se lee: el porqué, el alta, los avisos. 16 px mínimo, interlineado 1.55.</p>
       </div>
       <div class="tipo__fila">
-        <p class="tipo__quien kith-dato">Spline Sans Mono 400</p>
         <p class="tipo__muestra tipo__muestra--mono">a 12 m&nbsp;&nbsp;&nbsp;18:30&nbsp;&nbsp;&nbsp;1 h 04 min</p>
-        <p class="tipo__uso" data-en="Only data that changes: distance, time, duration, codes. In lowercase.">Solo datos que cambian: distancia, hora, duración, códigos. En minúscula.</p>
+        <p class="tipo__uso" data-en="<span class=&quot;tipo__quien kith-dato&quot;>Spline Sans Mono 400</span> Only data that changes: distance, time, duration, codes. In lowercase."><span class="tipo__quien kith-dato">Spline Sans Mono 400</span> Solo datos que cambian: distancia, hora, duración, códigos. En minúscula.</p>
       </div>
     </div>
 
@@ -373,8 +365,8 @@
     <table class="escala">
       <thead><tr><th data-en="Token">Token</th><th data-en="Size">Tamaño</th><th data-en="Sample">Muestra</th></tr></thead>
       <tbody>
-        <tr><td class="kith-dato">--kith-text-hero</td><td class="kith-dato">40–80</td><td><span style="font:600 2.5rem/1 var(--kith-font-display);letter-spacing:-.035em" data-en="Know why">Sabrás por qué</span></td></tr>
-        <tr><td class="kith-dato">--kith-text-h1</td><td class="kith-dato">32–48</td><td><span style="font:600 2rem/1.1 var(--kith-font-display);letter-spacing:-.03em" data-en="Your coffee this week">Tu café de la semana</span></td></tr>
+        <tr><td class="kith-dato">--kith-text-hero</td><td class="kith-dato">40 a 80</td><td><span style="font:600 2.5rem/1 var(--kith-font-display);letter-spacing:-.035em" data-en="Know why">Sabrás por qué</span></td></tr>
+        <tr><td class="kith-dato">--kith-text-h1</td><td class="kith-dato">32 a 48</td><td><span style="font:600 2rem/1.1 var(--kith-font-display);letter-spacing:-.03em" data-en="Your coffee this week">Tu café de la semana</span></td></tr>
         <tr><td class="kith-dato">--kith-text-h2</td><td class="kith-dato">28</td><td><span style="font:600 1.75rem/1.15 var(--kith-font-display);letter-spacing:-.02em" data-en="Why we paired you">Por qué os juntamos</span></td></tr>
         <tr><td class="kith-dato">--kith-text-h3</td><td class="kith-dato">20</td><td><span style="font:500 1.25rem/1.3 var(--kith-font-display)" data-en="Café Lumbre, example bar">Café Lumbre, bar de ejemplo</span></td></tr>
         <tr><td class="kith-dato">--kith-text-body</td><td class="kith-dato">16</td><td><span data-en="Accept and we'll book the table.">Acepta y reservamos la mesa.</span></td></tr>
@@ -385,10 +377,9 @@
   </div>
 </section>
 
-<!-- 06 COMPONENTES -->
+<!-- COMPONENTES -->
 <section class="seccion" id="componentes" aria-labelledby="t-comp">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">06</p>
     <h2 id="t-comp" data-en="Components">Componentes</h2>
   </header>
   <div class="seccion__cuerpo">
@@ -405,10 +396,11 @@
             <span class="hueco hueco--l"></span>
             <span class="hueco hueco--m"></span>
           </div>
-          <div class="tarjeta-ciega__visible">
-            <div class="avatar avatar--peq">MR</div>
-            <div><p class="tarjeta-ciega__nombre">Marta R.</p>
-            <p class="tarjeta-ciega__cargo" data-en="Product at a fintech, 8 years. Example profile.">Producto en una fintech, 8 años. Perfil de ejemplo.</p></div>
+          <div class="tarjeta-ciega__visible" hidden>
+            <div class="avatar avatar--peq" aria-hidden="true">I</div>
+            <div><p class="tarjeta-ciega__nombre" data-en="Inés, <span>example person</span>">Inés, <span>persona de ejemplo</span></p>
+            <p class="tarjeta-ciega__cargo" data-en="Product at a fintech">Producto en una fintech</p></div>
+            <span class="velo" aria-hidden="true"></span>
           </div>
         </div>
         <h3 id="tc-titulo" class="tarjeta-ciega__titulo" data-en="Why we paired you">Por qué os juntamos</h3>
@@ -437,8 +429,8 @@
             <b>Solo el porqué, en una frase.</b> Se tiene que entender en cinco segundos y hablar de los dos.</li>
           <li data-en="<b>Place and time already decided.</b> The only decision is accepting.">
             <b>Sitio y hora ya decididos.</b> La única decisión es aceptar.</li>
-          <li data-en="<b>The symbol has an empty dot.</b> It fills when the coffee ends and the profile opens with a 420 ms fade.">
-            <b>El símbolo lleva el punto vacío.</b> Se llena al acabar el café y el perfil se abre en 420 ms.</li>
+          <li data-en="<b>The symbol has an empty dot.</b> It fills when the coffee ends, and a night veil pulls away from left to right in 520 ms to show who it was.">
+            <b>El símbolo lleva el punto vacío.</b> Se llena al acabar el café, y un velo noche se retira de izquierda a derecha en 520 ms para enseñar quién era.</li>
         </ul>
       </div>
     </div>
@@ -451,7 +443,7 @@
           <button type="button" class="boton boton--secundario" data-en="Not now">Ahora no</button>
           <button type="button" class="boton boton--fantasma" data-en="See the why">Ver el porqué</button>
         </div>
-        <p class="ayuda" data-en="One turquoise button per screen. Labels say what happens.">Un solo botón turquesa por pantalla. La etiqueta dice lo que pasa.</p>
+        <p class="ayuda" data-en="One turquoise button per screen. Labels say what happens. Hover one: a line of light runs along its bottom edge, once.">Un solo botón turquesa por pantalla. La etiqueta dice lo que pasa. Pasa por encima de uno: una línea de luz recorre su borde inferior, una vez.</p>
       </div>
 
       <div class="comp">
@@ -490,21 +482,20 @@
   </div>
 </section>
 
-<!-- 07 VOZ -->
+<!-- VOZ -->
 <section class="seccion" id="voz" aria-labelledby="t-voz">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">07</p>
     <h2 id="t-voz" data-en="Says the why, then stops">Dice el porqué y se calla</h2>
   </header>
   <div class="seccion__cuerpo">
     <div class="voz">
       <div class="voz__principio"><h3 data-en="Concrete, not promising">Concreta, no promete</h3><p data-en="Day, time, bar, a reason. Never «connections that change your career».">Día, hora, bar, un motivo. Nunca «conexiones que cambian tu carrera».</p></div>
-      <div class="voz__principio"><h3 data-en="Calm, like a good host">Tranquila, como un buen anfitrión</h3><p data-en="It doesn't push or hurry. If you say no, it says «no problem» and that's it.">No empuja ni mete prisa. Si dices que no, dice «sin problema» y ya.</p></div>
+      <div class="voz__principio"><h3 data-en="No rush, like a good host">Sin urgencia, como un buen anfitrión</h3><p data-en="It doesn't push or hurry. If you say no, it says «no problem» and that's it.">No empuja ni mete prisa. Si dices que no, dice «sin problema» y ya.</p></div>
       <div class="voz__principio"><h3 data-en="Never speaks for Nova">Nunca habla por Nova</h3><p data-en="Built for its community, said once and in plain text. Nova is not a partner, sponsor or owner.">Pensada para su comunidad, dicho una vez y en texto. Nova no es socio, patrocinador ni dueño.</p></div>
     </div>
     <div class="palabras">
       <div><h3 class="palabras__titulo palabras__titulo--si" data-en="We say">Decimos</h3>
-        <p data-en="coffee, why, in person, for real, find each other, coffee's over, accept, not now">café, porqué, en persona, de verdad, encontraros, fin del café, aceptar, ahora no</p></div>
+        <p data-en="coffee, why, in person, actually, find each other, coffee's over, accept, not now">café, porqué, en persona, de verdad, encontraros, fin del café, aceptar, ahora no</p></div>
       <div><h3 class="palabras__titulo palabras__titulo--no" data-en="We don't say">No decimos</h3>
         <p data-en="networking event, perfect match, unlock, synergy, algorithm, exclusive community, game changer">evento de networking, match perfecto, desbloquea, sinergia, algoritmo, comunidad exclusiva, revoluciona</p></div>
     </div>
@@ -522,23 +513,100 @@
   </div>
 </section>
 
-<!-- 08 MOVIMIENTO -->
+<!-- MOVIMIENTO -->
 <section class="seccion" id="movimiento" aria-labelledby="t-mov">
   <header class="seccion__cab">
-    <p class="seccion__num kith-dato">08</p>
-    <h2 id="t-mov" data-en="Motion answers, it doesn't decorate">El movimiento responde, no decora</h2>
+    <h2 id="t-mov" data-en="Motion is a line of light">El movimiento es un trazo de luz</h2>
   </header>
   <div class="seccion__cuerpo">
-    <p class="parrafo" data-en="Only two things move on their own: the arrow when it searches and the dot when you're close. Everything else moves because you touched it. With reduced motion turned on, everything jumps straight to its final state.">Solo se mueven solas dos cosas: la flecha cuando busca y el punto cuando estáis cerca. El resto se mueve porque lo has tocado. Con movimiento reducido activado, todo salta a su estado final.</p>
-    <button type="button" class="boton boton--secundario js-mov-todo" data-en="Play all">Reproducir todo</button>
-    <ul class="mov">
-      <li class="mov__fila" data-dur="toque"><span class="kith-dato mov__token">--kith-dur-toque</span><span class="kith-dato mov__valor">160 ms</span><span class="mov__uso" data-en="Hover, focus, chips">Hover, foco, chips</span><span class="mov__pista"><span class="mov__bola"></span></span></li>
-      <li class="mov__fila" data-dur="base"><span class="kith-dato mov__token">--kith-dur-base</span><span class="kith-dato mov__valor">240 ms</span><span class="mov__uso" data-en="Panels, notices">Paneles, avisos</span><span class="mov__pista"><span class="mov__bola"></span></span></li>
-      <li class="mov__fila" data-dur="revelar"><span class="kith-dato mov__token">--kith-dur-revelar</span><span class="kith-dato mov__valor">420 ms</span><span class="mov__uso" data-en="The profile opens">Se abre el perfil</span><span class="mov__pista"><span class="mov__bola"></span></span></li>
-      <li class="mov__fila" data-dur="escalon"><span class="kith-dato mov__token">--kith-dur-escalon</span><span class="kith-dato mov__valor">50 ms</span><span class="mov__uso" data-en="Gap between items in an entrance">Entre elementos de una entrada</span><span class="mov__pista mov__pista--escalon"><span class="mov__bola"></span><span class="mov__bola"></span><span class="mov__bola"></span><span class="mov__bola"></span></span></li>
-      <li class="mov__fila" data-dur="buscar"><span class="kith-dato mov__token">--kith-dur-buscar</span><span class="kith-dato mov__valor">2400 ms</span><span class="mov__uso" data-en="The arrow searches">La flecha busca</span><span class="mov__pista mov__pista--flecha"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#k-flecha"/></svg></span></li>
-      <li class="mov__fila" data-dur="latido"><span class="kith-dato mov__token">--kith-dur-latido</span><span class="kith-dato mov__valor">1800 ms</span><span class="mov__uso" data-en="The dot pulses under 5 m">El punto late a menos de 5 m</span><span class="mov__pista mov__pista--latido"><span class="mov__latido"></span></span></li>
-    </ul>
+    <p class="parrafo" data-en="Three gestures and nothing else: a 1 px turquoise line that runs along an edge, a veil the colour of the background that pulls away from left to right, and the arrow of the K, which turns and locks in place. Nothing bounces, pulses or blurs. With reduced motion on, each demo stays in its final state.">Tres gestos y nada más: una línea turquesa de 1 px que recorre un borde, un velo del color del fondo que se retira de izquierda a derecha y la flecha de la K, que gira y encaja. Nada rebota, late ni se difumina. Con movimiento reducido, cada demo se queda en su estado final.</p>
+
+    <div class="demos">
+      <div class="demo" id="demo-luz">
+        <div class="demo__escena">
+          <div class="luz">
+            <span class="luz__borde luz__borde--arriba" aria-hidden="true"></span>
+            <span class="luz__borde luz__borde--derecha" aria-hidden="true"></span>
+            <span class="luz__borde luz__borde--abajo" aria-hidden="true"></span>
+            <span class="luz__borde luz__borde--izquierda" aria-hidden="true"></span>
+            <p class="luz__porque" data-en="You're looking for someone who has sold to big chains. This person has, and is looking for product.">Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho, y busca producto.</p>
+            <p class="luz__cuando kith-dato" data-en="thu 17, 18:30, Café Lumbre (example)">jue 17, 18:30, Café Lumbre (ejemplo)</p>
+          </div>
+        </div>
+        <div class="demo__texto">
+          <h3 data-en="A coffee arrives">Llega un café</h3>
+          <p data-en="The light runs once around the card with the why: top, right, bottom, left. 900 ms at constant speed, and the edge stays lit.">La luz recorre una vez la tarjeta del porqué: arriba, derecha, abajo, izquierda. 900 ms a velocidad constante, y el borde se queda encendido.</p>
+          <div class="demo__pie">
+            <svg class="curva" viewBox="-4 -4 108 108" role="img" aria-label="Curva lineal" data-en-aria-label="Linear curve"><path class="curva__ejes" d="M0 0V100H100"/><path class="curva__linea" d="M0 100L100 0"/></svg>
+            <p class="kith-dato demo__token">--kith-dur-trazo-luz<br>--kith-ease-luz</p>
+            <button type="button" class="boton boton--secundario js-repetir" data-demo="luz" data-en="Replay">Repetir</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo" id="demo-velo">
+        <div class="demo__escena">
+          <div class="perfil-demo">
+            <div class="perfil-demo__contenido">
+              <div class="avatar avatar--peq" aria-hidden="true">I</div>
+              <div>
+                <p class="perfil-demo__nombre" data-en="Inés, <span>example person</span>">Inés, <span>persona de ejemplo</span></p>
+                <p class="perfil-demo__cargo" data-en="Product at a fintech">Producto en una fintech</p>
+              </div>
+            </div>
+            <p class="perfil-demo__nota kith-dato" data-en="revealed after «Coffee's over»">se ve tras «Fin del café»</p>
+            <span class="velo" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="demo__texto">
+          <h3 data-en="Coffee's over">Fin del café</h3>
+          <p data-en="A veil the colour of the card pulls away from left to right and shows who it was. 520 ms on the sweep curve: it starts sharp and stops sharp.">Un velo del color de la tarjeta se retira de izquierda a derecha y enseña quién era. 520 ms con la curva de barrido: arranca seco y frena en seco.</p>
+          <div class="demo__pie">
+            <svg class="curva" viewBox="-4 -4 108 108" role="img" aria-label="Curva de barrido" data-en-aria-label="Sweep curve"><path class="curva__ejes" d="M0 0V100H100"/><path class="curva__linea" d="M0 100C70 100 20 0 100 0"/></svg>
+            <p class="kith-dato demo__token">--kith-dur-barrido<br>--kith-ease-barrido</p>
+            <button type="button" class="boton boton--secundario js-repetir" data-demo="velo" data-en="Replay">Repetir</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo" id="demo-flecha" data-cerrado="true">
+        <div class="demo__escena">
+          <div class="flecha-demo">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="flecha-demo__punto" cx="34" cy="60" r="12"/>
+              <g class="flecha-demo__cierre"><g class="flecha-demo__giro"><polygon points="83.6,20 98,20 72.4,60 98,100 83.6,100 58,60"/></g></g>
+            </svg>
+            <p class="flecha-demo__dist"><span class="js-metros">0</span><span class="flecha-demo__unidad">m</span></p>
+          </div>
+        </div>
+        <div class="demo__texto">
+          <h3 data-en="Finding each other">Encontraros</h3>
+          <p data-en="The arrow turns 140° and locks onto the dot without overshooting. At 0 m the gap in the K closes by 6 units.">La flecha gira 140° y encaja apuntando al punto, sin pasarse. Al llegar a 0 m, el hueco de la K se cierra 6 unidades.</p>
+          <div class="demo__pie">
+            <svg class="curva" viewBox="-4 -4 108 108" role="img" aria-label="Curva de encaje" data-en-aria-label="Lock-in curve"><path class="curva__ejes" d="M0 0V100H100"/><path class="curva__linea" d="M0 100C20 20 20 0 100 0"/></svg>
+            <p class="kith-dato demo__token">--kith-dur-revelar<br>--kith-ease-encaje</p>
+            <button type="button" class="boton boton--secundario js-repetir" data-demo="flecha" data-en="Replay">Repetir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub" data-en="Motion tokens">Tokens de movimiento</h3>
+    <table class="escala tokens-mov">
+      <thead><tr><th>Token</th><th data-en="Value">Valor</th><th data-en="Use">Uso</th></tr></thead>
+      <tbody>
+        <tr><td class="kith-dato">--kith-dur-toque</td><td class="kith-dato">140ms</td><td data-en="Press, focus, colour on hover. The gap of the K closing.">Pulsar, foco, color al pasar por encima. El hueco de la K al cerrarse.</td></tr>
+        <tr><td class="kith-dato">--kith-dur-base</td><td class="kith-dato">240ms</td><td data-en="Notices, language switch, form states.">Avisos, cambio de idioma, estados del formulario.</td></tr>
+        <tr><td class="kith-dato">--kith-dur-revelar</td><td class="kith-dato">420ms</td><td data-en="The arrow turns and locks in.">La flecha gira y encaja.</td></tr>
+        <tr><td class="kith-dato">--kith-dur-barrido</td><td class="kith-dato">520ms</td><td data-en="Veils that uncover, and the line under buttons.">Velos que descubren y la línea bajo los botones.</td></tr>
+        <tr><td class="kith-dato">--kith-dur-trazo-luz</td><td class="kith-dato">900ms</td><td data-en="The line of light running along a whole edge.">La línea de luz que recorre un borde entero.</td></tr>
+        <tr><td class="kith-dato">--kith-dur-hueco</td><td class="kith-dato">3200ms</td><td data-en="The symbol's only loop: the gap opens and closes 2 px.">El único bucle, en el símbolo: el hueco se abre y se cierra 2 px.</td></tr>
+        <tr><td class="kith-dato">--kith-ease-barrido</td><td class="kith-dato">cubic-bezier(0.7, 0, 0.2, 1)</td><td data-en="Veils and lines. Starts sharp, stops sharp.">Velos y líneas. Arranca seco y frena en seco.</td></tr>
+        <tr><td class="kith-dato">--kith-ease-encaje</td><td class="kith-dato">cubic-bezier(0.2, 0.8, 0.2, 1)</td><td data-en="The arrow. Arrives fast and settles without passing its mark.">La flecha. Llega rápido y se asienta sin pasarse.</td></tr>
+        <tr><td class="kith-dato">--kith-ease-luz</td><td class="kith-dato">linear</td><td data-en="The line of light. Same speed from start to end.">La línea de luz. Misma velocidad de principio a fin.</td></tr>
+      </tbody>
+    </table>
+    <p class="nota-pie" data-en="Only transform and opacity are animated. With reduced motion every duration is 0 ms and the symbol's loop stops.">Solo se animan transform y opacity. Con movimiento reducido, todas las duraciones valen 0 ms y el bucle del símbolo se para.</p>
   </div>
 </section>
 
@@ -547,7 +615,7 @@
 <footer class="pie">
   <div class="pie__in">
     <svg class="pie__logo" viewBox="0 0 227 112" aria-hidden="true"><use href="#k-wordmark"/></svg>
-    <p data-en="Kith, kit 5 of 5. Built for the Nova community. Claude Community × Nova Hackathon, Madrid, 11–13 Dec 2026. Team laaabs.">Kith, kit 5 de 5. Pensado para la comunidad Nova. Hackathon Claude Community × Nova, Madrid, 11-13 dic 2026. Equipo laaabs.</p>
+    <p data-en="Kith, kit 5 of 5. Built for the Nova community. Claude Community × Nova Hackathon, Madrid, 11-13 Dec 2026. Team laaabs. Brand guide version 2, 12 Dec 2026.">Kith, kit 5 de 5. Pensado para la comunidad Nova. Hackathon Claude Community × Nova, Madrid, 11-13 dic 2026. Equipo laaabs. Guía de marca, versión 2, 12 dic 2026.</p>
     <p class="pie__files kith-dato"><a href="tokens.css">tokens.css</a> <a href="logo.svg">logo.svg</a> <a href="simbolo.svg">simbolo.svg</a> <a href="favicon.svg">favicon.svg</a> <a href="voz.md">voz.md</a></p>
   </div>
 </footer>

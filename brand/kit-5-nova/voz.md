@@ -5,7 +5,7 @@ Kith habla como un buen anfitrión: te dice dónde, cuándo y por qué, y se apa
 ## Tono
 
 - **Concreta.** Día, hora, bar y un motivo. Si una frase no tiene un dato o una acción, sobra.
-- **Tranquila.** Nada de urgencia artificial ni exclamaciones. Si alguien dice que no, Kith dice «sin problema» y ya.
+- **Sin urgencia.** Nada de prisa artificial ni exclamaciones. Si alguien dice que no, Kith dice «sin problema» y ya.
 - **En persona.** Todo empuja hacia la mesa del bar, no hacia la pantalla. La conexión solo existe si os habéis visto.
 - **Habla de los dos.** El porqué siempre explica qué gana cada uno, no solo lo que ganas tú.
 - **Nunca habla por Nova.** Kith está «pensado para la comunidad Nova», dicho una vez y en texto. Nova no es socio, patrocinador ni dueño, y su logo no aparece.
@@ -17,7 +17,7 @@ Kith habla como un buen anfitrión: te dice dónde, cuándo y por qué, y se apa
 - Los botones dicen lo que pasa: «Aceptar café» produce «Café aceptado». La misma acción se llama igual en todo el flujo.
 - Los errores dicen qué ha pasado y qué hacer. No piden perdón y no son vagos.
 - Los estados vacíos invitan a hacer algo o explican qué viene después.
-- Las cifras, concretas y solo las reales (dataset de Nova). Nada de usuarios, testimonios ni bares asociados inventados; los bares de ejemplo se marcan como ejemplo.
+- Las cifras, concretas y solo las del dataset de Nova o de su charla, con la fuente al lado. Nada de usuarios, testimonios ni bares asociados inventados; los bares de ejemplo se marcan como ejemplo.
 - Sin emojis.
 
 ## Palabras que sí
@@ -63,6 +63,6 @@ Nunca incluye nombre, empresa, cargo, edad, género ni nada que permita identifi
 
 ## Relacionado
 
-- `marca.html`, sección 07 (Voz)
+- `marca.html`, sección Voz
 - `tokens.css`
 - `../BRIEF.md`

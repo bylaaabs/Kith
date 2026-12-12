@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith, imagen para compartir</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+<style>
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { background: var(--k-butano); }
+  .og { position: relative; width: 1200px; height: 630px; background: var(--k-butano); color: var(--k-espresso); }
+  .og__logo { position: absolute; left: 64px; top: 52px; width: 110px; color: var(--k-espresso); --taza: #FFFFFF; --cafe: var(--k-espresso); }
+  .og__t { position: absolute; left: 64px; top: 160px; width: 700px; font: 800 96px/0.98 var(--k-font-display); letter-spacing: -0.035em; }
+  .og__t span { display: block; }
+  .og__movil { position: absolute; right: 90px; top: 64px; transform: rotate(4deg); }
+  .og .movil { --mw: 360px; animation: none; }
+  .og .llega, .og .k-llega { animation: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="k-logo" viewBox="0 6 198 94">
+    <path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/>
+    <circle cx="75" cy="22" r="10.5" style="fill:var(--taza, none)"/>
+    <circle cx="75" cy="22" r="8" style="fill:var(--cafe, currentColor)"/>
+    <path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M87.25 22A12.25 12.25 0 1 1 62.75 22A12.25 12.25 0 1 1 87.25 22ZM88 22H92"/>
+  </symbol>
+</svg>
+<div class="og">
+  <svg class="og__logo" viewBox="0 6 198 94" aria-hidden="true"><use href="#k-logo"/></svg>
+  <p class="og__t"><span>No sabrás</span><span>con quién.</span><span>Sabrás por qué.</span></p>
+  <div class="og__movil">
+    <div class="movil">
+      <i class="isla" aria-hidden="true"></i>
+      <div class="movil__pantalla">
+        <section class="pant" data-activa>
+          <p class="estado" aria-hidden="true">9:41</p>
+          <p class="p-mono">Tu próximo café</p>
+          <p class="p-t">Alguien quiere conocerte.</p>
+          <div class="pq-frase">
+            <p class="p-mono">Por qué os juntamos (ejemplo)</p>
+            <p>Buscas a quien te cuente cómo montar un primer equipo comercial. Esta persona lo ha hecho y busca justo lo que tú sabes.</p>
+          </div>
+          <ul class="pq-ocultos">
+            <li><span>Nombre</span><i class="tapa"></i></li>
+            <li><span>Foto</span><i class="tapa"></i></li>
+            <li><span>Empresa y cargo</span><i class="tapa"></i></li>
+          </ul>
+          <div class="p-pie"><span class="p-btn">Aceptar el café</span></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

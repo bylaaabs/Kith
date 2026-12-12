@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith, imagen para compartir</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--kith-papel); color: var(--kith-tinta); font-family: var(--kith-font-body); }
+  .lienzo { position: relative; width: 1200px; height: 630px; padding: 64px 72px; display: grid; grid-template-columns: 560px 1fr; gap: 40px; align-items: center; }
+  .marca { position: absolute; left: 72px; top: 52px; width: 110px; }
+  h1 { margin: 0; font-family: var(--kith-font-display); font-weight: 400; font-variation-settings: "opsz" 72; font-size: 64px; line-height: 1; letter-spacing: -.025em; padding-top: 40px; }
+  .sobre { position: relative; width: 480px; height: 291px; justify-self: end; transform: rotate(-1.5deg); filter: drop-shadow(0 1px 0 rgba(29,26,22,.08)); margin-top: 40px; }
+  .sobre svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .papel { fill: #fff; stroke: var(--kith-tinta); stroke-width: 1.5; }
+  .pliegue { fill: none; stroke: var(--kith-linea); stroke-width: 1.5; }
+  .ventana { position: absolute; left: 8%; right: 8%; top: 34%; padding: 14px 18px; background: var(--kith-papel); border: 1.5px solid var(--kith-tinta); border-radius: 4px; font-family: var(--kith-font-display); font-size: 17px; line-height: 1.35; }
+  .sello { position: absolute; right: 5%; top: -8%; width: 64%; height: 56px; transform: translateY(-50%) rotate(-5deg); display: grid; place-items: center; background: #fff; color: var(--kith-azul); border: 2px solid var(--kith-azul); border-radius: 6px; outline: 1px solid var(--kith-azul); outline-offset: -6px; font-family: var(--kith-font-display); font-weight: 500; font-size: 19px; }
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <svg class="marca" viewBox="0 -4 396 160" aria-hidden="true">
+      <g fill="#1D1A16">
+        <path d="M144.1 143 158.4 147V150H94.5V147L111.8 143.1L51.4 77.7H40.9V71.1H51.4L119 14.2L100.3 10V7H145.8V10L128.4 14.1L58.2 72.7L70 62.5ZM48.7 14.2V142.7L66.1 147V150H6.5V147L23.9 142.7V14.2L6.5 10V7H66.1V10Z"/>
+        <path d="M184.6 44.5V64.3V144.2L197.9 147.2V150H149.1V147.2L162.6 144.1V66.1Q161.5 65.2 159.4 63.8Q157.3 62.3 154.6 60.4Q151.8 58.5 148.7 56.3V54.3L183.8 44.5Z"/>
+        <path d="M236 122.8Q236 130.1 240.6 133.7Q245.1 137.4 252.8 137.4Q257.2 137.4 262.1 136.6Q267 135.8 273.5 133.9V137.1Q263.9 143 257.8 146.3Q251.7 149.6 247.2 150.9Q242.8 152.2 237.9 152.2Q231.5 152.2 226.1 149.5Q220.7 146.7 217.4 140.8Q214.1 134.9 214.1 125.3V61.8L200.8 53.1V51.4Q201.8 50.7 204.2 49.3Q206.6 47.9 209.8 45.9Q213.1 43.8 217.2 41.3Q221.2 38.8 225.8 35.9Q230.3 33.1 234.9 30.2H236V51ZM228.3 59.4V47.6H270.5L268.8 59.4Z"/>
+        <path d="M338.5 147.2 351.9 144.2V80.6Q351.9 74.2 349.7 69.9Q347.5 65.7 343 63.6Q338.5 61.5 331.5 61.5Q324.2 61.5 317.6 63.5Q310.9 65.4 306.2 67.8L305 65.7Q312.8 59.4 318.5 55.4Q324.2 51.4 328.7 49.3Q333.2 47.1 337.3 46.4Q341.4 45.6 346.1 45.6Q360.6 45.6 367.2 53.4Q373.9 61.2 373.9 77.7V144.1L387.3 147.2V150H338.5ZM322.2 150H273.4V147.2L286.9 144.1V21Q285.6 20.3 283.2 19Q280.9 17.7 277.7 16Q274.5 14.2 270.6 12V10L308.1 1.5H308.8V58.2V144.2L322.2 147.2Z"/>
+      </g>
+      <g fill="none" stroke="#1D1A16"><circle cx="171.9" cy="16.8" r="9.6" stroke-width="2.8"/><path d="M179.0 9.7l4.2-4.2" stroke-width="3.2" stroke-linecap="round"/><circle cx="171.9" cy="16.8" r="5.2" fill="#1D1A16" stroke="none"/></g>
+    </svg>
+  <h1>Un café con alguien que no conoces, y una razón para ir.</h1>
+  <div class="sobre">
+    <svg viewBox="0 0 480 291" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="478" height="289" rx="4" class="papel"/><path d="M1 1L240 144L479 1M1 290L187 161M479 290L293 161" class="pliegue"/></svg>
+    <div class="ventana">Tú buscas entrar en retail. Esta persona vendió a grandes cadenas y necesita a alguien de logística. Os juntamos porque ganáis los dos.</div>
+    <div class="sello">Se abre después del café</div>
+  </div>
+</div>
+</body>
+</html>

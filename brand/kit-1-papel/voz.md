@@ -1,13 +1,13 @@
 # Voz de Kith (kit 1, Papel)
 
-Kith habla como el camarero que te conoce: pocas palabras, concretas, sin prisa y sin palmaditas en la espalda. Dice día, hora, sitio y motivo. Nunca finge ser tu amigo y nunca vende.
+Kith habla como el camarero que te conoce: pocas palabras, concretas y sin palmaditas en la espalda. Dice día, hora, sitio y motivo. Nunca finge ser tu amigo y nunca vende.
 
-La guía viva está en [marca.html](marca.html), capítulo 7.
+La guía viva está en [marca.html](marca.html), en la parte de Voz.
 
 ## Tono
 
 - **Concreto.** Siempre que se pueda: día, hora, bar, distancia, motivo. "Martes 15, 9:30" mejor que "pronto".
-- **Tranquilo.** Ni exclamaciones ni cuentas atrás para meter presión. Un café dura una hora y la app suena igual de pausada.
+- **Sin prisa.** Ni exclamaciones ni cuentas atrás para meter presión. Un café dura una hora y la app habla a ese ritmo.
 - **De tú, en plural cuando sois dos.** "Os hemos reservado mesa", "os vemos el martes". La cita es de los dos, no tuya.
 - **El porqué, en voz humana.** La frase de por qué os juntamos se escribe como la diría alguien que os conoce a los dos, no como una ficha: "Tú buscas X. Esta persona lo ha hecho y ahora necesita Y."
 - **Decir que no cuesta lo mismo que decir que sí.** Nada de culpa, nada de "¿seguro?".

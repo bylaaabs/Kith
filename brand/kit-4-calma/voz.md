@@ -5,7 +5,7 @@ Kith habla como alguien que te presenta a otra persona en voz baja, en una mesa 
 ## Tono
 
 - **El porqué va primero.** Antes de pedirte nada, te decimos por qué. Es lo único que sabes de la otra persona, así que siempre está a la vista.
-- **Calma, no prisa.** Sin cuentas atrás, sin "últimas plazas", sin exclamaciones ni mayúsculas para gritar. Si hay una hora, la damos y ya.
+- **Sin prisa.** Sin cuentas atrás, sin "últimas plazas", sin exclamaciones ni mayúsculas para gritar. Si hay una hora, la damos y ya.
 - **Sin presión social.** Decir que no cuesta lo mismo que decir que sí. Nunca pedimos explicaciones ni hacemos sentir culpa.
 - **Frases cortas, verbos claros.** Quedar, buscar, encontrar, revelar, aceptar. Una idea por frase.
 - **Tú y vosotros.** Tuteamos. Cuando hablamos de los dos, usamos "os" ("os juntamos", "os encontráis"). En inglés, *you* y *both of you*.
@@ -15,13 +15,13 @@ Kith habla como alguien que te presenta a otra persona en voz baja, en una mesa 
 
 café, por qué, encontraros, buscaros, de verdad, cara a cara, cerca, a tu ritmo, fin del café, gana, ayudar, sitio, mesa, una hora
 
-**EN:** coffee, why, find each other, for real, face to face, nearby, at your pace, end of coffee, both win, help, place, table, one hour
+**EN:** coffee, why, find each other, truly, face to face, nearby, at your pace, end of coffee, both win, help, place, table, one hour
 
 ## Palabras que no
 
-match perfecto, desbloquea, potencia, revoluciona, conecta con miles, algoritmo, leads, networking (en titulares), swipe, ¡no te lo pierdas!, oportunidad única, gurú, sinergia
+match perfecto, desbloquea, potencia, revoluciona, conecta con miles, algoritmo, leads, networking (en titulares), swipe, ¡no te lo pierdas!, oportunidad única, gurú, sinergia, real (como relleno), tranquilo
 
-**EN:** perfect match, unlock, supercharge, revolutionise, connect with thousands, algorithm, leads, networking (in headlines), swipe, don't miss out, once-in-a-lifetime, synergy
+**EN:** perfect match, unlock, supercharge, revolutionise, connect with thousands, algorithm, leads, networking (in headlines), swipe, don't miss out, once-in-a-lifetime, synergy, real (as filler), quiet
 
 "Networking" puede aparecer en texto explicativo cuando hace falta nombrarlo (por ejemplo, al citar que a 63 de 200 profesionales les resulta incómodo), pero nunca como promesa.
 

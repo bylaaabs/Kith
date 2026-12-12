@@ -10,7 +10,8 @@
    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
 
    Uso: <link rel="stylesheet" href="tokens.css"> (ruta relativa) y listo.
-   Ratios de contraste WCAG 2.x calculados con la fórmula de luminancia relativa. */
+   Ratios de contraste WCAG 2.x calculados con la fórmula de luminancia relativa (recalculados el 12 dic, ronda 2:
+   el fondo sigue siendo noche #0d1117, todos los ratios anotados se mantienen). */
 
 :root {
   color-scheme: dark;
@@ -23,7 +24,7 @@
   --kith-borde-campo: #667180;      /* borde de campos y chips: 3.8:1 sobre noche, 3.5:1 sobre superficie (>= 3:1 no textual) */
   --kith-texto: #f6f8fb;            /* 17.8:1 sobre noche - 16.3:1 sobre superficie - 14.7:1 sobre superficie alta */
   --kith-texto-2: #9aa4b2;          /* 7.5:1 sobre noche - 6.9:1 sobre superficie - 6.2:1 sobre superficie alta */
-  --kith-texto-3: #808a98;          /* solo texto pequeño de apoyo: 5.4:1 sobre noche - 4.95:1 sobre superficie */
+  --kith-texto-3: #808a98;          /* solo texto pequeño de apoyo: 5.4:1 sobre noche - 4.95:1 sobre superficie. Sobre superficie alta da 4.47:1: ahí solo en controles desactivados */
   --kith-turquesa: #0eb0a4;         /* la otra persona, la acción, el foco: 7.0:1 sobre noche - 6.4:1 sobre superficie */
   --kith-turquesa-vivo: #16c4b7;    /* hover del botón principal (texto noche encima: 8.7:1) */
   --kith-turquesa-claro: #5fd6cb;   /* turquesa para texto pequeño sobre suave: 8.5:1 sobre turquesa suave */
@@ -89,21 +90,31 @@
   --kith-radius-icono: 22.5%;       /* icono de app iOS */
   --kith-objetivo-tactil: 44px;     /* mínimo de cualquier cosa pulsable */
 
-  /* Sombras: sobre oscuro casi no se ven; se usa borde + un halo turquesa solo para la persona */
+  /* Sombras: sobre oscuro casi no se ven; la jerarquía sale del tamaño y del espacio */
   --kith-sombra-panel: 0 1px 0 rgba(246, 248, 251, 0.04) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.6);
-  --kith-halo-persona: 0 0 0 6px rgba(14, 176, 164, 0.16);
+  --kith-halo-persona: 0 0 0 6px rgba(14, 176, 164, 0.16);  /* en retirada: la firma de ronda 2 no usa halos. Solo queda por compatibilidad */
   --kith-anillo-foco: 0 0 0 2px var(--kith-noche), 0 0 0 4px var(--kith-foco);
 
-  /* Movimiento */
-  --kith-dur-toque: 160ms;          /* hover, foco, chips, pulsar */
-  --kith-dur-base: 240ms;           /* paneles, avisos, cambio de idioma */
-  --kith-dur-revelar: 420ms;        /* fin del café: el perfil se desvela (la única transición lenta) */
-  --kith-dur-escalon: 50ms;         /* retardo entre elementos de una entrada escalonada */
-  --kith-dur-buscar: 2400ms;        /* la flecha busca: oscila y se asienta apuntando al punto */
-  --kith-dur-latido: 1800ms;        /* el punto late cuando estáis a menos de 5 m */
-  --kith-ease-salida: cubic-bezier(0.22, 0.61, 0.36, 1);  /* casi todo: entra rápido, frena suave */
-  --kith-ease-brujula: cubic-bezier(0.34, 1.4, 0.64, 1);  /* la flecha se pasa un poco y vuelve */
+  /* Movimiento. Firma del kit: trazos de luz precisos.
+     Barridos lineales, sin rebote, sin blur, sin halos y sin latidos. Solo se anima transform y opacity.
+     Tres gestos: una línea turquesa de 1 px que recorre un borde, un velo del color del fondo que se retira
+     de izquierda a derecha, y la flecha de la K que gira y encaja sin pasarse.
+     Único bucle permitido: el hueco de la K en el símbolo (2 px, cada 3200 ms). */
+  --kith-dur-toque: 140ms;          /* pulsar, foco, color al pasar por encima; el hueco de la K se cierra */
+  --kith-dur-base: 240ms;           /* avisos, cambio de idioma, estados de formulario */
+  --kith-dur-revelar: 420ms;        /* la flecha gira y encaja apuntando al punto */
+  --kith-dur-barrido: 520ms;        /* velos que descubren y la línea bajo los botones */
+  --kith-dur-trazo-luz: 900ms;      /* la línea de luz recorre un borde entero */
+  --kith-dur-hueco: 3200ms;         /* bucle del símbolo: el hueco se abre y se cierra (solo en el símbolo) */
+  --kith-dur-escalon: 50ms;         /* retardo entre elementos de una secuencia */
+  --kith-ease-barrido: cubic-bezier(0.7, 0, 0.2, 1);   /* expo dentro y fuera: arranca seco y frena en seco */
+  --kith-ease-encaje: cubic-bezier(0.2, 0.8, 0.2, 1);  /* la flecha llega y encaja sin pasarse (nunca > 1) */
+  --kith-ease-luz: linear;                              /* la línea de luz va a velocidad constante */
+  --kith-ease-salida: cubic-bezier(0.22, 0.61, 0.36, 1);  /* cambios de color y borde */
   --kith-ease-entrada-salida: cubic-bezier(0.65, 0, 0.35, 1);
+  --kith-hueco-cierre: -6px;        /* translateX de #k-flecha (unidades del viewBox 120) para cerrar el hueco */
+  --kith-hueco-pulso: -2px;         /* recorrido del bucle del símbolo */
+  --kith-giro-buscar: 140deg;       /* giro de partida de la flecha antes de encajar */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -111,9 +122,10 @@
     --kith-dur-toque: 0ms;
     --kith-dur-base: 0ms;
     --kith-dur-revelar: 0ms;
+    --kith-dur-barrido: 0ms;
+    --kith-dur-trazo-luz: 0ms;
+    --kith-dur-hueco: 0ms;
     --kith-dur-escalon: 0ms;
-    --kith-dur-buscar: 0ms;
-    --kith-dur-latido: 0ms;
   }
 }
 

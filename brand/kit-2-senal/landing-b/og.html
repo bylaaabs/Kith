@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>og</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+html,body{margin:0;width:1200px;height:630px;background:#E8E9EB;overflow:hidden}
+.o{display:grid;grid-template-columns:1fr 520px;gap:64px;padding:72px 64px;height:630px;box-sizing:border-box;align-items:center}
+h1{margin:0;font:600 54px/1.06 var(--kt-font-display);letter-spacing:-0.035em;color:#1D1E21}
+.f{margin:28px 0 0;font:400 18px var(--kt-font-mono);font-stretch:87.5%;color:#5C5E64;display:flex;gap:12px;align-items:center}
+.f::before{content:"";width:2px;height:16px;background:#F94C10}
+.m{display:grid;grid-template-columns:repeat(20,26px);grid-auto-rows:26px}
+.m span{display:grid;place-items:center}.m span::before{content:"";width:10px;height:10px;background:#BEC1C7}.m span.on::before{background:#F94C10}
+.k{position:absolute;left:64px;bottom:40px;font:600 28px var(--kt-font-display);color:#1D1E21}
+</style></head><body>
+<div class="o"><div><h1>A 91 de 200 profesionales les llegan mensajes que parecen escritos por una máquina.</h1><p class="f">Dataset de Nova, 200 profesionales</p></div><div class="m" id="m"></div></div>
+<p class="k">Kith</p>
+<script>
+var a=[],s=2026>>>0,i;for(i=0;i<200;i++)a.push(i);
+for(i=199;i>0;i--){s=(Math.imul(s,1664525)+1013904223)>>>0;var j=s%(i+1),x=a[i];a[i]=a[j];a[j]=x}
+var on={};for(i=0;i<91;i++)on[a[i]]=1;
+var m=document.getElementById("m");for(i=0;i<200;i++){var e=document.createElement("span");if(on[i])e.className="on";m.appendChild(e)}
+</script></body></html>

@@ -52,30 +52,34 @@
     b.addEventListener("click", function () { aplicarIdioma(b.getAttribute("data-idioma")); });
   });
 
-  /* Demo del hero: buscar, cerca, juntos, fin del café */
+  /* Demo del hero: buscar, cerca, juntos y espera a que pulses "Fin del café".
+     Es una demo acotada (unos 5,2 s) y se para sola: el perfil solo se abre si lo pulsas. */
   var hero = document.getElementById("demo-hero");
   var distEl = hero.querySelector(".js-distancia");
   var estadoEl = hero.querySelector(".js-estado");
   var notaEl = hero.querySelector(".js-nota");
   var finBtn = hero.querySelector(".telefono__fin");
   var revelado = hero.querySelector(".telefono__revelado");
-  var pausaBtn = hero.querySelector(".js-pausa");
+  var repetirHero = document.querySelector(".js-repetir-hero");
   var FASES = [
-    { id: "buscar", ms: 2600, desde: 24, hasta: 9, es: "Sigue la flecha", en: "Follow the arrow" },
-    { id: "cerca", ms: 2600, desde: 9, hasta: 1, es: "Está cerca. Mira a tu alrededor", en: "Close by. Look around" },
-    { id: "juntos", ms: 1800, desde: 0, hasta: 0, es: "Os habéis encontrado", en: "You found each other" },
-    { id: "revelar", ms: 1400, desde: 0, hasta: 0, es: "1 h después", en: "1 h later" },
-    { id: "revelar-fin", ms: 3600, desde: 0, hasta: 0, es: "Ya sabes quién era", en: "Now you know who it was" }
+    { id: "buscar", ms: 2000, desde: 24, hasta: 9, es: "Sigue la flecha", en: "Follow the arrow" },
+    { id: "cerca", ms: 2000, desde: 9, hasta: 1, es: "Está cerca. Mira a tu alrededor", en: "Close by. Look around" },
+    { id: "juntos", ms: 1200, desde: 0, hasta: 0, es: "Os habéis encontrado", en: "You found each other" },
+    { id: "listo", ms: 0, desde: 0, hasta: 0, es: "1 h después. Ya podéis pulsarlo", en: "1 h later. You can both press it" },
+    { id: "revelar", ms: 0, desde: 0, hasta: 0, es: "Ya sabes quién era", en: "Now you know who it was" }
   ];
-  var faseIdx = 0, faseTimer = null, raf = null, pausado = false;
+  var faseIdx = 0, faseTimer = null, raf = null;
 
   function pintarFase(f) {
     hero.setAttribute("data-fase", f.id);
     estadoEl.textContent = t(f.es, f.en);
-    var activo = f.id.indexOf("revelar") === 0;
-    finBtn.disabled = !activo;
-    notaEl.textContent = activo ? t("Los dos lleváis 1 h aquí", "You've both been here 1 h") : t("Se activa tras 1 h juntos", "Unlocks after 1 h together");
-    revelado.setAttribute("aria-hidden", String(f.id !== "revelar-fin"));
+    var listo = f.id === "listo";
+    finBtn.disabled = !listo;
+    if (listo) finBtn.removeAttribute("tabindex"); else finBtn.setAttribute("tabindex", "-1");
+    notaEl.textContent = f.id === "revelar" ? t("Contacto guardado", "Contact saved")
+      : listo ? t("Los dos lleváis 1 h aquí", "You've both been here 1 h")
+      : t("Se activa tras 1 h juntos", "Unlocks after 1 h together");
+    revelado.hidden = f.id !== "revelar";
   }
   function contar(f) {
     cancelAnimationFrame(raf);
@@ -83,36 +87,32 @@
     var inicio = performance.now();
     (function paso(ahora) {
       var p = Math.min(1, (ahora - inicio) / f.ms);
-      var e = 1 - Math.pow(1 - p, 2);
-      distEl.textContent = String(Math.round(f.desde + (f.hasta - f.desde) * e));
+      distEl.textContent = String(Math.round(f.desde + (f.hasta - f.desde) * p)); /* lineal, como la luz */
       if (p < 1) raf = requestAnimationFrame(paso);
     })(inicio);
   }
-  function siguiente() {
-    var f = FASES[faseIdx];
+  function irAFase(i) {
+    clearTimeout(faseTimer);
+    faseIdx = i;
+    var f = FASES[i];
     pintarFase(f);
     contar(f);
-    faseTimer = setTimeout(function () {
-      faseIdx = (faseIdx + 1) % FASES.length;
-      if (!pausado) siguiente();
-    }, f.ms);
+    if (f.ms > 0) faseTimer = setTimeout(function () { irAFase(i + 1); }, f.ms);
   }
-  function estadoFinal() {
+  function empezarHero() {
     clearTimeout(faseTimer);
     cancelAnimationFrame(raf);
-    faseIdx = FASES.length - 1;
-    pintarFase(FASES[faseIdx]);
-    distEl.textContent = "0";
+    if (reducido.matches) { irAFase(3); distEl.textContent = "0"; return; }
+    hero.setAttribute("data-fase", "");
+    void hero.offsetWidth; /* reinicia el giro de la flecha */
+    irAFase(0);
   }
-  pausaBtn.addEventListener("click", function () {
-    pausado = !pausado;
-    pausaBtn.setAttribute("aria-pressed", String(pausado));
-    pausaBtn.textContent = pausado ? t("Seguir", "Resume") : t("Pausar", "Pause");
-    pausaBtn.setAttribute("data-es", pausado ? "Seguir" : "Pausar");
-    pausaBtn.setAttribute("data-en", pausado ? "Resume" : "Pause");
-    if (pausado) { clearTimeout(faseTimer); cancelAnimationFrame(raf); hero.classList.add("en-pausa"); }
-    else { hero.classList.remove("en-pausa"); siguiente(); }
+  finBtn.addEventListener("click", function () {
+    if (faseIdx !== 3) return;
+    irAFase(4);
+    repetirHero.focus();
   });
+  repetirHero.addEventListener("click", empezarHero);
   listeners.push(function () { pintarFase(FASES[faseIdx]); });
 
   /* Símbolo: cuatro estados */
@@ -126,7 +126,7 @@
     demoSimbolo.setAttribute("data-fase", fase);
   }
   botonesFase.forEach(function (b, i) {
-    b.tabIndex = i === 0 ? 0 : -1;
+    b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
     b.addEventListener("click", function () { elegirFase(b); });
     b.addEventListener("keydown", function (ev) {
       var d = ev.key === "ArrowDown" || ev.key === "ArrowRight" ? 1 : ev.key === "ArrowUp" || ev.key === "ArrowLeft" ? -1 : 0;
@@ -162,6 +162,13 @@
   var fin = tarjeta.querySelector(".js-fin");
   var finAyuda = tarjeta.querySelector(".js-fin-ayuda");
   var acciones = tarjeta.querySelector(".js-acciones-cita");
+  var tcOculto = tarjeta.querySelector(".tarjeta-ciega__oculto");
+  var tcVisible = tarjeta.querySelector(".tarjeta-ciega__visible");
+  function revelarTarjeta(si) {
+    tarjeta.setAttribute("data-revelada", String(si));
+    tcVisible.hidden = !si;
+    tcOculto.hidden = si;
+  }
   var accionesHtml = acciones.innerHTML;
   function textoAyudaFin() {
     if (tarjeta.getAttribute("data-revelada") === "true") return t("Contacto guardado. Kith es esto: gente que conoces de verdad.", "Contact saved. That's Kith: people you actually know.");
@@ -172,11 +179,11 @@
     finAyuda.textContent = textoAyudaFin();
   }
   unaHora.addEventListener("change", function () {
-    if (!unaHora.checked) tarjeta.setAttribute("data-revelada", "false");
+    if (!unaHora.checked) revelarTarjeta(false);
     pintarTarjeta();
   });
   fin.addEventListener("click", function () {
-    tarjeta.setAttribute("data-revelada", "true");
+    revelarTarjeta(true);
     pintarTarjeta();
   });
   acciones.addEventListener("click", function (ev) {
@@ -232,6 +239,11 @@
     msg.setAttribute("data-tipo", tipo);
     msg.textContent = t(es, en);
     campo.setAttribute("aria-invalid", String(tipo === "error"));
+    form.removeAttribute("data-estado");
+    msg.classList.remove("entra");
+    void form.offsetWidth; /* vuelve a correr la línea y el velo en cada mensaje */
+    form.setAttribute("data-estado", tipo);
+    msg.classList.add("entra");
   }
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -247,23 +259,71 @@
     mostrar("ok", "Apuntado. Guardado en este navegador; todavía no enviamos correos.", "You're on the list. Saved in this browser; we don't send emails yet.");
   });
   campo.addEventListener("input", function () {
-    if (campo.getAttribute("aria-invalid") === "true") { campo.setAttribute("aria-invalid", "false"); msg.textContent = ""; ultimoMsg = null; }
+    if (campo.getAttribute("aria-invalid") === "true") { campo.setAttribute("aria-invalid", "false"); msg.textContent = ""; ultimoMsg = null; form.removeAttribute("data-estado"); }
   });
   listeners.push(function () { if (ultimoMsg) msg.textContent = t(ultimoMsg.es, ultimoMsg.en); });
 
-  /* Movimiento */
-  var filas = document.querySelectorAll(".mov__fila");
-  function correr(fila) {
-    fila.classList.remove("corre");
-    var pista = fila.querySelector(".mov__pista");
-    fila.style.setProperty("--recorrido", Math.max(0, pista.clientWidth - 28) + "px");
-    void fila.offsetWidth;
-    fila.classList.add("corre");
+  /* Movimiento: tres demos. El estado de reposo (el del HTML) es el final y se lee sin JS.
+     Cada demo corre una vez al entrar en pantalla y otra cada vez que pulsas "Repetir". */
+  var demos = {
+    luz: document.getElementById("demo-luz"),
+    velo: document.getElementById("demo-velo"),
+    flecha: document.getElementById("demo-flecha")
+  };
+  var metrosEl = demos.flecha.querySelector(".js-metros");
+  var identidad = demos.velo.querySelector(".perfil-demo__contenido");
+  var rafMetros = null, timerFlecha = null, timerVelo = null;
+  function msVar(nombre) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
+    return parseFloat(v) || 0;
   }
-  filas.forEach(function (f) { f.addEventListener("click", function () { correr(f); }); });
-  document.querySelector(".js-mov-todo").addEventListener("click", function () {
-    filas.forEach(function (f, i) { setTimeout(function () { correr(f); }, i * 120); });
+  function reiniciar(el) { el.classList.remove("corre"); void el.offsetWidth; el.classList.add("corre"); }
+  var correr = {
+    luz: function () { reiniciar(demos.luz); },
+    velo: function () {
+      clearTimeout(timerVelo);
+      demos.velo.classList.remove("corre");
+      demos.velo.setAttribute("data-estado", "tapado");
+      identidad.setAttribute("aria-hidden", "true"); /* tapada también para lectores de pantalla */
+      timerVelo = setTimeout(function () {
+        demos.velo.removeAttribute("data-estado");
+        identidad.removeAttribute("aria-hidden");
+        reiniciar(demos.velo);
+      }, 500);
+    },
+    flecha: function () {
+      cancelAnimationFrame(rafMetros);
+      clearTimeout(timerFlecha);
+      demos.flecha.setAttribute("data-cerrado", "false");
+      reiniciar(demos.flecha);
+      var dur = msVar("--kith-dur-revelar"), retardo = 200, inicio = performance.now();
+      (function paso(ahora) {
+        var p = Math.min(1, Math.max(0, (ahora - inicio - retardo) / (dur || 1)));
+        metrosEl.textContent = String(Math.round(12 * (1 - p)));
+        if (p < 1) rafMetros = requestAnimationFrame(paso);
+        else demos.flecha.setAttribute("data-cerrado", "true"); /* a 0 m se cierra el hueco */
+      })(inicio);
+    }
+  };
+  document.querySelectorAll(".js-repetir").forEach(function (b) {
+    b.addEventListener("click", function () { if (!reducido.matches) correr[b.getAttribute("data-demo")](); });
   });
+  /* Cuando llegas a una demo desplazándote, corre una vez. Antes de que te muevas no pasa nada:
+     al cargar, cada demo está en su estado final y todo su texto se lee */
+  function vigilarDemos() {
+    window.removeEventListener("scroll", vigilarDemos);
+    if (!("IntersectionObserver" in window) || reducido.matches) return;
+    var vistas = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        vistas.unobserve(en.target);
+        var clave = en.target.id.replace("demo-", "");
+        if (correr[clave]) correr[clave]();
+      });
+    }, { threshold: 0.6 });
+    Object.keys(demos).forEach(function (k) { vistas.observe(demos[k]); });
+  }
+  window.addEventListener("scroll", vigilarDemos, { passive: true });
 
   /* Navegación: marca la sección visible */
   var enlaces = document.querySelectorAll(".barra__nav a");
@@ -279,9 +339,5 @@
 
   /* Arranque */
   aplicarIdioma(leer(CLAVE_IDIOMA) === "en" ? "en" : "es");
-  if (reducido.matches) { estadoFinal(); pausaBtn.hidden = true; }
-  else { siguiente(); }
-  reducido.addEventListener && reducido.addEventListener("change", function () {
-    if (reducido.matches) { estadoFinal(); pausaBtn.hidden = true; } else { pausaBtn.hidden = false; siguiente(); }
-  });
+  empezarHero();
 })();

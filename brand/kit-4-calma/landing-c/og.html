@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kith og</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+html, body { margin: 0; width: 1200px; height: 630px; background: var(--k-niebla); overflow: hidden; font-family: var(--k-font-body); color: var(--k-tinta); }
+.lienzo { position: relative; width: 1200px; height: 630px; padding: 64px 80px; box-sizing: border-box; }
+.marca { position: absolute; left: 80px; top: 56px; width: 84px; color: var(--k-tinta); }
+h1 { position: absolute; left: 80px; top: 150px; margin: 0; width: 900px; font: 500 84px/1.04 var(--k-font-display); letter-spacing: -0.025em; }
+.pie { position: absolute; left: 80px; bottom: 48px; font-size: 24px; color: var(--k-liquen); }
+svg.d { position: absolute; left: 80px; top: 400px; width: 1040px; height: 130px; overflow: visible; }
+.n { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: var(--k-papel); border: 1.5px solid var(--k-salvia-media); transform: translate(-50%, -50%); }
+.t { position: absolute; transform: translateX(-50%); font: 700 20px var(--k-font-display); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="lienzo">
+  <svg class="marca" viewBox="0 0 180 92"><g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14V78"/><path d="M50 14L15 55"/><path d="M29 39L52 78"/><path d="M73 36V78"/><path d="M96 18V63C96 72.5 101 78 110 78"/><path d="M86 36H109"/><path d="M130 14V78"/><path d="M130 55C130 42 138 35 148.5 35S167 42 167 55V78"/></g><circle cx="73" cy="15.5" r="7" fill="#86A08B"/></svg>
+  <h1>Cómo junta Kith a dos personas, por dentro.</h1>
+  <svg class="d" viewBox="0 0 1100 130"><g fill="none" stroke="#6B8772" stroke-width="1.5" stroke-linecap="round"><path d="M70 60C150 8 230 8 310 60"/><path d="M70 60C150 112 230 112 310 60"/><path d="M310 60C400 20 460 100 550 60"/><path d="M550 60C640 20 700 100 790 60"/><path d="M790 60C880 20 940 100 1030 60"/></g></svg>
+  <div class="n" style="left:calc(80px + 70px * 1040 / 1100);top:calc(400px + 60px * 130 / 130)"></div>
+  <div class="n" style="left:calc(80px + 310px * 1040 / 1100);top:460px"></div>
+  <div class="n" style="left:calc(80px + 550px * 1040 / 1100);top:460px"></div>
+  <div class="n" style="left:calc(80px + 790px * 1040 / 1100);top:460px"></div>
+  <div class="n" style="left:calc(80px + 1030px * 1040 / 1100);top:460px"></div>
+  <div class="t" style="left:calc(80px + 70px * 1040 / 1100);top:504px">Cuestionario</div>
+  <div class="t" style="left:calc(80px + 310px * 1040 / 1100);top:504px">Claude empareja</div>
+  <div class="t" style="left:calc(80px + 550px * 1040 / 1100);top:504px">Bar destacado</div>
+  <div class="t" style="left:calc(80px + 790px * 1040 / 1100);top:504px">Buscar</div>
+  <div class="t" style="left:calc(80px + 1030px * 1040 / 1100);top:504px">Fin del café</div>
+  <div class="pie">Hackathon Claude Community × Nova, Madrid, 11-13 dic 2026. Equipo laaabs.</div>
+</div>
+</body>
+</html>

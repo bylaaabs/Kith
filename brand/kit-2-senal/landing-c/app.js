@@ -1,314 +1,209 @@
-/* Kith · landing C. Sin dependencias. */
+/* Kith, landing C (tablero de salidas). Sin dependencias. */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   var store = {
     get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   };
 
-  /* ---------------- i18n ---------------- */
+  /* ---------------- Textos EN ---------------- */
   var EN = {
-    salto: 'Skip to content', menu: 'Menu', ficha_aria: 'Project sheet',
-    n_enlaces: 'Links', n_como: 'How it works', n_datos: 'Data', n_negocio: 'Business', n_equipo: 'Team', n_lista: 'Waitlist',
-    h_fechas: '11-13 Dec 2026',
-    h_t1: "You won't know who.", h_t2: "You'll know why.",
-    h_lead: "Kith is an iOS app for blind professional coffees: an AI pairs two people who both gain and gives them a day, a time and a bar. You learn who the other person is when the coffee ends.",
-    h_cta1: 'See how it works inside', h_cta2: 'Repository',
-    ficha_estado: 'under construction', f1k: 'What', f1v: 'Native iOS app', f2k: 'For whom', f2v: 'Professional use only', f3k: 'Length', f3v: 'One hour minimum', f4k: 'Where', f4v: 'Bars and restaurants', f5k: 'Before the coffee', f5v: 'Only the why', f6k: 'Team',
-    vivo_etq: 'All you know before the coffee', vivo_pie: 'Example whys. No name, no title, no company.',
-    e_etq: 'The whole project', e_t: 'Where to see what we built',
-    l_disp: 'available', l_pronto: 'coming soon', l_sinurl: 'No link yet',
-    l1t: 'Repository', l1d: 'The hackathon code on GitHub.', l2t: 'Demo', l2d: 'The app running from start to finish.', l3t: 'Video', l3d: 'One coffee, start to finish, on screen.', l4t: 'Deck', l4d: 'The slides from the presentation.',
-    c_etq: 'Inside', c_t: 'Five steps between a questionnaire and a handshake', c_p: 'Hover each node, or tap it. The demos work.',
-    p1t: 'Questionnaire', p1h: 'You sign in with Apple and answer seven questions', p1p: 'What you are after, where you can help, sector, level, your challenge, who you would like to meet, and what makes you answer a stranger. Based on the Nova questionnaire.',
-    q_demo: 'Try it: tick yours', q_a: 'What you are after', q_a1: 'First round', q_a2: 'Sales team', q_a3: 'Technical partner', q_b: 'Where you can help', q_b1: 'Product', q_b2: 'Retail', q_b3: 'Hiring',
-    q_mas: '+ sector, level, your challenge, who to meet, what makes you answer',
-    p2t: 'Claude pairs', p2h: 'We pair the two who gain', p2p: "Claude looks for two people who can help with what the other is after and who share availability. If only one gains, there is no coffee. Then it creates the date: day, time and bar.",
-    par_busca: 'Looking for', par_ayuda: 'Can help with', par_r: 'first round', par_p: 'product', par_av: 'Both free, both gain. The coffee is set.',
-    p3t: 'Featured bar', p3h: 'You get the why and a place', p3p: "You see no name, photo, company or title. Just one line on why we paired you. If a venue in the area pays to be featured, the coffee goes there. You accept or not.",
-    c_cuando: 'Thu 6:30 pm', c_dest: 'featured', c_porque: 'She already raised a round and wants to enter retail, where you come from.', c_ok: 'Accept the coffee', c_no: 'Not this time', c_nota: 'Example bar and person.',
-    p4t: 'Find', p4h: 'At the bar you find each other by bringing your phones close', p4p: 'An arrow and a distance, like Apple Find My. That small awkwardness of looking for each other is part of the coffee.', b_paso: 'Take a step',
-    p5t: "Coffee's done", p5h: 'When it ends, everything is revealed', p5p: "After an hour, and only if you both came, the button unlocks. The rings fill in and you see who it is. The connection only exists if you met in person.",
-    f_porque: 'She is looking for a technical partner; you are one.', f_sim: 'Simulate: an hour has passed and we are both here', f_btn: "Coffee's done", f_bloq: "The reveal unlocks after an hour, and only if you're both here.", f_rol: 'Head of product · Example company', f_nota: 'Example person.',
-    d_etq: 'Nova dataset', d_t: 'The problem, measured across 200 professionals and 415 relationships', d_p: 'Each dot is a person (or a relationship). The filled ones answered yes.',
-    x1: 'feel uncomfortable networking.', x2: 'often or almost always get messages that look written with AI.', x3: 'say their most useful channel is former colleagues. LinkedIn, only 20.', x4: 'ask for something face to face when they describe their ideal tool.', x5: 'relationships are weak.', x6: 'relationships where the person would not dare ask for help.',
-    ch_etq: 'From the Nova talk', ch1: 'higher chance of being hired for people who are recommended (approximate figure).', ch2: 'of the people hired by Nova clients do not come from published job ads.', ch_c: 'Kith puts a person in front of you: a real coffee, not another message.',
-    m_etq: 'Business model', m_t: 'The bar pays, not you', m_p1: 'Bars and restaurants pay to be featured as the place for the coffee. It is advertising: they pay for showing up, not per visit.',
-    m_p2: "If a venue in the area pays, the date goes there. For the two people, the coffee costs nothing to organise; for the bar, it is a table taken at coffee time.",
-    m_r1: 'One featured venue per area wins the date.', m_r2: 'With no featured venue, the date goes to an unfeatured bar.', m_r3: 'Nobody pays per visit.',
-    s_ej: 'Simulator with example bars', s_zona: 'Area',
-    q_etq: 'Team', q_p: 'Three people, one hackathon weekend in Madrid.',
-    w_etq: 'Waitlist', w_t: 'When we open in Madrid, be among the first', w_p: 'Leave your email. It is saved in this browser; there is no server and no mailing yet.',
-    w_lab: 'Your email', w_soy: 'I am', w_pro: 'A professional', w_bar: 'I run a bar or restaurant', w_btn: 'Join the list',
-    w_ok: "You're on the list. When we open in Madrid, you're near the front.", w_ok2: 'Saved only in this browser.', w_otro: 'Add another email',
-    p_1: 'Made by laaabs. at the Claude Community × Nova hackathon, Madrid, 11-13 Dec 2026.', p_2: 'Figures from the Nova dataset (200 professionals, 415 relationships) and their talk. Bars and people are examples.'
+    salto: 'Skip to content',
+    n_como: 'How it is built', n_datos: 'Nova data', n_negocio: 'Business', n_equipo: 'Crew', n_lista: 'Waitlist',
+    h_t: 'Kith, status at the end of the hackathon.',
+    h_lead: 'Kith is an iOS app for blind professional coffees. We built it at the Claude Community × Nova hackathon in Madrid, 11 to 13 December 2026, team laaabs.',
+    t_aria: 'Kith deliverables', t_c1: 'piece', t_c2: 'status', t_c3: 'where',
+    t1: 'Brand guide', t2: 'Repo', t3: 'Demo', t4: 'Video', t5: 'Deck', t6: 'Waitlist',
+    s_disp: 'Available', s_priv: 'Private during the hackathon', s_pronto: 'Coming soon', s_abierta: 'Open', s_hecho: 'Signed up',
+    w_lab: 'Your email', w_btn: 'Board', w_ok: 'Signed up. Saved only in this browser.', w_otro: 'Add another email',
+    t_nota: 'There is no server yet: the waitlist is saved in your browser and no email is sent.',
+    c_t: 'How it is built', c_p: 'Seven parts in a line, from sign-in to coffee. Tap one to see what it does, or run the whole diagram.', c_rec: 'Run the diagram',
+    n1: 'Questionnaire', n3: 'Match', n4: 'Meeting at a featured bar', n5: 'Find', n6: 'End of coffee',
+    da_t: 'Nova data', da_p: 'The only figures we use. They come from the Nova dataset (200 professionals, 415 relationships) and from their talk.', da_aria: 'Nova data',
+    da_c1: 'figure', da_c2: 'what it measures', da_c3: 'base', da_c4: 'source',
+    x1: 'often or almost always get messages that look written with AI', x2: 'say former colleagues are their most useful channel; for 20 it is LinkedIn', x3: 'relationships are weak',
+    x4: 'relationships where the person would not dare ask for help', x5: 'ask for something face to face when describing their ideal tool', x6: 'feel uncomfortable networking',
+    x7: 'more likely to be hired are people who were recommended, roughly', x8: 'of the people hired by Nova clients do not come from published job ads',
+    b200: 'of 200 professionals', b415: 'of 415 relationships', b_rec: 'recommended vs the rest', b_cli: 'hired by Nova clients', f_ds: 'Nova dataset', f_ch: 'Nova talk',
+    ne_t: 'Business', ne_p: 'Bars and restaurants pay to be featured as the meeting place. If a venue in an area pays, the meeting goes there.',
+    ne_aria: 'Who pays', ne_c1: 'who pays', ne_c2: 'what they pay for', ne_c3: 'what they do not pay for',
+    ne_a: 'The bar or restaurant that wants to be featured', ne_b: 'Being featured as the meeting place, as advertising', ne_c: 'Per visit',
+    eq_t: 'Crew',
+    p_1: 'Made by laaabs. at the Claude Community × Nova hackathon, Madrid, 11-13 Dec 2026.', p_2: 'Figures from the Nova dataset (200 professionals, 415 relationships) and their talk. The bars, people and whys shown are examples.',
+    d0t: 'You sign in with Apple', d0p: 'One tap with your Apple account and you are in. No new password and no long forms.',
+    d1t: 'Seven short questions', d1p: 'Based on the Nova questionnaire: what you are after now, where you can help, sector, level, your challenge, who you would like to meet and what makes you answer a stranger.',
+    d2t: 'Claude reads both sides', d2p: 'It looks for two people who both gain: each can help with what the other is after. They also have to be free at the same time.',
+    d3t: 'The match, and its why', d3p: 'If they match on availability, it sets up the meeting by itself: day, time and bar. Before the meeting, the why is all you see.',
+    d3pq: 'You: you want to hire your first designer. Them: they know design and want to learn to sell to companies, which is what you do.', d3pie: 'Example why. No name, photo, company or title.',
+    d4t: 'The meeting goes to a featured bar', d4p: 'If a venue that pays to be featured exists in the area, the meeting goes there. If not, a regular venue is chosen.',
+    d5t: 'Finding each other', d5p: 'At the bar you find each other by bringing your phones close: arrow and distance, like Apple Find My. A little awkwardness in looking for each other is part of the coffee.',
+    d6t: 'End of coffee', d6p: 'After at least one hour, and only if both showed up, the End of coffee button reveals name, photo, company and title. The connection only exists if you met in person.',
+    d6pie: 'Example why, now with the person revealed.'
   };
-  var DYN = {
-    es: {
-      title: 'Kith · Cafés profesionales a ciegas',
-      desc: 'Kith junta a dos profesionales que ganan los dos y les da un café de una hora en un bar de Madrid. Antes no sabes con quién. Sabes por qué. Proyecto de laaabs. en Claude Community × Nova.',
-      ogt: 'Kith · No sabrás con quién. Sabrás por qué.', ogd: 'Cafés profesionales a ciegas. La IA junta a dos personas que ganan las dos; el porqué es lo único que sabes hasta el fin del café.',
-      porques: [
-        'Tú buscas tu primera ronda. Ella ya levantó una y quiere entrar en retail, de donde vienes tú.',
-        'Tú quieres montar tu primer equipo de ventas; ella ya lo ha hecho. Ella busca a alguien que sepa de producto, como tú.',
-        'Ella busca socio técnico; tú lo eres y quieres entender cómo se vende a empresas.'],
-      aceptado: 'Aceptado. Os vemos el jueves. Mesa para dos.', ahora: 'Aún no hay café para ti. Buscamos a alguien que gane tanto como tú.', aceptar: 'Aceptar el café', aceptadoBtn: 'Aceptado',
-      dist: ['4,2 m', '2,8 m', '1,4 m', 'Aquí'],
-      avisos: ['Está a 4 metros. Gira un poco a la izquierda.', 'A 2,8 metros. Sigue recto.', 'A 1,4 metros. Casi: mira a tu alrededor.', 'Está aquí. Dile hola.'],
-      pasos: ['Dar un paso', 'Dar un paso', 'Dar un paso', 'Volver a empezar'],
-      finOk: 'Fin del café. Ya os conocéis.', finRev: 'Revelado', rolEj: 'Directora de producto · Empresa de ejemplo',
-      destacado: 'destacado', sinDest: 'sin destacar',
-      resDest: function (b) { return 'Cita en ' + b + '. Paga por salir destacado.'; },
-      resLibre: function (b) { return 'Cita en ' + b + '. Ningún local paga en esta zona.'; },
-      eVacio: 'Escribe tu correo para apuntarte.', eArroba: 'A ese correo le falta la arroba. Revísalo y vuelve a probar.', eForma: 'Ese correo no parece completo. Revísalo y vuelve a probar.'
-    },
-    en: {
-      title: 'Kith · Blind professional coffees',
-      desc: 'Kith pairs two professionals who both gain and gives them an hour-long coffee at a bar in Madrid. You will not know who. You will know why. A laaabs. project at Claude Community × Nova.',
-      ogt: "Kith · You won't know who. You'll know why.", ogd: "Blind professional coffees. An AI pairs two people who both gain; the why is all you know until the coffee's done.",
-      porques: [
-        "You're after your first round. She already raised one and wants into retail, where you come from.",
-        "You want to build your first sales team; she already has. She's looking for someone who knows product, like you.",
-        "She's looking for a technical partner; you are one, and you want to understand how to sell to companies."],
-      aceptado: "Accepted. See you Thursday. Table for two.", ahora: "No coffee yet. We're finding someone who gains as much as you do.", aceptar: 'Accept the coffee', aceptadoBtn: 'Accepted',
-      dist: ['4.2 m', '2.8 m', '1.4 m', 'Here'],
-      avisos: ["They're 4 metres away. Turn slightly left.", "2.8 metres. Keep going straight.", "1.4 metres. Almost: look around.", "They're here. Say hello."],
-      pasos: ['Take a step', 'Take a step', 'Take a step', 'Start again'],
-      finOk: "Coffee's done. You know each other now.", finRev: 'Revealed', rolEj: 'Head of product · Example company',
-      destacado: 'featured', sinDest: 'not featured',
-      resDest: function (b) { return 'Coffee at ' + b + '. It pays to be featured.'; },
-      resLibre: function (b) { return 'Coffee at ' + b + '. No venue pays in this area.'; },
-      eVacio: 'Enter your email to join the list.', eArroba: "That email is missing an @. Check it and try again.", eForma: "That email doesn't look complete. Check it and try again."
-    }
-  };
-  var lang = 'es';
-  var ES = {};
+  var ES = {}, lang = 'es';
   $$('[data-i18n]').forEach(function (el) { ES[el.getAttribute('data-i18n')] = el.innerHTML; });
   $$('[data-i18n-aria]').forEach(function (el) { ES['aria:' + el.getAttribute('data-i18n-aria')] = el.getAttribute('aria-label'); });
-  var EN_ARIA = { menu: 'Menu', ficha_aria: 'Project sheet', s_zona: 'Area' };
-  function D() { return DYN[lang]; }
-  function setMeta(sel, attr, v) { var m = $(sel); if (m) m.setAttribute(attr, v); }
+  ES.s_hecho = 'Apuntado';
+  ES.d1t = 'Siete preguntas cortas'; ES.d1p = 'Basadas en el cuestionario de Nova: qué buscas ahora, en qué puedes ayudar, sector, nivel, tu reto, a quién te gustaría conocer y qué te hace contestar a un desconocido.';
+  ES.d2t = 'Claude lee las dos partes'; ES.d2p = 'Busca a dos personas que ganan las dos: cada una puede ayudar en lo que busca la otra. Además tienen que coincidir en disponibilidad.';
+  ES.d3t = 'El match y su porqué'; ES.d3p = 'Si coinciden en disponibilidad, crea la cita sola: día, hora y bar. Antes de la cita, el porqué es lo único que ves.';
+  ES.d3pq = 'Tú: quieres contratar a tu primer diseñador. La otra persona: sabe de diseño y quiere aprender a vender a empresas, que es lo tuyo.'; ES.d3pie = 'Porqué de ejemplo. Sin nombre, foto, empresa ni cargo.';
+  ES.d4t = 'La cita va a un bar destacado'; ES.d4p = 'Si en la zona hay un local que paga por salir destacado, la cita va a ese. Si no, se elige un local normal.';
+  ES.d5t = 'Encontraros'; ES.d5p = 'En el bar os encontráis acercando los móviles: flecha y distancia, como Buscar de Apple. Esa pequeña incomodidad de buscarse es parte del café.';
+  ES.d6t = 'Fin del café'; ES.d6p = 'Pasada mínimo una hora y solo si los dos fuisteis, el botón Fin del café revela nombre, foto, empresa y cargo. La conexión solo existe si os habéis visto en persona.';
+  ES.d6pie = 'Porqué de ejemplo, ya con la persona revelada.';
+  ES.n1 = 'Cuestionario';
+  var T = function (k) { return lang === 'en' && EN[k] != null ? EN[k] : ES[k]; };
 
+  /* ---------------- Paletas (split-flap) ---------------- */
+  /* El texto real de cada estado queda en .est__txt (solo para lectores de pantalla) y las copias
+     decorativas con aria-hidden son las que giran. Solo transform sobre las copias. */
+  function palas(cell, fila, animar) {
+    var txt = $('.est__txt', cell), old = $('.est__fl', cell);
+    if (old) cell.removeChild(old);
+    var box = document.createElement('span');
+    box.className = 'est__fl';
+    box.setAttribute('aria-hidden', 'true');
+    var texto = txt.textContent, n = 0;
+    texto.split(' ').forEach(function (palabra) {
+      var w = document.createElement('span');
+      w.className = 'pal';
+      palabra.split('').forEach(function (ch) {
+        var f = document.createElement('span');
+        f.className = 'fl';
+        f.style.setProperty('--d', (fila * 30 + n * 22) + 'ms');
+        f.innerHTML = '<span class="fl__t"><i></i></span><span class="fl__b"><i></i></span>';
+        $$('i', f).forEach(function (i) { i.textContent = ch; });
+        w.appendChild(f); n++;
+      });
+      box.appendChild(w);
+    });
+    if (!animar) $$('.fl__t,.fl__b', box).forEach(function (h) { h.style.animation = 'none'; });
+    txt.classList.add('sr');
+    cell.appendChild(box);
+  }
+  function todasLasPalas() {
+    $$('.tablero .fila:not(.fila--cab) .est').forEach(function (c, i) { palas(c, i, !reduceMq.matches); });
+  }
+
+  /* ---------------- Idioma ---------------- */
   function setLang(l) {
     lang = l;
     document.documentElement.lang = l;
     $$('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
-      var v = l === 'en' ? EN[k] : ES[k];
-      if (v !== undefined) el.innerHTML = v;
+      if (el.id === 'estLista') k = enLista ? 's_hecho' : 's_abierta';
+      var v = T(k); if (v != null) el.innerHTML = v;
     });
     $$('[data-i18n-aria]').forEach(function (el) {
-      var k = el.getAttribute('data-i18n-aria');
-      el.setAttribute('aria-label', l === 'en' ? EN_ARIA[k] : ES['aria:' + k]);
+      var k = el.getAttribute('data-i18n-aria'); var v = l === 'en' ? EN[k] : ES['aria:' + k];
+      if (v != null) el.setAttribute('aria-label', v);
     });
     $$('[data-al-en]').forEach(function (el) {
-      if (!el.dataset.alEs) el.dataset.alEs = el.getAttribute('aria-label');
-      el.setAttribute('aria-label', l === 'en' ? el.dataset.alEn : el.dataset.alEs);
+      if (!el.hasAttribute('data-al-es')) el.setAttribute('data-al-es', el.getAttribute('aria-label'));
+      el.setAttribute('aria-label', l === 'en' ? el.getAttribute('data-al-en') : el.getAttribute('data-al-es'));
     });
+    $$('[data-l]').forEach(function (el, i) { el.setAttribute('data-l', (l === 'en' ? ['who pays', 'what they pay for', 'what they do not pay for'] : ['quién paga', 'qué paga', 'qué no paga'])[i % 3]); });
+    $$('[data-ph]').forEach(function (el) { el.setAttribute('placeholder', T(el.getAttribute('data-ph'))); });
     $$('.idioma button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === l)); });
-    document.title = D().title;
-    setMeta('meta[name="description"]', 'content', D().desc);
-    setMeta('meta[property="og:title"]', 'content', D().ogt);
-    setMeta('meta[property="og:description"]', 'content', D().ogd);
-    setMeta('meta[property="og:locale"]', 'content', l === 'en' ? 'en_GB' : 'es_ES');
-    $('#email').placeholder = l === 'en' ? 'name@company.com' : 'nombre@empresa.com';
-    store.set('kith-c-lang', l);
-    refreshDemos();
-    startHero();
-    renderBares();
-    if (emailErr) validate(true);
+    var nom = ['Sign in with Apple', T('n1'), 'Claude', T('n3'), T('n4'), T('n5'), T('n6')];
+    $$('.nodo__t').forEach(function (e, i) { e.textContent = nom[i]; });
+    document.title = l === 'en' ? 'Kith, status at the end of the hackathon' : 'Kith, estado al cierre del hackathon';
+    mostrarPaso(paso, false);
+    if (emailErr) validar();
+    todasLasPalas();
+    store.set('kith-k2c-idioma', l);
   }
-  $$('.idioma button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.lang); }); });
+  $$('.idioma button').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.lang !== lang) setLang(b.dataset.lang); }); });
 
-  /* ---------------- Cabecera ---------------- */
-  var burger = $('.cab__burger'), menu = $('#menu');
-  burger.addEventListener('click', function () {
-    var abierto = menu.classList.toggle('is-abierto');
-    burger.setAttribute('aria-expanded', String(abierto));
+  /* ---------------- Esquema de cableado ---------------- */
+  var paso = 0, cable = $('#cable'), nodos = $$('.nodo'), timer = null;
+  function posicion(i) {
+    var m = $('.nodo__m', nodos[i]).getBoundingClientRect(), c = cable.getBoundingClientRect();
+    return window.matchMedia('(min-width: 900px)').matches ? m.left - c.left + m.width / 2 : m.top - c.top + m.height / 2;
+  }
+  function mover() {
+    var h = window.matchMedia('(min-width: 900px)').matches, p0 = posicion(0), pN = posicion(nodos.length - 1), p = posicion(paso);
+    var linea = $('.cable__linea'), cr = cable.getBoundingClientRect();
+    cable.style.setProperty('--pos', p + 'px');
+    cable.style.setProperty('--prog', pN > p0 ? ((p - p0) / (pN - p0)).toFixed(4) : 0);
+    linea.style.left = h ? p0 + 'px' : ''; linea.style.right = h ? (cr.width - pN) + 'px' : '';
+    linea.style.top = h ? '' : p0 + 'px'; linea.style.bottom = h ? '' : (cr.height - pN) + 'px';
+  }
+  function mostrarPaso(i, animar) {
+    paso = i;
+    nodos.forEach(function (n, k) { n.setAttribute('aria-pressed', String(k === i)); n.classList.toggle('is-hecho', k < i); });
+    $('#detT').textContent = T('d' + i + 't');
+    $('#detP').textContent = T('d' + i + 'p');
+    var pq = $('#detPorque'), box = $('#porque');
+    var conPorque = i === 3 || i === 6;
+    pq.hidden = !conPorque;
+    if (conPorque) {
+      $('#porqueTxt').textContent = T('d3pq');
+      $('#porquePie').textContent = i === 3 ? T('d3pie') : T('d6pie');
+      box.classList.toggle('is-revelado', i === 6);
+      box.classList.remove('kt-porque--traza'); void box.offsetWidth;
+      if (animar && !reduceMq.matches) box.classList.add('kt-porque--traza');
+    }
+    mover();
+  }
+  nodos.forEach(function (n, i) { n.addEventListener('click', function () { parar(); mostrarPaso(i, true); }); });
+  function parar() { if (timer) { clearInterval(timer); timer = null; } }
+  $('#recorrer').addEventListener('click', function () {
+    parar(); var i = 0; mostrarPaso(0, true);
+    if (reduceMq.matches) { mostrarPaso(nodos.length - 1, true); return; }
+    timer = setInterval(function () {
+      i++; if (i >= nodos.length) { parar(); return; }
+      mostrarPaso(i, true);
+    }, 1500);
   });
-  $$('#menu a').forEach(function (a) { a.addEventListener('click', function () { menu.classList.remove('is-abierto'); burger.setAttribute('aria-expanded', 'false'); }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('is-abierto')) { menu.classList.remove('is-abierto'); burger.setAttribute('aria-expanded', 'false'); burger.focus(); } });
-
-  /* ---------------- Entradas y scroll-spy ---------------- */
-  var vistos = $$('.rv, #cifras, #equipo');
-  function revela() {
-    var vh = window.innerHeight || 800;
-    vistos = vistos.filter(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < vh * 0.92 && r.bottom > 0) { el.classList.add('is-in', 'is-visto'); return false; }
-      return true;
-    });
-    if (!vistos.length) { window.removeEventListener('scroll', revela); window.removeEventListener('resize', revela); }
-  }
-  window.addEventListener('scroll', revela, { passive: true });
-  window.addEventListener('resize', revela);
-  revela();
-  var secs = ['enlaces', 'como', 'datos', 'negocio', 'equipo', 'lista'].map(function (id) { return document.getElementById(id); });
-  if ('IntersectionObserver' in window) {
-    var spy = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        $$('#menu a').forEach(function (a) { a.classList.toggle('is-actual', a.getAttribute('href') === '#' + e.target.id); });
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    secs.forEach(function (s) { spy.observe(s); });
-  }
-
-  /* ---------------- Hero: el porqué se escribe y se revela ---------------- */
-  var heroTimer = null, heroIdx = 0;
-  function startHero() {
-    clearTimeout(heroTimer);
-    var wrap = $('#heroPorque'), txt = $('#heroPorqueTxt');
-    var frase = D().porques[heroIdx % 3];
-    wrap.classList.remove('is-revelado');
-    if (reduce) { txt.textContent = frase; wrap.classList.add('is-revelado'); return; }
-    var i = 0; txt.textContent = '';
-    (function tic() {
-      i++; txt.textContent = frase.slice(0, i);
-      if (i < frase.length) { heroTimer = setTimeout(tic, 22); }
-      else { heroTimer = setTimeout(function () { wrap.classList.add('is-revelado'); heroTimer = setTimeout(function () { heroIdx++; startHero(); }, 4200); }, 700); }
-    })();
-  }
-
-  /* ---------------- Flujo ---------------- */
-  var flujo = $('#flujo'), pasos = $$('.paso', flujo), actual = 0;
-  function activar(i) {
-    actual = i;
-    pasos.forEach(function (p, k) {
-      p.classList.toggle('is-activo', k === i);
-      p.classList.toggle('is-hecho', k < i);
-      $('.paso__nodo', p).setAttribute('aria-expanded', String(k === i));
-    });
-    flujo.style.setProperty('--p', String(i / (pasos.length - 1)));
-  }
-  var hover = window.matchMedia('(hover: hover) and (min-width: 900px)').matches;
-  pasos.forEach(function (p, i) {
-    var b = $('.paso__nodo', p);
-    b.addEventListener('click', function () { activar(i); });
-    if (hover) b.addEventListener('mouseenter', function () { activar(i); });
-    b.addEventListener('keydown', function (e) {
-      var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!d) return;
-      var n = Math.max(0, Math.min(pasos.length - 1, i + d));
-      e.preventDefault(); $('.paso__nodo', pasos[n]).focus(); activar(n);
-    });
-  });
-  activar(0);
-
-  /* Demo 1: chips */
-  $$('.vis--q .kt-chip').forEach(function (c) { c.addEventListener('click', function () { c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); }); });
-
-  /* Demo 3: aceptar */
-  var aceptado = null;
-  $('#aceptar').addEventListener('click', function () { aceptado = true; refreshDemos(); });
-  $('#ahora').addEventListener('click', function () { aceptado = false; refreshDemos(); });
-
-  /* Demo 4: buscar */
-  var dpaso = 0, giros = [-28, -14, -6, 0];
-  $('#paso').addEventListener('click', function () { dpaso = (dpaso + 1) % 4; refreshDemos(); });
-
-  /* Demo 5: fin del café */
-  var sim = $('#simula'), fin = $('#fin'), revelado = false;
-  sim.addEventListener('change', function () { if (!sim.checked) revelado = false; refreshDemos(); });
-  fin.addEventListener('click', function () { if (fin.getAttribute('aria-disabled') === 'true' || revelado) return; revelado = true; refreshDemos(); });
-
-  function refreshDemos() {
-    var d = D();
-    var est = $('#citaEstado'), ok = $('#aceptar');
-    est.textContent = aceptado === true ? d.aceptado : aceptado === false ? d.ahora : '';
-    ok.textContent = aceptado === true ? d.aceptadoBtn : d.aceptar;
-    ok.setAttribute('aria-pressed', String(aceptado === true));
-    $('#dist').textContent = d.dist[dpaso];
-    $('#distAviso').textContent = d.avisos[dpaso];
-    $('#pasoTxt').textContent = d.pasos[dpaso];
-    $('#flecha').style.transform = 'rotate(' + giros[dpaso] + 'deg)';
-    var lock = !sim.checked;
-    fin.setAttribute('aria-disabled', String(lock));
-    fin.textContent = revelado ? d.finRev : (lang === 'en' ? EN.f_btn : ES.f_btn);
-    $('#finPorque').classList.toggle('is-revelado', revelado);
-    $('#reveal').hidden = !revelado;
-    var av = $('#finAviso');
-    av.classList.toggle('kt-aviso--ok', revelado);
-    av.textContent = revelado ? d.finOk : (lang === 'en' ? EN.f_bloq : ES.f_bloq);
-    if (!lock && !revelado) av.textContent = lang === 'en' ? 'Unlocked. Press the button.' : 'Abierto. Pulsa el botón.';
-  }
-
-  /* ---------------- Matrices de datos ---------------- */
-  $$('.cifra-f').forEach(function (li) {
-    var n = +li.dataset.n, t = +li.dataset.total, m = $('.matriz', li), f = document.createDocumentFragment();
-    for (var i = 0; i < t; i++) { var d = document.createElement('i'); if (i < n) { d.className = 'on'; d.style.setProperty('--i', i); } f.appendChild(d); }
-    m.appendChild(f);
-    li.setAttribute('aria-label', n + ' / ' + t);
-  });
-
-  /* ---------------- Simulador de negocio ---------------- */
-  var ZONAS = [
-    { bares: ['Bar Faro', 'Café Hilo', 'Taberna Seis'], dest: 0 },
-    { bares: ['Cervecería Norte', 'Café Alba', 'Bodega Tres'], dest: -1 },
-    { bares: ['Taberna Nube', 'Bar Ocho', 'Café Patio'], dest: 0 }
-  ];
-  var zona = 0;
-  function renderBares() {
-    var z = ZONAS[zona], ul = $('#bares'), d = D();
-    ul.innerHTML = '';
-    z.bares.forEach(function (n, i) {
-      var li = document.createElement('li');
-      li.className = 'bar' + (i === z.dest ? ' es-destacado' : '');
-      li.style.setProperty('--i', i);
-      li.innerHTML = '<span class="bar__p" aria-hidden="true"></span><span class="bar__n"></span><span class="bar__e"></span>';
-      $('.bar__n', li).textContent = n;
-      $('.bar__e', li).textContent = i === z.dest ? d.destacado : d.sinDest;
-      ul.appendChild(li);
-    });
-    var elegido = z.dest >= 0 ? z.bares[z.dest] : z.bares[1];
-    $('#resultado').textContent = z.dest >= 0 ? d.resDest(elegido) : d.resLibre(elegido);
-  }
-  $$('#simNeg [data-z]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      zona = +b.dataset.z;
-      $$('#simNeg [data-z]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-      renderBares();
-    });
-  });
+  window.addEventListener('resize', mover);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(mover);
 
   /* ---------------- Lista de espera ---------------- */
-  var form = $('#form'), email = $('#email'), err = $('#emailError'), okBox = $('#ok'), emailErr = false;
-  function lista() { try { return JSON.parse(store.get('kith-lista-espera') || '[]'); } catch (e) { return []; } }
-  function validate(quiet) {
-    var v = email.value.trim(), msg = '';
-    if (!v) msg = D().eVacio;
-    else if (v.indexOf('@') < 0) msg = D().eArroba;
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = D().eForma;
-    emailErr = !!msg;
-    err.hidden = !msg; err.textContent = msg;
-    if (msg) email.setAttribute('aria-invalid', 'true'); else email.removeAttribute('aria-invalid');
-    return !msg;
+  var form = $('#form'), email = $('#email'), err = $('#emailError'), okBox = $('#ok'), emailErr = false, enLista = false;
+  var msgs = {
+    es: { v: 'Escribe tu correo.', a: 'Falta la arroba. Ejemplo: nombre@empresa.com', f: 'Ese correo no parece completo. Ejemplo: nombre@empresa.com' },
+    en: { v: 'Enter your email.', a: 'The @ is missing. Example: name@company.com', f: 'That email looks incomplete. Example: name@company.com' }
+  };
+  function lista() { try { var r = JSON.parse(store.get('kith-k2c-lista') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+  function validar() {
+    var v = email.value.trim(), m = '', d = msgs[lang];
+    if (!v) m = d.v; else if (v.indexOf('@') < 0) m = d.a; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) m = d.f;
+    emailErr = !!m; err.hidden = !m; err.textContent = m;
+    if (m) email.setAttribute('aria-invalid', 'true'); else email.removeAttribute('aria-invalid');
+    return !m;
   }
-  email.addEventListener('input', function () { if (emailErr) validate(); });
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (!validate()) { email.focus(); return; }
-    var l = lista(), v = email.value.trim().toLowerCase();
-    if (!l.some(function (x) { return x.email === v; })) {
-      l.push({ email: v, rol: form.elements.rol.value, fecha: new Date().toISOString() });
-      store.set('kith-lista-espera', JSON.stringify(l));
-    }
-    mostrarOk(true);
-  });
-  function mostrarOk(foco) {
-    form.hidden = true; okBox.hidden = false;
+  email.addEventListener('input', function () { if (emailErr) validar(); });
+  function apuntado(foco) {
+    enLista = true; form.hidden = true; okBox.hidden = false; err.hidden = true;
+    var el = $('#estLista'); el.textContent = T('s_hecho');
+    palas(el.parentNode, 5, !reduceMq.matches);
     if (foco) okBox.focus();
   }
-  $('#otro').addEventListener('click', function () {
-    okBox.hidden = true; form.hidden = false; form.reset(); emailErr = false; err.hidden = true; email.focus();
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!validar()) { email.focus(); return; }
+    var l = lista(), v = email.value.trim().toLowerCase();
+    if (!l.some(function (x) { return x.email === v; })) {
+      l.push({ email: v, fecha: new Date().toISOString() });
+      store.set('kith-k2c-lista', JSON.stringify(l));
+    }
+    apuntado(true);
   });
-  if (lista().length) mostrarOk(false);
+  $('#otro').addEventListener('click', function () {
+    enLista = false; okBox.hidden = true; form.hidden = false; form.reset(); emailErr = false; err.hidden = true;
+    var el = $('#estLista'); el.textContent = T('s_abierta');
+    palas(el.parentNode, 5, !reduceMq.matches);
+    email.focus();
+  });
 
   /* ---------------- Arranque ---------------- */
-  var guardado = store.get('kith-c-lang');
-  var inicial = guardado === 'en' ? 'en' : 'es';
-  if (inicial === 'en') setLang('en'); else { renderBares(); refreshDemos(); startHero(); }
+  if (store.get('kith-k2c-idioma') === 'en') { setLang('en'); }
+  else { mostrarPaso(0, false); todasLasPalas(); }
+  if (lista().length) apuntado(false);
+  mover();
 })();

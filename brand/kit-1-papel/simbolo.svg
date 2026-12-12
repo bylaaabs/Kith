@@ -2,26 +2,30 @@
   <title id="kith-simbolo-t">La mesa de Kith</title>
   <desc id="kith-simbolo-d">Una mesa redonda vista desde arriba con dos tazas enfrentadas y, entre ellas, el cartel de reservado donde va escrito por qué os ha juntado.</desc>
   <!-- Mesa para dos vista desde arriba. Simetría de 180 grados: los dos sitios son iguales (ganan los dos).
-       Colores: mesa hondo #E8DDC8, borde línea #D9CDB8, loza leche #FBF7F0, tinta #1D1A16, café #6B4528. -->
-  <circle cx="120" cy="120" r="104" fill="#E8DDC8"/>
-  <circle cx="120" cy="120" r="96" fill="none" stroke="#D9CDB8" stroke-width="1.5"/>
+       Colores: mesa hondo #E2E7EE, borde línea #CBD3DE, loza leche #FFFFFF, tinta #1D1A16, café #6B4528, vapor tinta-2 #5E554A.
+       Los dos trazos de vapor llevan la clase "vapor": marca.html los anima dos veces y se paran. Sin animación se ven tal cual. -->
+  <circle cx="120" cy="120" r="104" fill="#E2E7EE"/>
+  <circle cx="120" cy="120" r="96" fill="none" stroke="#CBD3DE" stroke-width="1.5"/>
   <!-- Taza A (arriba a la izquierda) -->
   <g>
-    <circle cx="78" cy="78" r="31" fill="#FBF7F0" stroke="#1D1A16" stroke-width="1.75"/>
+    <circle cx="78" cy="78" r="31" fill="#FFFFFF" stroke="#1D1A16" stroke-width="1.75"/>
     <path d="M58 78H47.5" stroke="#1D1A16" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="78" cy="78" r="19" fill="#FBF7F0" stroke="#1D1A16" stroke-width="3"/>
+    <circle cx="78" cy="78" r="19" fill="#FFFFFF" stroke="#1D1A16" stroke-width="3"/>
     <circle cx="78" cy="78" r="13.5" fill="#6B4528"/>
   </g>
   <!-- Taza B (abajo a la derecha), la misma girada 180 grados -->
   <g>
-    <circle cx="162" cy="162" r="31" fill="#FBF7F0" stroke="#1D1A16" stroke-width="1.75"/>
+    <circle cx="162" cy="162" r="31" fill="#FFFFFF" stroke="#1D1A16" stroke-width="1.75"/>
     <path d="M182 162H192.5" stroke="#1D1A16" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="162" cy="162" r="19" fill="#FBF7F0" stroke="#1D1A16" stroke-width="3"/>
+    <circle cx="162" cy="162" r="19" fill="#FFFFFF" stroke="#1D1A16" stroke-width="3"/>
     <circle cx="162" cy="162" r="13.5" fill="#6B4528"/>
   </g>
+  <!-- Vapor: un trazo por taza, también girado 180 grados -->
+  <path class="vapor vapor--a" d="M78 63c-4-4 4-7 0-11s4-7 0-11s4-7 0-6" fill="none" stroke="#5E554A" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+  <path class="vapor vapor--b" d="M162 177c4 4-4 7 0 11s-4 7 0 11s-4 7 0 6" fill="none" stroke="#5E554A" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
   <!-- Cartel de reservado (visto desde arriba): aquí va el porqué -->
   <g transform="rotate(-45 120 120)">
-    <rect x="96" y="111" width="48" height="18" rx="2.5" fill="#FBF7F0" stroke="#1D1A16" stroke-width="1.75"/>
+    <rect x="96" y="111" width="48" height="18" rx="2.5" fill="#FFFFFF" stroke="#1D1A16" stroke-width="1.75"/>
     <path d="M97 120H143" stroke="#1D1A16" stroke-width="1.25"/>
   </g>
 </svg>

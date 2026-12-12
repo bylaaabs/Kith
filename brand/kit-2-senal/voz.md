@@ -17,6 +17,7 @@ Reglas de forma:
 - Los errores no piden perdón: dicen qué ha pasado y cómo se arregla.
 - Un estado vacío invita a hacer algo, no describe un ánimo.
 - El porqué va siempre en Martian Mono y en minúscula de frase, nunca en mayúsculas.
+- El naranja nunca se usa para frases enteras. Si algún texto va en señal, es un dato corto (una hora, una distancia) y en señal tinta #B5390A. El naranja vive en ticks, cursores, la línea del porqué y estados.
 - Cifras con unidad y sin redondeos vagos: "4,2 m", "18:30", "600 m".
 - Español de España neutro con tuteo. En inglés, frases igual de cortas, sin traducir palabra por palabra.
 - Sin emojis, sin signos de exclamación en la interfaz.
@@ -31,10 +32,10 @@ Reglas de forma:
 | mesa, bar, sitio | match perfecto |
 | os juntamos | algoritmo, IA (la IA trabaja detrás; no se presume de ella en la interfaz) |
 | ganáis los dos | potencial, desbloquea |
-| de verdad | comunidad, evento |
+| en persona | comunidad, evento, "real", "de verdad" |
 | fin del café | perfil (antes del café no hay perfil que ver) |
 
-In English: coffee, the why, blind, table, we paired you, you both gain, for real, coffee's done. Avoid: networking, connect, synergy, perfect match, algorithm, unlock, community, profile.
+In English: coffee, the why, blind, table, we paired you, you both gain, in person, coffee's done. Avoid: networking, connect, synergy, perfect match, algorithm, unlock, community, profile.
 
 ## 10 frases tipo
 

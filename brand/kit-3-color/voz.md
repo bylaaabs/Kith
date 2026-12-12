@@ -18,7 +18,9 @@ Reglas de escritura:
 - Los errores dicen qué ha pasado y cómo arreglarlo. No piden perdón.
 - Un estado vacío es una invitación a hacer algo, no un lamento.
 - Sin emojis, sin signos de exclamación seguidos, sin mayúsculas para gritar.
-- Datos solo reales (los del dataset de Nova que permite el brief). Los bares y perfiles de ejemplo se marcan como de ejemplo.
+- Sin frases de dos palabras como recurso ("Nada más.", "Así de fácil."): se unen a la frase de al lado.
+- Palabras que no usamos en la web: "real" (como adorno), "tranquilo" y "quiet". Sin rótulos pequeños encima de los titulares.
+- Solo datos con fuente (los del dataset de Nova que permite el brief). Los bares y perfiles de ejemplo se marcan como de ejemplo.
 - En inglés no se traduce palabra por palabra: se reescribe con el mismo tono.
 
 ## Palabras
@@ -42,7 +44,7 @@ Nota: la IA existe (Claude hace los cruces), pero no se presume de ella en la in
 | # | Dónde | Español | English |
 |---|---|---|---|
 | 1 | Hero | No sabrás con quién. Sabrás por qué. | You won't know who. You'll know why. |
-| 2 | Subtítulo del hero | Un café de una hora con alguien que puede ayudarte. Y al revés. | An hour of coffee with someone who can help you. And the other way round. |
+| 2 | Subtítulo del hero | Un café de una hora con alguien que puede ayudarte y a quien tú puedes ayudar. | An hour-long coffee with someone who can help you, and who you can help in return. |
 | 3 | Botón principal | Aceptar el café | Accept the coffee |
 | 4 | Botón al final de la cita | Fin del café | Coffee's done |
 | 5 | Aviso, recordatorio | Tu café es mañana a las 9:30 en Café Lumbre. | Your coffee is tomorrow at 9:30 at Café Lumbre. |

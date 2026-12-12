@@ -6,6 +6,15 @@
   var CLAVE_IDIOMA = "kith-kit3-idioma";
   var CLAVE_ESPERA = "kith-kit3-espera";
 
+  /* Tiempos leídos de tokens.css: con "reducir movimiento" valen 0 y todo salta a su estado final */
+  var raiz = document.documentElement;
+  function ms(nombre) {
+    var v = getComputedStyle(raiz).getPropertyValue(nombre).trim();
+    var n = parseFloat(v);
+    if (isNaN(n)) return 0;
+    return /ms$/.test(v) ? n : n * 1000;
+  }
+
   /* ── Caras de Poso (coordenadas en un fondo de taza de radio 10) ── */
   var CARAS = [
     { ojos: '<path d="M-3.6 -2.6v1.8M3.6 -2.6v1.8"/>', boca: '<path d="M-3.8 2.2q3.8 3.4 7.6 0"/>' },
@@ -14,94 +23,62 @@
     { ojos: '<path d="M-3.6 -2.6v1.8M3.6 -2.6v1.8"/>', boca: '<circle cx="0" cy="3.4" r="1.4"/>' },
     { ojos: '<path d="M-5.2 -4.8q1.6 -1.3 3.2 0M2 -4.8q1.6 -1.3 3.2 0M-3.6 -2v1.4M3.6 -2v1.4"/>', boca: '<path d="M-4.2 1.8q4.2 4 8.4 0"/>' }
   ];
-  var caraActual = 0;
 
   function pintarCara(el, i) {
     var c = CARAS[i % CARAS.length];
-    el.innerHTML = '<g class="ojos">' + c.ojos + "</g>" + c.boca;
+    el.innerHTML = '<g class="k-poso__ojos">' + c.ojos + "</g>" + c.boca;
   }
 
-  function parpadear(cara) {
-    var ojos = cara.querySelector(".ojos");
-    if (!ojos || reducido.matches || !ojos.animate) return;
-    ojos.animate(
-      [{ transform: "scaleY(1)" }, { transform: "scaleY(0.1)", offset: 0.35 }, { transform: "scaleY(1)" }],
-      { duration: 200, easing: "ease-in-out" }
-    );
+  /* ── Poso como máquina de estados (las animaciones viven en tokens.css) ──
+     lleno, bebiendo (1700 ms), vacio (asoma y parpadea), rellenando (700 ms), lleno */
+  function crearPoso(svg) {
+    var reloj = null;
+    function poner(estado) { svg.setAttribute("data-estado", estado); }
+    function tras(dur, fn) { clearTimeout(reloj); reloj = setTimeout(fn, dur); }
+    return {
+      estado: function () { return svg.getAttribute("data-estado"); },
+      beber: function (luego) {
+        poner("bebiendo");
+        tras(ms("--k-dur-beber"), function () { poner("vacio"); if (luego) luego(); });
+      },
+      rellenar: function (luego) {
+        poner("rellenando");
+        tras(ms("--k-dur-rellenar"), function () { poner("lleno"); if (luego) luego(); });
+      },
+      vaciar: function () { clearTimeout(reloj); poner("vacio"); }
+    };
   }
 
-  function mostrarCara(cara) {
-    cara.classList.add("es-visible");
-    if (reducido.matches || !cara.animate) return;
-    cara.animate(
-      [{ opacity: 0, transform: "scale(0.7)" }, { opacity: 1, transform: "scale(1)" }],
-      { duration: 600, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
-    );
-    setTimeout(function () { parpadear(cara); }, 900);
-    setTimeout(function () { parpadear(cara); }, 1160);
-  }
-
-  /* Tres sorbos con pausas: escala del café de 1 a 0 */
-  var SORBOS = [
-    { transform: "scale(1)", easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
-    { transform: "scale(0.74)", offset: 0.22 },
-    { transform: "scale(0.74)", offset: 0.4, easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
-    { transform: "scale(0.42)", offset: 0.62 },
-    { transform: "scale(0.42)", offset: 0.78, easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
-    { transform: "scale(0)" }
-  ];
-
-  function fijarCafe(cafe, escala) {
-    cafe.style.transform = "scale(" + escala + ")";
-  }
+  /* Pulsar con teclado: el aplastamiento de :active no salta con Intro, así que se pone a mano */
+  document.addEventListener("click", function (ev) {
+    if (ev.detail !== 0) return;
+    var b = ev.target.closest && ev.target.closest(".k-btn, .k-chip");
+    if (!b || reducido.matches) return;
+    b.classList.add("es-pulsado");
+    setTimeout(function () { b.classList.remove("es-pulsado"); }, ms("--k-dur-aplastar") + 30);
+  });
 
   /* ── Portada: el punto de la i se bebe una vez al cargar ── */
-  var heroCafe = document.getElementById("heroCafe");
   var heroCara = document.getElementById("heroCara");
+  var heroPoso = crearPoso(document.getElementById("heroPoso"));
   var heroBoton = document.getElementById("heroBoton");
-  var heroLleno = true;
-
-  function beberPortada() {
-    heroLleno = false;
-    if (reducido.matches || !heroCafe.animate) {
-      fijarCafe(heroCafe, 0);
-      mostrarCara(heroCara);
-      return;
-    }
-    var anim = heroCafe.animate(SORBOS, { duration: 3000, fill: "forwards" });
-    /* El final se fija por reloj, no por onfinish: así no depende de que la pestaña pinte fotogramas */
-    setTimeout(function () {
-      fijarCafe(heroCafe, 0);
-      anim.cancel();
-      mostrarCara(heroCara);
-    }, 3000);
-  }
-
-  function rellenarPortada() {
-    heroCara.classList.remove("es-visible");
-    caraActual = (caraActual + 1) % CARAS.length;
-    pintarCara(heroCara, caraActual);
-    heroLleno = true;
-    if (reducido.matches || !heroCafe.animate) { fijarCafe(heroCafe, 1); return; }
-    var anim = heroCafe.animate(
-      [{ transform: "scale(0)" }, { transform: "scale(1)" }],
-      { duration: 700, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" }
-    );
-    fijarCafe(heroCafe, 1);
-    setTimeout(function () { anim.cancel(); beberPortada(); }, 1100);
-  }
+  var caraActual = 0;
 
   pintarCara(heroCara, caraActual);
-  if (reducido.matches) {
-    beberPortada();
-  } else {
-    setTimeout(beberPortada, 900);
-  }
+  setTimeout(function () { heroPoso.beber(); }, reducido.matches ? 0 : 900);
   heroBoton.addEventListener("click", function () {
-    if (heroLleno) { beberPortada(); } else { rellenarPortada(); }
+    var e = heroPoso.estado();
+    if (e === "lleno") { heroPoso.beber(); return; }
+    if (e !== "vacio") return;
+    heroPoso.rellenar(function () {
+      caraActual = (caraActual + 1) % CARAS.length;
+      pintarCara(heroCara, caraActual);
+      setTimeout(function () { heroPoso.beber(); }, reducido.matches ? 0 : 250);
+    });
   });
 
   /* ── Poso: minutos de café y fin del café ── */
+  var poso = crearPoso(document.getElementById("posoSvg"));
   var posoCafe = document.getElementById("posoCafe");
   var posoCara = document.getElementById("posoCara");
   var avatarCara = document.getElementById("avatarCara");
@@ -119,7 +96,7 @@
   function actualizarMinutos() {
     var m = Number(minutos.value);
     minutosVer.textContent = m + " min";
-    fijarCafe(posoCafe, escalaPorMinutos(m));
+    posoCafe.style.transform = "scale(" + escalaPorMinutos(m) + ")";
     finCafe.setAttribute("aria-disabled", m < 60 ? "true" : "false");
   }
 
@@ -127,36 +104,27 @@
     terminado = true;
     minutos.disabled = true;
     pintarCara(avatarCara, caraPoso);
-    var desde = escalaPorMinutos(60);
-    if (!reducido.matches && posoCafe.animate) {
-      posoCafe.animate(
-        [{ transform: "scale(" + desde + ")" }, { transform: "scale(0)" }],
-        { duration: 900, easing: "cubic-bezier(0.55, 0, 0.35, 1)" }
-      );
-    }
-    fijarCafe(posoCafe, 0);
-    setTimeout(function () { mostrarCara(posoCara); }, reducido.matches ? 0 : 700);
+    /* último sorbo: lo que queda baja a 0 con la curva de sorbo y después asoma la cara */
+    posoCafe.style.transform = "scale(0)";
+    setTimeout(function () { poso.vaciar(); }, ms("--k-dur-sorbo"));
     revelado.hidden = false;
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { revelado.classList.remove("es-oculto"); });
-    });
+    revelado.classList.remove("k-llega");
+    void revelado.offsetWidth;
+    revelado.classList.add("k-llega");
     finCafe.innerHTML = '<span lang="es">Otro café</span><span lang="en">Another coffee</span>';
   }
 
   function otroCafe() {
     terminado = false;
     caraPoso = (caraPoso + 1) % CARAS.length;
-    posoCara.classList.remove("es-visible");
-    pintarCara(posoCara, caraPoso);
-    revelado.classList.add("es-oculto");
     revelado.hidden = true;
     minutos.disabled = false;
     minutos.value = 0;
-    if (!reducido.matches && posoCafe.animate) {
-      posoCafe.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 700, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" });
-    }
-    finCafe.innerHTML = '<span lang="es">Fin del café</span><span lang="en">Coffee\'s done</span>';
-    actualizarMinutos();
+    minutosVer.textContent = "0 min";
+    finCafe.setAttribute("aria-disabled", "true");
+    finCafe.innerHTML = '<span lang="es">Fin del café</span><span lang="en">Coffee&rsquo;s done</span>';
+    posoCafe.style.transform = "";
+    poso.rellenar(function () { pintarCara(posoCara, caraPoso); actualizarMinutos(); });
   }
 
   minutos.addEventListener("input", actualizarMinutos);
@@ -173,6 +141,25 @@
     terminar();
   });
   actualizarMinutos();
+
+  /* ── Banco de movimiento ── */
+  var bancoPoso = crearPoso(document.getElementById("bancoPoso"));
+  var bancoBeber = document.getElementById("bancoBeber");
+  function etiquetaBanco(es, en) {
+    bancoBeber.innerHTML = '<span lang="es">' + es + '</span><span lang="en">' + en + "</span>";
+  }
+  bancoBeber.addEventListener("click", function () {
+    var e = bancoPoso.estado();
+    if (e === "lleno") { bancoPoso.beber(function () { etiquetaBanco("Rellenar", "Refill"); }); }
+    else if (e === "vacio") { bancoPoso.rellenar(function () { etiquetaBanco("Beber", "Drink"); }); }
+  });
+
+  var pegatinaZona = document.getElementById("pegatinaZona");
+  document.getElementById("soltar").addEventListener("click", function () {
+    pegatinaZona.classList.remove("es-cayendo");
+    void pegatinaZona.offsetWidth; /* reinicia la animación */
+    pegatinaZona.classList.add("es-cayendo");
+  });
 
   /* ── Avisos ── */
   var bandeja = document.getElementById("bandeja");
@@ -226,6 +213,8 @@
     var t = MENSAJES[clave];
     msg.className = "form__msg es-" + estado;
     msg.textContent = t[document.documentElement.lang] || t.es;
+    void msg.offsetWidth; /* el mensaje llega con muelle cada vez que cambia */
+    msg.classList.add("k-llega");
   }
 
   function leerLista() {
@@ -254,10 +243,10 @@
 
   /* ── Encontrarse: flecha y distancia ── */
   var PASOS_BRUJULA = [
-    { m: "24 m", giro: -40, es: "Acércate. Está a tu izquierda.", en: "Get closer. They're on your left." },
+    { m: "24 m", giro: -40, es: "Acércate, está a tu izquierda.", en: "Get closer, they're on your left." },
     { m: "12 m", giro: -12, es: "Sigue recto, al fondo de la barra.", en: "Keep going, at the end of the bar." },
-    { m: "4 m", giro: 18, es: "Casi. Un poco a la derecha.", en: "Almost. A little to the right." },
-    { m: "1 m", giro: 0, es: "Ya estáis. Saluda.", en: "You're here. Say hi." }
+    { m: "4 m", giro: 18, es: "Casi, un poco a la derecha.", en: "Almost there, a little to the right." },
+    { m: "1 m", giro: 0, es: "Ya estáis, saluda.", en: "You're both here, say hi." }
   ];
   var pasoBrujula = 0;
   var flecha = document.getElementById("flecha");
@@ -268,39 +257,12 @@
     var p = PASOS_BRUJULA[pasoBrujula];
     flecha.style.transform = "rotate(" + p.giro + "deg)";
     distancia.textContent = p.m;
+    distancia.classList.remove("k-llega");
+    void distancia.offsetWidth;
+    distancia.classList.add("k-llega");
     pista.innerHTML = '<span lang="es"></span><span lang="en"></span>';
     pista.querySelector('[lang="es"]').textContent = p.es;
     pista.querySelector('[lang="en"]').textContent = p.en;
-  });
-
-  /* ── Demos de movimiento ── */
-  var estilos = getComputedStyle(document.documentElement);
-  document.querySelectorAll(".tiempo").forEach(function (fila) {
-    var bola = fila.querySelector(".pista i");
-    var boton = fila.querySelector("button");
-    boton.addEventListener("click", function () {
-      if (reducido.matches || !bola.animate) return;
-      var ancho = fila.querySelector(".pista").clientWidth - 28;
-      var dur = parseInt(estilos.getPropertyValue(fila.getAttribute("data-dur")), 10) || 240;
-      var ease = fila.getAttribute("data-ease");
-      var marcos;
-      if (ease === "sorbos") {
-        marcos = [
-          { transform: "translateX(0)", easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
-          { transform: "translateX(" + ancho * 0.26 + "px)", offset: 0.22 },
-          { transform: "translateX(" + ancho * 0.26 + "px)", offset: 0.4, easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
-          { transform: "translateX(" + ancho * 0.58 + "px)", offset: 0.62 },
-          { transform: "translateX(" + ancho * 0.58 + "px)", offset: 0.78, easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
-          { transform: "translateX(" + ancho + "px)" }
-        ];
-        bola.animate(marcos, { duration: dur, fill: "forwards" });
-      } else {
-        bola.animate(
-          [{ transform: "translateX(0)" }, { transform: "translateX(" + ancho + "px)" }],
-          { duration: dur, easing: estilos.getPropertyValue(ease).trim(), fill: "forwards" }
-        );
-      }
-    });
   });
 
   /* ── Cabecera: blanca al salir de la portada ── */

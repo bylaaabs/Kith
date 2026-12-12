@@ -3,35 +3,41 @@
    Uso en una landing: <link rel="stylesheet" href="../tokens.css"> y nada más.
    Fuentes (Google Fonts, 3 familias): Albert Sans 500/600/700 (titulares),
    Atkinson Hyperlegible Next 400/500/600 (lectura), Martian Mono 300-600 con eje de ancho 75-112.5 (señal: porqués, datos, cifras).
-   Ratios de contraste calculados con la fórmula WCAG 2.2. AA = 4.5:1 texto normal, 3:1 texto grande e iconos. */
+   Ratios de contraste calculados con la fórmula WCAG 2.2 (ronda 2, fondo aluminio).
+   AA = 4.5:1 texto normal, 3:1 texto grande, iconos y piezas de interfaz. */
 
 @import url("https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600&family=Martian+Mono:wdth,wght@75..112.5,300..600&display=swap");
 
 :root {
   /* ---------- Color: paleta fija (no cambia con el tema) ---------- */
-  --kt-papel: #F4F4F0;          /* blanco roto: el fondo de todo */
-  --kt-blanco: #FFFFFF;         /* superficies elevadas: tarjetas, campos */
-  --kt-grafito: #1D1E21;        /* tinta: texto, logo, botón principal. 15.1:1 sobre papel, 16.7:1 sobre blanco */
-  --kt-grafito-2: #5C5E64;      /* texto secundario. 5.9:1 sobre papel, 6.5:1 sobre blanco */
-  --kt-grafito-3: #696B71;      /* pistas, metadatos. 4.8:1 sobre papel, 5.3:1 sobre blanco */
-  --kt-niebla: #EAEAE4;         /* superficies hundidas, chips. grafito-2 encima: 5.4:1 */
-  --kt-linea: #D9D9D2;          /* bordes y reglas (decorativo, no transmite estado) */
-  --kt-noche: #17181B;          /* fondo del modo oscuro y bloques a sangre */
+  --kt-papel: #E8E9EB;          /* gris aluminio: el fondo de página. Frío, nunca crema */
+  --kt-blanco: #FFFFFF;         /* superficies de instrumento: lámina del logo y del símbolo, campos, pantallas */
+  --kt-grafito: #1D1E21;        /* tinta: texto, logo, botón principal. 13.72:1 sobre aluminio, 16.67:1 sobre blanco */
+  --kt-grafito-2: #5C5E64;      /* texto secundario. 5.34:1 sobre aluminio, 6.48:1 sobre blanco, 4.85:1 sobre niebla */
+  --kt-grafito-3: #55575D;      /* pistas, metadatos, placeholders. 5.95:1 sobre aluminio, 7.22:1 sobre blanco, 5.41:1 sobre niebla.
+                                   Ronda 2: #696B71 daba 4.38:1 sobre el fondo nuevo y no pasaba. Ojo: ahora es algo más oscuro que grafito-2 */
+  --kt-niebla: #DDDFE2;         /* superficies hundidas, chips. grafito encima 12.48:1 */
+  --kt-linea: #C9CCD1;          /* bordes y reglas (decorativo, 1.33:1 sobre aluminio, no transmite estado) */
+  --kt-noche: #17181B;          /* fondo del modo oscuro y del encuentro en el bar */
 
-  /* La señal: el único acento. Solo marca el porqué, la acción viva y el pulso.
-     Nunca para texto de cuerpo. Sobre papel 3.1:1 (vale para iconos, líneas y texto de 24 px o más). */
-  --kt-senal: #F94C10;
-  --kt-senal-tinta: #B5390A;    /* señal cuando tiene que ser texto: 5.4:1 sobre papel, 5.0:1 sobre señal-suave */
-  --kt-senal-suave: #FDE9DF;    /* fondo del porqué y de avisos. grafito encima: 14.2:1 */
-  --kt-sobre-senal: #1D1E21;    /* texto sobre señal sólida: 4.8:1. Nunca blanco (3.5:1, no pasa) */
+  /* La señal: el único acento.
+     REGLA DE COLOR: el naranja va solo en ticks, cursores, la línea del porqué y estados
+     (foco, revelado, la decisión del momento). Nunca en bloques a sangre, nunca de fondo de sección
+     y nunca en frases enteras. El kit naranja a sangre es el kit 3; este no.
+     Sobre aluminio da 2.85:1 y sobre blanco 3.46:1: en aluminio solo acompaña (la línea del porqué
+     lleva siempre el texto al lado). Cuando tenga que leerse o marcar foco, usa señal-tinta. */
+  --kt-senal: #F94C10;          /* sobre grafito 4.82:1: ticks y cursores dentro de botones y pantallas oscuras */
+  --kt-senal-tinta: #B5390A;    /* señal legible: 4.86:1 sobre aluminio, 5.91:1 sobre blanco. Anillo de foco */
+  --kt-senal-suave: #FDE9DF;    /* solo selección de texto. Ya no es fondo del porqué ni de avisos. grafito encima 14.21:1 */
+  --kt-sobre-senal: #1D1E21;    /* texto sobre señal sólida: 4.82:1. Nunca blanco (3.46:1, no pasa) */
 
-  /* Estados. Color base para puntos e iconos (no textual, >= 3:1) y tinta para texto (>= 4.5:1) */
-  --kt-ok: #1F7A55;             /* confirmado, los dos habéis ido. 5.3:1 sobre blanco, 4.8:1 sobre papel */
-  --kt-ok-suave: #E2F1E8;
-  --kt-ok-tinta: #17734F;       /* 5.0:1 sobre ok-suave */
-  --kt-error: #B4232A;          /* error de formulario. 6.5:1 sobre blanco */
-  --kt-error-suave: #FBE5E5;
-  --kt-error-tinta: #A8202A;    /* 6.0:1 sobre error-suave */
+  /* Estados. Color base para iconos (no textual, >= 3:1) y tinta para texto (>= 4.5:1) */
+  --kt-ok: #1F7A55;             /* los dos habéis ido. 5.29:1 sobre blanco, 4.35:1 sobre aluminio (solo icono ahí) */
+  --kt-ok-suave: #E2F1E8;       /* grafito encima 14.27:1 */
+  --kt-ok-tinta: #17734F;       /* 4.99:1 sobre ok-suave, 4.80:1 sobre aluminio */
+  --kt-error: #B4232A;          /* error de formulario. 6.53:1 sobre blanco, 5.38:1 sobre aluminio */
+  --kt-error-suave: #FBE5E5;    /* grafito encima 13.84:1 */
+  --kt-error-tinta: #A8202A;    /* 6.00:1 sobre error-suave, 5.95:1 sobre aluminio */
 
   /* ---------- Semánticas (cambian con el tema) ---------- */
   --kt-fondo: var(--kt-papel);
@@ -41,13 +47,14 @@
   --kt-texto-2: var(--kt-grafito-2);
   --kt-texto-3: var(--kt-grafito-3);
   --kt-borde: var(--kt-linea);
-  --kt-borde-fuerte: #B9B9B1;   /* borde de campos: 1.9:1, se apoya en la etiqueta visible */
+  --kt-borde-fuerte: #7F8289;   /* borde de campos: 3.85:1 sobre blanco, 3.17:1 sobre aluminio */
   --kt-accion: var(--kt-grafito);        /* botón principal: grafito, no señal */
-  --kt-accion-texto: var(--kt-papel);    /* 15.1:1 */
+  --kt-accion-hover: #34363B;            /* aluminio encima 9.95:1 */
+  --kt-accion-texto: var(--kt-papel);    /* 13.72:1 */
   --kt-acento: var(--kt-senal);
   --kt-acento-texto: var(--kt-senal-tinta);
   --kt-acento-suave: var(--kt-senal-suave);
-  --kt-foco: var(--kt-senal);            /* anillo de foco: 3.1:1 sobre papel, con 2 px de separación */
+  --kt-foco: var(--kt-senal-tinta);      /* anillo de foco: 4.86:1 sobre aluminio, con 2 px de separación */
 
   /* ---------- Tipografía ---------- */
   --kt-font-display: "Albert Sans", ui-sans-serif, system-ui, sans-serif;
@@ -65,7 +72,7 @@
   --kt-text-small: 0.875rem;    /* 14, Atkinson 400/500 */
   --kt-text-porque: 0.9375rem;  /* 15, Martian Mono 400, ancho 87.5, interlineado 1.6: la frase del porqué */
   --kt-text-dato: 0.8125rem;    /* 13, Martian Mono 400: hora, sitio, distancia */
-  --kt-text-etiqueta: 0.75rem;  /* 12, Martian Mono 500, minúsculas, +0.02em. Nunca en mayúsculas */
+  --kt-text-etiqueta: 0.75rem;  /* 12, Martian Mono 500, minúsculas, +0.02em. Nunca en mayúsculas ni encima de un título */
   --kt-text-cifra: clamp(3rem, 2rem + 4vw, 5.5rem); /* cifras grandes y distancia en el encuentro: Martian Mono 300, ancho 75 */
 
   --kt-leading-apretado: 0.95;
@@ -91,36 +98,53 @@
   --kt-space-12: 128px;
   --kt-tactil: 44px;              /* alto mínimo de todo lo que se toca */
   --kt-gutter: clamp(20px, 4vw, 48px);
+  --kt-tick: 4px;                 /* paso mínimo de una regla, una aguja o un tramo que avanza */
 
   /* ---------- Forma ---------- */
   --kt-radius-xs: 3px;            /* chips de dato, teclas */
   --kt-radius-sm: 6px;            /* chips, avisos pequeños */
   --kt-radius: 10px;              /* botones, campos */
-  --kt-radius-lg: 16px;           /* tarjetas, paneles */
-  --kt-radius-xl: 24px;           /* pantallas de app, láminas */
+  --kt-radius-lg: 16px;           /* paneles */
+  --kt-radius-xl: 24px;           /* pantallas de app, láminas de instrumento */
   --kt-radius-pill: 999px;
   --kt-radius-icono: 22.5%;       /* icono de app iOS */
   --kt-trazo: 1.5px;              /* grosor de la línea del porqué en interfaz */
   --kt-anillo: 10px;              /* diámetro del punto anónimo en interfaz */
 
-  /* ---------- Sombras (pocas: la profundidad la dan bordes y papel) ---------- */
+  /* ---------- Sombras (pocas: la profundidad la dan los bordes y el aluminio) ---------- */
   --kt-sombra-borde: 0 0 0 1px var(--kt-borde);
   --kt-sombra-1: 0 1px 0 rgba(29, 30, 33, 0.04), 0 0 0 1px var(--kt-borde);
   --kt-sombra-2: 0 1px 2px rgba(29, 30, 33, 0.06), 0 8px 24px -12px rgba(29, 30, 33, 0.18), 0 0 0 1px var(--kt-borde);
   --kt-sombra-foco: 0 0 0 2px var(--kt-fondo), 0 0 0 4px var(--kt-foco);
 
-  /* ---------- Movimiento ---------- */
-  --kt-dur-tic: 120ms;            /* pulsar, cambiar un chip */
-  --kt-dur-paso: 180ms;           /* hover, foco, cambio de texto */
-  --kt-dur-panel: 240ms;          /* entrada de avisos, acordeones, paneles */
-  --kt-dur-escalon: 50ms;         /* retraso entre elementos de una entrada escalonada */
-  --kt-dur-trazo: 900ms;          /* la línea del porqué se dibuja desde los dos puntos hacia el centro */
+  /* ---------- Movimiento: firma CALIBRACIÓN ----------
+     Ticks de precisión. Sin rebote, sin escalado, sin fundidos de texto, nada late.
+     Qué se mueve: cursores que avanzan por una regla de tick en tick, dígitos tabulares que cambian por pasos
+     (nunca interpolan decimales), la línea del porqué que se traza en linear y filas que se encienden una a una.
+     Único bucle: el tramo del porqué del símbolo avanza un tick cada --kt-dur-espera mientras se espera una cita.
+     Lo que anima de forma continua solo toca transform y opacity. */
+  --kt-dur-tic: 120ms;            /* pulsar, el tick del botón, un chip, un dígito */
+  --kt-dur-paso: 180ms;           /* hover, foco, cambio de estado */
+  --kt-dur-calibrar: 600ms;       /* una aguja o un cursor que llega a su sitio; los anillos al revelar */
+  --kt-dur-barrido: 1200ms;       /* la línea del porqué que se traza; un cursor que recorre la regla entera */
   --kt-dur-tecleo: 22ms;          /* por carácter cuando el porqué se escribe en mono */
-  --kt-dur-revelado: 600ms;       /* fin del café: los anillos se rellenan */
-  --kt-dur-pulso: 2400ms;         /* el punto que recorre la línea, en bucle solo mientras se espera */
-  --kt-ease-salida: cubic-bezier(0.22, 1, 0.36, 1);       /* entradas y respuestas */
-  --kt-ease-trazo: cubic-bezier(0.65, 0, 0.35, 1);        /* dibujo de líneas */
-  --kt-ease-precisa: cubic-bezier(0.2, 0, 0, 1);          /* hover y foco */
+  --kt-dur-espera: 2400ms;        /* solo el símbolo: un tick del tramo del porqué mientras se espera una cita */
+
+  --kt-ease-precisa: cubic-bezier(0.2, 0, 0, 1);   /* hover y foco, de 120 a 180 ms */
+  --kt-ease-ajuste: cubic-bezier(0.5, 0, 0.1, 1);  /* cursores y agujas: llega y se asienta sin pasarse */
+  --kt-ease-barrido: linear;                       /* barridos: la línea del porqué, la regla */
+  --kt-ease-tic: steps(6, jump-end);               /* el tick naranja de 2 px que recorre la base del botón */
+  --kt-ease-regla: steps(12, jump-end);            /* un cursor que salta de marca en marca por una regla */
+  --kt-ease-revelar: steps(2, jump-end);           /* fin del café: los anillos se rellenan en dos pasos */
+
+  /* Legado de la ronda 1: alias para que las landings sigan funcionando mientras se pulen. No usar en piezas nuevas.
+     --kt-dur-pulso desaparece a propósito: el latido ya no existe. */
+  --kt-dur-panel: var(--kt-dur-paso);
+  --kt-dur-trazo: var(--kt-dur-barrido);
+  --kt-dur-revelado: var(--kt-dur-calibrar);
+  --kt-dur-escalon: var(--kt-dur-tic);           /* filas que se encienden una a una: una por tic */
+  --kt-ease-salida: var(--kt-ease-ajuste);
+  --kt-ease-trazo: var(--kt-ease-barrido);
 
   color-scheme: light;
 }
@@ -131,15 +155,16 @@
     --kt-fondo: #17181B;
     --kt-superficie: #222327;
     --kt-hundido: #2A2B30;
-    --kt-texto: #EDEDE8;          /* 15.1:1 sobre fondo, 13.4:1 sobre superficie */
-    --kt-texto-2: #A3A5AB;        /* 7.2:1 / 6.4:1 */
+    --kt-texto: #EDEDE8;          /* 15.12:1 sobre fondo, 13.4:1 sobre superficie */
+    --kt-texto-2: #A3A5AB;        /* 7.21:1 / 6.4:1 */
     --kt-texto-3: #8A8C92;        /* 5.3:1 / 4.7:1 */
     --kt-borde: #33353A;
-    --kt-borde-fuerte: #4A4C52;
+    --kt-borde-fuerte: #6A6C72;
     --kt-accion: #EDEDE8;
-    --kt-accion-texto: #17181B;   /* 15.1:1 */
-    --kt-acento: #FF6A33;         /* 6.2:1 sobre fondo */
-    --kt-acento-texto: #FF9A70;   /* 8.6:1 sobre fondo, 8.1:1 sobre acento-suave */
+    --kt-accion-hover: #FFFFFF;
+    --kt-accion-texto: #17181B;   /* 15.12:1 */
+    --kt-acento: #FF6A33;         /* 6.22:1 sobre fondo */
+    --kt-acento-texto: #FF9A70;   /* 8.6:1 sobre fondo */
     --kt-acento-suave: #2A1A13;
     --kt-foco: #FF6A33;
     --kt-ok-suave: #16291F;
@@ -157,8 +182,9 @@
   --kt-texto-2: #A3A5AB;
   --kt-texto-3: #8A8C92;
   --kt-borde: #33353A;
-  --kt-borde-fuerte: #4A4C52;
+  --kt-borde-fuerte: #6A6C72;
   --kt-accion: #EDEDE8;
+  --kt-accion-hover: #FFFFFF;
   --kt-accion-texto: #17181B;
   --kt-acento: #FF6A33;
   --kt-acento-texto: #FF9A70;
@@ -171,15 +197,15 @@
   color-scheme: dark;
 }
 
+/* Reducir movimiento: todo a 0 ms. Las piezas llegan ya en su estado final. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --kt-dur-tic: 0ms;
     --kt-dur-paso: 0ms;
-    --kt-dur-panel: 0ms;
-    --kt-dur-escalon: 0ms;
-    --kt-dur-trazo: 0ms;
+    --kt-dur-calibrar: 0ms;
+    --kt-dur-barrido: 0ms;
     --kt-dur-tecleo: 0ms;
-    --kt-dur-revelado: 0ms;
+    --kt-dur-espera: 0ms;
   }
 }
 
@@ -187,13 +213,22 @@
    Piezas base. Las landings las usan tal cual; cada una puede añadir lo suyo.
    ===================================================================== */
 
-/* El porqué: dos puntos anónimos unidos por una línea de datos con la frase en mono.
+::selection { background: var(--kt-acento-suave); color: var(--kt-grafito); }
+
+/* El porqué, como una cota de plano: dos puntos anónimos unidos por una línea, con el tramo del porqué
+   en señal en el centro, y la frase escrita debajo en mono. Sin caja y sin fondo de color.
    <p class="kt-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto">...</span><span class="kt-porque__punto"></span></p>
-   Añade .is-revelado para rellenar los puntos (fin del café). */
+   Modificadores: .is-revelado (fin del café: los puntos se rellenan en dos pasos),
+   .kt-porque--traza (la línea se traza en linear al cargar y el tramo avanza por ticks),
+   .kt-porque--vacio (aún no hay café: línea discontinua y sin tramo). */
 .kt-porque {
-  display: flex;
+  --kt-porque-tramo: 36%;
+  display: grid;
+  grid-template-columns: var(--kt-anillo) minmax(var(--kt-space-6), 1fr) var(--kt-anillo);
+  grid-template-areas: "a linea b" "texto texto texto";
   align-items: center;
-  gap: var(--kt-space-3);
+  column-gap: var(--kt-space-2);
+  row-gap: var(--kt-space-3);
   margin: 0;
   font-family: var(--kt-font-mono);
   font-size: var(--kt-text-porque);
@@ -202,39 +237,50 @@
   line-height: var(--kt-leading-mono);
   color: var(--kt-texto);
 }
-.kt-porque__texto {
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: var(--kt-space-2) var(--kt-space-3);
-  background: var(--kt-acento-suave);
-  border-radius: var(--kt-radius-xs);
-  box-shadow: inset 0 calc(var(--kt-trazo) * -1) 0 var(--kt-acento);
-}
 .kt-porque::before,
 .kt-porque::after {
   content: "";
-  flex: 1 1 var(--kt-space-6);
-  min-width: var(--kt-space-3);
-  height: var(--kt-trazo);
-  background: var(--kt-texto);
+  grid-area: linea;
+  transform-origin: left center;
 }
-.kt-porque::before { order: 1; }
-.kt-porque__texto { order: 2; }
-.kt-porque::after { order: 3; }
+.kt-porque::before { height: var(--kt-trazo); background: var(--kt-texto); }
+.kt-porque::after {
+  justify-self: center;
+  width: var(--kt-porque-tramo);
+  height: calc(var(--kt-trazo) * 2);
+  background: var(--kt-acento);
+}
 .kt-porque__punto {
-  flex: none;
-  order: 0;
+  grid-area: a;
   width: var(--kt-anillo);
   height: var(--kt-anillo);
   border: var(--kt-trazo) solid var(--kt-texto);
   border-radius: 50%;
-  transition: background-color var(--kt-dur-revelado) var(--kt-ease-salida), border-color var(--kt-dur-revelado) var(--kt-ease-salida);
+  transition: background-color var(--kt-dur-calibrar) var(--kt-ease-revelar), border-color var(--kt-dur-calibrar) var(--kt-ease-revelar);
 }
-.kt-porque__punto:last-child { order: 4; }
+.kt-porque__punto:last-child { grid-area: b; }
+.kt-porque__texto {
+  grid-area: texto;
+  min-width: 0;
+  padding-inline: calc(var(--kt-anillo) + var(--kt-space-2));
+}
 .kt-porque.is-revelado .kt-porque__punto { background: var(--kt-acento); border-color: var(--kt-acento); }
 
-/* Botón. Variantes: --senal (la acción del momento, una por pantalla), --linea, --fantasma */
+.kt-porque--traza::before { animation: kt-barrido var(--kt-dur-barrido) var(--kt-ease-barrido) both; }
+.kt-porque--traza::after { animation: kt-barrido var(--kt-dur-calibrar) steps(9, jump-end) var(--kt-dur-barrido) both; }
+
+.kt-porque--vacio::before { background: repeating-linear-gradient(90deg, var(--kt-texto-3) 0 var(--kt-tick), transparent var(--kt-tick) calc(var(--kt-tick) * 2)); }
+.kt-porque--vacio::after { display: none; }
+.kt-porque--vacio .kt-porque__texto { color: var(--kt-texto-2); }
+.kt-porque--vacio .kt-porque__punto:last-child { border-style: dashed; }
+
+@keyframes kt-barrido { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Botón. Variantes: --senal (la decisión del momento, una por pantalla: lleva un cursor), --linea, --fantasma.
+   Microinteracción: al pulsar, un tick naranja de 2 px recorre la base de izquierda a derecha en 6 pasos. */
 .kt-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -251,18 +297,37 @@
   letter-spacing: -0.005em;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--kt-dur-tic) var(--kt-ease-precisa), background-color var(--kt-dur-paso) var(--kt-ease-precisa), box-shadow var(--kt-dur-paso) var(--kt-ease-precisa);
+  transition: background-color var(--kt-dur-tic) var(--kt-ease-precisa), border-color var(--kt-dur-tic) var(--kt-ease-precisa), color var(--kt-dur-tic) var(--kt-ease-precisa);
 }
-.kt-btn:hover { box-shadow: inset 0 -2px 0 var(--kt-acento); }
-.kt-btn:active { transform: translateY(1px); }
+.kt-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--kt-senal);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform 0ms linear var(--kt-dur-paso);
+}
+.kt-btn:active::after { transform: scaleX(1); transition: transform var(--kt-dur-tic) var(--kt-ease-tic); }
+.kt-btn:hover { background-color: var(--kt-accion-hover); }
 .kt-btn:focus-visible { outline: none; box-shadow: var(--kt-sombra-foco); }
-.kt-btn[disabled], .kt-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
-.kt-btn--senal { background: var(--kt-acento); color: var(--kt-sobre-senal); }
-.kt-btn--senal:hover { box-shadow: inset 0 -2px 0 var(--kt-grafito); }
+.kt-btn[disabled], .kt-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.kt-btn[disabled]::after, .kt-btn[aria-disabled="true"]::after { display: none; }
+.kt-btn--senal::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 1.05em;
+  background: var(--kt-senal);
+}
 .kt-btn--linea { background: transparent; color: var(--kt-texto); border-color: var(--kt-borde-fuerte); }
-.kt-btn--linea:hover { border-color: var(--kt-texto); box-shadow: none; }
+.kt-btn--linea:hover { background: transparent; border-color: var(--kt-texto); }
 .kt-btn--fantasma { background: transparent; color: var(--kt-texto); padding: 0 var(--kt-space-3); }
-.kt-btn--fantasma:hover { box-shadow: inset 0 -1.5px 0 var(--kt-texto); }
+.kt-btn--fantasma:hover { background: transparent; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
 
 /* Campo con etiqueta visible. Estado de error: aria-invalid="true" en el input + .kt-campo__error */
 .kt-campo { display: grid; gap: var(--kt-space-2); }
@@ -281,7 +346,7 @@
 }
 .kt-campo__input::placeholder { color: var(--kt-texto-3); }
 .kt-campo__input:hover { border-color: var(--kt-texto-2); }
-.kt-campo__input:focus-visible { outline: none; border-color: var(--kt-texto); box-shadow: 0 0 0 3px var(--kt-acento-suave), 0 0 0 4px var(--kt-acento); }
+.kt-campo__input:focus-visible { outline: none; border-color: var(--kt-texto); box-shadow: var(--kt-sombra-foco); }
 .kt-campo__input[aria-invalid="true"] { border-color: var(--kt-error); }
 .kt-campo__error { font-family: var(--kt-font-texto); font-size: var(--kt-text-small); color: var(--kt-error-tinta); }
 
@@ -306,24 +371,25 @@ button.kt-chip { min-height: var(--kt-tactil); cursor: pointer; transition: bord
 button.kt-chip:hover { border-color: var(--kt-texto-2); color: var(--kt-texto); }
 button.kt-chip:focus-visible { outline: none; box-shadow: var(--kt-sombra-foco); }
 .kt-chip[aria-pressed="true"] { background: var(--kt-texto); border-color: var(--kt-texto); color: var(--kt-fondo); }
-.kt-chip__punto { width: 6px; height: 6px; border-radius: 50%; background: var(--kt-acento); }
+/* Marca de dato: un tick vertical, no un punto */
+.kt-chip__punto { width: 2px; height: 10px; background: var(--kt-acento); }
 
-/* Aviso: una línea, con el pulso a la izquierda. Variantes --ok y --error */
+/* Aviso: una línea con su icono. Sin canto de color: el estado lo dan el icono y el fondo neutro o de estado.
+   Variantes --ok y --error */
 .kt-aviso {
   display: flex;
   align-items: flex-start;
   gap: var(--kt-space-3);
   padding: var(--kt-space-3) var(--kt-space-4);
   border-radius: var(--kt-radius-sm);
-  background: var(--kt-acento-suave);
+  background: var(--kt-hundido);
   color: var(--kt-texto);
   font-family: var(--kt-font-texto);
   font-size: var(--kt-text-small);
   line-height: 1.45;
-  box-shadow: inset 2px 0 0 var(--kt-acento);
 }
-.kt-aviso--ok { background: var(--kt-ok-suave); box-shadow: inset 2px 0 0 var(--kt-ok); }
-.kt-aviso--error { background: var(--kt-error-suave); box-shadow: inset 2px 0 0 var(--kt-error); }
+.kt-aviso--ok { background: var(--kt-ok-suave); }
+.kt-aviso--error { background: var(--kt-error-suave); }
 .kt-aviso__hora { font-family: var(--kt-font-mono); font-size: var(--kt-text-etiqueta); color: var(--kt-texto-2); white-space: nowrap; }
 
 /* Etiqueta de dato en mono: minúsculas, nunca mayúsculas espaciadas */
@@ -331,3 +397,7 @@ button.kt-chip:focus-visible { outline: none; box-shadow: var(--kt-sombra-foco);
 
 /* Foco visible por defecto para todo lo que no tenga uno propio */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--kt-foco); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-porque--traza::before, .kt-porque--traza::after { animation: none; }
+}

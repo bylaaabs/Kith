@@ -2,7 +2,7 @@
    Guía viva: marca.html - Voz: voz.md - Logo: logo.svg - Símbolo: simbolo.svg - Favicon: favicon.svg
    Concepto: dos mitades de una misma flecha. Cada persona trae la mitad; juntas señalan el bar.
    Fuentes (Google Fonts, 3 familias):
-     Zen Maru Gothic 500/700 (titulares, redondeada y tranquila)
+     Zen Maru Gothic 500/700 (titulares, redondeada y de trazo suave)
      Commissioner 400/500/600 (texto, humanista)
      Spline Sans Mono 400/500 (solo cifras vivas: distancia, hora, minutos)
    <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,32 +11,34 @@
    Uso en una landing: <link rel="stylesheet" href="../tokens.css"> y nada más. */
 
 :root {
-  /* Color - paleta fija (no cambia con el tema) */
-  --k-niebla: #F3F4EF;          /* fondo general: niebla templada, ni crema ni gris */
-  --k-papel: #FBFBF8;           /* superficies: tarjetas, campos, paneles */
+  /* Color - paleta fija (no cambia con el tema). Ronda 2: el fondo deja de ser neutro y pasa a salvia pálida */
+  --k-niebla: #E1E8E0;          /* fondo general: salvia pálida, con color. Ni crema ni gris */
+  --k-papel: #F2F6F1;           /* superficies: la lámina del logo, el escenario, campos */
   --k-tinta: #1F2A24;           /* texto principal: verde casi negro */
-  --k-liquen: #5B6660;          /* texto secundario */
-  --k-salvia: #86A08B;          /* marca: símbolo, pantallas del bar, halos. No es color de texto */
-  --k-salvia-media: #6B8772;    /* salvia para gráficos e iconos sobre claro (3.56:1 sobre niebla, >= 3:1) */
+  --k-liquen: #4F5A54;          /* texto secundario (antes #5B6660, daba 4.79:1 sobre el fondo nuevo) */
+  --k-salvia: #86A08B;          /* marca: símbolo, pantallas del bar, ondas. No es color de texto */
+  --k-salvia-media: #6B8772;    /* gráficos, iconos y bordes de campo sobre claro: 3.15:1 sobre niebla, 3.60:1 sobre papel. Solo no-texto, justo por encima de 3:1 */
   --k-salvia-honda: #3E5A48;    /* acción, enlaces, foco */
-  --k-salvia-suave: #E7EDE5;    /* selección, chips activos, fondos de aviso neutro */
-  --k-arena: #E8E2D4;           /* acento cálido de superficie: la mesa del bar, la tarjeta a ciegas */
-  --k-linea: #DCDFD7;           /* bordes y separadores */
+  --k-salvia-suave: #E7EDE5;    /* selección y chips activos (siempre con borde salvia-honda: sobre niebla casi no se distingue) */
+  --k-salvia-clara: #C9D8CB;    /* sustituye a la arena: la mesa del bar, la tarjeta a ciegas */
+  --k-linea: #C7D2C6;           /* bordes y separadores decorativos (1.25:1 sobre niebla: nunca el único borde de un control) */
   --k-noche: #1A221E;           /* fondo del modo bar (oscuro) */
 
-  /* Contraste del texto (WCAG 2.x, AA pide 4.5:1 en texto normal y 3:1 en texto grande o UI)
-     tinta sobre niebla 13.4:1 - sobre papel 14.3:1 - sobre arena 11.5:1 - sobre salvia 5.2:1
-     liquen sobre niebla 5.4:1 - sobre papel 5.8:1 - sobre arena 4.6:1
-     salvia-honda sobre niebla 6.9:1 - sobre papel 7.3:1 - sobre salvia-suave 6.4:1
-     papel sobre salvia-honda 7.3:1 (botón primario)
-     salvia sobre niebla 2.3:1: solo superficies grandes y decoración, nunca texto ni borde funcional */
+  /* Contraste del texto (WCAG 2.x, AA pide 4.5:1 en texto normal y 3:1 en texto grande o UI). Recalculado en la ronda 2
+     tinta sobre niebla 11.89:1 - sobre papel 13.59:1 - sobre salvia-clara 10.01:1 - sobre salvia 5.24:1
+     liquen sobre niebla 5.75:1 - sobre papel 6.58:1 - sobre salvia-clara 4.85:1 - sobre salvia-suave 6.04:1
+     salvia-honda sobre niebla 6.09:1 - sobre papel 6.96:1 - sobre salvia-suave 6.39:1 - sobre salvia-clara 5.13:1
+     papel sobre salvia-honda 6.96:1 (botón primario) - papel sobre #33503F 8.15:1 (botón primario al pasar)
+     noche sobre salvia 5.74:1 (cifras de la pantalla del bar)
+     salvia-media sobre niebla 3.15:1, sobre salvia-clara 2.66:1: solo gráficos grandes, nunca texto
+     salvia sobre niebla 2.27:1: solo superficies grandes y decoración, nunca texto ni borde funcional */
 
   /* Estados (texto oscuro sobre su fondo suave) */
-  --k-bien: #3E5A48;            /* confirmado: usa la salvia honda, 6.4:1 sobre bien-suave */
+  --k-bien: #3E5A48;            /* confirmado: usa la salvia honda, 6.39:1 sobre bien-suave */
   --k-bien-suave: #E7EDE5;
-  --k-aviso: #8A5A1C;           /* 5.0:1 sobre aviso-suave */
+  --k-aviso: #8A5A1C;           /* 5.03:1 sobre aviso-suave */
   --k-aviso-suave: #F6ECD9;
-  --k-error: #9E3B30;           /* 5.5:1 sobre error-suave - 6.1:1 sobre papel */
+  --k-error: #9E3B30;           /* 5.45:1 sobre error-suave - 6.16:1 sobre papel */
   --k-error-suave: #F7E3DF;
 
   /* Superficies semánticas (cambian en modo bar) */
@@ -95,17 +97,26 @@
   --k-sombra-2: 0 2px 4px rgba(31, 42, 36, 0.04), 0 24px 48px -24px rgba(31, 42, 36, 0.18);
   --k-anillo-foco: 0 0 0 3px var(--k-fondo), 0 0 0 5px var(--k-foco);
 
-  /* Movimiento: lento por defecto. La marca respira, no rebota */
-  --k-dur-rapida: 160ms;        /* hover, foco, chips */
-  --k-dur-base: 240ms;          /* paneles, avisos, cambio de idioma */
-  --k-dur-lenta: 480ms;         /* revelar la tarjeta, abrir acordeón */
-  --k-dur-acercar: 1200ms;      /* las dos mitades se acercan un paso */
-  --k-dur-latido: 2400ms;       /* latido de la pantalla en el bar (las dos a la vez) */
-  --k-dur-respiro: 6000ms;      /* respiración del símbolo en reposo: 2.6 s entra, 0.8 s quieto, 2.6 s sale */
-  --k-escalon: 50ms;            /* entrada escalonada entre elementos hermanos */
-  --k-ease-respiro: cubic-bezier(0.37, 0, 0.63, 1);   /* seno de ida y vuelta */
-  --k-ease-salida: cubic-bezier(0.22, 1, 0.36, 1);    /* llega y frena suave */
-  --k-ease-dentro-fuera: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Movimiento. Firma del kit: respiración y ondas de proximidad.
+     Es el kit más lento: nada baja de 240ms salvo el foco. Nada rebota, nada va por pasos, no hay barridos ni latidos.
+     Único bucle: la respiración del símbolo. Lo demás se mueve solo cuando alguien hace algo.
+     Solo se animan transform y opacity. */
+  --k-ease-respiro: cubic-bezier(0.37, 0, 0.63, 1);   /* seno de ida y vuelta: respirar */
+  --k-ease-llegar: cubic-bezier(0.16, 1, 0.3, 1);     /* llega muy despacio al final, sin pasarse: acercar, ondas, todo lo que entra */
+  --k-dur-respiro: 6000ms;      /* un ciclo: 2.6 s entra, 0.8 s quieto, 2.6 s sale */
+  --k-respiro-escala: 1.035;    /* el símbolo crece de 1 a 1.035, nunca más */
+  --k-dur-onda: 3200ms;         /* una onda: anillo de scale 0.6 a 1.6, opacity de 0.5 a 0 */
+  --k-onda-separacion: 1000ms;  /* entre una onda y la siguiente. Como mucho 3 ondas por acción, después quieto */
+  --k-dur-acercar: 1200ms;      /* las dos mitades de la flecha se acercan (900 a 1200 ms) */
+  --k-dur-lenta: 480ms;         /* revelar la tarjeta, abrir acordeón, avisos que entran */
+  --k-dur-hover: 240ms;         /* pasar por encima, pulsar, chips, cambio de idioma */
+  --k-dur-foco: 160ms;          /* el anillo de foco: lo único por debajo de 240ms */
+
+  /* Alias heredados de la ronda 1: no usar en piezas nuevas, las landings los migran */
+  --k-dur-rapida: var(--k-dur-hover);
+  --k-dur-base: var(--k-dur-hover);
+  --k-ease-salida: var(--k-ease-llegar);
+  --k-ease-dentro-fuera: var(--k-ease-respiro);
 }
 
 /* Modo bar: la app pasa a oscuro cuando estás buscando a la otra persona.
@@ -113,26 +124,28 @@
 [data-theme="bar"] {
   --k-fondo: var(--k-noche);
   --k-superficie: #222B26;
-  --k-texto: #E6EAE3;           /* 12.0:1 sobre superficie */
+  --k-texto: #E6EAE3;           /* 11.96:1 sobre superficie */
   --k-texto-2: #9BA69F;         /* 5.8:1 sobre superficie */
   --k-borde: #33403A;
   --k-accion: #B3C7B6;          /* 9.1:1 sobre noche */
   --k-accion-texto: var(--k-noche);
   --k-foco: #B3C7B6;
-  --k-marca: var(--k-salvia);   /* la pantalla compartida sigue siendo salvia: 5.9:1 con texto noche */
+  --k-marca: var(--k-salvia);   /* la pantalla compartida sigue siendo salvia: 5.74:1 con texto noche */
   color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --k-dur-rapida: 0ms;
-    --k-dur-base: 0ms;
-    --k-dur-lenta: 0ms;
+    --k-dur-respiro: 0ms;
+    --k-dur-onda: 0ms;
+    --k-onda-separacion: 0ms;
     --k-dur-acercar: 0ms;
-    --k-escalon: 0ms;
-    /* respiro y latido no se anulan: se paran desde la regla .k-respira de abajo */
+    --k-dur-lenta: 0ms;
+    --k-dur-hover: 0ms;
+    --k-dur-foco: 0ms;
   }
-  .k-respira, .k-late { animation: none !important; }
+  /* Sin bucle ni ondas: el símbolo queda quieto en su tamaño de reposo */
+  .k-respira, .k-onda { animation: none !important; }
 }
 
 /* Utilidades mínimas que comparten guía y landings */
@@ -142,13 +155,16 @@
   font-weight: 500;
   letter-spacing: -0.01em;
 }
+/* El símbolo respira: el único bucle de la marca. En SVG, pon transform-box: fill-box si hace falta */
 .k-respira { animation: k-respiro var(--k-dur-respiro) var(--k-ease-respiro) infinite; transform-origin: center; }
-.k-late { animation: k-latido var(--k-dur-latido) var(--k-ease-respiro) infinite; }
 @keyframes k-respiro {
-  0%, 100% { transform: scale(1); opacity: 0.92; }
-  43%, 57% { transform: scale(1.035); opacity: 1; }
+  0%, 100% { transform: scale(1); }
+  43.33%, 56.67% { transform: scale(var(--k-respiro-escala)); }   /* 2.6 s entra, 0.8 s quieto, 2.6 s sale */
 }
-@keyframes k-latido {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.08); }
+/* Una onda: se lanza al añadir la clase y se apaga sola. En reposo el anillo va con opacity 0.
+   Para 3 seguidas, retrasa cada una con animation-delay: calc(n * var(--k-onda-separacion)). Nunca más de 3 */
+.k-onda { animation: k-onda var(--k-dur-onda) var(--k-ease-llegar) 1 forwards; transform-origin: center; }
+@keyframes k-onda {
+  from { transform: scale(0.6); opacity: 0.5; }
+  to { transform: scale(1.6); opacity: 0; }
 }
