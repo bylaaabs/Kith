@@ -6,18 +6,22 @@
 #   scripts/board wait [--interval S] [--timeout S]
 #                                 espera a que otro publique, lo enseña y sale (124 si se agota)
 #   scripts/board url             enlace a la issue
+#   scripts/board empiezo ID "qué y qué archivos"   reserva una tarea (ID corto: grafo-nodos, fix-tap-409…)
+#   scripts/board termino ID "resultado o PR"       la libera
+#   scripts/board encurso         tareas reservadas sin terminar: míralo ANTES de empezar nada
 # Firma: $BOARD_NAME o el nombre de pila de `git config user.name`.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 REPO="bylaaabs/Claude-x-Nova"
-cache=".git/board-issue"
+gd=$(git rev-parse --git-dir)   # en un worktree .git es un archivo: la caché va en su propio git-dir
+cache="$gd/board-issue"
 if [[ -s $cache ]]; then n=$(cat "$cache"); else
   n=$(gh issue list -R "$REPO" --state open --limit 100 --json number,title -q 'map(select(.title=="Message Board"))[0].number // empty')
   [[ -n $n ]] || { echo "No encuentro la issue 'Message Board' en $REPO" >&2; exit 1; }
   echo "$n" > "$cache"
 fi
-cursor=".git/board-cursor"   # "<id del último comentario visto> <su fecha>"
-login_cache=".git/board-login"
+cursor="$gd/board-cursor"   # "<id del último comentario visto> <su fecha>"
+login_cache="$gd/board-login"
 
 # Una fila por comentario: id<TAB>login<TAB>fecha<TAB>cuerpo en base64 (así un mensaje de varias líneas cuenta como uno).
 ROW='.[] | "\(.id)\t\(.user.login)\t\(.created_at)\t\(.body | @base64)"'
@@ -88,5 +92,19 @@ case $cmd in
       sleep "$interval"
     done ;;
   url) echo "https://github.com/$REPO/issues/$n" ;;
-  *) sed -n '2,9p' "$0"; exit 1 ;;
+  empiezo|termino)
+    [[ $# -ge 2 && $1 =~ ^[A-Za-z0-9._-]+$ ]] || { echo "uso: scripts/board $cmd ID \"texto\" (ID sin espacios: grafo-nodos, fix-tap-409…)" >&2; exit 1; }
+    id=$1; shift
+    name=${BOARD_NAME:-$(git config user.name | awk '{print $1}')}
+    marca=$([[ $cmd == empiezo ]] && echo "🔒 EMPIEZO" || echo "✅ TERMINO")
+    gh issue comment "$n" -R "$REPO" --body "[$name's Claude] $marca [$id] $*" >/dev/null && echo "publicado en #$n: $marca [$id]" ;;
+  encurso)
+    # Una reserva sigue abierta si su EMPIEZO [id] no tiene un TERMINO [id] después (de quien sea).
+    gh api --paginate "repos/$REPO/issues/$n/comments?per_page=100" -q "$ROW" | while IFS=$'\t' read -r id user ts b; do
+      [[ -n $id ]] || continue
+      body=$(printf '%s' "$b" | b64d | tr -d '\r' | head -n 1)
+      if [[ $body =~ (EMPIEZO|TERMINO)\ \[([A-Za-z0-9._-]+)\] ]]; then printf '%s\t%s\t%s\t%s\t%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "$user" "${ts:5:11}" "$body"; fi
+    done | awk -F'\t' '$1=="EMPIEZO"{abierta[$2]=$3" ("$4"): "$5; orden[$2]=NR} $1=="TERMINO"{delete abierta[$2]}
+      END{n=0; for(k in abierta){print orden[k]"\t["k"] @"abierta[k]; n++} if(!n) print "0\tNada en curso."}' | sort -n | cut -f2- ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac
