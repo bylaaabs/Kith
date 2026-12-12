@@ -66,6 +66,48 @@ Panel del gestor (una página):
 
 Importar miembros (CSV, Luma, Slack, Circle, Nova), acceso con el correo de la universidad, marca de cada comunidad en la app, cobro y comunidades hermanas de verdad.
 
+## Decisiones de producto del miembro (sáb 12, tarde, Antonio)
+
+Sesión de preguntas con Antonio. Sustituye a "Qué cambia en el producto" donde choquen.
+
+**Foco:** 100 % el miembro. Del gestor no se construye nada todavía (ni perfil, ni panel). Todo en la app de iOS; la web, cuando haya clientes.
+
+| Tema | Decisión |
+|---|---|
+| Cuña | Comunidades de talento y tech con eventos (Nova, Claude Community Madrid) |
+| Métrica | Encuentros verificados (solo cuentan con el tap) |
+| Entrada | Lista importada y enlace o QR, más adelante. Domingo: como ahora |
+| Ritmo | El evento como motor y la ronda semanal entre eventos |
+| Objetivos de la comunidad | Sí, pero sin pantalla del gestor: los ponemos nosotros a mano |
+| Perfil | Uno por persona, con una o varias comunidades como etiqueta |
+| Puesto | La IA empareja con quien quieres, sea cual sea su puesto. El puesto no se ve hasta después del café; luego sí, en Mi red. Sin cupos ni niveles |
+| Alta | Preguntas fijas nuestras (personalizables por la comunidad, más adelante). Al final del alta de demo, nombre y correo obligatorios: queremos el correo de todos. El botón de demo va por encima de "Entrar con Apple", que aún no funciona |
+| Revelado | Con el tap (se descarta "Fin del café") |
+| Locales | Solo los que encajan por distancia y horario; los patrocinados primero, sin etiqueta "Patrocinado" (riesgo legal y de confianza asumido por Antonio) |
+| Seguridad | Bloquear y denunciar, y control de los que no se presentan (2 ausencias, pausa de propuestas) |
+| Eventos | Aviso previo ("hay 3 personas para ti"), QR en la puerta y hasta 3 propuestas a ciegas en la sala. Prioridad baja |
+
+### Presentaciones de tu red (función nueva)
+
+Ana y Bruno quedan y juntan los móviles. **24 h después**, si Ana tiene en Mi red a Carla y Carla le interesa a Bruno:
+
+- **Ana** ve a Carla (nombre, foto y porqué) y puede presentársela a Bruno o proponer directamente un café entre los dos.
+- **Bruno** ve "Ana conoce a alguien que te puede interesar" con el porqué, sin el nombre, y un empujón a pedírselo.
+- **Carla** recibe "Ana te quiere presentar a Bruno" y acepta o pasa. Sin su sí no se comparte nada.
+- Solo cuenta la gente de Mi red (vista en persona). LinkedIn, más adelante, con cuidado porque muchas conexiones no son reales.
+- La IA elige como máximo 2 por encuentro, con porqué verificado. Si no hay ninguna buena, no sale nada.
+- La quedada directa que propone Ana no es a ciegas, no entra en el límite semanal y cuenta como encuentro verificado al hacer tap.
+
+### Orden para el domingo e issues
+
+1. Comunidad: #58 (motor y servidor), #59 (app)
+2. Presentaciones de tu red: #65 (datos de demo), #60 (motor), #61 (servidor), #62 (app, con botón de demo que adelanta las 24 h)
+3. Alta: #63
+4. Seguridad: #41, #42
+5. Eventos: #66, #35
+
+Además: #64 (puesto oculto). Issue madre: #55.
+
 ## Qué se queda igual
 
 A ciegas · doble sí · Kith propone la quedada · tap como única forma de conectar · motor con porqué y citas verificadas · Nova Recruiter en el alta · modo evento con agitar.
