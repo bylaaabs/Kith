@@ -2,6 +2,7 @@
 import type { Persona, Relacion } from "./personas.ts";
 import { criteriosDe, encajeNova, type Encaje } from "./nova.ts";
 import { esNova } from "./nova-pool.ts";
+import { objetivoDe, afinidad } from "./objetivo.ts";
 import { esDominio, dominioDeArea, type Etiquetas, type Item, type Etiqueta } from "./etiquetas.ts";
 
 export const CONFIG = {
@@ -9,9 +10,14 @@ export const CONFIG = {
   penCiudad: 0.8,       // distinta ciudad: el café es en persona, cuenta menos (no se descarta: hay ciudades con 1-2 personas)
   bonusEmpresa: 0.25,   // B trabaja en una empresa objetivo de A (P26)
   bonusAval: 0.1,       // amigo de confianza en común
+  sinDominioReal: 0.5,   // lo mismo cuando quien ofrece llega por la entrevista (no por el kit)
   sinDominio: 0.25,      // mentoría, empleo... de alguien de otro área valen menos
   topK: 6,              // candidatos por persona que pasan a Claude y que cuentan para la demanda
-  novaAcepta: 0.5,      // valor fijo del lado de una persona de Nova (no conocemos lo que busca; contesta sola en la demo)
+  pesoObjetivo: 0.7,  // peso de lo que A BUSCA (rol/área/sector destino) frente a B: la experiencia de B cuenta como "puede ofrecer"
+  minAfinidad: 0.25,    // por debajo, B no tiene en serio nada de lo que A busca
+  sinObjetivo: 0.35,    // si B no tiene nada de lo que A busca: su valor se queda en esta fracción (casi nunca pasa τ)
+  pesoLadoReal: 0.65,   // peso de s(usuario←otro) en la media armónica cuando uno es de la entrevista y el otro del kit o de Nova
+  novaAcepta: 0.8,      // valor fijo del lado de una persona de Nova (no conocemos lo que busca; contesta sola en la demo)
   capacidad: 3,         // propuestas por semana
   capEstrella: 2,       // capacidad de los más demandados
   lambda: 0.3,
@@ -82,7 +88,8 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
     let cov = PESO_OFRECE[o.prioridad];
     // Un mentor tiene que ir por delante: un junior mentorizando a un senior vale poco.
     if (b.etiqueta === "mentoria" && nivel(B.persona.seniority) === "junior" && nivel(A.persona.seniority) === "senior") cov *= 0.3;
-    if (DEPENDE_DOMINIO.has(b.etiqueta) && !mismoDominio) cov *= b.etiqueta === "aprender_sector" ? 0 : cfg.sinDominio;
+    // Quien llega por la entrevista cuenta poco y su área sale de pocas líneas: su consejo cruzado vale la mitad, no un cuarto.
+    if (DEPENDE_DOMINIO.has(b.etiqueta) && !mismoDominio) cov *= b.etiqueta === "aprender_sector" ? 0 : /^R\d+$/.test(B.persona.id) ? cfg.sinDominio : cfg.sinDominioReal;
     const v = imp * cov;
     if (v <= 0) continue;
     cubiertas.push({ busca: b, ofrece: o, valor: v });
@@ -105,6 +112,15 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
   }
   // Pocos datos del otro lado: penalización suave (como el 1/n de OkCupid).
   if (B.et.ofrece.length <= 1) s *= 0.8;
+  // Objetivo de A (lo que busca, sin de dónde viene) frente a la experiencia de B (rol actual, puestos pasados, sector).
+  // Solo para quien llega por la entrevista: las 200 del kit ya tienen sus etiquetas y su caché.
+  if (!/^R\d+$/.test(A.persona.id)) {
+    const objetivo = objetivoDe(A.persona);
+    if (objetivo.length) {
+      const f = afinidad(objetivo, B.persona);
+      s = f >= cfg.minAfinidad ? (1 - cfg.pesoObjetivo) * s + cfg.pesoObjetivo * f : s * cfg.sinObjetivo;
+    }
+  }
   // Nova: ¿encaja B con lo que A busca, tal como lo entiende el agente de búsqueda de Nova?
   const crit = criteriosDe(A.persona);
   const nova = encajeNova(crit, B.persona);
@@ -123,6 +139,11 @@ export type Par = {
   va: Valor; vb: Valor;
 };
 
+// Peso del lado de quien busca (usuario de la entrevista) frente a una persona del kit o de Nova: el café es para él,
+// así que lo que cubre de lo que busca pesa más en el orden. El mínimo τ por lado se sigue exigiendo igual.
+const esReal = (id: string) => !/^R\d+$/.test(id) && !esNova(id);
+export const armonicaPonderada = (x: number, y: number, wx: number) => (x > 0 && y > 0 ? 1 / (wx / x + (1 - wx) / y) : 0);
+
 export const armonica = (x: number, y: number) => (x + y > 0 ? (2 * x * y) / (x + y) : 0);
 
 export function mutuo(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG): Par | null {
@@ -131,7 +152,8 @@ export function mutuo(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
   if (com.conocidos.get(A.persona.id)?.has(B.persona.id)) return null; // ya se conocen
   const va = valor(A, B, com, cfg);
   const vb = valor(B, A, com, cfg);
-  let h = armonica(va.s, vb.s);
+  const wa = esReal(A.persona.id) === esReal(B.persona.id) ? 0.5 : esReal(A.persona.id) ? cfg.pesoLadoReal : 1 - cfg.pesoLadoReal;
+  let h = wa === 0.5 ? armonica(va.s, vb.s) : armonicaPonderada(va.s, vb.s, wa);
   if (A.persona.ciudad !== B.persona.ciudad) h *= cfg.penCiudad;
   return {
     a: A.persona.id, b: B.persona.id, sa: va.s, sb: vb.s, h: Math.round(h * 1000) / 1000,

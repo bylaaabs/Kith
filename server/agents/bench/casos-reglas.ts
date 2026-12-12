@@ -18,7 +18,7 @@ const u = (id: string, rol: string, nivel: string, ciudad: string, busca: string
 export const CASOS: Caso[] = [
   {
     id: "U-C01", titulo: "Consultora de estrategia -> producto en fintech",
-    perfil: u("U-C01", "Consultora de estrategia", "Intermedio", "Madrid",
+    perfil: u("U-C01", "Consultora de estrategia", "", "Madrid",
       ["Busco pasar de consultoría a producto en una fintech: alguien que haya hecho ese salto y me cuente cómo"],
       ["Puedo ayudar con análisis de mercado y modelos de negocio"]),
     bueno: /product manager|product owner|head of product|\bcpo\b|fintech|pagos/, absurdo: /ingenier[oa] de caminos|arquitect|fisio|cociner|cocinero|sumiller|musico|guia tur|enferm/,
