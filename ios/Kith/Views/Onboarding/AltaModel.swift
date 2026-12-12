@@ -96,6 +96,8 @@ nonisolated struct BorradorAlta: Codable, Equatable, Sendable {
     var ofrece: [String] = []
     var ofreceDetalle = ""
     var regla: [String] = []
+    /// Lo que busca con sus palabras si no está en los chips (opcional en borradores viejos).
+    var buscaOtro: String?
     var indice = 0
 
     static let clave = "kith.alta.borrador"
@@ -111,12 +113,16 @@ nonisolated struct BorradorAlta: Codable, Equatable, Sendable {
 /// Se empieza sin cuenta: rol, busca, ofrece, regla y la carta (que se firma con Apple). La demo añade el nombre antes de firmar.
 @Observable
 final class AltaModel {
-    enum Paso: Hashable { case rol, busca, ofrece, regla, carta, nombre }
+    enum Paso: Hashable { case rol, busca, area, ofrece, regla, carta, nombre }
 
     /// Segmentos de la barra de progreso (el nombre de la demo cuenta como el último).
     static let segmentos = 5
 
-    private(set) var pasos: [Paso] = [.rol, .busca, .ofrece, .regla, .carta]
+    /// El área solo sale si algún chip de busca la necesita; el nombre, solo en la demo.
+    var pasos: [Paso] {
+        [.rol, .busca] + (necesitaArea ? [.area] : []) + [.ofrece, .regla, .carta] + (pideNombre ? [.nombre] : [])
+    }
+    private var pideNombre = false
     var indice = 0 { didSet { guardar() } }
 
     var nombre = ""
@@ -125,9 +131,13 @@ final class AltaModel {
     var buscaElegidas: [OpcionAlta] = [] { didSet { guardar() } }
     var buscaArea = "" { didSet { guardar() } }
     var buscaDetalle = "" { didSet { guardar() } }
+    /// "Otro" en busca: hasta 10 palabras con lo que no está en los chips.
+    var buscaOtro = "" { didSet { guardar() } }
     var ofreceElegidas: [OpcionAlta] = [] { didSet { guardar() } }
     var ofreceDetalle = "" { didSet { guardar() } }
     var reglaElegidas: [String] = [] { didSet { guardar() } }
+    /// La carta final ya se ha abierto (hasta entonces no salen los botones de firmar).
+    var cartaAbierta = false
     /// Error del servidor que hay que enseñar en el paso que toca.
     var errorPaso: [Paso: String] = [:]
 
@@ -155,6 +165,7 @@ final class AltaModel {
         buscaElegidas = b.busca.compactMap { t in OpcionesAlta.busca.first { $0.texto == t } }
         buscaArea = b.buscaArea
         buscaDetalle = b.buscaDetalle
+        buscaOtro = b.buscaOtro ?? ""
         ofreceElegidas = b.ofrece.compactMap { t in OpcionesAlta.ofrece.first { $0.texto == t } }
         ofreceDetalle = b.ofreceDetalle
         reglaElegidas = b.regla
@@ -163,7 +174,8 @@ final class AltaModel {
 
     var borrador: BorradorAlta {
         BorradorAlta(rol: rol, ciudad: ciudad, busca: buscaElegidas.map(\.texto), buscaArea: buscaArea, buscaDetalle: buscaDetalle,
-                     ofrece: ofreceElegidas.map(\.texto), ofreceDetalle: ofreceDetalle, regla: reglaElegidas, indice: indice)
+                     ofrece: ofreceElegidas.map(\.texto), ofreceDetalle: ofreceDetalle, regla: reglaElegidas,
+                     buscaOtro: buscaOtro.isEmpty ? nil : buscaOtro, indice: indice)
     }
 
     private func guardar() {
@@ -176,12 +188,14 @@ final class AltaModel {
 
     var paso: Paso { pasos[min(indice, pasos.count - 1)] }
     var esUltimo: Bool { indice >= pasos.count - 1 }
-    /// Segmentos llenos: la barra llega con el primero ya lleno.
-    var segmentosLlenos: Int { min(indice + 1, Self.segmentos) }
+    /// Segmentos llenos: la barra llega con el primero ya lleno. El área cuenta como parte de busca.
+    var segmentosLlenos: Int {
+        min(pasos.prefix(min(indice, pasos.count - 1) + 1).filter { $0 != .area }.count, Self.segmentos)
+    }
 
     /// La demo pide el nombre justo antes de firmar.
     func pedirNombre() {
-        if !pasos.contains(.nombre) { pasos.append(.nombre) }
+        pideNombre = true
         indice = pasos.count - 1
     }
 
@@ -189,7 +203,7 @@ final class AltaModel {
     func retroceder() {
         guard indice > 0 else { return }
         indice -= 1
-        if paso == .carta { pasos.removeAll { $0 == .nombre } }
+        if paso == .carta { pideNombre = false }
     }
 
     var areaLimpia: String { buscaArea.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -201,7 +215,8 @@ final class AltaModel {
             OpcionAlta(texto: o.texto, frase: o.frase(area: areaLimpia), ejemplo: o.ejemplo)
         }
     }
-    var busca: [String] { Frases.lista(elegidas: buscaConArea, detalle: buscaDetalle) }
+    var otroLimpio: String { buscaOtro.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var busca: [String] { Frases.lista(elegidas: buscaConArea, detalle: buscaDetalle) + (otroLimpio.isEmpty ? [] : [otroLimpio]) }
     var ofrece: [String] { Frases.lista(elegidas: ofreceElegidas, detalle: ofreceDetalle, coma: true) }
     var regla: String? { Frases.regla(reglaElegidas) }
     var rolLimpio: String { rol.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -209,9 +224,8 @@ final class AltaModel {
 
     /// Lo que se enseña en la carta: las respuestas con las palabras de la persona.
     var resumenBusca: String {
-        let t = buscaConArea.map(\.frase).joined(separator: ", ")
         let d = buscaDetalle.trimmingCharacters(in: .whitespacesAndNewlines)
-        return d.isEmpty ? t : (t.isEmpty ? d : "\(t), \(d)")
+        return ([buscaConArea.map(\.frase).joined(separator: ", "), d, otroLimpio].filter { !$0.isEmpty }).joined(separator: ", ")
     }
     var resumenOfrece: String { Self.resumen(ofreceElegidas, ofreceDetalle) }
     var resumenRegla: String? { reglaElegidas.first.map { $0.prefix(1).lowercased() + $0.dropFirst() } }
@@ -226,7 +240,8 @@ final class AltaModel {
     var puedeSeguir: Bool {
         switch paso {
         case .rol: !rolLimpio.isEmpty && !ciudadLimpia.isEmpty
-        case .busca: !busca.isEmpty && (!necesitaArea || !areaLimpia.isEmpty)
+        case .busca: !busca.isEmpty
+        case .area: !areaLimpia.isEmpty
         case .ofrece: !ofrece.isEmpty
         case .regla, .carta: true
         case .nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
@@ -250,6 +265,17 @@ final class AltaModel {
     static func alternado(_ lista: [OpcionAlta], _ o: OpcionAlta) -> [OpcionAlta] {
         if let i = lista.firstIndex(of: o) { return lista.enumerated().filter { $0.offset != i }.map(\.element) }
         return Array((lista + [o]).suffix(3))
+    }
+
+    static let maxPalabrasOtro = 10
+
+    static func palabras(_ texto: String) -> Int { texto.split(whereSeparator: \.isWhitespace).count }
+
+    /// Corta el texto en la décima palabra (deja escribir el espacio de después).
+    static func recortarPalabras(_ texto: String, max: Int = maxPalabrasOtro) -> String {
+        let palabras = texto.split(whereSeparator: \.isWhitespace)
+        guard palabras.count > max else { return texto }
+        return palabras.prefix(max).joined(separator: " ")
     }
 
     /// Pasa el error 400 del servidor al paso de busca u ofrece.
