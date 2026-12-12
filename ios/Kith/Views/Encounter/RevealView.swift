@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// 06 Tap y revelado: nombre, foto, empresa y la pregunta para empezar.
-/// Antes de la persona, una ceremonia corta (~1,3 s): los dos anillos de la marca se acercan, se solapan
-/// y se funden con un destello; entonces aparece la persona en escalón de 50 ms. Tiempos en `TiempoRevelado`.
+/// 06 Tap y revelado: la servilleta con "Era [nombre]", su papel y la pregunta para empezar.
+/// Antes de la ficha, una ceremonia corta (~1,3 s): las dos tazas de Poso se acercan y brindan, se funden con
+/// un destello y aparece la ficha en escalón de 50 ms. Tiempos en `TiempoRevelado`.
 /// Con «Reducir movimiento» solo hay fundido y un pulso. VoiceOver no lee a la persona hasta que aparece.
 struct RevealView: View {
     let conexion: Conexion
@@ -17,95 +17,115 @@ struct RevealView: View {
         static func < (a: Fase, b: Fase) -> Bool { a.rawValue < b.rawValue }
     }
 
-    private static let tamano: CGFloat = 142
+    private static let tamano: CGFloat = 120
     private var visible: Bool { fase == .persona }
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Conexión hecha")
-                .font(.kith(.subheadline, .semibold))
-                .foregroundStyle(Theme.accent)
-                .padding(.top, 24)
-            ZStack {
-                anillos
-                PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 132)
-                    .padding(5)
-                    .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 3))
-                    .blur(radius: visible || reduceMotion ? 0 : 18)
-                    .scaleEffect(visible || reduceMotion ? 1 : 0.85)
-                    .aparece(visible, orden: 0, reduceMotion: reduceMotion)
-            }
-            .frame(width: Self.tamano, height: Self.tamano)
-            VStack(spacing: 4) {
-                Text(conexion.otra.nombre)
-                    .font(.kith(.largeTitle, .bold))
-                    .multilineTextAlignment(.center)
-                    .aparece(visible, orden: 1, reduceMotion: reduceMotion)
-                if !conexion.otra.puesto.isEmpty {
-                    Text(conexion.otra.puesto)
-                        .font(.kith(.body))
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .aparece(visible, orden: 2, reduceMotion: reduceMotion)
+        ZStack {
+            Theme.azul.ignoresSafeArea()
+            tazas
+            VStack(spacing: 20) {
+                ScrollView {
+                    servilleta
+                        .padding(.top, 36)
+                        .padding(.bottom, 12)
                 }
-                if !conexion.otra.empresa.isEmpty {
-                    Text(conexion.otra.empresa)
-                        .font(.kith(.body, .semibold))
-                        .multilineTextAlignment(.center)
-                        .aparece(visible, orden: 3, reduceMotion: reduceMotion)
-                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+                Button("Guardar en mis kith", action: onSave)
+                    .buttonStyle(.kithPrimarySobreClaro)
+                    .aparece(visible, orden: 6, reduceMotion: reduceMotion)
             }
-
-            if let pregunta = conexion.pregunta {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Empieza por aquí").sectionLabel()
-                    Text("«\(pregunta)»").font(.kith(.title3, .semibold))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .kithCard()
-                .aparece(visible, orden: 4, reduceMotion: reduceMotion)
-            }
-
-            HStack(spacing: 8) {
-                InfoTile(systemImage: "mappin", text: conexion.donde)
-                InfoTile(systemImage: "calendar", text: Formato.dia(conexion.cuando))
-                InfoTile(systemImage: "checkmark.shield", text: "Verificado en persona")
-            }
-            .aparece(visible, orden: 5, reduceMotion: reduceMotion)
-
-            Spacer(minLength: 8)
-            Button("Guardar en mi red", action: onSave)
-                .buttonStyle(.kithPrimary)
-                .aparece(visible, orden: 6, reduceMotion: reduceMotion)
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 8)
         }
-        .padding(.horizontal, Theme.margin)
-        .padding(.bottom, 8)
         .task { await ceremonia() }
         .accessibilityElement(children: .contain)
     }
 
-    /// Turquesa y coral, como el logo: lejos → solapados → uno solo con destello → se apagan bajo el avatar.
-    private var anillos: some View {
+    /// El papel: "Era [nombre]" grande, su papel, la pregunta y lo que sigue tapado.
+    private var servilleta: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            (Text("Era ") + Text(conexion.otra.nombre))
+                .font(.kithDisplay(40, .heavy, relativeTo: .largeTitle))
+                .foregroundStyle(Theme.noche)
+                .lineLimit(3)
+                .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
+                .scaleEffect(visible || reduceMotion ? 1 : 1.12, anchor: .leading)
+                .aparece(visible, orden: 1, reduceMotion: reduceMotion, muelle: true)
+            if !papel.isEmpty {
+                Text(papel)
+                    .font(.kithTexto(17, .medium))
+                    .foregroundStyle(Theme.noche)
+                    .padding(.top, 6)
+                    .aparece(visible, orden: 2, reduceMotion: reduceMotion)
+            }
+            if let pregunta = conexion.pregunta {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Empieza por aquí").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
+                    Text("«\(pregunta)»").font(.kithDisplay(18, .bold, relativeTo: .headline)).foregroundStyle(Theme.noche)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 18)
+                .aparece(visible, orden: 3, reduceMotion: reduceMotion)
+            }
+            VStack(spacing: 0) {
+                FilaTicket(etiqueta: "Dónde", divisor: false) {
+                    Text(conexion.donde).font(.kithTexto(15, .medium)).foregroundStyle(Theme.noche).lineLimit(1)
+                }
+                FilaTicket(etiqueta: "Cuándo") {
+                    Text(Formato.dia(conexion.cuando)).font(.kithDato(14, .medium, relativeTo: .footnote)).foregroundStyle(Theme.noche)
+                }
+                FilaTicket(etiqueta: "Teléfono") { BarraTapada(fraccion: 1).frame(width: 110) }
+                FilaTicket(etiqueta: "Correo") { BarraTapada(fraccion: 1).frame(width: 138) }
+            }
+            .padding(.top, 14)
+            .aparece(visible, orden: 4, reduceMotion: reduceMotion)
+            Text("Teléfono y correo: en la app, solo si esa persona los ha querido compartir.")
+                .font(.kithTexto(13))
+                .foregroundStyle(Theme.pizarra)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+                .aparece(visible, orden: 5, reduceMotion: reduceMotion)
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white, in: .rect(cornerRadius: 14))
+        .rotationEffect(.degrees(reduceMotion ? 0 : -0.8))
+        .opacity(visible ? 1 : 0)
+        .offset(y: visible || reduceMotion ? 0 : 24)
+        .animation(reduceMotion ? .easeOut(duration: 0.35) : .spring(duration: 0.55, bounce: 0.2), value: visible)
+        .allowsHitTesting(visible)
+        .accessibilityHidden(!visible)
+    }
+
+    private var papel: String {
+        [conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// Las dos tazas de Poso: lejos, brindan, se funden con un destello y se apagan bajo la ficha.
+    private var tazas: some View {
         let separacion: CGFloat = switch fase {
-        case .lejos: 92
-        case .juntos: 36
+        case .lejos: 110
+        case .juntos: 46
         case .fundidos, .persona: 0
         }
         return ZStack {
             Circle()
-                .fill(Theme.accent)
-                .blur(radius: 30)
-                .opacity(fase == .fundidos ? 0.55 : 0)
-                .scaleEffect(fase >= .fundidos ? 1.15 : 0.6)
-            Circle()
-                .strokeBorder(Theme.accent, lineWidth: fase >= .fundidos ? 3 : 6)
+                .fill(Color.white)
+                .blur(radius: 34)
+                .frame(width: Self.tamano * 1.4, height: Self.tamano * 1.4)
+                .opacity(fase == .fundidos ? 0.8 : 0)
+                .scaleEffect(fase >= .fundidos ? 1.2 : 0.6)
+            PosoView(size: Self.tamano)
+                .rotationEffect(.degrees(fase == .juntos ? -5 : 0))
                 .offset(x: -separacion)
-            Circle()
-                .strokeBorder(Theme.accentAlt, lineWidth: fase >= .fundidos ? 3 : 6)
+            PosoView(size: Self.tamano)
+                .rotationEffect(.degrees(fase == .juntos ? 5 : 0))
                 .offset(x: separacion)
-                .blendMode(.screen)
         }
-        .frame(width: Self.tamano, height: Self.tamano)
+        .frame(height: Self.tamano)
         .opacity(fase == .persona || reduceMotion ? 0 : 1)
         .scaleEffect(fase == .persona ? 1.08 : 1)
         .accessibilityHidden(true)
@@ -131,44 +151,23 @@ struct RevealView: View {
     }
 
     private func anunciar() {
-        AccessibilityNotification.Announcement("Conexión hecha con \(conexion.otra.nombre)").post()
+        AccessibilityNotification.Announcement("Era \(conexion.otra.nombre)").post()
     }
 }
 
 private extension View {
     /// Escalón del revelado: cada pieza entra `orden × 50 ms` después de la foto. Oculta (también para
     /// VoiceOver y para tocar) hasta que le toca. Con «Reducir movimiento», fundido sin desplazamiento.
-    func aparece(_ visible: Bool, orden: Int, reduceMotion: Bool) -> some View {
+    func aparece(_ visible: Bool, orden: Int, reduceMotion: Bool, muelle: Bool = false) -> some View {
         opacity(visible ? 1 : 0)
             .offset(y: visible || reduceMotion ? 0 : 10)
             .animation(
                 reduceMotion
                     ? .easeOut(duration: 0.35)
-                    : .spring(duration: 0.5, bounce: 0.1).delay(Double(orden) * TiempoRevelado.escalon),
+                    : .spring(duration: 0.5, bounce: muelle ? 0.3 : 0.1).delay(Double(orden) * TiempoRevelado.escalon),
                 value: visible)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
-    }
-}
-
-private struct InfoTile: View {
-    let systemImage: String
-    let text: String
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: systemImage).foregroundStyle(Theme.textSecondary)
-            Text(text)
-                .font(.kith(.caption))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, minHeight: 72)
-        .padding(.horizontal, 6)
-        .background(Theme.surface, in: .rect(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.line))
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -182,7 +181,9 @@ struct RatingView: View {
     var body: some View {
         VStack(spacing: 20) {
             Spacer()
-            PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 72)
+            PosoView(size: 88)
+                .scaleEffect(sent == true ? 1.1 : 1)
+                .animation(.spring(duration: 0.28, bounce: 0.4), value: sent)
             Text("¿Os ha servido?")
                 .font(.kith(.largeTitle, .bold))
             Text("Es privado: \(conexion.otra.nombre.split(separator: " ").first.map(String.init) ?? "la otra persona") no lo verá. Sirve para afinar tus próximas propuestas.")

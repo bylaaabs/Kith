@@ -1,6 +1,6 @@
 import XCTest
 
-/// Sin servidor la app no cae a datos de ejemplo: enseña el aviso con Reintentar y el acceso a Yo › Servidor.
+/// Sin servidor la app no cae a datos de ejemplo: enseña el aviso con "Probar otra vez".
 final class QuedadaSinServidorUITests: XCTestCase {
     /// Puerto cerrado: el servidor nunca responde.
     private let sinServidor = ["-kith.serverURL", "http://127.0.0.1:9"]
@@ -13,22 +13,16 @@ final class QuedadaSinServidorUITests: XCTestCase {
         app.launchArguments = sinServidor + ["-kith.paso", "listo"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["No hay conexión con el servidor"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Reintentar"].exists)
-        XCTAssertTrue(app.buttons["Yo › Servidor"].exists)
+        XCTAssertTrue(app.staticTexts["No hemos podido cargar tu café"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Probar otra vez"].exists)
         // Ni tarjetas de propuesta ni quedadas.
-        XCTAssertFalse(app.buttons["Quiero conocerte"].exists)
+        XCTAssertFalse(app.buttons["Aceptar el café"].exists)
         XCTAssertFalse(app.staticTexts["Esta semana"].exists)
         attach(app, "sin-servidor")
 
-        // Reintentar sigue sin servidor y no cambia nada.
-        app.buttons["Reintentar"].tap()
-        XCTAssertTrue(app.staticTexts["No hay conexión con el servidor"].waitForExistence(timeout: 8))
-
-        // Acceso a Yo › Servidor.
-        app.buttons["Yo › Servidor"].tap()
-        XCTAssertTrue(app.buttons["Probar"].waitForExistence(timeout: 5))
-        attach(app, "yo-servidor")
+        // Probar otra vez sigue sin servidor y no cambia nada.
+        app.buttons["Probar otra vez"].tap()
+        XCTAssertTrue(app.staticTexts["No hemos podido cargar tu café"].waitForExistence(timeout: 8))
     }
 
     @MainActor

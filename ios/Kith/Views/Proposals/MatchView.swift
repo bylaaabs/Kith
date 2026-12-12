@@ -24,32 +24,19 @@ struct MatchView: View {
     var body: some View {
         VStack(spacing: 28) {
             Spacer()
-            ZStack {
-                Circle()
-                    .strokeBorder(Theme.accent, lineWidth: 10)
-                    .frame(width: 130, height: 130)
-                    .offset(x: juntos ? -38 : -170)
-                Circle()
-                    .strokeBorder(Theme.accentAlt, lineWidth: 10)
-                    .frame(width: 130, height: 130)
-                    .offset(x: juntos ? 38 : 170)
-                    .blendMode(.screen)
-            }
-            .scaleEffect(propuestaKith == nil ? 1 : 0.6)
-            .frame(height: propuestaKith == nil ? 150 : 90)
-            .accessibilityHidden(true)
+            DosTazas(size: propuestaKith == nil ? 104 : 76, juntas: juntos)
+                .frame(height: propuestaKith == nil ? 124 : 90)
 
             VStack(spacing: 10) {
-                Text("¡Os queréis conocer los dos!")
-                    .font(propuestaKith == nil ? .kith(.largeTitle) : .kith(.title))
+                Text("Os toca un café.")
+                    .font(.kithDisplay(propuestaKith == nil ? 36 : 30, .heavy, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.noche)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
-                Text(propuestaKith == nil
-                     ? "\(propuesta.otro.rol) también ha dicho que sí. Os veis en persona y, al juntar los iPhone, sabréis quiénes sois."
-                     : "\(propuesta.otro.rol) también ha dicho que sí. Al juntar los iPhone sabréis quiénes sois.")
+                Text("\(propuesta.otro.rol) también ha dicho que sí. Os veis en el bar y, al juntar los iPhone, sabéis quién es.")
                     .fixedSize(horizontal: false, vertical: true)
-                    .font(.kith(.body))
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.kithTexto(16))
+                    .foregroundStyle(Theme.noche)
                     .multilineTextAlignment(.center)
             }
             .opacity(texto ? 1 : 0)
@@ -57,18 +44,18 @@ struct MatchView: View {
             Spacer()
             VStack(spacing: 12) {
                 if let q = propuestaKith {
-                    PropuestaKithCard(quedada: q, ocupado: ocupado, alturaMapa: 96, onAceptar: { Task { await aceptar(q) } },
+                    PropuestaKithCard(quedada: q, ocupado: ocupado, onAceptar: { Task { await aceptar(q) } },
                                       onCambiar: onCambiar ?? onElegir)
                     if q.yoAcepto == true {
-                        Button("Ver la quedada", action: onElegir).buttonStyle(.kithPrimary)
+                        Button("Ver la quedada", action: onElegir).buttonStyle(.kithPrimarySobreClaro)
                     }
                 } else {
-                    Button("Elegir sitio y hora", systemImage: "mappin.and.ellipse", action: onElegir)
-                        .buttonStyle(.kithPrimary)
+                    Button("Elegir sitio y hora", action: onElegir)
+                        .buttonStyle(.kithPrimarySobreClaro)
                 }
-                Button("Luego", action: onCerrar)
+                Button("Ahora no", action: onCerrar)
                     .font(.kith(.headline))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.noche)
                     .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
             }
             .opacity(texto ? 1 : 0)
@@ -76,10 +63,7 @@ struct MatchView: View {
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            RadialGradient(colors: [Theme.accent.opacity(0.35), Theme.background], center: .center, startRadius: 10, endRadius: 420)
-                .ignoresSafeArea()
-        }
+        .background(Theme.azul.ignoresSafeArea())
         .sensoryFeedback(.success, trigger: juntos)
         .animation(.smooth, value: quedada)
         .task {
@@ -128,11 +112,11 @@ struct EventoAvisoSheet: View {
                 }
                 .font(.kith(.body))
             }
-            Text("Agita el iPhone a la vez que alguien y te decimos si os conviene hablar. A ciegas, como siempre.")
+            Text("Agita a la vez que alguien. Te decimos por qué os conviene un café.")
                 .font(.kith(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
-            Button("Entrar al evento", systemImage: "arrow.right.circle.fill", action: onEntrar)
+            Button("Ver quién hay", action: onEntrar)
                 .buttonStyle(.kithPrimary)
         }
         .padding(Theme.margin)
