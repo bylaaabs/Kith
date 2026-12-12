@@ -5,6 +5,8 @@ struct MeetupDetailView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let quedadaId: String
+    /// Se abrió desde «He llegado» en la lista: marca la llegada en cuanto carga.
+    var llegarAlAbrir = false
 
     @State private var quedada: Quedada?
     @State private var localId: String?
@@ -21,6 +23,7 @@ struct MeetupDetailView: View {
     /// Tier B: proponer, la otra persona llega.
     @State private var aterrizajes = 0
     @State private var juntas = false
+    @State private var llegadaAlAbrirHecha = false
     /// Ids de quedadas ya celebradas, separados por comas: el pico no se repite al volver a abrirlas.
     @AppStorage("kith.quedadas.selladas") private var selladas = ""
 
@@ -80,6 +83,7 @@ struct MeetupDetailView: View {
         .sensoryFeedback(Haptics.pico, trigger: sellado) { _, s in s }
         .sensoryFeedback(Haptics.aterriza, trigger: aterrizajes)
         .task { await cargar() }
+        .task { if await ZonaKith.shared.actualizar(app) { await cargarSilencioso() } }
         .task(id: esperando) {
             while esperando, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1.5))
@@ -364,6 +368,10 @@ struct MeetupDetailView: View {
         if localId == nil { localId = q.local?.id ?? q.locales.first?.id }
         if hora == nil { hora = q.hora }
         if hora == nil { hora = Self.horas().first?.iso }
+        if llegarAlAbrir, !llegadaAlAbrirHecha, q.estado == .confirmada || q.estado == .llegado {
+            llegadaAlAbrirHecha = true
+            llegar(q)
+        }
         #if DEBUG
         if DebugNav.abrir == "cambiar" { cambiando = true }
         if ["buscar", "juntos"].contains(DebugNav.abrir ?? "") {
@@ -455,10 +463,12 @@ struct LocalCard: View {
                     .font(.kithTexto(15, .semibold))
                     .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
                     .lineLimit(1)
-                Text("\(max(local.minutosA, local.minutosB)) min para los dos")
-                    .font(.kithDato(15, .semibold, relativeTo: .footnote))
-                    .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
-                    .lineLimit(1)
+                if let minutos = local.textoMinutos {
+                    Text(minutos)
+                        .font(.kithDato(15, .semibold, relativeTo: .footnote))
+                        .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             Image(systemName: selected ? "checkmark.circle.fill" : "circle")

@@ -291,6 +291,7 @@ struct QuedadaHero: View {
     @State private var enCalendario = false
     /// Ruta a pie y brújula dentro de la app (nada abre Apple Maps).
     @State private var ruta = false
+    @State private var llegarAlCerrar = false
     /// Sube cada vez que se guarda el evento: vibra solo al guardar, no al abrir una quedada que ya estaba.
     @State private var guardados = 0
 
@@ -335,8 +336,13 @@ struct QuedadaHero: View {
             if DebugNav.abrir == "ruta", mostrarPregunta, quedada.local != nil { ruta = true }
             #endif
         }
-        .fullScreenCover(isPresented: $ruta) {
-            if let local = quedada.local { RutaView(local: local) }
+        // «He llegado» dentro de la ruta: se marca al cerrarse la ruta (la búsqueda se abre encima del ticket, no de la ruta).
+        .fullScreenCover(isPresented: $ruta, onDismiss: {
+            guard llegarAlCerrar else { return }
+            llegarAlCerrar = false
+            (onLlegado ?? onAbrir)()
+        }) {
+            if let local = quedada.local { RutaView(local: local, onLlegado: { llegarAlCerrar = true }) }
         }
         .sensoryFeedback(Haptics.confirmar, trigger: guardados)
         .sheet(isPresented: $calendario) {
