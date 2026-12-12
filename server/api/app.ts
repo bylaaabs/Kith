@@ -74,8 +74,14 @@ export async function crearApp(o: Opciones = {}) {
       empresasObjetivo: [], empresaActual: null, historial: [], contratando: "", mensajesMes: "",
     };
   }
+  // El motor filtra por `comunidades`; aquí se rellenan en cada persona (kit y usuarios reales).
+  const comunidadesPorId = () => new Map((q("SELECT id, comunidades FROM usuarios").all() as Fila[]).map((u) => [u.id as string, json(u.comunidades)]));
   const fuente = {
-    personas: () => [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit = 0").all() as Fila[]).map(personaDeUsuario)],
+    personas: () => {
+      const com = comunidadesPorId();
+      return [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit = 0").all() as Fila[]).map(personaDeUsuario)]
+        .map((p) => ({ ...p, comunidades: com.get(p.id) ?? [] }));
+    },
     relaciones: dataset.relaciones,
   };
   const motor: MotorConEstado = await crearMotor({ demo: cfg.demo, fuente, timeoutMs: o.motorTimeoutMs });
@@ -222,7 +228,9 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
     const ya = new Set(actuales.map((p) => otroDe(p, yo)));
-    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
+    // Última barrera: solo gente de tu comunidad, con el motor que sea.
+    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo))
+      .filter((pm) => pm.a === yo && pm.b !== yo && compartenComunidad(db, yo, pm.b));
     let hueco = POR_SEMANA - actuales.length;
     for (const pm of lista) {
       if (hueco <= 0) break;
@@ -363,8 +371,9 @@ export async function crearApp(o: Opciones = {}) {
     q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(evento, yo, ahora());
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
     const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
-    const par = q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(en - ?) <= ? AND recibido >= ?
-                   ORDER BY ABS(en - ?) LIMIT 1`).get(evento, yo, t, cfg.ventanaAgitar, ahora() - 15000, t) as Fila | undefined;
+    const par = (q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(en - ?) <= ? AND recibido >= ?
+                   ORDER BY ABS(en - ?)`).all(evento, yo, t, cfg.ventanaAgitar, ahora() - 15000, t) as Fila[])
+      .find((f) => compartenComunidad(db, yo, f.usuario));
     if (par) await emparejarAgitados(evento, fila, yo, par.usuario, par.id);
     else {
       const fin = Date.now() + cfg.esperaAgitar;
@@ -375,7 +384,7 @@ export async function crearApp(o: Opciones = {}) {
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
       if (!f.con && cfg.kitAgita) {
-        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter(esAuto);
+        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id));
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
@@ -557,7 +566,7 @@ export async function crearApp(o: Opciones = {}) {
         const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
         const ya = new Set<string>();
         for (const pm of ((await motor.proponerSemana(sala)).get(yo) ?? []).map((x) => desde(x, yo)).slice(0, POR_SEMANA)) {
-          if (pm.b === yo || ya.has(pm.b)) continue;
+          if (pm.b === yo || ya.has(pm.b) || !compartenComunidad(db, yo, pm.b)) continue;
           ya.add(pm.b);
           insertarPropuesta(pm, { evento: ev });
         }
