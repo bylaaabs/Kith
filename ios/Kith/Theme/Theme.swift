@@ -5,15 +5,15 @@ enum Theme {
     static let appName = "kith"
 
     // Marca Kith (#57 y #67): azul Nova sobre noche; la otra persona en blanco y cielo.
-    static let background = Color(hex: 0x050B14)   // noche de fondo, la de los fondos del kit
-    static let surface = Color(hex: 0x0A1828)
-    static let surface2 = Color(hex: 0x12243A)
-    static let line = Color(hex: 0xAAD8FF).opacity(0.22)
+    static let background = Color(hex: 0x03192E)   // noche del kit (tokens.css): más azul que #050B14
+    static let surface = Color(hex: 0x0A2A47)
+    static let surface2 = Color(hex: 0x123C60)
+    static let line = Color(hex: 0x1F4D78)
     static let accent = Color(hex: 0x1193FF)       // azul Nova: tú y la acción. 6,2:1 sobre noche
     static let onAccent = Color(hex: 0x03192E)     // texto sobre azul: 5,6:1 (el blanco no pasa AA)
     /// Segundo lado del encaje ("lo que gana la otra persona"): cielo.
     static let accentAlt = Color(hex: 0xAAD8FF)
-    static let accentDeep = Color(hex: 0x0B4C8F)
+    static let accentDeep = Color(hex: 0x066ABD)
     static let noche = Color(hex: 0x03192E)
     static let cielo = Color(hex: 0xAAD8FF)
     // Nombres del tema de Antonio (ronda 3), que usan sus pantallas.
@@ -51,9 +51,9 @@ enum KithFondo: String {
 extension View {
     func kithFondo(_ fondo: KithFondo) -> some View {
         background {
-            Image(fondo.rawValue)
-                .resizable()
-                .scaledToFill()
+            // Fondo liso azul noche: Ángel ve los fondos del kit demasiado oscuros. Vuelven cuando Astra
+            // entregue unos con más luz (#57); `fondo` se conserva para entonces.
+            Theme.background
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
         }
