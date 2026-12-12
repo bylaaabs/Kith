@@ -12,7 +12,7 @@ private func quedada(_ estado: EstadoQuedada, por: String? = nil, porMi: Bool? =
                      yoAcepto: Bool? = nil, otroAcepto: Bool? = nil) -> Quedada {
     Quedada(id: "Q-T", propuestaId: "P-T", otro: Ficha(rol: "Rol", nivel: "Nivel", ciudad: "Ciudad", sector: "Sector", distanciaKm: nil),
             locales: [localA, localB], local: estado == .eligiendo ? nil : localA,
-            hora: estado == .eligiendo ? nil : "2026-12-14T17:00:00Z", propuestaPorMi: porMi, estado: estado,
+            hora: estado == .eligiendo ? nil : "2036-12-14T17:00:00Z", propuestaPorMi: porMi, estado: estado,
             yoLlegado: false, otroLlegado: false, otroNiToken: nil, pregunta: "¿Pregunta?",
             propuestaPor: por, yoAcepto: yoAcepto, otroAcepto: otroAcepto)
 }
@@ -55,5 +55,26 @@ struct TurnoQuedadaTests {
         #expect(q.propuestaPorMi == true && q.propuestaPor == "yo")
         #expect(q.yoAcepto == nil && q.otroAcepto == nil)
         #expect(!q.turno.esMio)
+    }
+
+    @Test func confirmadaQuePasoSinVerosTeToca() {
+        var q = quedada(.confirmada)
+        let despues = Formato.fecha(q.hora)!.addingTimeInterval(4 * 3600)
+        #expect(!q.noLlegasteis(ahora: despues.addingTimeInterval(-2 * 3600)))
+        #expect(q.noLlegasteis(ahora: despues))
+        q.pasada = true
+        #expect(q.turno == .teToca("No llegasteis a veros"))
+        #expect(q.sePuedeCambiar)
+    }
+
+    @Test func cambiarYCancelar() {
+        #expect(quedada(.confirmada).sePuedeCambiar)
+        var llegado = quedada(.llegado)
+        llegado.yoLlegado = true
+        #expect(!llegado.sePuedeCambiar)
+        #expect(llegado.sePuedeCancelar)
+        #expect(!quedada(.conectados).sePuedeCancelar && !quedada(.cancelada).sePuedeCancelar)
+        let c = llegado.cancelando()
+        #expect(c.estado == .cancelada && !c.yoLlegado)
     }
 }

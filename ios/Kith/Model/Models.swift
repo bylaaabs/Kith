@@ -108,9 +108,19 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var otroAcepto: Bool? = nil
     /// v1.3: `false` en las quedadas directas que nacen de una presentación (sin pantalla a ciegas).
     var aCiegas: Bool? = nil
+    /// v1.5: horas que se pueden proponer (franjas de los dos, 14 días, en orden). Solo mientras se puede cambiar.
+    var huecos: [HuecoQuedada]? = nil
+    /// v1.5: confirmada y la hora pasó hace más de 3 h sin veros.
+    var pasada: Bool? = nil
 
     var esACiegas: Bool { aCiegas != false }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
+}
+
+/// Una hora que se puede proponer; `comun`: les va bien a los dos.
+nonisolated struct HuecoQuedada: Codable, Hashable, Sendable {
+    var hora: String
+    var comun: Bool
 }
 
 nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {

@@ -17,6 +17,8 @@ nonisolated protocol KithService: Sendable {
     func proponer(quedada id: String, localId: String, hora: String) async throws -> Quedada
     func confirmar(quedada id: String) async throws -> Quedada
     func llegado(quedada id: String, niToken: String?) async throws -> Quedada
+    /// "No puedo ir": la cancela para los dos (no se dice quién).
+    func cancelar(quedada id: String) async throws -> Quedada
     func tap(con otroId: String) async throws -> RespuestaTap
     func red() async throws -> [Conexion]
     func valorar(conexion id: String, servido: Bool) async throws -> Conexion

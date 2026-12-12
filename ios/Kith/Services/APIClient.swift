@@ -99,6 +99,10 @@ nonisolated struct APIClient: KithService {
         try await post("/api/quedadas/\(esc(id))/confirmar", Empty())
     }
 
+    func cancelar(quedada id: String) async throws -> Quedada {
+        try await post("/api/quedadas/\(esc(id))/cancelar", Empty())
+    }
+
     func llegado(quedada id: String, niToken: String?) async throws -> Quedada {
         struct In: Encodable { let niToken: String? }
         return try await post("/api/quedadas/\(esc(id))/llegado", In(niToken: niToken))
