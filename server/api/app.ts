@@ -53,6 +53,29 @@ function texto(v: unknown, campo: string, max: number, vacioOk = false): string 
   return t;
 }
 const textoOpc = (v: unknown, campo: string, max: number) => (v == null ? "" : texto(v, campo, max, true));
+// Contacto que la persona decide dar a sus kith (solo se ve después del tap). "" o null lo quita.
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export function normalizarContacto(v: unknown, previo: { linkedin?: string; email?: string }): { linkedin?: string; email?: string } {
+  if (v === null) return {};
+  if (typeof v !== "object" || Array.isArray(v)) return falla(400, "contacto tiene que ser { linkedin?, email? }.");
+  const c = v as Record<string, unknown>, sale = { ...previo };
+  if ("linkedin" in c) {
+    const t = textoOpc(c.linkedin, "linkedin", 200);
+    if (!t) delete sale.linkedin;
+    else {
+      const usuario = t.replace(/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+      if (!/^[\p{L}\p{N}_%-]{3,100}$/u.test(usuario)) falla(400, "Ese LinkedIn no parece válido: pega tu enlace linkedin.com/in/…");
+      sale.linkedin = `https://www.linkedin.com/in/${usuario}`;
+    }
+  }
+  if ("email" in c) {
+    const t = textoOpc(c.email, "email", 254).toLowerCase();
+    if (!t) delete sale.email;
+    else if (!RE_EMAIL.test(t)) falla(400, "Ese correo no parece válido.");
+    else sale.email = t;
+  }
+  return sale;
+}
 function listaTextos(v: unknown, campo: string, max = 400): string[] {
   if (!Array.isArray(v)) return falla(400, `${campo} tiene que ser una lista de frases.`);
   return v.slice(0, 20).map((t) => (typeof t === "string" ? t.slice(0, max) : falla(400, `${campo} tiene que ser una lista de frases.`)));
@@ -233,6 +256,7 @@ export async function crearApp(o: Opciones = {}) {
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
       disponibilidad: disponibilidadDe(u.id),
       comunidades: comunidadesDe(db, u.id).map(nombreComunidad),
+      ...(Object.keys(contactoDe(u)).length ? { contacto: contactoDe(u) } : {}),
       // Cuenta entrada con "Entrar con la demo" (persona del kit): la app solo enseña los sellos de verificación en ese modo.
       // Demo: persona del kit o cuenta creada con "Entrar con la demo" (apple_user "demo-…").
       ...(u.kit || String(u.apple_user ?? "").startsWith("demo-") ? { demo: true } : {}),
@@ -259,6 +283,12 @@ export async function crearApp(o: Opciones = {}) {
     return { id, nombre: u.nombre, ...(u.foto_url ? { foto_url: u.foto_url } : {}), puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad };
   }
   const otroDe = (fila: Fila, yo: string) => (fila.a === yo ? fila.b : fila.a);
+  function contactoDe(u: Fila | undefined): { linkedin?: string; email?: string } {
+    try {
+      const c = JSON.parse(u?.contacto ?? "{}");
+      return { ...(typeof c?.linkedin === "string" ? { linkedin: c.linkedin } : {}), ...(typeof c?.email === "string" ? { email: c.email } : {}) };
+    } catch { return {}; }
+  }
 
   function etiquetasDe(id: string): Etiquetado {
     const ya = etiquetasEnCache(id);
@@ -334,11 +364,17 @@ export async function crearApp(o: Opciones = {}) {
   }
   function verConexion(c: Fila, yo: string) {
     const mio = c.a === yo ? c.servido_a : c.servido_b;
-    const comunidad = comunidadEnComun(db, yo, otroDe(c, yo));
+    const otro = otroDe(c, yo);
+    // La guardada al conectar (la del encuentro); las de antes de guardarla, la primera en común.
+    const comunidad = c.comunidad || comunidadEnComun(db, yo, otro);
+    const contacto = contactoDe(usuario(otro)); // solo lo que la otra persona decidió dar, y solo tras el tap
+    const presenta = c.origen === "presentacion" && c.quedada_id
+      ? (q("SELECT presenta FROM presentaciones WHERE quedada_id = ? LIMIT 1").get(c.quedada_id) as Fila | undefined)?.presenta : undefined;
     return {
       ...(comunidad ? { comunidad } : {}),
-      id: c.id, otra: revelada(otroDe(c, yo)), donde: c.donde, cuando: c.cuando,
+      id: c.id, otra: { ...revelada(otro), ...(Object.keys(contacto).length ? { contacto } : {}) }, donde: c.donde, cuando: c.cuando,
       ...(c.pregunta ? { pregunta: c.pregunta } : {}), ...(mio === null || mio === undefined ? {} : { servido: !!mio }), origen: c.origen,
+      ...(presenta && presenta !== yo && usuario(presenta) ? { presentada_por: { id: presenta, nombre: usuario(presenta)!.nombre } } : {}),
     };
   }
 
@@ -511,8 +547,8 @@ export async function crearApp(o: Opciones = {}) {
       if (ev) { origen = "evento"; donde = ev.lugar; }
     }
     const id = nuevoId("C");
-    q("INSERT INTO conexiones (id, a, b, donde, cuando, pregunta, origen, quedada_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, yo, otro, donde, new Date(ahora()).toISOString(), pregunta, origen, x?.id ?? null);
+    q("INSERT INTO conexiones (id, a, b, donde, cuando, pregunta, origen, quedada_id, comunidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, yo, otro, donde, new Date(ahora()).toISOString(), pregunta, origen, x?.id ?? null, comunidadEnComun(db, yo, otro) ?? null);
     return q("SELECT * FROM conexiones WHERE id = ?").get(id) as Fila;
   }
 
@@ -732,10 +768,14 @@ export async function crearApp(o: Opciones = {}) {
 
     ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
 
-    // Por ahora solo cambia la disponibilidad (franjas de HUECOS en huecos.ts).
+    // Disponibilidad (franjas de HUECOS en huecos.ts) y/o el contacto que das a tus kith.
     ["PUT", /^\/api\/yo$/, ({ yo, body }) => {
-      if (!Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
-      q("UPDATE usuarios SET disponibilidad = ? WHERE id = ?").run(JSON.stringify(normalizarDisponibilidad(body.disponibilidad)), yo);
+      const hayDisp = body.disponibilidad !== undefined, hayContacto = body.contacto !== undefined;
+      if (!hayDisp && !hayContacto) falla(400, "Falta disponibilidad (lista de franjas) o contacto.");
+      if (hayDisp && !Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
+      const contacto = hayContacto ? normalizarContacto(body.contacto, contactoDe(usuario(yo))) : undefined;
+      if (hayDisp) q("UPDATE usuarios SET disponibilidad = ? WHERE id = ?").run(JSON.stringify(normalizarDisponibilidad(body.disponibilidad)), yo);
+      if (contacto) q("UPDATE usuarios SET contacto = ? WHERE id = ?").run(Object.keys(contacto).length ? JSON.stringify(contacto) : null, yo);
       return verUsuario(usuario(yo)!);
     }],
 
@@ -822,6 +862,13 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/tap$/, ({ yo, body }) => {
       if (typeof body.con !== "string") falla(400, "Falta con: id del otro o de la quedada.");
       return tap(yo, body.con);
+    }],
+
+    // ¿Puede hacer tap ahora con alguien? Con una quedada confirmada o estando dentro del evento de hoy.
+    ["GET", /^\/api\/tap\/puedo$/, ({ yo }) => {
+      const quedada = !!q(`SELECT 1 FROM quedadas WHERE (a = ? OR b = ?) AND estado IN ('confirmada', 'llegado') LIMIT 1`).get(yo, yo);
+      const evento = !!q(`SELECT 1 FROM eventos e JOIN checkins c ON c.evento = e.id AND c.usuario = ? WHERE e.actual = 1`).get(yo);
+      return { puede: quedada || evento, motivo: evento ? "evento" : quedada ? "quedada" : null };
     }],
 
     ["GET", /^\/api\/red$/, ({ yo }) =>

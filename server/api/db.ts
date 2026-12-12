@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre TEXT NOT NULL, puesto TEXT NOT NULL DEFAULT '', empresa TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT '',
   sector TEXT NOT NULL DEFAULT '', nivel TEXT NOT NULL DEFAULT '', foto_url TEXT,
   busca TEXT NOT NULL DEFAULT '[]', ofrece TEXT NOT NULL DEFAULT '[]', regla TEXT, nova_importado INTEGER NOT NULL DEFAULT 0,
-  disponibilidad TEXT
+  disponibilidad TEXT, contacto TEXT
 );
 CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, usuario TEXT NOT NULL, creado INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS propuestas (
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS quedadas (
 );
 CREATE TABLE IF NOT EXISTS conexiones (
   id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, donde TEXT NOT NULL, cuando TEXT NOT NULL,
-  pregunta TEXT, origen TEXT NOT NULL, quedada_id TEXT, servido_a INTEGER, servido_b INTEGER
+  pregunta TEXT, origen TEXT NOT NULL, quedada_id TEXT, servido_a INTEGER, servido_b INTEGER, comunidad TEXT
 );
 CREATE TABLE IF NOT EXISTS taps (de TEXT NOT NULL, a TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (de, a));
 CREATE TABLE IF NOT EXISTS locales (
@@ -72,7 +72,7 @@ export function abrirDB(ruta: string): DB {
   // BD de antes de la disponibilidad y de las quedadas que propone Kith.
   let comunidadesNueva = false;
   for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"],
-    ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`]]) {
+    ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`], ["usuarios", "contacto TEXT"], ["conexiones", "comunidad TEXT"]]) {
     try {
       db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
       if (c.startsWith("comunidades")) comunidadesNueva = true;
