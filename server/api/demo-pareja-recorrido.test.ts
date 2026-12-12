@@ -49,3 +49,36 @@ test("Antonio 1 y Álvaro 1: de la carta al revelado y al evento", async () => {
     assert.ok(g1.j.otro && g2.j.otro, "agitando a la vez se encuentran");
   } finally { await app.cerrar(); }
 });
+
+test("Ángel 1, Antonio 1 y Álvaro 1: a cada uno le salen los otros dos como primeras cartas", async () => {
+  delete process.env.DEMO; process.env.ATAJOS_DEMO = "1"; process.env.KITH_MOTOR = "stub";
+  const { crearApp } = await import("./app.ts");
+  const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: false });
+  await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
+  const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+  const L = async (m: string, ruta: string, t?: string, body?: unknown) => {
+    const r = await fetch(base + ruta, { method: m, headers: { "content-type": "application/json", ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { s: r.status, j: await r.json() as any };
+  };
+  const persona = async (nombre: string) => {
+    const alta = (await L("POST", "/api/alta", undefined, { apple_user: `demo-${nombre}`, nombre, disponibilidad: ["lab-tarde"] })).j;
+    await L("POST", "/api/perfil", alta.token, { busca: ["socios para mi startup"], ofrece: ["producto y ventas"] });
+    return { id: alta.usuario.id as string, t: alta.token as string };
+  };
+  try {
+    const gente = [await persona("Ángel 1"), await persona("Antonio 1"), await persona("Álvaro 1")];
+    const otro = await persona("Otra Persona 2");
+    const pares = new Map<string, string>(); // propuesta → par
+    for (const yo of gente) {
+      const ps = (await L("GET", "/api/propuestas", yo.t)).j.propuestas as any[];
+      const primeras = ps.slice(0, 2).map((p) => p.id);
+      for (const id of primeras) pares.set(id, (pares.get(id) ?? "") + yo.id);
+      assert.equal(new Set(primeras).size, 2, "dos cartas distintas al principio");
+    }
+    // Tres pares (Ángel-Antonio, Ángel-Álvaro, Antonio-Álvaro), cada uno visto por sus dos personas.
+    assert.equal(pares.size, 3);
+    for (const v of pares.values()) assert.equal(v.length, gente[0].id.length * 2);
+    const deOtro = (await L("GET", "/api/propuestas", otro.t)).j.propuestas as any[];
+    assert.ok(!deOtro.some((p) => pares.has(p.id)), "otro número no entra");
+  } finally { await app.cerrar(); }
+});
