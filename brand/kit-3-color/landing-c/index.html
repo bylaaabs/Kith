@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith: cafés profesionales a ciegas</title>
+<meta name="description" content="Kith junta a dos profesionales que pueden ayudarse y les reserva un café en un bar. No sabrás con quién. Sabrás por qué. Proyecto del equipo laaabs. en el hackathon Claude Community × Nova.">
+<meta name="theme-color" content="#FF5A1F">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kith">
+<meta property="og:title" content="Kith: cafés profesionales a ciegas">
+<meta property="og:description" content="No sabrás con quién. Sabrás por qué. Un café de una hora con alguien que puede ayudarte, y al revés.">
+<meta property="og:image" content="../favicon.svg">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="salto" href="#contenido" data-en="Skip to content">Saltar al contenido</a>
+
+<header class="cab" id="cab">
+  <div class="cab__in">
+    <a class="cab__logo" href="#inicio" aria-label="Kith, inicio" data-en-aria="Kith, home"><img src="../logo.svg" alt="Kith" width="86" height="41"></a>
+    <nav class="cab__nav" id="menu" aria-label="Principal" data-en-aria="Main">
+      <a href="#como" data-en="Inside">Por dentro</a>
+      <a href="#datos" data-en="Data">Datos</a>
+      <a href="#negocio" data-en="Business">Negocio</a>
+      <a href="#equipo" data-en="Team">Equipo</a>
+      <a href="#enlaces" data-en="Links">Enlaces</a>
+      <a class="k-btn cab__cta" href="#lista" data-en="Sign me up">Apuntarme</a>
+    </nav>
+    <div class="cab__der">
+      <div class="idioma" role="group" aria-label="Idioma" data-en-aria="Language">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="cab__burger" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú" data-en-aria="Open menu"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- ═════ PORTADA DEL HUB ═════ -->
+<section class="hero" id="inicio">
+  <div class="hero__in">
+    <div class="hero__texto">
+      <p class="insignia"><span class="insignia__punto" aria-hidden="true"></span><span data-en="Claude Community × Nova · Madrid · 11-13 Dec 2026">Claude Community × Nova · Madrid · 11-13 dic 2026</span></p>
+      <h1 class="hero__h1">
+        <span class="l" data-en="You won't know who.">No sabrás con quién.</span>
+        <span class="l" data-en="You'll know why.">Sabrás por qué.</span>
+      </h1>
+      <p class="hero__entra" data-en="<strong>Kith</strong> is an iPhone app for blind professional coffees. We pair two people who can help each other, book a bar, and show you who they are only when the coffee is over.">
+        <strong>Kith</strong> es una app de iPhone de cafés profesionales a ciegas. Juntamos a dos personas que pueden ayudarse, reservamos un bar y solo cuando se acaba el café sabes quién era.</p>
+      <div class="hero__acc">
+        <a class="k-btn" href="#como" data-en="See how it works inside">Ver cómo funciona por dentro</a>
+        <a class="k-btn k-btn--sec" href="https://github.com/bylaaabs/Claude-x-Nova" target="_blank" rel="noopener"><span data-en="Repository">Repositorio</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+
+    <div class="hero__escena">
+      <svg class="poso" viewBox="0 0 120 120" role="img" aria-labelledby="pt pd">
+        <title id="pt" data-en="Poso, the Kith cup">Poso, la taza de Kith</title>
+        <desc id="pd" data-en="A coffee cup seen from above. As the coffee goes down, a face appears at the bottom.">Una taza de café vista desde arriba. Cuando el café baja, aparece una cara en el fondo.</desc>
+        <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
+        <path d="M95 60H105" fill="none" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
+        <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
+        <g id="heroCara" class="poso__cara" transform="translate(60 61) scale(2.2)" fill="none" stroke="#FF5A1F" stroke-width="1.6" stroke-linecap="round"></g>
+        <circle id="heroCafe" class="poso__cafe" cx="60" cy="60" r="27" fill="#2A120A"/>
+        <path d="M43 52a18 18 0 0 1 12-11" class="poso__brillo" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="hero__control">
+        <button class="k-btn" id="heroBtn" type="button" data-en="Coffee's done">Fin del café</button>
+        <p class="k-dato hero__nota" id="heroNota" aria-live="polite">13:00 · 1 h 00 min</p>
+      </div>
+    </div>
+  </div>
+
+  <dl class="ficha">
+    <div><dt data-en="State">Estado</dt><dd data-en="Hackathon prototype">Prototipo de hackathon</dd></div>
+    <div><dt data-en="Platform">Plataforma</dt><dd data-en="Native iOS app">App nativa de iOS</dd></div>
+    <div><dt data-en="Use">Uso</dt><dd data-en="Professional only">Solo profesional</dd></div>
+    <div><dt data-en="Team">Equipo</dt><dd>laaabs.</dd></div>
+  </dl>
+</section>
+
+<!-- ═════ 01 POR DENTRO ═════ -->
+<section class="bloque" id="como">
+  <div class="bloque__in">
+    <header class="bloque__cab rv">
+      <p class="bloque__n k-dato">01</p>
+      <h2 class="bloque__t" data-en="How it works inside">Cómo funciona por dentro</h2>
+      <p class="bloque__d" data-en="Five steps. Hover or tap each one to open it.">Cinco pasos. Pasa el ratón o toca cada uno para abrirlo.</p>
+    </header>
+    <div class="bloque__cuerpo">
+      <div class="flujo rv" id="flujo" role="tablist" aria-label="Pasos de Kith" data-en-aria="Kith steps">
+        <button class="nodo" role="tab" type="button" id="n0" aria-controls="panel" aria-selected="true" data-i="0"><span class="nodo__c k-dato">1</span><span class="nodo__e" data-en="Questionnaire">Cuestionario</span></button>
+        <button class="nodo" role="tab" type="button" id="n1" aria-controls="panel" aria-selected="false" tabindex="-1" data-i="1"><span class="nodo__c k-dato">2</span><span class="nodo__e" data-en="Claude pairs">Claude empareja</span></button>
+        <button class="nodo" role="tab" type="button" id="n2" aria-controls="panel" aria-selected="false" tabindex="-1" data-i="2"><span class="nodo__c k-dato">3</span><span class="nodo__e" data-en="Featured bar">Bar destacado</span></button>
+        <button class="nodo" role="tab" type="button" id="n3" aria-controls="panel" aria-selected="false" tabindex="-1" data-i="3"><span class="nodo__c k-dato">4</span><span class="nodo__e" data-en="Find">Buscar</span></button>
+        <button class="nodo" role="tab" type="button" id="n4" aria-controls="panel" aria-selected="false" tabindex="-1" data-i="4"><span class="nodo__c k-dato">5</span><span class="nodo__e" data-en="Coffee's done">Fin del café</span></button>
+      </div>
+      <div class="panel rv" id="panel" role="tabpanel" aria-live="polite" tabindex="0"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 02 DATOS ═════ -->
+<section class="bloque bloque--suave" id="datos">
+  <div class="bloque__in">
+    <header class="bloque__cab rv">
+      <p class="bloque__n k-dato">02</p>
+      <h2 class="bloque__t" data-en="What the Nova dataset says">Lo que dice el dataset de Nova</h2>
+      <p class="bloque__d" data-en="200 professionals and 415 relationships. Pick a figure and see it drawn dot by dot.">200 profesionales y 415 relaciones. Elige una cifra y mírala dibujada punto a punto.</p>
+    </header>
+    <div class="bloque__cuerpo">
+      <div class="datos rv">
+        <div class="datos__lista" id="datosLista" role="group" aria-label="Cifras" data-en-aria="Figures"></div>
+        <div class="datos__vista">
+          <p class="datos__cifra" id="datosCifra" aria-live="polite"></p>
+          <p class="datos__frase" id="datosFrase"></p>
+          <div class="puntos" id="puntos" aria-hidden="true"></div>
+          <p class="datos__leyenda k-dato" id="datosLeyenda"></p>
+        </div>
+      </div>
+      <div class="charla rv">
+        <p class="charla__t k-dato" data-en="From the Nova talk">De la charla de Nova</p>
+        <div class="charla__fila">
+          <p><span class="charla__n">13×</span> <span data-en="more likely to be hired when someone recommends you.">más probabilidad de ser contratado si te recomiendan.</span></p>
+          <p><span class="charla__n">95 %</span> <span data-en="of the people Nova's clients hire don't come from published job ads.">de los contratados por los clientes de Nova no vienen de ofertas publicadas.</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 03 NEGOCIO ═════ -->
+<section class="bloque" id="negocio">
+  <div class="bloque__in">
+    <header class="bloque__cab rv">
+      <p class="bloque__n k-dato">03</p>
+      <h2 class="bloque__t" data-en="Business model">Modelo de negocio</h2>
+      <p class="bloque__d" data-en="Bars and restaurants pay to be featured as the meeting place. Per placement, not per visit.">Los bares y restaurantes pagan por salir destacados como sitio de la cita. Por aparecer, no por visita.</p>
+    </header>
+    <div class="bloque__cuerpo">
+      <div class="neg rv">
+        <div class="neg__ctrl">
+          <p class="neg__q" id="negQ" data-en="Who pays to be featured in this area?">¿Quién paga por destacar en esta zona?</p>
+          <div class="neg__opc" id="negOpc" role="radiogroup" aria-labelledby="negQ"></div>
+          <p class="neg__aviso k-dato" data-en="Sample bars, invented for this demo.">Bares de ejemplo, inventados para esta demo.</p>
+          <p class="neg__res" id="negRes" aria-live="polite"></p>
+        </div>
+        <svg class="mapa" id="mapa" viewBox="0 0 360 260" role="img" aria-labelledby="mapaT">
+          <title id="mapaT" data-en="Sketch: two people and three sample bars. The coffee goes to the featured bar.">Esquema: dos personas y tres bares de ejemplo. La cita va al bar destacado.</title>
+          <path d="M0 150C70 130 120 190 190 160S310 110 360 140" fill="none" stroke="#F0D6C8" stroke-width="14" stroke-linecap="round"/>
+          <path d="M120 0C130 60 100 120 140 260" fill="none" stroke="#F0D6C8" stroke-width="10" stroke-linecap="round"/>
+          <g id="mapaRutas" fill="none" stroke="#2A120A" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"></g>
+          <g id="mapaBares"></g>
+          <g class="persona" transform="translate(36 70)"><circle r="15" fill="#FFFFFF" stroke="#2A120A" stroke-width="3"/><circle r="7" fill="#2A120A"/><text x="-18" y="36" data-en="You">Tú</text></g>
+          <g class="persona" transform="translate(324 196)"><circle r="15" fill="#FFFFFF" stroke="#2A120A" stroke-width="3"/><circle r="7" fill="#2A120A"/><text x="18" y="38" text-anchor="end" data-en="The other person">La otra persona</text></g>
+        </svg>
+      </div>
+      <ul class="neg__reglas rv">
+        <li data-en="The bar pays for visibility. The people never pay to be paired.">El bar paga por visibilidad. Las personas no pagan por que las junten.</li>
+        <li data-en="If an area has a bar that pays, the coffee goes there.">Si en una zona hay un local que paga, la cita va a ese.</li>
+        <li data-en="Nobody gets a better match for paying. Pairing and venue are two separate decisions.">Nadie recibe mejor pareja por pagar. Juntar y elegir sitio son dos decisiones separadas.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 04 EQUIPO ═════ -->
+<section class="bloque bloque--suave" id="equipo">
+  <div class="bloque__in">
+    <header class="bloque__cab rv">
+      <p class="bloque__n k-dato">04</p>
+      <h2 class="bloque__t" data-en="Team">Equipo</h2>
+      <p class="bloque__d" data-en="laaabs. Three people, one weekend in Madrid.">laaabs. Tres personas, un fin de semana en Madrid.</p>
+    </header>
+    <div class="bloque__cuerpo">
+      <ul class="equipo rv" id="equipoLista">
+        <li><svg class="mini" viewBox="0 0 120 120" aria-hidden="true" data-cara="0"></svg><span class="equipo__n">Antonio</span></li>
+        <li><svg class="mini" viewBox="0 0 120 120" aria-hidden="true" data-cara="1"></svg><span class="equipo__n">Álvaro</span></li>
+        <li><svg class="mini" viewBox="0 0 120 120" aria-hidden="true" data-cara="4"></svg><span class="equipo__n">Ángel</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 05 ENLACES ═════ -->
+<section class="bloque" id="enlaces">
+  <div class="bloque__in">
+    <header class="bloque__cab rv">
+      <p class="bloque__n k-dato">05</p>
+      <h2 class="bloque__t" data-en="Links">Enlaces</h2>
+      <p class="bloque__d" data-en="Everything about the project in one place.">Todo el proyecto en un sitio.</p>
+    </header>
+    <div class="bloque__cuerpo">
+      <ul class="enlaces rv">
+        <li>
+          <a class="enlace" href="https://github.com/bylaaabs/Claude-x-Nova" target="_blank" rel="noopener">
+            <span class="enlace__t" data-en="Repository">Repositorio</span>
+            <span class="enlace__d k-dato">github.com/<wbr>bylaaabs/<wbr>Claude-x-Nova</span>
+            <span class="enlace__f" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 14 14"><path d="M3 11 11 3M5 3h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </a>
+        </li>
+        <li><div class="enlace enlace--off" aria-disabled="true"><span class="enlace__t" data-en="Demo">Demo</span><span class="enlace__d k-dato" data-en="Coming soon">Próximamente</span></div></li>
+        <li><div class="enlace enlace--off" aria-disabled="true"><span class="enlace__t" data-en="Video">Vídeo</span><span class="enlace__d k-dato" data-en="Coming soon">Próximamente</span></div></li>
+        <li><div class="enlace enlace--off" aria-disabled="true"><span class="enlace__t" data-en="Deck">Deck</span><span class="enlace__d k-dato" data-en="Coming soon">Próximamente</span></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ LISTA DE ESPERA ═════ -->
+<section class="lista" id="lista">
+  <div class="lista__in rv">
+    <h2 class="lista__t" data-en="Your first coffee changes that.">Tu primer café lo cambia.</h2>
+    <p class="lista__d" data-en="Leave your email and we'll save your place on the list.">Deja tu correo y te guardamos sitio en la lista.</p>
+    <form class="form" id="form" novalidate>
+      <div class="form__fila">
+        <label class="form__l" for="email" data-en="Email">Correo</label>
+        <input class="k-campo" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-en-ph="you@email.com" aria-describedby="emailAviso">
+        <button class="k-btn" type="submit" data-en="Sign me up">Apuntarme</button>
+      </div>
+      <p class="form__err" id="emailAviso" role="alert"></p>
+    </form>
+    <div class="exito" id="exito" hidden>
+      <p class="k-aviso k-aviso--ok" id="exitoTxt" role="status"></p>
+      <button class="exito__otra" id="otra" type="button" data-en="Use another email">Usar otro correo</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="pie__in">
+    <img src="../logo.svg" alt="Kith" width="74" height="35">
+    <p data-en="A project by laaabs. for the Claude Community × Nova hackathon, Madrid, 11-13 Dec 2026. Sample bars and profiles are invented. No email is sent from this page.">Un proyecto de laaabs. para el hackathon Claude Community × Nova, Madrid, 11-13 dic 2026. Los bares y perfiles de ejemplo son inventados. Desde esta página no se envía ningún correo.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

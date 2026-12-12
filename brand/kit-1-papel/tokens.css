@@ -1,0 +1,166 @@
+/* Kith, kit 1 "Papel": variables de marca
+   Guía viva: marca.html. Logo: logo.svg. Símbolo (la mesa para dos): simbolo.svg. Favicon: favicon.svg.
+   Uso en una landing (ruta relativa desde landing-x/index.html):
+     <link rel="stylesheet" href="../tokens.css">
+   Este archivo ya carga las tres familias de Google Fonts:
+     Newsreader (titulares, eje de tamaño óptico 6-72), Schibsted Grotesk (lectura e interfaz),
+     Fragment Mono (etiquetas, horas, distancias).
+   Ratios de contraste WCAG 2.1 calculados con la fórmula de luminancia relativa. AA pide 4.5:1 en texto
+   normal, 3:1 en texto grande (24 px, o 18,66 px en negrita) y 3:1 en bordes de controles. */
+
+@import url("https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Schibsted+Grotesk:wght@400;500;600&display=swap");
+
+:root {
+  /* ---------- Color: paleta fija ---------- */
+  --kith-papel: #F3EBDD;        /* fondo de página: papel sin estucar */
+  --kith-leche: #FBF7F0;        /* superficie elevada: tarjetas, campos, loza de las tazas */
+  --kith-hondo: #E8DDC8;        /* superficie hundida: la mesa, bloques secundarios */
+  --kith-tinta: #1D1A16;        /* texto y trazo: tinta con un punto de café */
+  --kith-tinta-2: #5E554A;      /* texto secundario */
+  --kith-linea: #D9CDB8;        /* separadores decorativos (no sirve para bordes de controles: 1.33:1) */
+  --kith-borde-campo: #8A7D6B;  /* borde de campos y chips */
+  --kith-azul: #23396E;         /* azul de estilográfica: acción, enlaces, foco */
+  --kith-azul-claro: #B9C6EA;   /* azul sobre fondos tinta */
+  --kith-cafe: #6B4528;         /* café: ilustración y acentos de dato, nunca texto largo */
+
+  /* Contraste del texto (WCAG 2.1):
+     tinta sobre papel      14.64:1  AAA
+     tinta sobre leche      16.23:1  AAA
+     tinta sobre hondo      12.88:1  AAA
+     tinta-2 sobre papel     6.17:1  AA
+     tinta-2 sobre leche     6.84:1  AA
+     tinta-2 sobre hondo     5.43:1  AA
+     azul sobre papel        9.43:1  AAA
+     leche sobre azul       10.45:1  AAA (botón de acción)
+     leche sobre tinta      16.23:1  AAA (botón principal, bloques de noche)
+     azul-claro sobre tinta 10.18:1  AAA
+     café sobre papel        7.08:1  AAA (solo cifras y etiquetas cortas)
+     borde-campo sobre papel 3.39:1 y sobre leche 3.76:1: pasa el 3:1 de componentes */
+
+  /* Estados: color de texto e icono + fondo suave */
+  --kith-ok: #2E6B46;           /* 5.36:1 sobre papel, 5.26:1 sobre su suave */
+  --kith-ok-suave: #E2EDDF;
+  --kith-aviso: #865608;        /* 5.30:1 sobre papel, 5.13:1 sobre su suave */
+  --kith-aviso-suave: #F6E7C9;
+  --kith-error: #A1342A;        /* 5.83:1 sobre papel, 5.42:1 sobre su suave */
+  --kith-error-suave: #F6DFD9;
+
+  /* ---------- Color: roles semánticos (lo que usan los componentes) ---------- */
+  --kith-fondo: var(--kith-papel);
+  --kith-superficie: var(--kith-leche);
+  --kith-superficie-2: var(--kith-hondo);
+  --kith-texto: var(--kith-tinta);
+  --kith-texto-2: var(--kith-tinta-2);
+  --kith-borde: var(--kith-linea);
+  --kith-borde-control: var(--kith-borde-campo);
+  --kith-accion: var(--kith-tinta);          /* botón principal: tinta, como un titular */
+  --kith-accion-texto: var(--kith-leche);
+  --kith-accion-hover: var(--kith-azul);
+  --kith-enlace: var(--kith-azul);
+  --kith-foco: var(--kith-azul);
+  --kith-seleccion: #D7DEF2;                 /* fondo de chip activo; azul encima 8.30:1, tinta-2 5.43:1 */
+
+  /* ---------- Tipografía ---------- */
+  --kith-font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --kith-font-body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --kith-font-mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Escala: tercera mayor (1.25) desde 16 px, con el display fluido */
+  --kith-text-display: clamp(2.75rem, 1.6rem + 5.2vw, 5.75rem); /* 44 a 92: Newsreader 400, opsz 72, -0.025em, interlineado 0.98 */
+  --kith-text-h1: clamp(2.25rem, 1.7rem + 2.4vw, 3.5rem);       /* 36 a 56: Newsreader 400, -0.02em, 1.05 */
+  --kith-text-h2: clamp(1.75rem, 1.45rem + 1.3vw, 2.4rem);      /* 28 a 38: Newsreader 400, -0.015em, 1.1 */
+  --kith-text-h3: 1.5rem;       /* 24: Newsreader 500, 1.2 */
+  --kith-text-lead: 1.25rem;    /* 20: Newsreader 400 o itálica 300, 1.45 (entradillas, el porqué) */
+  --kith-text-body: 1rem;       /* 16: Schibsted 400, 1.6 */
+  --kith-text-small: 0.875rem;  /* 14: Schibsted 400/500, 1.5 */
+  --kith-text-label: 0.75rem;   /* 12: Fragment Mono, minúsculas, +0.02em. Horas, distancias, numeración */
+  --kith-leading-display: 0.98;
+  --kith-leading-titulo: 1.1;
+  --kith-leading-texto: 1.6;
+  --kith-medida: 62ch;          /* largo máximo de línea en texto corrido */
+
+  /* ---------- Espacio: base 4 px ---------- */
+  --kith-space-1: 4px;
+  --kith-space-2: 8px;
+  --kith-space-3: 12px;
+  --kith-space-4: 16px;
+  --kith-space-5: 24px;
+  --kith-space-6: 32px;
+  --kith-space-7: 48px;
+  --kith-space-8: 64px;
+  --kith-space-9: 96px;
+  --kith-space-10: 144px;       /* aire entre capítulos en escritorio */
+
+  /* ---------- Forma ---------- */
+  --kith-radius-sm: 6px;        /* chips cuadrados, etiquetas */
+  --kith-radius: 12px;          /* campos, avisos */
+  --kith-radius-lg: 20px;       /* tarjetas */
+  --kith-radius-xl: 32px;       /* láminas grandes, portada del móvil */
+  --kith-radius-pill: 999px;    /* botones y chips: el borde de una taza */
+  --kith-tactil: 48px;          /* alto mínimo de cualquier control (44 px es el suelo) */
+  --kith-trazo: 1.5px;          /* trazo de ilustración y bordes de control */
+
+  /* ---------- Sombras: luz de mañana, baja y cálida ---------- */
+  --kith-sombra-1: 0 1px 0 rgba(29, 26, 22, 0.06), 0 2px 6px -2px rgba(80, 56, 30, 0.10);
+  --kith-sombra-2: 0 1px 0 rgba(29, 26, 22, 0.05), 0 14px 32px -14px rgba(80, 56, 30, 0.28);
+  --kith-sombra-taza: 6px 8px 0 -2px rgba(107, 69, 40, 0.12); /* la sombra de una taza con sol de lado */
+
+  /* ---------- Movimiento ---------- */
+  --kith-dur-rapida: 160ms;     /* hover, foco, chips */
+  --kith-dur-base: 240ms;       /* paneles, avisos, acordeones */
+  --kith-dur-servir: 600ms;     /* una taza que entra en la mesa */
+  --kith-dur-revelar: 900ms;    /* fin del café: aparece quién era */
+  --kith-dur-vapor: 2400ms;     /* un ciclo de vapor sobre el café */
+  --kith-escalon: 50ms;         /* retraso entre elementos de una entrada escalonada */
+  --kith-ease-salida: cubic-bezier(0.22, 0.61, 0.36, 1);  /* entra rápido, se posa despacio */
+  --kith-ease-posar: cubic-bezier(0.32, 1.25, 0.55, 1);   /* rebote mínimo: una taza sobre el plato */
+  --kith-ease-vaiven: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Bloques de noche (sobremesa): inversión local, no un modo oscuro completo.
+   Uso: <section data-tema="noche">. */
+[data-tema="noche"] {
+  --kith-fondo: var(--kith-tinta);
+  --kith-superficie: #29251F;
+  --kith-superficie-2: #342E27;
+  --kith-texto: var(--kith-papel);           /* 14.64:1 */
+  --kith-texto-2: #C9BFAE;                   /* 9.53:1 sobre tinta */
+  --kith-borde: #3D362E;
+  --kith-borde-control: #8E8271;             /* 4.6:1 sobre tinta */
+  --kith-accion: var(--kith-papel);
+  --kith-accion-texto: var(--kith-tinta);
+  --kith-accion-hover: var(--kith-azul-claro);
+  --kith-enlace: var(--kith-azul-claro);     /* 10.18:1 */
+  --kith-foco: var(--kith-azul-claro);
+  --kith-seleccion: #2E3A5C;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kith-dur-rapida: 0ms;
+    --kith-dur-base: 0ms;
+    --kith-dur-servir: 0ms;
+    --kith-dur-revelar: 0ms;
+    --kith-escalon: 0ms;
+  }
+}
+
+/* Utilidades mínimas que comparte toda la marca */
+.kith-etiqueta {
+  font-family: var(--kith-font-mono);
+  font-size: var(--kith-text-label);
+  letter-spacing: 0.02em;
+  color: var(--kith-texto-2);
+}
+.kith-porque {
+  font-family: var(--kith-font-display);
+  font-style: italic;
+  font-weight: 350;
+  font-size: var(--kith-text-lead);
+  line-height: 1.45;
+}
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--kith-foco);
+  outline-offset: 3px;
+}

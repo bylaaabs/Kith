@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -10 145 72" width="290" height="144" role="img" aria-labelledby="kith-logo-t">
+  <title id="kith-logo-t">Kith</title>
+  <!-- Wordmark Kith (kit 2, Señal). Monolínea geométrica de 8 u, cortes rectos.
+       Altura de caja 56 u, altura de x 40 u. El punto de la i es un anillo vacío:
+       la persona que todavía no conoces. Grafito #1D1E21 + señal #F94C10.
+       Versiones de color: cambia stroke en <g> y en <circle>. Sin fuentes: todo son trazos. -->
+  <defs>
+    <clipPath id="kith-logo-caja"><rect x="-4" y="0" width="145" height="56"/></clipPath>
+  </defs>
+  <g fill="none" stroke="#1D1E21" stroke-width="8" clip-path="url(#kith-logo-caja)">
+    <path d="M4 -2 V58"/>
+    <path d="M4 37 L41 -4"/>
+    <path d="M17.6 22 L44 60"/>
+    <path d="M57 16 V58"/>
+    <path d="M75 4 V42 Q75 52 85 52 H91"/>
+    <path d="M66 20 H90"/>
+    <path d="M104 -2 V58"/>
+    <path d="M104 58 V33 A13 13 0 0 1 130 33 V58"/>
+  </g>
+  <circle cx="57" cy="2" r="4.5" fill="none" stroke="#F94C10" stroke-width="3"/>
+</svg>

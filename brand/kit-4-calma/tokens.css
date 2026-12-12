@@ -1,0 +1,154 @@
+/* Kith - kit 4 "Calma" - variables de marca
+   Guía viva: marca.html - Voz: voz.md - Logo: logo.svg - Símbolo: simbolo.svg - Favicon: favicon.svg
+   Concepto: dos mitades de una misma flecha. Cada persona trae la mitad; juntas señalan el bar.
+   Fuentes (Google Fonts, 3 familias):
+     Zen Maru Gothic 500/700 (titulares, redondeada y tranquila)
+     Commissioner 400/500/600 (texto, humanista)
+     Spline Sans Mono 400/500 (solo cifras vivas: distancia, hora, minutos)
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+   Uso en una landing: <link rel="stylesheet" href="../tokens.css"> y nada más. */
+
+:root {
+  /* Color - paleta fija (no cambia con el tema) */
+  --k-niebla: #F3F4EF;          /* fondo general: niebla templada, ni crema ni gris */
+  --k-papel: #FBFBF8;           /* superficies: tarjetas, campos, paneles */
+  --k-tinta: #1F2A24;           /* texto principal: verde casi negro */
+  --k-liquen: #5B6660;          /* texto secundario */
+  --k-salvia: #86A08B;          /* marca: símbolo, pantallas del bar, halos. No es color de texto */
+  --k-salvia-media: #6B8772;    /* salvia para gráficos e iconos sobre claro (3.56:1 sobre niebla, >= 3:1) */
+  --k-salvia-honda: #3E5A48;    /* acción, enlaces, foco */
+  --k-salvia-suave: #E7EDE5;    /* selección, chips activos, fondos de aviso neutro */
+  --k-arena: #E8E2D4;           /* acento cálido de superficie: la mesa del bar, la tarjeta a ciegas */
+  --k-linea: #DCDFD7;           /* bordes y separadores */
+  --k-noche: #1A221E;           /* fondo del modo bar (oscuro) */
+
+  /* Contraste del texto (WCAG 2.x, AA pide 4.5:1 en texto normal y 3:1 en texto grande o UI)
+     tinta sobre niebla 13.4:1 - sobre papel 14.3:1 - sobre arena 11.5:1 - sobre salvia 5.2:1
+     liquen sobre niebla 5.4:1 - sobre papel 5.8:1 - sobre arena 4.6:1
+     salvia-honda sobre niebla 6.9:1 - sobre papel 7.3:1 - sobre salvia-suave 6.4:1
+     papel sobre salvia-honda 7.3:1 (botón primario)
+     salvia sobre niebla 2.3:1: solo superficies grandes y decoración, nunca texto ni borde funcional */
+
+  /* Estados (texto oscuro sobre su fondo suave) */
+  --k-bien: #3E5A48;            /* confirmado: usa la salvia honda, 6.4:1 sobre bien-suave */
+  --k-bien-suave: #E7EDE5;
+  --k-aviso: #8A5A1C;           /* 5.0:1 sobre aviso-suave */
+  --k-aviso-suave: #F6ECD9;
+  --k-error: #9E3B30;           /* 5.5:1 sobre error-suave - 6.1:1 sobre papel */
+  --k-error-suave: #F7E3DF;
+
+  /* Superficies semánticas (cambian en modo bar) */
+  --k-fondo: var(--k-niebla);
+  --k-superficie: var(--k-papel);
+  --k-texto: var(--k-tinta);
+  --k-texto-2: var(--k-liquen);
+  --k-borde: var(--k-linea);
+  --k-accion: var(--k-salvia-honda);
+  --k-accion-texto: var(--k-papel);
+  --k-foco: var(--k-salvia-honda);
+  --k-marca: var(--k-salvia);
+
+  /* Tipografía */
+  --k-font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", ui-rounded, system-ui, sans-serif;
+  --k-font-body: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --k-font-cifra: "Spline Sans Mono", ui-monospace, monospace;
+  /* Escala (rem sobre 16 px, razón ~1.25 con saltos grandes en titulares) */
+  --k-text-hero: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem); /* 40-76 - Zen Maru 500, -0.02em, interlineado 1.04 */
+  --k-text-h1: clamp(2rem, 1.6rem + 1.8vw, 3rem);         /* 32-48 - Zen Maru 500, -0.015em */
+  --k-text-h2: 1.75rem;         /* 28 - Zen Maru 500 */
+  --k-text-h3: 1.25rem;         /* 20 - Zen Maru 700 */
+  --k-text-lead: 1.1875rem;     /* 19 - Commissioner 400, interlineado 1.55 */
+  --k-text-body: 1rem;          /* 16 - Commissioner 400, interlineado 1.6 */
+  --k-text-small: 0.875rem;     /* 14 - Commissioner 500 */
+  --k-text-micro: 0.75rem;      /* 12 - Commissioner 600, minúscula, +0.02em. Sin mayúsculas forzadas */
+  --k-text-cifra: 1rem;         /* 16 - Spline Sans Mono 500, cifras tabulares */
+  --k-text-cifra-xl: 3.5rem;    /* 56 - Spline Sans Mono 400, la distancia en el bar */
+  --k-leading-tight: 1.04;
+  --k-leading-head: 1.18;
+  --k-leading-body: 1.6;
+  --k-measure: 62ch;            /* largo de línea máximo del texto corrido */
+
+  /* Espacio (base 4 px). La calma es aire: en secciones se usa de 9 para arriba */
+  --k-space-1: 4px;
+  --k-space-2: 8px;
+  --k-space-3: 12px;
+  --k-space-4: 16px;
+  --k-space-5: 24px;
+  --k-space-6: 32px;
+  --k-space-7: 48px;
+  --k-space-8: 64px;
+  --k-space-9: 96px;
+  --k-space-10: 144px;
+
+  /* Forma: todo redondeado, con jerarquía (más grande el objeto, más radio) */
+  --k-radius-sm: 8px;           /* chips pequeños, etiquetas */
+  --k-radius: 14px;             /* campos */
+  --k-radius-lg: 24px;          /* tarjetas */
+  --k-radius-xl: 36px;          /* pantallas, láminas */
+  --k-radius-pill: 999px;       /* botones y chips */
+  --k-radius-icono: 22.5%;      /* icono de app */
+
+  /* Sombras: una sola familia, larga y muy suave, teñida de tinta (nunca gris neutro) */
+  --k-sombra-1: 0 1px 2px rgba(31, 42, 36, 0.05), 0 4px 14px -6px rgba(31, 42, 36, 0.08);
+  --k-sombra-2: 0 2px 4px rgba(31, 42, 36, 0.04), 0 24px 48px -24px rgba(31, 42, 36, 0.18);
+  --k-anillo-foco: 0 0 0 3px var(--k-fondo), 0 0 0 5px var(--k-foco);
+
+  /* Movimiento: lento por defecto. La marca respira, no rebota */
+  --k-dur-rapida: 160ms;        /* hover, foco, chips */
+  --k-dur-base: 240ms;          /* paneles, avisos, cambio de idioma */
+  --k-dur-lenta: 480ms;         /* revelar la tarjeta, abrir acordeón */
+  --k-dur-acercar: 1200ms;      /* las dos mitades se acercan un paso */
+  --k-dur-latido: 2400ms;       /* latido de la pantalla en el bar (las dos a la vez) */
+  --k-dur-respiro: 6000ms;      /* respiración del símbolo en reposo: 2.6 s entra, 0.8 s quieto, 2.6 s sale */
+  --k-escalon: 50ms;            /* entrada escalonada entre elementos hermanos */
+  --k-ease-respiro: cubic-bezier(0.37, 0, 0.63, 1);   /* seno de ida y vuelta */
+  --k-ease-salida: cubic-bezier(0.22, 1, 0.36, 1);    /* llega y frena suave */
+  --k-ease-dentro-fuera: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Modo bar: la app pasa a oscuro cuando estás buscando a la otra persona.
+   Se activa con data-theme="bar" en cualquier contenedor o en <html>. */
+[data-theme="bar"] {
+  --k-fondo: var(--k-noche);
+  --k-superficie: #222B26;
+  --k-texto: #E6EAE3;           /* 12.0:1 sobre superficie */
+  --k-texto-2: #9BA69F;         /* 5.8:1 sobre superficie */
+  --k-borde: #33403A;
+  --k-accion: #B3C7B6;          /* 9.1:1 sobre noche */
+  --k-accion-texto: var(--k-noche);
+  --k-foco: #B3C7B6;
+  --k-marca: var(--k-salvia);   /* la pantalla compartida sigue siendo salvia: 5.9:1 con texto noche */
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --k-dur-rapida: 0ms;
+    --k-dur-base: 0ms;
+    --k-dur-lenta: 0ms;
+    --k-dur-acercar: 0ms;
+    --k-escalon: 0ms;
+    /* respiro y latido no se anulan: se paran desde la regla .k-respira de abajo */
+  }
+  .k-respira, .k-late { animation: none !important; }
+}
+
+/* Utilidades mínimas que comparten guía y landings */
+.k-cifra {
+  font-family: var(--k-font-cifra);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.k-respira { animation: k-respiro var(--k-dur-respiro) var(--k-ease-respiro) infinite; transform-origin: center; }
+.k-late { animation: k-latido var(--k-dur-latido) var(--k-ease-respiro) infinite; }
+@keyframes k-respiro {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  43%, 57% { transform: scale(1.035); opacity: 1; }
+}
+@keyframes k-latido {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.08); }
+}

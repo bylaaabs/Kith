@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith. No sabrás con quién. Sabrás por qué.</title>
+<meta name="description" content="Kith es una app de iOS de cafés profesionales a ciegas. La IA junta a dos personas que pueden ayudarse y elige día, hora y bar. Solo al acabar el café sabes quién era.">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kith">
+<meta property="og:title" content="Kith. No sabrás con quién. Sabrás por qué.">
+<meta property="og:description" content="Cafés profesionales a ciegas. Día, hora y bar ya elegidos. Solo al acabar el café sabes quién era.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:image" content="../favicon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="saltar" href="#contenido" data-en="Skip to content">Saltar al contenido</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="k-wordmark" viewBox="-4 14 227 112">
+      <g fill="currentColor">
+        <rect x="0" y="20" width="14" height="100"/>
+        <polygon points="57,20 75,20 43,70 75,120 57,120 25,70"/>
+        <rect x="85" y="48" width="14" height="72"/>
+        <polygon points="121,29 135,23 135,120 121,120"/>
+        <rect x="110" y="48" width="36" height="12"/>
+        <rect x="159" y="20" width="14" height="100"/>
+        <path d="M159 78a30 30 0 0 1 60 0v42h-14V78a16 16 0 0 0-32 0v42h-14z"/>
+      </g>
+      <circle cx="92" cy="29" r="8.5" fill="#0eb0a4"/>
+    </symbol>
+    <symbol id="k-flecha" viewBox="0 0 120 120">
+      <polygon points="83.6,20 98,20 72.4,60 98,100 83.6,100 58,60"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="barra" id="barra">
+  <div class="barra__in">
+    <a class="barra__logo" href="#inicio" aria-label="Kith, inicio" data-en-aria-label="Kith, top">
+      <svg viewBox="-4 14 227 112" aria-hidden="true"><use href="#k-wordmark"/></svg>
+    </a>
+    <nav class="barra__nav" aria-label="Capítulos" data-en-aria-label="Chapters">
+      <a href="#ruido"><span class="kith-dato">I</span> <span data-en="The noise">El ruido</span></a>
+      <a href="#regla"><span class="kith-dato">II</span> <span data-en="The rule">La regla</span></a>
+      <a href="#cafe"><span class="kith-dato">III</span> <span data-en="The coffee">El café</span></a>
+    </nav>
+    <div class="barra__acciones">
+      <div class="idioma" role="group" aria-label="Idioma" data-en-aria-label="Language">
+        <button type="button" data-idioma="es" aria-pressed="true" lang="es">ES</button>
+        <button type="button" data-idioma="en" aria-pressed="false" lang="en">EN</button>
+      </div>
+      <a class="boton boton--primario boton--corto" href="#lista" data-en="Join the list">Apuntarme</a>
+    </div>
+  </div>
+</header>
+
+<!-- Raíl de capítulos: el punto baja con el scroll -->
+<div class="rail" aria-hidden="true"><span class="rail__punto" id="rail-punto"></span></div>
+
+<main id="contenido">
+
+<!-- PRÓLOGO -->
+<section class="prologo" id="inicio" aria-labelledby="t-hero">
+  <div class="contenedor prologo__grid">
+    <div class="prologo__texto">
+      <p class="etiqueta kith-dato rev" data-en="Kith / blind professional coffees / iOS">Kith / cafés profesionales a ciegas / iOS</p>
+      <h1 class="hero" id="t-hero">
+        <span class="hero__linea rev" style="--i:1" data-en="You won't know who.">No sabrás con quién.</span>
+        <span class="hero__linea rev" style="--i:2"><span data-en="You'll know why">Sabrás por qué</span><span class="punto-fin">.</span></span>
+      </h1>
+      <p class="lead rev" style="--i:3" data-en="A blind coffee with someone who can help you, and whom you can help. Day, time and bar already picked.">Un café a ciegas con alguien que puede ayudarte, y a quien puedes ayudar. Día, hora y bar ya elegidos.</p>
+      <div class="prologo__acciones rev" style="--i:4">
+        <a class="boton boton--primario" href="#lista" data-en="Join the waiting list">Entrar en la lista de espera</a>
+        <a class="boton boton--fantasma" href="#ruido" data-en="Read the manifesto">Leer el manifiesto</a>
+      </div>
+    </div>
+    <figure class="prologo__marca rev" style="--i:2" aria-hidden="true">
+      <svg viewBox="0 0 120 120" class="gran-simbolo">
+        <circle class="gs-halo" cx="34" cy="60" r="12"/>
+        <circle class="gs-punto" cx="34" cy="60" r="12"/>
+        <use href="#k-flecha" class="gs-flecha"/>
+      </svg>
+    </figure>
+  </div>
+  <p class="prologo__pie kith-dato rev" style="--i:5"><span data-en="Built for the Nova community.">Pensado para la comunidad Nova.</span></p>
+</section>
+
+<!-- I. EL RUIDO -->
+<section class="cap" id="ruido" aria-labelledby="t-ruido">
+  <div class="contenedor">
+    <p class="cap__num kith-dato rev">I</p>
+    <h2 class="titular rev" id="t-ruido" data-en="Networking has become noise.">El networking se ha vuelto ruido.</h2>
+    <p class="entradilla rev" data-en="Everyone is reachable and nobody answers. The messages are polished, the profiles are complete, and the person on the other side doesn't trust any of it. This is what 200 professionals told Nova.">Todo el mundo está al alcance y nadie contesta. Los mensajes están pulidos, los perfiles completos, y la persona del otro lado no se fía de nada. Esto es lo que contaron 200 profesionales a Nova.</p>
+
+    <ol class="cifras">
+      <li class="cifra rev">
+        <p class="cifra__n"><span class="js-cuenta" data-a="91">91</span><span class="cifra__de kith-dato" data-en="of 200">de 200</span></p>
+        <p class="cifra__txt" data-en="often or almost always get messages that read as written by AI.">reciben a menudo o casi siempre mensajes que parecen escritos con IA.</p>
+      </li>
+      <li class="cifra rev">
+        <p class="cifra__n"><span class="js-cuenta" data-a="196">196</span><span class="cifra__de kith-dato" data-en="of 415">de 415</span></p>
+        <p class="cifra__txt" data-en="relationships in which the person wouldn't dare ask for help. 291 of the 415 are weak ties.">relaciones en las que la persona no se atrevería a pedir ayuda. 291 de las 415 son débiles.</p>
+      </li>
+      <li class="cifra rev">
+        <p class="cifra__n"><span class="js-cuenta" data-a="63">63</span><span class="cifra__de kith-dato" data-en="of 200">de 200</span></p>
+        <p class="cifra__txt" data-en="feel uncomfortable networking.">se sienten incómodos haciendo networking.</p>
+      </li>
+      <li class="cifra rev">
+        <p class="cifra__n"><span class="js-cuenta" data-a="63">63</span><span class="cifra__de kith-dato" data-en="vs 20">vs 20</span></p>
+        <p class="cifra__txt" data-en="63 say their most useful channel is former colleagues. For 20, it's LinkedIn.">63 dicen que su canal más útil son los antiguos compañeros. Para 20, es LinkedIn.</p>
+      </li>
+    </ol>
+    <p class="fuente kith-dato rev" data-en="Source: Nova dataset, 200 professionals and 415 relationships.">Fuente: dataset de Nova, 200 profesionales y 415 relaciones.</p>
+
+    <blockquote class="cita rev">
+      <p data-en="Referred candidates are about 13 times more likely to be hired. And 95% of the people hired by Nova's clients don't come from published job ads.">Los recomendados tienen unas 13 veces más probabilidad de ser contratados. Y el 95 % de los contratados por los clientes de Nova no vienen de ofertas publicadas.</p>
+      <footer class="kith-dato" data-en="From the Nova talk">De la charla de Nova</footer>
+    </blockquote>
+    <p class="giro rev" data-en="What works is people. What fails is the screen in between.">Lo que funciona es la gente. Lo que falla es la pantalla de en medio.</p>
+  </div>
+</section>
+
+<!-- II. LA REGLA -->
+<section class="regla" id="regla" aria-labelledby="t-regla">
+  <div class="regla__pista" id="regla-pista">
+    <div class="regla__fijo">
+      <div class="contenedor regla__grid">
+        <div class="regla__col">
+          <p class="cap__num kith-dato">II</p>
+          <h2 class="sr-only" id="t-regla" data-en="The rule" >La regla</h2>
+          <p class="manifiesto" id="manifiesto"
+             data-es-t="No sabrás con quién. Sabrás por qué. Antes del café no hay nombre, ni foto, ni empresa, ni cargo. Solo una frase que dice por qué os ha juntado. Y la conexión solo existe si os habéis visto en persona."
+             data-en-t="You won't know who. You'll know why. Before the coffee there's no name, no photo, no company, no title. Just one sentence on why you were paired. And the connection only exists if you met in person."></p>
+          <p class="regla__dato kith-dato" data-en="40 of 200 ask for something face to face when they describe their ideal tool.">40 de 200 piden algo cara a cara cuando describen su herramienta ideal.</p>
+        </div>
+        <figure class="anatomia" id="anatomia" aria-labelledby="anat-pie">
+          <svg viewBox="0 0 130 140" class="anatomia__svg" role="img" aria-label="La K de Kith: un asta, una flecha y el hueco entre las dos que se cierra" data-en-aria-label="The Kith K: a stem, an arrow and the gap between them closing">
+            <rect class="an-asta" x="0" y="20" width="14" height="100"/>
+            <g class="an-flecha" id="an-flecha"><polygon points="57,20 75,20 43,70 75,120 57,120 25,70"/></g>
+            <g class="an-persona" id="an-persona"><circle class="an-halo" cx="108" cy="70" r="8.5"/><circle cx="108" cy="70" r="8.5"/></g>
+            <line class="an-cota" x1="14" y1="132" x2="25" y2="132" id="an-cota"/>
+          </svg>
+          <ul class="anatomia__lista" id="anat-lista">
+            <li data-umbral="0.05"><span class="kith-dato">01</span><span data-en="The stem is you.">El asta eres tú.</span></li>
+            <li data-umbral="0.3"><span class="kith-dato">02</span><span data-en="The arrow points. It doesn't say at whom.">La flecha señala. No dice a quién.</span></li>
+            <li data-umbral="0.55"><span class="kith-dato">03</span><span data-en="The gap is what you don't know yet.">El hueco es lo que aún no sabes.</span></li>
+            <li data-umbral="0.85" class="an-cierre"><span class="kith-dato">04</span><span data-en="It closes when you both press «Coffee's over».">Se cierra cuando los dos pulsáis «Fin del café».</span></li>
+          </ul>
+          <figcaption id="anat-pie" class="sr-only" data-en="The turquoise dot is always the other person.">El punto turquesa es siempre la otra persona.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- III. EL CAFÉ -->
+<section class="cap cap--cafe" id="cafe" aria-labelledby="t-cafe">
+  <div class="contenedor">
+    <p class="cap__num kith-dato rev">III</p>
+    <h2 class="titular rev" id="t-cafe" data-en="A coffee, told hour by hour.">Un café, contado hora por hora.</h2>
+    <p class="entradilla rev" data-en="Claude pairs two people who each win: one can help with what the other is looking for. It sets the day, the time and the bar. You just show up.">Claude junta a dos personas que ganan las dos: cada una puede ayudar en lo que busca la otra. Pone día, hora y bar. Tú solo vas.</p>
+
+    <div class="escena">
+      <aside class="lectura" id="lectura" aria-live="polite" aria-label="Estado del café" data-en-aria-label="Coffee status">
+        <p class="lectura__hora kith-dato" id="l-hora">19:04</p>
+        <p class="lectura__dist"><span id="l-dist">--</span><span class="lectura__m" id="l-m"></span></p>
+        <svg class="lectura__brujula" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="lb-aro" cx="60" cy="60" r="54"/>
+          <circle class="lb-punto" cx="60" cy="14" r="7"/>
+          <g class="lb-flecha" id="l-flecha"><use href="#k-flecha" x="30" y="30" width="60" height="60"/></g>
+        </svg>
+        <p class="lectura__estado" id="l-estado" data-en="Waiting for your answer">Esperando tu respuesta</p>
+      </aside>
+
+      <div class="beats">
+        <article class="beat" data-hora="19:04" data-dist="" data-ang="90" data-estado="Esperando tu respuesta|Waiting for your answer">
+          <p class="beat__cuando kith-dato" data-en="Tuesday, 19:04">Martes, 19:04</p>
+          <h3 data-en="One sentence arrives.">Llega una frase.</h3>
+          <p data-en="No name, no photo, no company, no title. Only this:">Ni nombre, ni foto, ni empresa, ni cargo. Solo esto:</p>
+          <blockquote class="porque" data-en="You're looking for someone who has sold to big chains. This person has, and is looking for what you know: building a product from scratch.">Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho, y busca lo que tú sabes: montar producto desde cero.</blockquote>
+          <div class="beat__acciones" id="decision">
+            <button type="button" class="boton boton--primario" id="b-aceptar" data-en="Accept coffee">Aceptar café</button>
+            <button type="button" class="boton boton--secundario" id="b-ahora-no" data-en="Not now">Ahora no</button>
+          </div>
+          <p class="beat__resp" id="decision-resp" role="status" aria-live="polite"></p>
+        </article>
+
+        <article class="beat" data-hora="18:30" data-dist="24" data-ang="142" data-estado="Sigue la flecha|Follow the arrow">
+          <p class="beat__cuando kith-dato" data-en="Thursday, 18:30">Jueves, 18:30</p>
+          <h3 data-en="You walk into a bar you didn't pick.">Entras en un bar que no has elegido.</h3>
+          <p data-en="It's a local that pays to be featured as the place for the date. If there's one in your area, the coffee goes there. The bars in this page are examples.">Es un local que paga por salir destacado como sitio de la cita. Si en tu zona hay uno, el café va allí. Los bares de esta página son de ejemplo.</p>
+          <p class="beat__sitio kith-dato" data-en="Café Lumbre, example bar">Café Lumbre, bar de ejemplo</p>
+        </article>
+
+        <article class="beat" data-hora="18:34" data-dist="12" data-ang="112" data-estado="Está a 12 m. Sigue la flecha.|12 m away. Follow the arrow.">
+          <p class="beat__cuando kith-dato" data-en="18:34">18:34</p>
+          <h3 data-en="You find each other the awkward way.">Os encontráis a la manera incómoda.</h3>
+          <p data-en="You bring the phones close. An arrow and a distance, like Apple's Find My. Looking around for a stranger is a little awkward. That awkwardness is part of it.">Acercáis los móviles. Una flecha y una distancia, como «Buscar» de Apple. Mirar alrededor buscando a un desconocido es un poco incómodo. Esa incomodidad es parte del café.</p>
+        </article>
+
+        <article class="beat" data-hora="18:36" data-dist="3" data-ang="94" data-estado="Ya casi|Almost there">
+          <p class="beat__cuando kith-dato" data-en="18:36">18:36</p>
+          <h3 data-en="Someone looks up from a table.">Alguien levanta la vista de una mesa.</h3>
+          <p data-en="That's all. A handshake, and you start with the only thing you know: why you're both here.">Eso es todo. Un apretón de manos y empezáis por lo único que sabéis: por qué estáis los dos aquí.</p>
+        </article>
+
+        <article class="beat" data-hora="19:40" data-dist="0" data-ang="90" data-estado="Juntos|Together">
+          <p class="beat__cuando kith-dato" data-en="After an hour or more">Pasada una hora o más</p>
+          <h3 data-en="Only then, the button.">Solo entonces, el botón.</h3>
+          <p data-en="«Coffee's over» works after at least an hour, and only if you both went. Press it and the other person is revealed. Not before.">«Fin del café» se activa tras una hora como mínimo y solo si los dos fuisteis. Púlsalo y se revela quién era. Antes, no.</p>
+          <div class="revelar" id="revelar" data-fase="espera">
+            <button type="button" class="boton boton--primario" id="b-fin" data-en="Coffee's over">Fin del café</button>
+            <p class="revelar__estado kith-dato" id="rev-estado" role="status" aria-live="polite"></p>
+            <div class="perfil" id="perfil" aria-hidden="true">
+              <div class="perfil__avatar" aria-hidden="true">MR</div>
+              <div>
+                <p class="perfil__nombre">Marta R.</p>
+                <p class="perfil__cargo" data-en="Product at a fintech, 8 years">Producto en una fintech, 8 años</p>
+                <p class="perfil__ej kith-dato" data-en="example profile">perfil de ejemplo</p>
+              </div>
+            </div>
+            <p class="perfil__frase" id="perfil-frase" data-en="Now you know who it was. Save the contact if you'll meet again.">Ya sabes quién era. Guarda el contacto si os vais a volver a ver.</p>
+            <button type="button" class="enlace-boton" id="b-reiniciar" hidden data-en="Replay the scene">Ver la escena otra vez</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IV. LISTA -->
+<section class="cierre" id="lista" aria-labelledby="t-lista">
+  <div class="contenedor cierre__grid">
+    <div>
+      <p class="cap__num kith-dato rev">IV</p>
+      <h2 class="titular titular--cierre rev" id="t-lista" data-en="You still don't know who. Join, and you'll know why.">Aún no sabes con quién. Apúntate y sabrás por qué.</h2>
+    </div>
+    <div class="cierre__form rev" style="--i:2">
+      <p class="entradilla" data-en="Kith is an iOS app and it isn't out yet. Leave your email for the waiting list.">Kith es una app de iOS y todavía no está publicada. Deja tu correo para la lista de espera.</p>
+      <form id="form-lista" novalidate>
+        <label class="campo__label" for="correo" data-en="Email for the waiting list">Correo para la lista de espera</label>
+        <div class="formulario__fila">
+          <input class="campo" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-en-placeholder="you@email.com" aria-describedby="correo-msg" required>
+          <button type="submit" class="boton boton--primario" data-en="Join the list">Apuntarme</button>
+        </div>
+        <p class="campo__msg" id="correo-msg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="exito" id="exito" hidden>
+        <span class="exito__punto" aria-hidden="true"></span>
+        <div>
+          <p class="exito__t" data-en="You're on the list. Saved in this browser; we don't send emails yet.">Apuntado. Guardado en este navegador; todavía no enviamos correos.</p>
+          <button type="button" class="enlace-boton" id="b-otro" data-en="Use another email">Usar otro correo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie__in">
+    <svg class="pie__logo" viewBox="-4 14 227 112" role="img" aria-label="Kith"><use href="#k-wordmark"/></svg>
+    <p data-en="Built for the Nova community.">Pensado para la comunidad Nova.</p>
+    <p class="kith-dato" data-en="Claude Community × Nova hackathon, Madrid, 11-13 Dec 2026. Team laaabs.">Hackathon Claude Community × Nova, Madrid, 11-13 dic 2026. Equipo laaabs.</p>
+    <p class="pie__nota" data-en="Bars, profiles and times on this page are examples. Figures come from the Nova dataset.">Los bares, perfiles y horas de esta página son de ejemplo. Las cifras vienen del dataset de Nova.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

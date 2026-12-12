@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Favicon de Kith: el pulso en papel sobre grafito, con el porqué en señal. -->
+  <rect width="32" height="32" rx="7" fill="#1D1E21"/>
+  <g fill="none" stroke-width="2.6" stroke-linejoin="miter">
+    <path d="M7.6 20.5 H11.5 V12.5" stroke="#F4F4F0"/>
+    <path d="M20.5 12.5 V20.5 H24.4" stroke="#F4F4F0"/>
+    <path d="M10 12.5 H22" stroke="#FF6A33"/>
+    <circle cx="5.2" cy="20.5" r="2.4" stroke="#F4F4F0"/>
+    <circle cx="26.8" cy="20.5" r="2.4" stroke="#F4F4F0"/>
+  </g>
+</svg>

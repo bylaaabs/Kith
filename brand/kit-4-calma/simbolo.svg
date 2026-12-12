@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="t d">
+  <title id="t">Símbolo de Kith</title>
+  <desc id="d">Dos mitades de una misma flecha de proximidad, del mismo color, a punto de juntarse dentro de los anillos de un faro.</desc>
+  <!-- Faro: dos anillos que respiran -->
+  <circle cx="60" cy="60" r="55" fill="none" stroke="#86A08B" stroke-opacity=".22" stroke-width="2"/>
+  <circle cx="60" cy="60" r="41" fill="none" stroke="#86A08B" stroke-opacity=".4" stroke-width="2"/>
+  <!-- Las dos mitades: cada persona trae la suya. Mismo color, como las dos pantallas en el bar -->
+  <g fill="#86A08B" stroke="#86A08B" stroke-width="6" stroke-linejoin="round">
+    <path d="M55.5 33L36 84L55.5 72.5Z"/>
+    <path d="M64.5 33L84 84L64.5 72.5Z"/>
+  </g>
+</svg>

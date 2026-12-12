@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith · Un café a ciegas con alguien que gana contigo</title>
+<meta name="description" content="Kith junta a dos profesionales que pueden ayudarse y les reserva mesa en un bar. No sabrás con quién. Sabrás por qué. App de iOS, lista de espera abierta.">
+<meta name="theme-color" content="#F3EBDD">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kith">
+<meta property="og:title" content="Kith · No sabrás con quién. Sabrás por qué.">
+<meta property="og:description" content="Cafés profesionales a ciegas en bares de tu ciudad. Os juntamos porque ganáis los dos.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="kith-logo" viewBox="0 -4 396 160">
+      <g fill="currentColor">
+        <path d="M144.1 143 158.4 147V150H94.5V147L111.8 143.1L51.4 77.7H40.9V71.1H51.4L119 14.2L100.3 10V7H145.8V10L128.4 14.1L58.2 72.7L70 62.5ZM48.7 14.2V142.7L66.1 147V150H6.5V147L23.9 142.7V14.2L6.5 10V7H66.1V10Z"/>
+        <path d="M184.6 44.5V64.3V144.2L197.9 147.2V150H149.1V147.2L162.6 144.1V66.1Q161.5 65.2 159.4 63.8Q157.3 62.3 154.6 60.4Q151.8 58.5 148.7 56.3V54.3L183.8 44.5Z"/>
+        <path d="M236 122.8Q236 130.1 240.6 133.7Q245.1 137.4 252.8 137.4Q257.2 137.4 262.1 136.6Q267 135.8 273.5 133.9V137.1Q263.9 143 257.8 146.3Q251.7 149.6 247.2 150.9Q242.8 152.2 237.9 152.2Q231.5 152.2 226.1 149.5Q220.7 146.7 217.4 140.8Q214.1 134.9 214.1 125.3V61.8L200.8 53.1V51.4Q201.8 50.7 204.2 49.3Q206.6 47.9 209.8 45.9Q213.1 43.8 217.2 41.3Q221.2 38.8 225.8 35.9Q230.3 33.1 234.9 30.2H236V51ZM228.3 59.4V47.6H270.5L268.8 59.4Z"/>
+        <path d="M338.5 147.2 351.9 144.2V80.6Q351.9 74.2 349.7 69.9Q347.5 65.7 343 63.6Q338.5 61.5 331.5 61.5Q324.2 61.5 317.6 63.5Q310.9 65.4 306.2 67.8L305 65.7Q312.8 59.4 318.5 55.4Q324.2 51.4 328.7 49.3Q333.2 47.1 337.3 46.4Q341.4 45.6 346.1 45.6Q360.6 45.6 367.2 53.4Q373.9 61.2 373.9 77.7V144.1L387.3 147.2V150H338.5ZM322.2 150H273.4V147.2L286.9 144.1V21Q285.6 20.3 283.2 19Q280.9 17.7 277.7 16Q274.5 14.2 270.6 12V10L308.1 1.5H308.8V58.2V144.2L322.2 147.2Z"/>
+      </g>
+      <g fill="none" stroke="currentColor"><circle cx="171.9" cy="16.8" r="9.6" stroke-width="2.8"/><path d="M179.0 9.7l4.2-4.2" stroke-width="3.2" stroke-linecap="round"/><circle cx="171.9" cy="16.8" r="5.2" fill="currentColor" stroke="none"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<a class="saltar" href="#principal" data-i="saltar">Saltar al contenido</a>
+
+<header class="cabecera" id="cabecera">
+  <div class="contenedor cabecera__fila">
+    <a class="cabecera__logo" href="#inicio" data-i-attr="aria-label:a_inicio" aria-label="Kith, inicio">
+      <svg viewBox="0 -4 396 160" aria-hidden="true"><use href="#kith-logo"/></svg>
+    </a>
+    <nav class="nav" id="nav" data-i-attr="aria-label:a_nav" aria-label="Principal">
+      <a href="#como" data-i="nav_como">Cómo funciona</a>
+      <a href="#regla" data-i="nav_regla">La regla</a>
+      <a href="#bares" data-i="nav_bares">Para bares</a>
+      <a href="#preguntas" data-i="nav_faq">Preguntas</a>
+    </nav>
+    <div class="cabecera__acciones">
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" class="idioma__op" data-lang="es" aria-pressed="true" lang="es">ES</button>
+        <button type="button" class="idioma__op" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      </div>
+      <a class="boton boton--sm cabecera__cta" href="#lista" data-i="nav_lista">Lista de espera</a>
+      <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" data-i-attr="aria-label:menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="principal">
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="inicio">
+  <div class="contenedor hero__rejilla">
+    <div class="hero__texto">
+      <p class="etiqueta hero__eyebrow" data-i="hero_eyebrow">Cafés profesionales a ciegas · App de iOS</p>
+      <h1 class="display" data-i="hero_h1">No sabrás con quién.<br><em>Sabrás por qué.</em></h1>
+      <p class="entradilla" data-i="hero_sub">Un café a ciegas con alguien que puede ayudarte, y a quien tú puedes ayudar. Os reservamos mesa en un bar. Al acabar, y solo si os habéis visto, sabéis quién era.</p>
+
+      <form class="espera espera--hero js-espera" novalidate>
+        <label class="sr-only" for="correo-hero" data-i="f_label">Correo electrónico</label>
+        <div class="espera__fila">
+          <input class="campo" id="correo-hero" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-i-attr="placeholder:f_ph" aria-describedby="msg-hero">
+          <button class="boton" type="submit" data-i="f_btn">Apuntarme</button>
+        </div>
+        <p class="espera__msg" id="msg-hero" role="status" aria-live="polite"></p>
+        <p class="espera__ok" hidden>
+          <span class="espera__ok-marca" aria-hidden="true"></span>
+          <span data-i="f_ok">Apuntado. Guardamos tu correo en este navegador hasta que abramos Madrid.</span>
+          <button type="button" class="enlace js-espera-reset" data-i="f_otro">Usar otro correo</button>
+        </p>
+      </form>
+      <p class="hero__nota etiqueta" data-i="hero_nota">Solo iPhone. Empezamos por Madrid. Sin fecha todavía.</p>
+    </div>
+
+    <div class="hero__escena">
+      <div class="hero__mesa" aria-hidden="true"><img src="../simbolo.svg" alt="" width="240" height="240"></div>
+      <div class="telefono-zona">
+        <div class="telefono" id="telefonoHero" data-modo="auto"></div>
+        <div class="control">
+          <ol class="control__pasos" role="tablist" data-i-attr="aria-label:ctl_aria" aria-label="Escenas de la app">
+            <li><button type="button" role="tab" data-escena="porque"><span class="etiqueta">1</span><span data-i="ctl_1">El porqué</span></button></li>
+            <li><button type="button" role="tab" data-escena="cita"><span class="etiqueta">2</span><span data-i="ctl_2">La cita</span></button></li>
+            <li><button type="button" role="tab" data-escena="buscar"><span class="etiqueta">3</span><span data-i="ctl_3">Buscar</span></button></li>
+            <li><button type="button" role="tab" data-escena="revelado"><span class="etiqueta">4</span><span data-i="ctl_4">Fin del café</span></button></li>
+          </ol>
+          <button type="button" class="control__pausa" id="pausaHero" aria-pressed="false" data-i-attr="aria-label:ctl_pausa">
+            <svg class="ic-pausa" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="3.2" height="11" rx="1"/><rect x="9.8" y="2.5" width="3.2" height="11" rx="1"/></svg>
+            <svg class="ic-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EL PROBLEMA, CON CIFRAS ============ -->
+<section class="problema" aria-labelledby="problema-t">
+  <div class="contenedor">
+    <h2 class="sr-only" id="problema-t" data-i="pr_h">Por qué un café y no otro mensaje</h2>
+    <div class="problema__rejilla">
+      <p class="problema__grande">
+        <span class="cifra cifra--xl">91</span><span class="cifra__de etiqueta">/ 200</span>
+        <span class="problema__txt" data-i="pr_1">reciben a menudo o casi siempre mensajes que parecen escritos con IA.</span>
+      </p>
+      <p class="problema__par">
+        <span class="cifra">63</span><span class="cifra__de etiqueta">/ 200</span>
+        <span class="problema__txt" data-i="pr_2">se sienten incómodos haciendo networking.</span>
+      </p>
+      <p class="problema__par">
+        <span class="cifra">40</span><span class="cifra__de etiqueta">/ 200</span>
+        <span class="problema__txt" data-i="pr_3">piden algo cara a cara cuando describen su herramienta ideal.</span>
+      </p>
+    </div>
+    <p class="problema__fuente etiqueta" data-i="pr_fuente">Dataset de Nova: 200 profesionales y 415 relaciones.</p>
+  </div>
+</section>
+
+<!-- ============ CÓMO FUNCIONA (teléfono fijo, pasos que lo mueven) ============ -->
+<section class="como" id="como" aria-labelledby="como-t">
+  <div class="contenedor como__rejilla">
+    <div class="como__cabecera">
+      <p class="etiqueta" data-i="co_eyebrow">Cómo funciona</p>
+      <h2 class="h1" id="como-t" data-i="co_h">Cinco pasos, y el primero lo haces tú en dos minutos.</h2>
+    </div>
+
+    <ol class="pasos" id="pasos">
+      <li class="paso is-activo" data-escena="alta">
+        <button type="button" class="paso__btn" aria-pressed="true">
+          <span class="paso__n etiqueta">01</span>
+          <span class="paso__cuerpo">
+            <span class="paso__t h3" data-i="p1_t">Entras con Apple y contestas siete preguntas.</span>
+            <span class="paso__d" data-i="p1_d">Qué buscas ahora, en qué puedes ayudar, tu sector, tu nivel, tu reto, a quién te gustaría conocer y qué te hace contestar a un desconocido.</span>
+          </span>
+        </button>
+      </li>
+      <li class="paso" data-escena="porque">
+        <button type="button" class="paso__btn" aria-pressed="false">
+          <span class="paso__n etiqueta">02</span>
+          <span class="paso__cuerpo">
+            <span class="paso__t h3" data-i="p2_t">Claude junta a dos que ganan las dos. Tú recibes solo el porqué.</span>
+            <span class="paso__d" data-i="p2_d">Cada uno puede ayudar en lo que busca el otro y coincidís en horario. Ni nombre, ni foto, ni empresa, ni cargo: una frase, como la diría alguien que os conoce a los dos. Aceptas o dices ahora no.</span>
+          </span>
+        </button>
+      </li>
+      <li class="paso" data-escena="cita">
+        <button type="button" class="paso__btn" aria-pressed="false">
+          <span class="paso__n etiqueta">03</span>
+          <span class="paso__cuerpo">
+            <span class="paso__t h3" data-i="p3_t">La cita se crea sola: día, hora y bar.</span>
+            <span class="paso__d" data-i="p3_d">Si en tu zona hay un local destacado, os reservamos allí. Un día antes te recordamos la hora y, si no puedes, buscamos otro día.</span>
+          </span>
+        </button>
+      </li>
+      <li class="paso" data-escena="buscar">
+        <button type="button" class="paso__btn" aria-pressed="false">
+          <span class="paso__n etiqueta">04</span>
+          <span class="paso__cuerpo">
+            <span class="paso__t h3" data-i="p4_t">En el bar, os buscáis acercando los móviles.</span>
+            <span class="paso__d" data-i="p4_d">Flecha y distancia, como Buscar de Apple. Esa pequeña incomodidad de encontrar a alguien que no conoces es parte del café.</span>
+          </span>
+        </button>
+      </li>
+      <li class="paso" data-escena="revelado">
+        <button type="button" class="paso__btn" aria-pressed="false">
+          <span class="paso__n etiqueta">05</span>
+          <span class="paso__cuerpo">
+            <span class="paso__t h3" data-i="p5_t">Al acabar, “fin del café”. Ahí se revela quién era.</span>
+            <span class="paso__d" data-i="p5_d">Mínimo una hora después de empezar y solo si los dos fuisteis. Entonces aparecen nombre, foto, empresa y cargo, y queda un hilo entre los dos.</span>
+          </span>
+        </button>
+      </li>
+    </ol>
+
+    <div class="como__telefono">
+      <div class="telefono" id="telefonoPasos" data-modo="manual"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LA REGLA (noche) ============ -->
+<section class="regla" id="regla" data-tema="noche" aria-labelledby="regla-t">
+  <div class="contenedor regla__rejilla">
+    <div class="regla__texto">
+      <p class="etiqueta" data-i="rg_eyebrow">La regla</p>
+      <h2 class="h1" id="regla-t" data-i="rg_h">La conexión solo existe si os habéis visto.</h2>
+      <p class="entradilla" data-i="rg_p">Nada de coleccionar contactos. Si uno de los dos no aparece, no hay revelado ni hilo, y nadie queda a deber nada. Si aparecéis los dos, queda una persona más a la que sí podrías escribir.</p>
+      <ul class="regla__reglas">
+        <li><span class="etiqueta">01</span><span data-i="rg_r1">Mínimo una hora antes de poder pulsar “fin del café”.</span></li>
+        <li><span class="etiqueta">02</span><span data-i="rg_r2">Solo se revela si los dos fuisteis.</span></li>
+        <li><span class="etiqueta">03</span><span data-i="rg_r3">Decir ahora no cuesta lo mismo que decir sí.</span></li>
+      </ul>
+      <p class="regla__dato">
+        <span class="cifra cifra--m">291</span><span class="etiqueta">/ 415</span>
+        <span data-i="rg_dato">relaciones del dataset de Nova son débiles, y en 196 la persona no se atrevería a pedir ayuda. Un café es la forma más corta de arreglar eso.</span>
+      </p>
+    </div>
+
+    <div class="regla__demo">
+      <div class="segmentado" role="group" data-i-attr="aria-label:rg_aria" aria-label="Qué pasa si">
+        <button type="button" class="seg" data-vistos="si" aria-pressed="true" data-i="rg_si">Os habéis visto</button>
+        <button type="button" class="seg" data-vistos="no" aria-pressed="false" data-i="rg_no">Uno no vino</button>
+      </div>
+      <div class="mesa" id="mesaRegla" data-estado="si">
+        <svg viewBox="0 0 560 300" role="img" aria-labelledby="mesa-t">
+          <title id="mesa-t" data-i="mesa_t">Dos tazas enfrentadas con un hilo entre ellas</title>
+          <rect x="1" y="1" width="558" height="298" rx="28" class="mesa__fondo"/>
+          <!-- taza izquierda -->
+          <g class="mesa__taza" transform="translate(120 150)">
+            <circle r="52" class="loza"/><path d="M-52 0h-18" class="asa"/><circle r="32" class="loza2"/><circle r="22" class="cafe"/>
+          </g>
+          <!-- taza derecha -->
+          <g class="mesa__taza mesa__taza--b" transform="translate(440 150)">
+            <circle r="52" class="loza"/><path d="M52 0h18" class="asa"/><circle r="32" class="loza2"/><circle r="22" class="cafe"/>
+          </g>
+          <!-- hilo -->
+          <path id="hilo" class="mesa__hilo" d="M176 150C230 96 262 204 300 150S366 108 384 150"/>
+          <path class="mesa__hilo-roto" d="M176 150C206 126 222 138 240 150M330 150C348 140 364 140 384 150"/>
+          <g class="mesa__cartel" transform="translate(280 232)">
+            <rect x="-96" y="-18" width="192" height="36" rx="5"/>
+            <text text-anchor="middle" y="5" class="cartel-si" data-i="mesa_si">Hilo abierto</text>
+            <text text-anchor="middle" y="5" class="cartel-no" data-i="mesa_no">Sin revelado, sin hilo</text>
+          </g>
+        </svg>
+        <p class="mesa__pie" id="mesaPie" role="status" aria-live="polite" data-i="mesa_pie_si">Fin del café: aparecen nombre, foto, empresa y cargo. Os podéis escribir.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BARES ============ -->
+<section class="bares" id="bares" aria-labelledby="bares-t">
+  <div class="contenedor bares__rejilla">
+    <div class="bares__mapa">
+      <div class="segmentado" role="group" data-i-attr="aria-label:ba_aria" aria-label="Zona">
+        <button type="button" class="seg" data-zona="con" aria-pressed="true" data-i="ba_con">Con local destacado</button>
+        <button type="button" class="seg" data-zona="sin" aria-pressed="false" data-i="ba_sin">Sin local destacado</button>
+      </div>
+      <div class="mapa" id="mapa" data-zona="con">
+        <svg viewBox="0 0 520 400" role="img" aria-labelledby="mapa-t">
+          <title id="mapa-t" data-i="mapa_t">Mapa de ejemplo con dos personas y tres bares, uno destacado</title>
+          <rect width="520" height="400" class="m-fondo"/>
+          <!-- manzanas -->
+          <g class="m-manzanas">
+            <rect x="24" y="24" width="150" height="96" rx="10"/><rect x="198" y="24" width="120" height="96" rx="10"/><rect x="342" y="24" width="154" height="96" rx="10"/>
+            <rect x="24" y="148" width="104" height="104" rx="10"/><rect x="152" y="148" width="166" height="104" rx="10"/><rect x="342" y="148" width="154" height="104" rx="10"/>
+            <rect x="24" y="280" width="150" height="96" rx="10"/><rect x="198" y="280" width="120" height="96" rx="10"/><rect x="342" y="280" width="154" height="96" rx="10"/>
+          </g>
+          <rect x="156" y="152" width="158" height="96" rx="10" class="m-parque"/>
+          <!-- camino de cada persona -->
+          <path class="m-ruta m-ruta--con" d="M76 72V134H186V216H390"/>
+          <path class="m-ruta m-ruta--con" d="M440 332V266H390V216"/>
+          <path class="m-ruta m-ruta--sin" d="M76 72V134H186V200H238"/>
+          <path class="m-ruta m-ruta--sin" d="M440 332V266H300V200H238"/>
+          <!-- bares -->
+          <g class="m-bar m-bar--a" transform="translate(390 216)">
+            <circle class="m-halo" r="34"/><circle class="m-halo m-halo--2" r="34"/>
+            <path class="m-pin" d="M0 -3C-11 -16-14 -23-14 -31a14 14 0 0 1 28 0c0 8-3 15-14 28z" transform="translate(0 4) scale(1.1)"/>
+            <circle class="m-pin-ojo" r="5" cy="-30"/>
+          </g>
+          <g class="m-bar m-bar--b" transform="translate(98 316)"><circle class="m-punto" r="9"/><circle class="m-punto-i" r="3.5"/></g>
+          <g class="m-bar m-bar--c" transform="translate(262 62)"><circle class="m-punto" r="9"/><circle class="m-punto-i" r="3.5"/></g>
+          <!-- punto medio sin destacado -->
+          <g class="m-medio" transform="translate(238 200)"><circle class="m-punto m-punto--medio" r="9"/><circle class="m-punto-i" r="3.5"/></g>
+          <!-- personas -->
+          <g class="m-persona" transform="translate(76 72)"><circle r="16" class="loza"/><circle r="9" class="loza2"/><circle r="6" class="cafe"/></g>
+          <g class="m-persona" transform="translate(440 332)"><circle r="16" class="loza"/><circle r="9" class="loza2"/><circle r="6" class="cafe"/></g>
+        </svg>
+        <p class="mapa__cartel mapa__cartel--con"><span class="etiqueta" data-i="ma_tag">Destacado</span><span data-i="ma_con">Bar de ejemplo. La cita va aquí.</span></p>
+        <p class="mapa__cartel mapa__cartel--sin"><span class="etiqueta" data-i="ma_tag2">Punto medio</span><span data-i="ma_sin">Sin local que pague, elegimos un sitio a medio camino.</span></p>
+        <p class="mapa__aviso etiqueta" data-i="ma_aviso">Mapa y bares de ejemplo, no son locales reales.</p>
+      </div>
+    </div>
+
+    <div class="bares__texto">
+      <p class="etiqueta" data-i="ba_eyebrow">Para bares y restaurantes</p>
+      <h2 class="h1" id="bares-t" data-i="ba_h">Que la cita sea en tu local.</h2>
+      <p class="entradilla" data-i="ba_p">Dos personas que quieren hablar una hora, sin prisa, en tu mesa. Tú pagas por salir destacado como sitio de la cita, no por cada visita.</p>
+      <ul class="bares__lista">
+        <li data-i="ba_l1">Si en tu zona hay un local que paga, la cita va a ese.</li>
+        <li data-i="ba_l2">Pagas por destacar, no por visita.</li>
+        <li data-i="ba_l3">Empezamos en Madrid. Cuéntanos dónde estás y te escribimos cuando abramos tu zona.</li>
+      </ul>
+      <a class="boton boton--claro" href="#lista" data-rol="bar" data-i="ba_cta">Apuntar mi local</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LA VOZ DE LA MESA: dato de cierre ============ -->
+<section class="gente" aria-labelledby="gente-t">
+  <div class="contenedor gente__fila">
+    <p class="gente__cifra"><span class="cifra cifra--xl">13</span><span class="cifra__x">×</span></p>
+    <div>
+      <h2 class="h2" id="gente-t" data-i="ge_h">A quien te recomienda alguien se le contrata unas 13 veces más.</h2>
+      <p class="gente__p" data-i="ge_p">Y el 95 % de los contratados por los clientes de Nova no vienen de una oferta publicada. Vienen de gente que conoces de verdad. Kith es una mesa para conocer a la siguiente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PREGUNTAS ============ -->
+<section class="faq" id="preguntas" aria-labelledby="faq-t">
+  <div class="contenedor faq__rejilla">
+    <h2 class="h1" id="faq-t" data-i="fq_h">Lo que preguntaríamos nosotros.</h2>
+    <div class="faq__lista">
+      <details>
+        <summary><span data-i="q1">¿Por qué no puedo ver quién es antes?</span></summary>
+        <p data-i="a1">Porque sin cargo ni empresa por delante llegas a hablar, no a evaluar. Sabes por qué os hemos juntado y eso basta para sentarte.</p>
+      </details>
+      <details>
+        <summary><span data-i="q2">¿Y si digo ahora no?</span></summary>
+        <p data-i="a2">No pasa nada. No hay aviso al otro, ni culpa, ni “¿seguro?”. Buscamos otro café.</p>
+      </details>
+      <details>
+        <summary><span data-i="q3">¿Qué hace Claude exactamente?</span></summary>
+        <p data-i="a3">Lee los cuestionarios, junta a dos personas que ganan las dos y mira que coincidan en horario. Después crea la cita: día, hora y bar. El producto habla de personas y mesas, no de modelos.</p>
+      </details>
+      <details>
+        <summary><span data-i="q4">¿Cuánto dura un café y qué pasa si uno no va?</span></summary>
+        <p data-i="a4">Mínimo una hora. Solo cuenta si los dos fuisteis; si uno no aparece, no hay revelado y no se abre hilo.</p>
+      </details>
+      <details>
+        <summary><span data-i="q5">¿Dónde y cuándo se puede usar?</span></summary>
+        <p data-i="a5">Es una app nativa de iOS de uso profesional. Empezamos por Madrid y todavía no hay fecha: la lista de espera es la forma de enterarte.</p>
+      </details>
+      <details>
+        <summary><span data-i="q6">¿Qué hacéis con mi correo?</span></summary>
+        <p data-i="a6">De momento, nada: esta página lo guarda en tu propio navegador y no envía nada a ningún sitio.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LISTA DE ESPERA ============ -->
+<section class="lista" id="lista" data-tema="noche" aria-labelledby="lista-t">
+  <div class="contenedor lista__fila">
+    <div class="lista__texto">
+      <p class="etiqueta" data-i="li_eyebrow">Lista de espera</p>
+      <h2 class="display display--m" id="lista-t" data-i="li_h">Reserva el primer café.</h2>
+      <p class="entradilla" data-i="li_p">Te escribimos en cuanto abramos Madrid. Tú o tu local.</p>
+    </div>
+    <form class="espera espera--lista js-espera" novalidate>
+      <fieldset class="rol">
+        <legend class="sr-only" data-i="f_rol">Soy</legend>
+        <label class="chip"><input type="radio" name="rol" value="persona" checked><span data-i="f_persona">Profesional</span></label>
+        <label class="chip"><input type="radio" name="rol" value="bar"><span data-i="f_bar">Tengo un bar o restaurante</span></label>
+      </fieldset>
+      <label class="etiqueta espera__lab" for="correo-lista" data-i="f_label">Correo electrónico</label>
+      <div class="espera__fila">
+        <input class="campo" id="correo-lista" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-i-attr="placeholder:f_ph" aria-describedby="msg-lista">
+        <button class="boton" type="submit" data-i="f_btn">Apuntarme</button>
+      </div>
+      <p class="espera__msg" id="msg-lista" role="status" aria-live="polite"></p>
+      <p class="espera__ok" hidden>
+        <span class="espera__ok-marca" aria-hidden="true"></span>
+        <span data-i="f_ok">Apuntado. Guardamos tu correo en este navegador hasta que abramos Madrid.</span>
+        <button type="button" class="enlace js-espera-reset" data-i="f_otro">Usar otro correo</button>
+      </p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie__fila">
+    <a class="pie__logo" href="#inicio" aria-label="Kith"><svg viewBox="0 -4 396 160" aria-hidden="true"><use href="#kith-logo"/></svg></a>
+    <p class="pie__txt" data-i="pie_1">Prototipo del hackathon Claude Community × Nova, Madrid, 11 a 13 de diciembre de 2026. Equipo laaabs.</p>
+    <p class="pie__txt" data-i="pie_2">Las personas, bares y datos que salen en las pantallas son de ejemplo.</p>
+  </div>
+</footer>
+
+<!-- ============ PLANTILLA DEL TELÉFONO ============ -->
+<template id="tpl-telefono">
+  <div class="tel">
+    <div class="tel__marco">
+      <div class="tel__pantalla">
+        <div class="tel__isla" aria-hidden="true"></div>
+        <div class="tel__estado etiqueta" aria-hidden="true"><span>9:41</span><span class="tel__senal"><i></i><i></i><i></i><i></i></span></div>
+
+        <!-- Alta -->
+        <section class="esc esc--alta" data-escena="alta" data-i-attr="aria-label:a_e1" aria-label="Cuestionario">
+          <p class="etiqueta esc__tag" data-i="s_alta_tag">Pregunta 3 de 7</p>
+          <p class="esc__q" data-i="s_alta_q">¿Qué buscas ahora?</p>
+          <ul class="esc__chips">
+            <li class="esc__chip is-on" data-i="s_alta_c1">Una primera ronda</li>
+            <li class="esc__chip" data-i="s_alta_c2">Un socio técnico</li>
+            <li class="esc__chip is-on" data-i="s_alta_c3">Clientes B2B</li>
+            <li class="esc__chip" data-i="s_alta_c4">Un mentor</li>
+            <li class="esc__chip" data-i="s_alta_c5">Contratar</li>
+          </ul>
+          <div class="esc__barra" aria-hidden="true"><i></i></div>
+          <p class="esc__apple etiqueta" data-i="s_alta_ap">Has entrado con Apple</p>
+          <button type="button" class="esc__btn" tabindex="-1" data-i="s_alta_btn">Siguiente</button>
+        </section>
+
+        <!-- El porqué -->
+        <section class="esc esc--porque" data-escena="porque" data-i-attr="aria-label:a_e2" aria-label="Propuesta">
+          <p class="etiqueta esc__tag" data-i="s_p_tag">Café para el martes 15</p>
+          <div class="esc__ciego" aria-hidden="true"><span></span></div>
+          <p class="esc__porque kith-porque" data-i="s_p_q">Tú buscas a quien haya levantado una primera ronda. Esta persona lo ha hecho, y ahora necesita a alguien que sepa vender a empresas.</p>
+          <ul class="esc__ocultos" aria-hidden="true">
+            <li><span class="etiqueta" data-i="s_p_o1">Nombre</span><i></i></li>
+            <li><span class="etiqueta" data-i="s_p_o2">Foto</span><i></i></li>
+            <li><span class="etiqueta" data-i="s_p_o3">Empresa</span><i></i></li>
+            <li><span class="etiqueta" data-i="s_p_o4">Cargo</span><i></i></li>
+          </ul>
+          <button type="button" class="esc__btn" tabindex="-1" data-i="s_p_ok">Aceptar el café</button>
+          <button type="button" class="esc__btn esc__btn--sec" tabindex="-1" data-i="s_p_no">Ahora no</button>
+        </section>
+
+        <!-- La cita -->
+        <section class="esc esc--cita" data-escena="cita" data-i-attr="aria-label:a_e3" aria-label="Cita">
+          <p class="esc__ok" data-i="s_c_ok">Café aceptado. Os vemos el martes.</p>
+          <div class="esc__bar">
+            <p class="esc__destacado etiqueta" data-i="s_c_dest">Destacado</p>
+            <p class="esc__barnombre" data-i="s_c_bar">Café Ejemplo Alameda</p>
+            <p class="esc__bardir" data-i="s_c_dir">Bar de ejemplo · calle de ejemplo, 12</p>
+            <svg class="esc__minimapa" viewBox="0 0 220 84" aria-hidden="true">
+              <rect width="220" height="84" rx="10"/>
+              <path d="M0 30H220M0 62H220M54 0V84M150 0V84"/>
+              <g transform="translate(150 46)"><circle class="halo" r="14"/><circle r="6"/></g>
+            </svg>
+          </div>
+          <dl class="esc__datos">
+            <div><dt class="etiqueta" data-i="s_c_d1">Día</dt><dd data-i="s_c_v1">Martes 15</dd></div>
+            <div><dt class="etiqueta" data-i="s_c_d2">Hora</dt><dd>9:30</dd></div>
+          </dl>
+          <p class="esc__nota" data-i="s_c_nota">Os hemos reservado mesa. Si no puedes, avisa antes de las 21:00 del lunes y buscamos otro día.</p>
+        </section>
+
+        <!-- Buscar -->
+        <section class="esc esc--buscar" data-escena="buscar" data-i-attr="aria-label:a_e4" aria-label="Buscar">
+          <p class="etiqueta esc__tag" data-i="s_b_tag">En el bar</p>
+          <div class="radar" aria-hidden="true">
+            <i class="radar__a"></i><i class="radar__b"></i><i class="radar__c"></i>
+            <svg class="radar__flecha" viewBox="0 0 60 80"><path d="M30 6 52 66 30 54 8 66z"/></svg>
+          </div>
+          <p class="radar__dist" aria-hidden="true"><span class="js-dist">12</span><small class="js-uni"> m</small></p>
+          <p class="esc__aviso js-aviso" data-i="s_b_av">Está a 12 metros. Acerca el móvil.</p>
+        </section>
+
+        <!-- Revelado -->
+        <section class="esc esc--revelado" data-escena="revelado" data-i-attr="aria-label:a_e5" aria-label="Fin del café">
+          <p class="etiqueta esc__tag" data-i="s_r_tag">Han pasado 1 h 04 min</p>
+          <div class="rev">
+            <div class="rev__foto" aria-hidden="true"><span class="rev__ini">M</span></div>
+            <p class="rev__nombre"><span class="rev__oculto"><i></i></span><span class="rev__real" data-i="s_r_nom">Marta (ejemplo)</span></p>
+            <p class="rev__cargo"><span class="rev__oculto"><i></i><i></i></span><span class="rev__real" data-i="s_r_car">Cargo y empresa de ejemplo</span></p>
+          </div>
+          <p class="esc__porque esc__porque--pq kith-porque" data-i="s_r_q">Tú buscas a quien haya levantado una primera ronda. Esta persona lo ha hecho.</p>
+          <button type="button" class="esc__btn esc__btn--fin" tabindex="-1" data-i="s_r_fin">Fin del café</button>
+          <p class="esc__hilo"><span class="esc__hilo-linea" aria-hidden="true"></span><span data-i="s_r_hilo">Os habéis visto, así que ya podéis escribiros.</span></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

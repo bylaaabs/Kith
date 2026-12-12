@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith · Cafés profesionales a ciegas</title>
+<meta name="description" content="No sabrás con quién. Sabrás por qué. Kith te cita a un café a ciegas con alguien que puede ayudarte y a quien puedes ayudar. Día, hora y bar ya elegidos.">
+<meta name="theme-color" content="#0d1117">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kith">
+<meta property="og:title" content="Kith · No sabrás con quién. Sabrás por qué.">
+<meta property="og:description" content="Cafés profesionales a ciegas en bares y restaurantes. La conexión solo existe si os habéis visto en persona.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="saltar" href="#contenido" data-i="skip">Saltar al contenido</a>
+
+<header class="barra">
+  <div class="barra__in">
+    <a class="barra__logo" href="#inicio" aria-label="Kith, inicio" data-i-aria="logoAria">
+      <svg viewBox="-4 14 227 112" aria-hidden="true"><g fill="currentColor"><rect x="0" y="20" width="14" height="100"/><polygon points="57,20 75,20 43,70 75,120 57,120 25,70"/><rect x="85" y="48" width="14" height="72"/><polygon points="121,29 135,23 135,120 121,120"/><rect x="110" y="48" width="36" height="12"/><rect x="159" y="20" width="14" height="100"/><path d="M159 78a30 30 0 0 1 60 0v42h-14V78a16 16 0 0 0-32 0v42h-14z"/></g><circle cx="92" cy="29" r="8.5" fill="var(--kith-persona)"/></svg>
+    </a>
+    <nav class="barra__nav" aria-label="Principal" data-i-aria="navAria">
+      <a href="#como" data-i="n1">Cómo funciona</a>
+      <a href="#regla" data-i="n2">La regla</a>
+      <a href="#locales" data-i="n3">Para locales</a>
+      <a href="#preguntas" data-i="n4">Preguntas</a>
+    </nav>
+    <div class="barra__der">
+      <div class="idioma" role="group" aria-label="Idioma" data-i-aria="langAria">
+        <button type="button" data-lang="es" aria-pressed="true" lang="es">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      </div>
+      <a class="boton boton--chico" href="#lista" data-i="navCta">Lista de espera</a>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- HERO: producto -->
+<section class="hero" id="inicio">
+  <svg class="hero__marca" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><polygon points="83.6,20 98,20 72.4,60 98,100 83.6,100 58,60" fill="none" stroke="currentColor" stroke-width="0.35"/><circle cx="34" cy="60" r="12" fill="none" stroke="currentColor" stroke-width="0.35"/></svg>
+  <div class="hero__in">
+    <div class="hero__texto">
+      <p class="etiqueta etiqueta--punto"><span data-i="heroEyebrow">App de iOS · cafés profesionales a ciegas</span></p>
+      <h1 class="hero__titulo"><span class="hero__a" data-i="h1a">No sabrás con quién.</span> <span class="hero__b" data-i="h1b">Sabrás por qué.</span></h1>
+      <p class="lead" data-i="heroLead">Un café a ciegas con alguien que puede ayudarte, y a quien puedes ayudar. Día, hora y bar ya elegidos.</p>
+      <div class="hero__acciones">
+        <a class="boton" href="#lista" data-i="heroCta1">Entrar en la lista de espera</a>
+        <a class="boton boton--sec" href="#como" data-i="heroCta2">Ver cómo funciona</a>
+      </div>
+      <p class="hero__nota"><span data-i="novaLine">Pensado para la comunidad Nova.</span></p>
+    </div>
+
+    <div class="demo" id="demo">
+      <div class="telefono" id="telefono" data-escena="0" role="group" aria-label="Demo de la app en un iPhone" data-i-aria="demoAria">
+        <div class="telefono__isla" aria-hidden="true"></div>
+        <div class="pantalla">
+          <div class="estado" aria-hidden="true"><span class="kith-dato">18:12</span><span class="estado__bat"></span></div>
+
+          <!-- Escena 0: tarjeta a ciegas -->
+          <section class="escena escena--porque" data-n="0" aria-labelledby="e0t">
+            <p class="escena__marca" id="e0t"><span class="punto"></span><span data-i="s0Label">Café a ciegas</span></p>
+            <div class="ciego" aria-hidden="true"><span class="ciego__punto"></span></div>
+            <p class="escena__peq" data-i="s0Why">Tu porqué</p>
+            <p class="porque" data-i="s0Text">Buscas a alguien que haya vendido a grandes cadenas. Esta persona lo ha hecho, y busca lo que tú sabes: montar producto desde cero.</p>
+            <ul class="oculto-lista" aria-label="Lo que no sabes aún" data-i-aria="s0Hid">
+              <li><span class="barra-oculta" style="--w:62%"></span><span class="kith-dato" data-i="hName">nombre</span></li>
+              <li><span class="barra-oculta" style="--w:44%"></span><span class="kith-dato" data-i="hCompany">empresa</span></li>
+              <li><span class="barra-oculta" style="--w:54%"></span><span class="kith-dato" data-i="hRole">cargo</span></li>
+            </ul>
+            <div class="escena__botones">
+              <button type="button" class="tel-btn tel-btn--prim" data-accion="aceptar" data-i="accept">Aceptar café</button>
+              <button type="button" class="tel-btn" data-accion="rechazar" data-i="notNow">Ahora no</button>
+            </div>
+            <p class="aviso-tel" data-aviso="rechazo" hidden data-i="s0No">Sin problema. No le diremos nada a la otra persona.</p>
+          </section>
+
+          <!-- Escena 1: la cita -->
+          <section class="escena escena--cita" data-n="1" aria-labelledby="e1t" inert aria-hidden="true">
+            <p class="escena__marca" id="e1t"><span class="punto"></span><span data-i="s1Label">Café aceptado</span></p>
+            <div class="cita-hora"><span class="cita-hora__dia" data-i="s1Day">Jueves 17 dic</span><span class="cita-hora__h kith-dato">18:30</span></div>
+            <div class="cita-bar">
+              <svg class="mapa" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-5 80 L90 60 L150 70 L245 35 M60 -5 L80 115 M170 -5 L150 115 M-5 30 L245 22" fill="none" stroke="var(--kith-linea)" stroke-width="2"/><g class="mapa__pin"><circle cx="110" cy="58" r="14" fill="rgba(14,176,164,.16)"/><circle cx="110" cy="58" r="5" fill="var(--kith-persona)"/></g></svg>
+              <div class="cita-bar__datos">
+                <p class="cita-bar__nombre">Bar Alameda <span class="sello" data-i="featured">Destacado</span></p>
+                <p class="cita-bar__peq" data-i="sampleBar">Bar de ejemplo</p>
+              </div>
+            </div>
+            <p class="escena__peq" data-i="s1Why">Tu porqué</p>
+            <p class="porque porque--corto" data-i="s1Text">Buscas a alguien que haya vendido a grandes cadenas...</p>
+            <ul class="antes">
+              <li><span class="kith-dato" data-i="s1a">día y hora fijados</span></li>
+              <li><span class="kith-dato" data-i="s1b">bar elegido por Kith</span></li>
+              <li><span class="kith-dato" data-i="s1c">quién es: después del café</span></li>
+            </ul>
+            <p class="aviso-tel aviso-tel--fijo" data-i="s1Note">Activa la ubicación para encontraros.</p>
+          </section>
+
+          <!-- Escena 2: buscar -->
+          <section class="escena escena--buscar" data-n="2" aria-labelledby="e2t" inert aria-hidden="true">
+            <p class="escena__marca" id="e2t"><span class="punto"></span><span data-i="s2Label">Buscar</span></p>
+            <div class="radar" aria-hidden="true">
+              <span class="radar__anillo"></span><span class="radar__anillo radar__anillo--2"></span>
+              <span class="radar__persona"></span>
+              <svg class="radar__flecha" viewBox="18 0 120 120"><polygon fill="currentColor" points="83.6,20 98,20 72.4,60 98,100 83.6,100 58,60"/></svg>
+            </div>
+            <p class="distancia"><span class="kith-dato distancia__n" id="distN">12 m</span></p>
+            <p class="escena__txt" id="distTxt">Está a 12 m. Sigue la flecha.</p>
+            <p class="aviso-tel aviso-tel--fijo" data-i="s2Hint">Acercad los móviles para encontraros.</p>
+          </section>
+
+          <!-- Escena 3: fin del café y revelado -->
+          <section class="escena escena--fin" data-n="3" aria-labelledby="e3t" inert aria-hidden="true">
+            <p class="escena__marca" id="e3t"><span class="punto"></span><span data-i="s3Label">En el bar</span></p>
+            <div class="fin__antes">
+              <p class="escena__txt" data-i="s3Pre">Ya lleváis más de una hora. Pulsad los dos.</p>
+              <button type="button" class="tel-btn tel-btn--prim tel-btn--gran" data-accion="fin" data-i="endCoffee">Fin del café</button>
+              <p class="aviso-tel aviso-tel--fijo fin__espera" data-i="s3Wait">Esperando a la otra persona...</p>
+            </div>
+            <div class="perfil" aria-live="polite">
+              <p class="escena__peq" data-i="s3Known">Ya sabes quién era.</p>
+              <div class="perfil__cab">
+                <span class="perfil__avatar" aria-hidden="true">MQ</span>
+                <div><p class="perfil__nombre">Marta Quiroga</p><p class="perfil__rol" data-i="s3Role">Directora de producto · Fintech</p></div>
+              </div>
+              <ul class="antes antes--filas">
+                <li><span class="kith-dato" data-i="s3k1">café</span><span data-i="s3v1">Bar Alameda · jueves 17 dic</span></li>
+                <li><span class="kith-dato" data-i="s3k2">duración</span><span data-i="s3v2">1 h 12 min</span></li>
+              </ul>
+              <p class="porque porque--corto" data-i="s3Text">Ha vendido a grandes cadenas y busca montar producto desde cero.</p>
+              <button type="button" class="tel-btn perfil__guardar" data-accion="guardar" data-i="s3Save">Guardar contacto</button>
+              <p class="perfil__ej kith-dato" data-i="s3Sample">perfil de ejemplo</p>
+            </div>
+          </section>
+          <span class="home" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="demo__ctrl">
+        <ol class="escenas" aria-label="Escenas de la demo" data-i-aria="scenesAria">
+          <li><button type="button" data-ir="0" aria-current="true"><span class="kith-dato">01</span><span data-i="t0">El porqué</span></button></li>
+          <li><button type="button" data-ir="1"><span class="kith-dato">02</span><span data-i="t1">La cita</span></button></li>
+          <li><button type="button" data-ir="2"><span class="kith-dato">03</span><span data-i="t2">Buscar</span></button></li>
+          <li><button type="button" data-ir="3"><span class="kith-dato">04</span><span data-i="t3">Fin del café</span></button></li>
+        </ol>
+        <button type="button" class="pausa" id="pausa" aria-pressed="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><g class="pausa__ic"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></g><path class="pausa__pl" d="M4 2.5v11l9-5.5z"/></svg>
+          <span data-i="pause">Pausar demo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DATOS: por qué en persona -->
+<section class="datos" aria-labelledby="datosT">
+  <div class="contenedor datos__in">
+    <div class="datos__cab">
+      <p class="etiqueta" data-i="dEy">Por qué en persona</p>
+      <h2 id="datosT" data-i="dH">Las relaciones que importan no se hacen con mensajes.</h2>
+      <p class="datos__fuente kith-dato" data-i="dSrc">Dataset de Nova: 200 profesionales, 415 relaciones.</p>
+    </div>
+    <dl class="libro">
+      <div class="libro__fila" style="--p:45.5%"><dt data-i="d1">les llegan a menudo mensajes que parecen escritos con IA</dt><dd><span class="libro__n kith-dato">91 / 200</span><span class="libro__barra" aria-hidden="true"></span></dd></div>
+      <div class="libro__fila" style="--p:70.1%"><dt data-i="d2">de las relaciones son débiles</dt><dd><span class="libro__n kith-dato">291 / 415</span><span class="libro__barra" aria-hidden="true"></span></dd></div>
+      <div class="libro__fila" style="--p:47.2%"><dt data-i="d3">de las relaciones: la persona no se atrevería a pedir ayuda</dt><dd><span class="libro__n kith-dato">196 / 415</span><span class="libro__barra" aria-hidden="true"></span></dd></div>
+      <div class="libro__fila" style="--p:31.5%"><dt data-i="d4">se sienten incómodos haciendo networking</dt><dd><span class="libro__n kith-dato">63 / 200</span><span class="libro__barra" aria-hidden="true"></span></dd></div>
+      <div class="libro__fila" style="--p:20%"><dt data-i="d5">piden algo cara a cara cuando describen su herramienta ideal</dt><dd><span class="libro__n kith-dato">40 / 200</span><span class="libro__barra" aria-hidden="true"></span></dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- COMO FUNCIONA -->
+<section class="como" id="como" aria-labelledby="comoT">
+  <div class="contenedor como__in">
+    <div class="como__cab">
+      <p class="etiqueta" data-i="cEy">Cómo funciona</p>
+      <h2 id="comoT" data-i="cH">Seis pasos, y el último lo das en una mesa.</h2>
+      <p class="lead lead--chico" data-i="cLead">Tú pones el cuestionario y el café. Kith pone el día, la hora, el bar y el porqué.</p>
+    </div>
+    <ol class="pasos">
+      <li><span class="paso__n kith-dato">01</span><div><h3 data-i="p1h">Entras con Apple y respondes un cuestionario corto</h3><p data-i="p1">Qué buscas ahora, en qué puedes ayudar, sector, nivel, tu reto, a quién te gustaría conocer y qué te hace contestar a un desconocido.</p></div></li>
+      <li><span class="paso__n kith-dato">02</span><div><h3 data-i="p2h">Claude junta a dos personas que ganan las dos</h3><p data-i="p2">Cada una puede ayudar en lo que busca la otra, y coincidís en disponibilidad. La cita se crea sola: día, hora y bar.</p></div></li>
+      <li><span class="paso__n kith-dato">03</span><div><h3 data-i="p3h">Recibes solo el porqué</h3><p data-i="p3">Ni nombre, ni foto, ni empresa, ni cargo. Una frase breve que se entiende en cinco segundos. Aceptas o no. Si no, sin problema.</p></div></li>
+      <li><span class="paso__n kith-dato">04</span><div><h3 data-i="p4h">Os encontráis acercando los móviles</h3><p data-i="p4">Flecha y distancia, como Buscar de Apple. Esa pequeña incomodidad de buscaros es parte del plan.</p></div></li>
+      <li><span class="paso__n kith-dato">05</span><div><h3 data-i="p5h">Tomáis el café</h3><p data-i="p5">Mínimo una hora, y solo cuenta si los dos fuisteis.</p></div></li>
+      <li><span class="paso__n kith-dato">06</span><div><h3 data-i="p6h">Fin del café</h3><p data-i="p6">Lo pulsáis los dos y se revela todo de la otra persona. Ya sabes quién era.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- LA REGLA -->
+<section class="regla" id="regla" aria-labelledby="reglaT">
+  <div class="contenedor regla__in">
+    <div class="regla__texto">
+      <p class="etiqueta" data-i="rEy">La regla</p>
+      <h2 id="reglaT" data-i="rH">Solo cuenta si os veis.</h2>
+      <p class="lead lead--chico" data-i="rLead">Kith no es una lista de contactos. Hasta que los dos pulsáis «Fin del café», la otra persona sigue sin nombre. Pruébalo.</p>
+    </div>
+    <div class="regla__demo" id="reglaDemo" data-estado="abierto">
+      <svg class="k" viewBox="0 0 300 190" role="img" aria-labelledby="kT">
+        <title id="kT" data-i="kTitle">Una K con un hueco entre el asta y la flecha</title>
+        <rect x="30" y="25" width="18" height="140" fill="var(--kith-texto)"/>
+        <g class="k__flecha"><polygon fill="var(--kith-texto)" points="125,25 150,25 105,95 150,165 125,165 80,95" transform="translate(0 0)"/><circle class="k__punto" cx="190" cy="95" r="13" fill="var(--kith-persona)"/><text class="k__r" x="190" y="130" text-anchor="middle" data-i="kOther">la otra persona</text></g>
+        <text class="k__r" x="39" y="184" text-anchor="middle" data-i="kYou">tú</text><text class="k__r" x="64" y="14" text-anchor="middle" data-i="kGap">lo que no sabes</text>
+        <path class="k__medida" d="M52 98 H98" stroke="var(--kith-texto-3)" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+      </svg>
+      <div class="control">
+        <label for="minutos" class="control__label"><span data-i="rTime">Tiempo en el bar</span> <output id="minOut" class="kith-dato" for="minutos">0 min</output></label>
+        <input type="range" id="minutos" min="0" max="90" step="5" value="0">
+        <p class="control__ayuda" id="minAyuda" data-i="rHelp">El botón se activa pasada una hora.</p>
+      </div>
+      <div class="regla__botones">
+        <button type="button" class="boton boton--sec" id="btnTu" disabled aria-pressed="false"><span data-i="rYouBtn">Tú: Fin del café</span></button>
+        <button type="button" class="boton boton--sec" id="btnOtra" disabled aria-pressed="false"><span data-i="rOtherBtn">La otra persona: Fin del café</span></button>
+      </div>
+      <p class="regla__estado" id="reglaEstado" role="status" data-i="rS0">Todavía no os habéis visto. La otra persona no tiene nombre.</p>
+      <button type="button" class="enlace" id="reglaReset" hidden data-i="rReset">Volver a empezar</button>
+    </div>
+  </div>
+</section>
+
+<!-- LOCALES -->
+<section class="locales" id="locales" aria-labelledby="localesT">
+  <div class="contenedor locales__in">
+    <div class="locales__texto">
+      <p class="etiqueta" data-i="lEy">Para bares y restaurantes</p>
+      <h2 id="localesT" data-i="lH">Tu local, como sitio de la cita.</h2>
+      <p class="lead lead--chico" data-i="lLead">Dos personas que se han aceptado llegan a tu mesa a la hora acordada. Si en tu zona hay un local que paga por salir destacado, la cita va a ese.</p>
+      <ul class="vinetas">
+        <li data-i="l1">Pagas por salir destacado, no por visita.</li>
+        <li data-i="l2">Las dos personas han aceptado venir: ni nombre ni reserva a medias.</li>
+        <li data-i="l3">El café es de una hora o más. Es una mesa ocupada, no una visita de paso.</li>
+      </ul>
+      <a class="boton" href="#lista" data-tipo="local" data-i="lCta">Quiero que mi local salga</a>
+    </div>
+    <div class="locales__demo">
+      <div class="seg" role="group" aria-label="Zona de la cita" data-i-aria="zoneAria">
+        <button type="button" data-zona="paga" aria-pressed="true" data-i="zPaga">Zona con local destacado</button>
+        <button type="button" data-zona="libre" aria-pressed="false" data-i="zLibre">Zona sin local destacado</button>
+      </div>
+      <div class="zona" id="zona" data-zona="paga">
+        <svg class="zona__mapa" viewBox="0 0 360 200" aria-hidden="true">
+          <path d="M-5 150 L110 120 L200 140 L365 80 M80 -5 L120 205 M250 -5 L220 205 M-5 60 L365 44" fill="none" stroke="var(--kith-linea)" stroke-width="3"/>
+          <g class="pin" data-pin="0"><circle class="pin__halo" cx="110" cy="112" r="22"/><rect class="pin__c" x="98" y="100" width="24" height="24" rx="7"/><text x="110" y="117" text-anchor="middle">A</text></g>
+          <g class="pin" data-pin="1"><circle class="pin__halo" cx="236" cy="92" r="22"/><rect class="pin__c" x="224" y="80" width="24" height="24" rx="7"/><text x="236" y="97" text-anchor="middle">B</text></g>
+          <g class="pin" data-pin="2"><circle class="pin__halo" cx="170" cy="162" r="22"/><rect class="pin__c" x="158" y="150" width="24" height="24" rx="7"/><text x="170" y="167" text-anchor="middle">C</text></g>
+        </svg>
+        <ul class="zona__lista">
+          <li data-fila="0"><span class="kith-dato">A</span><span class="zona__nom">Bar Alameda</span><span class="sello" data-i="featured">Destacado</span></li>
+          <li data-fila="1"><span class="kith-dato">B</span><span class="zona__nom">Café Lorenza</span></li>
+          <li data-fila="2"><span class="kith-dato">C</span><span class="zona__nom">Taberna del Norte</span></li>
+        </ul>
+        <div class="zona__res" role="status">
+          <p class="escena__peq" data-i="zRes">La cita va a</p>
+          <p class="zona__dest" id="zonaDest">Bar Alameda</p>
+          <p class="zona__peq" id="zonaPeq">Es el único local destacado de la zona.</p>
+        </div>
+        <p class="zona__ej kith-dato" data-i="zSample">Bares de ejemplo, inventados.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREGUNTAS -->
+<section class="faq" id="preguntas" aria-labelledby="faqT">
+  <div class="contenedor faq__in">
+    <div>
+      <p class="etiqueta" data-i="fEy">Preguntas</p>
+      <h2 id="faqT" data-i="fH">Lo que querrás saber antes de ir.</h2>
+    </div>
+    <div class="acordeon">
+      <details><summary><span data-i="q1">¿Y si el porqué no me convence?</span></summary><p data-i="a1">Pulsas «Ahora no» y ya está. Sin problema. No le decimos nada a la otra persona.</p></details>
+      <details><summary><span data-i="q2">¿Por qué no veo foto ni nombre antes?</span></summary><p data-i="a2">Para que llegues sin etiquetas. Del otro lado solo hay una razón para veros, y se explica en una frase. Todo lo demás se revela tras el café.</p></details>
+      <details><summary><span data-i="q3">¿Y si la otra persona no aparece?</span></summary><p data-i="a3">«Fin del café» solo funciona si los dos fuisteis y pasó al menos una hora. Si no os habéis visto, no hay conexión.</p></details>
+      <details><summary><span data-i="q4">¿Qué hace Claude exactamente?</span></summary><p data-i="a4">Lee los dos cuestionarios, busca a dos personas que ganen las dos y que coincidan en disponibilidad, y crea la cita: día, hora y bar. También escribe el porqué.</p></details>
+      <details><summary><span data-i="q5">¿Ya puedo descargarla?</span></summary><p data-i="a5">Todavía no. Estamos con la lista de espera. Tu correo se guarda solo en este navegador y todavía no enviamos correos.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- LISTA DE ESPERA -->
+<section class="lista" id="lista" aria-labelledby="listaT">
+  <div class="contenedor lista__in">
+    <div class="lista__texto">
+      <h2 id="listaT" data-i="wH">Entra en la lista de espera.</h2>
+      <p class="lead lead--chico" data-i="wLead">Un correo y ya. Cuando haya café en tu zona, lo sabrás.</p>
+    </div>
+    <div class="lista__caja">
+      <form id="form" novalidate>
+        <fieldset class="tipo">
+          <legend class="control__label" data-i="wWho">Soy</legend>
+          <label class="radio"><input type="radio" name="tipo" value="persona" checked><span data-i="wPerson">Profesional</span></label>
+          <label class="radio"><input type="radio" name="tipo" value="local"><span data-i="wVenue">Bar o restaurante</span></label>
+        </fieldset>
+        <label class="campo__label" for="email" data-i="wLabel">Correo para la lista de espera</label>
+        <div class="campo">
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" aria-describedby="emailErr">
+          <button class="boton" type="submit" data-i="wBtn">Apuntarme</button>
+        </div>
+        <p class="error" id="emailErr" role="alert"></p>
+      </form>
+      <div class="exito" id="exito" hidden>
+        <p class="exito__t" data-i="wOk">Apuntado. Guardado en este navegador; todavía no enviamos correos.</p>
+        <button type="button" class="enlace" id="cambiar" data-i="wChange">Usar otro correo</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie__in">
+    <svg class="pie__logo" viewBox="-4 14 227 112" role="img" aria-label="Kith"><g fill="currentColor"><rect x="0" y="20" width="14" height="100"/><polygon points="57,20 75,20 43,70 75,120 57,120 25,70"/><rect x="85" y="48" width="14" height="72"/><polygon points="121,29 135,23 135,120 121,120"/><rect x="110" y="48" width="36" height="12"/><rect x="159" y="20" width="14" height="100"/><path d="M159 78a30 30 0 0 1 60 0v42h-14V78a16 16 0 0 0-32 0v42h-14z"/></g><circle cx="92" cy="29" r="8.5" fill="var(--kith-persona)"/></svg>
+    <p class="pie__t" data-i="fLine">Kith · Hackathon Claude Community × Nova, Madrid, 2026 · laaabs.</p>
+    <p class="pie__t" data-i="novaLine2">Pensado para la comunidad Nova.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

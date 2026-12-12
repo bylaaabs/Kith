@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith · Cafés profesionales a ciegas</title>
+<meta name="description" content="Kith junta a dos profesionales que ganan los dos y les da un café de una hora en un bar de Madrid. Antes no sabes con quién. Sabes por qué. Proyecto de laaabs. en Claude Community × Nova.">
+<meta name="theme-color" content="#17181B">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kith">
+<meta property="og:title" content="Kith · No sabrás con quién. Sabrás por qué.">
+<meta property="og:description" content="Cafés profesionales a ciegas. La IA junta a dos personas que ganan las dos; el porqué es lo único que sabes hasta el fin del café.">
+<meta property="og:image" content="../favicon.svg">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="salto" href="#contenido" data-i18n="salto">Saltar al contenido</a>
+
+<header class="cab noche" id="cab">
+  <div class="cab__in">
+    <a class="cab__logo" href="#inicio" aria-label="Kith, inicio" data-al-en="Kith, home">
+      <svg viewBox="-4 -10 145 72" width="62" height="31" role="img" aria-hidden="true">
+        <defs><clipPath id="lc"><rect x="-4" y="0" width="145" height="56"/></clipPath></defs>
+        <g fill="none" stroke="currentColor" stroke-width="8" clip-path="url(#lc)">
+          <path d="M4 -2 V58"/><path d="M4 37 L41 -4"/><path d="M17.6 22 L44 60"/><path d="M57 16 V58"/>
+          <path d="M75 4 V42 Q75 52 85 52 H91"/><path d="M66 20 H90"/><path d="M104 -2 V58"/>
+          <path d="M104 58 V33 A13 13 0 0 1 130 33 V58"/>
+        </g>
+        <circle cx="57" cy="2" r="4.5" fill="none" stroke="var(--kt-acento)" stroke-width="3"/>
+      </svg>
+    </a>
+    <nav class="cab__nav" id="menu" aria-label="Principal" data-al-en="Main">
+      <a href="#enlaces" data-i18n="n_enlaces">Enlaces</a>
+      <a href="#como" data-i18n="n_como">Cómo funciona</a>
+      <a href="#datos" data-i18n="n_datos">Datos</a>
+      <a href="#negocio" data-i18n="n_negocio">Negocio</a>
+      <a href="#equipo" data-i18n="n_equipo">Equipo</a>
+      <a class="cab__lista" href="#lista" data-i18n="n_lista">Lista de espera</a>
+    </nav>
+    <div class="cab__der">
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="cab__burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menú" data-i18n-aria="menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- ============ HERO ============ -->
+<section class="hero noche" id="inicio">
+  <div class="cuerpo hero__in">
+    <p class="insignia rv">
+      <span class="insignia__pulso" aria-hidden="true"></span>
+      <span>Claude Community × Nova</span><span class="insignia__sep" aria-hidden="true">/</span><span>Madrid</span><span class="insignia__sep" aria-hidden="true">/</span><span data-i18n="h_fechas">11-13 dic 2026</span>
+    </p>
+    <h1 class="hero__titulo rv" style="--d:1"><span data-i18n="h_t1">No sabrás con quién.</span> <span class="hero__senal" data-i18n="h_t2">Sabrás por qué.</span></h1>
+    <p class="hero__lead rv" style="--d:2" data-i18n="h_lead">Kith es una app de iOS de cafés profesionales a ciegas: una IA junta a dos personas que ganan las dos y les da día, hora y bar. Quién es la otra persona lo sabes al terminar el café.</p>
+    <div class="hero__acc rv" style="--d:3">
+      <a class="kt-btn" href="#como" data-i18n="h_cta1">Ver cómo funciona por dentro</a>
+      <a class="kt-btn kt-btn--linea" href="https://github.com/bylaaabs/Claude-x-Nova" target="_blank" rel="noopener"><span data-i18n="h_cta2">Repositorio</span><span class="ext" aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="hero__panel rv" style="--d:4">
+      <div class="ficha" aria-label="Ficha del proyecto" data-i18n-aria="ficha_aria">
+        <div class="ficha__barra"><span class="kt-dato">kith.ficha</span><span class="kt-dato" data-i18n="ficha_estado">en construcción</span></div>
+        <dl class="ficha__lista">
+          <div><dt data-i18n="f1k">Qué es</dt><dd data-i18n="f1v">App nativa de iOS</dd></div>
+          <div><dt data-i18n="f2k">Para quién</dt><dd data-i18n="f2v">Solo uso profesional</dd></div>
+          <div><dt data-i18n="f3k">Duración</dt><dd data-i18n="f3v">Mínimo una hora</dd></div>
+          <div><dt data-i18n="f4k">Dónde</dt><dd data-i18n="f4v">Bares y restaurantes</dd></div>
+          <div><dt data-i18n="f5k">Antes del café</dt><dd data-i18n="f5v">Solo el porqué</dd></div>
+          <div><dt data-i18n="f6k">Equipo</dt><dd>laaabs.</dd></div>
+        </dl>
+      </div>
+      <div class="vivo" aria-live="polite">
+        <p class="kt-dato vivo__etq" data-i18n="vivo_etq">Lo único que sabes antes del café</p>
+        <p class="kt-porque" id="heroPorque">
+          <span class="kt-porque__punto"></span><span class="kt-porque__texto" id="heroPorqueTxt"></span><span class="kt-porque__punto"></span>
+        </p>
+        <p class="kt-dato vivo__pie" data-i18n="vivo_pie">Porqués de ejemplo. Sin nombre, sin cargo, sin empresa.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ENLACES (hub) ============ -->
+<section class="bloque enlaces" id="enlaces" aria-labelledby="t-enlaces">
+  <div class="cuerpo">
+    <header class="cab-sec">
+      <p class="etq" data-i18n="e_etq">Todo el proyecto</p>
+      <h2 id="t-enlaces" data-i18n="e_t">Dónde ver lo que hemos hecho</h2>
+    </header>
+    <ul class="links">
+      <li>
+        <a class="link link--vivo" href="https://github.com/bylaaabs/Claude-x-Nova" target="_blank" rel="noopener">
+          <span class="link__top"><span class="kt-dato">01</span><span class="link__estado link__estado--ok" data-i18n="l_disp">disponible</span></span>
+          <span class="link__t" data-i18n="l1t">Repositorio</span>
+          <span class="link__d" data-i18n="l1d">El código del hackathon en GitHub.</span>
+          <span class="link__url">bylaaabs/Claude-x-Nova <span aria-hidden="true">↗</span></span>
+        </a>
+      </li>
+      <li>
+        <div class="link link--pronto" aria-disabled="true">
+          <span class="link__top"><span class="kt-dato">02</span><span class="link__estado" data-i18n="l_pronto">próximamente</span></span>
+          <span class="link__t" data-i18n="l2t">Demo</span>
+          <span class="link__d" data-i18n="l2d">La app funcionando de principio a fin.</span>
+          <span class="link__url" data-i18n="l_sinurl">Aún sin enlace</span>
+        </div>
+      </li>
+      <li>
+        <div class="link link--pronto" aria-disabled="true">
+          <span class="link__top"><span class="kt-dato">03</span><span class="link__estado" data-i18n="l_pronto">próximamente</span></span>
+          <span class="link__t" data-i18n="l3t">Vídeo</span>
+          <span class="link__d" data-i18n="l3d">Un café de principio a fin, en pantalla.</span>
+          <span class="link__url" data-i18n="l_sinurl">Aún sin enlace</span>
+        </div>
+      </li>
+      <li>
+        <div class="link link--pronto" aria-disabled="true">
+          <span class="link__top"><span class="kt-dato">04</span><span class="link__estado" data-i18n="l_pronto">próximamente</span></span>
+          <span class="link__t" data-i18n="l4t">Deck</span>
+          <span class="link__d" data-i18n="l4d">Las diapositivas de la presentación.</span>
+          <span class="link__url" data-i18n="l_sinurl">Aún sin enlace</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ CÓMO FUNCIONA ============ -->
+<section class="bloque como" id="como" aria-labelledby="t-como">
+  <div class="cuerpo">
+    <header class="cab-sec cab-sec--ancha">
+      <p class="etq" data-i18n="c_etq">Por dentro</p>
+      <h2 id="t-como" data-i18n="c_t">Cinco pasos entre un cuestionario y un apretón de manos</h2>
+      <p class="cab-sec__p" data-i18n="c_p">Pasa el ratón por cada nodo, o tócalo. Las demos funcionan.</p>
+    </header>
+
+    <ol class="flujo" id="flujo" style="--p:0">
+      <li class="paso is-activo" data-i="0">
+        <button class="paso__nodo" type="button" id="nodo-0" aria-expanded="true" aria-controls="panel-0">
+          <span class="paso__anillo" aria-hidden="true"></span>
+          <span class="paso__num">01</span>
+          <span class="paso__titulo" data-i18n="p1t">Cuestionario</span>
+        </button>
+        <div class="paso__panel" id="panel-0" role="region" aria-labelledby="nodo-0">
+          <div class="paso__texto">
+            <h3 data-i18n="p1h">Entras con Apple y contestas siete preguntas</h3>
+            <p data-i18n="p1p">Qué buscas ahora, en qué puedes ayudar, sector, nivel, tu reto, a quién te gustaría conocer y qué te hace contestar a un desconocido. Está basado en el cuestionario de Nova.</p>
+          </div>
+          <div class="vis vis--q">
+            <p class="kt-dato" data-i18n="q_demo">Prueba: marca lo tuyo</p>
+            <div class="vis__grupo"><span class="vis__etq" data-i18n="q_a">Qué buscas ahora</span>
+              <div class="chips">
+                <button class="kt-chip" type="button" aria-pressed="true" data-i18n="q_a1">Primera ronda</button>
+                <button class="kt-chip" type="button" aria-pressed="false" data-i18n="q_a2">Equipo de ventas</button>
+                <button class="kt-chip" type="button" aria-pressed="false" data-i18n="q_a3">Socio técnico</button>
+              </div></div>
+            <div class="vis__grupo"><span class="vis__etq" data-i18n="q_b">En qué puedes ayudar</span>
+              <div class="chips">
+                <button class="kt-chip" type="button" aria-pressed="true" data-i18n="q_b1">Producto</button>
+                <button class="kt-chip" type="button" aria-pressed="false" data-i18n="q_b2">Retail</button>
+                <button class="kt-chip" type="button" aria-pressed="false" data-i18n="q_b3">Contratación</button>
+              </div></div>
+            <p class="kt-dato vis__mas" data-i18n="q_mas">+ sector, nivel, tu reto, a quién conocer, qué te hace contestar</p>
+          </div>
+        </div>
+      </li>
+
+      <li class="paso" data-i="1">
+        <button class="paso__nodo" type="button" id="nodo-1" aria-expanded="false" aria-controls="panel-1">
+          <span class="paso__anillo" aria-hidden="true"></span>
+          <span class="paso__num">02</span>
+          <span class="paso__titulo" data-i18n="p2t">Claude empareja</span>
+        </button>
+        <div class="paso__panel" id="panel-1" role="region" aria-labelledby="nodo-1">
+          <div class="paso__texto">
+            <h3 data-i18n="p2h">Juntamos a los dos que ganan</h3>
+            <p data-i18n="p2p">Claude busca a dos personas que pueden ayudarse en lo que busca la otra y que coinciden en disponibilidad. Si solo gana una, no hay café. Después crea la cita: día, hora y bar.</p>
+          </div>
+          <div class="vis vis--par">
+            <div class="par">
+              <div class="par__c"><span class="kt-dato">A</span>
+                <p><span class="par__k" data-i18n="par_busca">Busca</span> <mark data-i18n="par_r">primera ronda</mark></p>
+                <p><span class="par__k" data-i18n="par_ayuda">Ayuda con</span> <mark class="b" data-i18n="par_p">producto</mark></p></div>
+              <svg class="par__x" viewBox="0 0 48 64" aria-hidden="true"><path d="M4 18 H24 V46 H44" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 46 H24 V18 H44" fill="none" stroke="var(--kt-acento)" stroke-width="1.5"/><circle cx="4" cy="18" r="3" fill="var(--kt-superficie)" stroke="currentColor" stroke-width="1.5"/><circle cx="4" cy="46" r="3" fill="var(--kt-superficie)" stroke="currentColor" stroke-width="1.5"/><circle cx="44" cy="18" r="3" fill="var(--kt-superficie)" stroke="currentColor" stroke-width="1.5"/><circle cx="44" cy="46" r="3" fill="var(--kt-superficie)" stroke="currentColor" stroke-width="1.5"/></svg>
+              <div class="par__c"><span class="kt-dato">B</span>
+                <p><span class="par__k" data-i18n="par_busca">Busca</span> <mark class="b" data-i18n="par_p">producto</mark></p>
+                <p><span class="par__k" data-i18n="par_ayuda">Ayuda con</span> <mark data-i18n="par_r">primera ronda</mark></p></div>
+            </div>
+            <p class="kt-aviso"><span class="kt-aviso__hora">jue 18:30</span><span data-i18n="par_av">Los dos libres, los dos ganan. Se crea la cita.</span></p>
+          </div>
+        </div>
+      </li>
+
+      <li class="paso" data-i="2">
+        <button class="paso__nodo" type="button" id="nodo-2" aria-expanded="false" aria-controls="panel-2">
+          <span class="paso__anillo" aria-hidden="true"></span>
+          <span class="paso__num">03</span>
+          <span class="paso__titulo" data-i18n="p3t">Bar destacado</span>
+        </button>
+        <div class="paso__panel" id="panel-2" role="region" aria-labelledby="nodo-2">
+          <div class="paso__texto">
+            <h3 data-i18n="p3h">Recibes el porqué y un sitio</h3>
+            <p data-i18n="p3p">No ves nombre, foto, empresa ni cargo. Solo una frase que explica por qué os ha juntado. Si en la zona hay un local que paga por salir destacado, la cita va a ese. Tú aceptas o no.</p>
+          </div>
+          <div class="vis vis--cita">
+            <p class="kt-dato"><span data-i18n="c_cuando">jue 18:30</span> · Bar Faro <span class="marca" data-i18n="c_dest">destacado</span></p>
+            <p class="kt-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto" data-i18n="c_porque">Ella ya levantó una ronda y quiere entrar en retail, de donde vienes tú.</span><span class="kt-porque__punto"></span></p>
+            <div class="vis__acc">
+              <button class="kt-btn" type="button" id="aceptar" data-i18n="c_ok">Aceptar el café</button>
+              <button class="kt-btn kt-btn--fantasma" type="button" id="ahora" data-i18n="c_no">Ahora no</button>
+            </div>
+            <p class="kt-dato vis__pie" id="citaEstado" aria-live="polite"></p>
+            <p class="kt-dato vis__pie" data-i18n="c_nota">Bar y persona de ejemplo.</p>
+          </div>
+        </div>
+      </li>
+
+      <li class="paso" data-i="3">
+        <button class="paso__nodo" type="button" id="nodo-3" aria-expanded="false" aria-controls="panel-3">
+          <span class="paso__anillo" aria-hidden="true"></span>
+          <span class="paso__num">04</span>
+          <span class="paso__titulo" data-i18n="p4t">Buscar</span>
+        </button>
+        <div class="paso__panel" id="panel-3" role="region" aria-labelledby="nodo-3">
+          <div class="paso__texto">
+            <h3 data-i18n="p4h">En el bar os buscáis acercando los móviles</h3>
+            <p data-i18n="p4p">Una flecha y una distancia, como Buscar de Apple. Esa pequeña incomodidad de buscarse es parte del café.</p>
+          </div>
+          <div class="vis vis--buscar">
+            <div class="radar" aria-hidden="true"><svg id="flecha" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"/><path d="M32 12 L44 40 L32 34 L20 40 Z" fill="var(--kt-acento)"/></svg></div>
+            <div class="buscar__datos">
+              <p class="cifra" id="dist" aria-hidden="true">4,2 m</p>
+              <p class="kt-aviso" id="distAviso" aria-live="polite"></p>
+              <button class="kt-btn kt-btn--linea" type="button" id="paso"><span id="pasoTxt" data-i18n="b_paso">Dar un paso</span></button>
+            </div>
+          </div>
+        </div>
+      </li>
+
+      <li class="paso" data-i="4">
+        <button class="paso__nodo" type="button" id="nodo-4" aria-expanded="false" aria-controls="panel-4">
+          <span class="paso__anillo" aria-hidden="true"></span>
+          <span class="paso__num">05</span>
+          <span class="paso__titulo" data-i18n="p5t">Fin del café</span>
+        </button>
+        <div class="paso__panel" id="panel-4" role="region" aria-labelledby="nodo-4">
+          <div class="paso__texto">
+            <h3 data-i18n="p5h">Al acabar, se revela todo</h3>
+            <p data-i18n="p5p">Pasada una hora y solo si fuisteis los dos, el botón se abre. Los anillos se rellenan y ves quién es. La conexión solo existe si os habéis visto en persona.</p>
+          </div>
+          <div class="vis vis--fin">
+            <p class="kt-porque" id="finPorque"><span class="kt-porque__punto"></span><span class="kt-porque__texto" data-i18n="f_porque">Ella busca socio técnico; tú lo eres.</span><span class="kt-porque__punto"></span></p>
+            <label class="sim"><input type="checkbox" id="simula"><span data-i18n="f_sim">Simular: ha pasado una hora y estamos los dos</span></label>
+            <button class="kt-btn kt-btn--senal" type="button" id="fin" aria-disabled="true" data-i18n="f_btn">Fin del café</button>
+            <p class="kt-aviso" id="finAviso" data-i18n="f_bloq">El final se abre a la hora, y solo si los dos estáis aquí.</p>
+            <div class="reveal" id="reveal" hidden>
+              <p class="reveal__n">Alex Ejemplo</p>
+              <p class="kt-dato" data-i18n="f_rol">Directora de producto · Empresa de ejemplo</p>
+              <p class="kt-dato vis__pie" data-i18n="f_nota">Persona de ejemplo.</p>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ DATOS ============ -->
+<section class="bloque datos noche" id="datos" aria-labelledby="t-datos">
+  <div class="cuerpo">
+    <header class="cab-sec cab-sec--ancha">
+      <p class="etq" data-i18n="d_etq">Dataset de Nova</p>
+      <h2 id="t-datos" data-i18n="d_t">El problema, medido en 200 profesionales y 415 relaciones</h2>
+      <p class="cab-sec__p" data-i18n="d_p">Cada punto es una persona (o una relación). Los rellenos son los que contestan que sí.</p>
+    </header>
+    <ul class="cifras" id="cifras">
+      <li class="cifra-f" data-n="63" data-total="200">
+        <p class="cifra-f__n"><span class="v">63</span><span class="de">/200</span></p>
+        <p class="cifra-f__t" data-i18n="x1">se sienten incómodos haciendo networking.</p>
+        <div class="matriz" aria-hidden="true"></div>
+      </li>
+      <li class="cifra-f" data-n="91" data-total="200">
+        <p class="cifra-f__n"><span class="v">91</span><span class="de">/200</span></p>
+        <p class="cifra-f__t" data-i18n="x2">reciben, a menudo o casi siempre, mensajes que parecen escritos con IA.</p>
+        <div class="matriz" aria-hidden="true"></div>
+      </li>
+      <li class="cifra-f" data-n="63" data-total="200">
+        <p class="cifra-f__n"><span class="v">63</span><span class="de">/200</span></p>
+        <p class="cifra-f__t" data-i18n="x3">dicen que su canal más útil son los antiguos compañeros. LinkedIn, solo 20.</p>
+        <div class="matriz" aria-hidden="true"></div>
+      </li>
+      <li class="cifra-f" data-n="40" data-total="200">
+        <p class="cifra-f__n"><span class="v">40</span><span class="de">/200</span></p>
+        <p class="cifra-f__t" data-i18n="x4">piden algo cara a cara cuando describen su herramienta ideal.</p>
+        <div class="matriz" aria-hidden="true"></div>
+      </li>
+      <li class="cifra-f" data-n="291" data-total="415">
+        <p class="cifra-f__n"><span class="v">291</span><span class="de">/415</span></p>
+        <p class="cifra-f__t" data-i18n="x5">relaciones son débiles.</p>
+        <div class="matriz matriz--415" aria-hidden="true"></div>
+      </li>
+      <li class="cifra-f" data-n="196" data-total="415">
+        <p class="cifra-f__n"><span class="v">196</span><span class="de">/415</span></p>
+        <p class="cifra-f__t" data-i18n="x6">relaciones en las que la persona no se atrevería a pedir ayuda.</p>
+        <div class="matriz matriz--415" aria-hidden="true"></div>
+      </li>
+    </ul>
+    <div class="charla">
+      <p class="etq" data-i18n="ch_etq">De la charla de Nova</p>
+      <div class="charla__g">
+        <p class="charla__c"><span>13×</span><small data-i18n="ch1">más probabilidad de ser contratados tienen los recomendados (cifra aproximada).</small></p>
+        <p class="charla__c"><span>95<span class="pct">%</span></span><small data-i18n="ch2">de los contratados por los clientes de Nova no vienen de ofertas publicadas.</small></p>
+      </div>
+      <p class="kt-dato" data-i18n="ch_c">Kith pone a una persona delante: un café de verdad, no otro mensaje.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NEGOCIO ============ -->
+<section class="bloque negocio" id="negocio" aria-labelledby="t-neg">
+  <div class="cuerpo negocio__g">
+    <div class="negocio__t">
+      <p class="etq" data-i18n="m_etq">Modelo de negocio</p>
+      <h2 id="t-neg" data-i18n="m_t">Quien paga es el bar, no tú</h2>
+      <p class="lead" data-i18n="m_p1">Los bares y restaurantes pagan por salir destacados como sitio de la cita. Es publicidad: pagan por aparecer, no por visita.</p>
+      <p data-i18n="m_p2">Si en una zona hay un local que paga, la cita va a ese. Para quien queda, el café es gratis de organizar; para el bar, es una mesa ocupada a la hora del café.</p>
+      <ul class="regla">
+        <li data-i18n="m_r1">Un local destacado por zona gana la cita.</li>
+        <li data-i18n="m_r2">Sin local destacado, la cita va a un bar sin destacar.</li>
+        <li data-i18n="m_r3">Nadie paga por visita.</li>
+      </ul>
+    </div>
+    <div class="sim-neg" id="simNeg">
+      <p class="kt-dato" data-i18n="s_ej">Simulador con bares de ejemplo</p>
+      <div class="chips chips--zonas" role="group" aria-label="Zona" data-i18n-aria="s_zona">
+        <button class="kt-chip" type="button" data-z="0" aria-pressed="true">Malasaña</button>
+        <button class="kt-chip" type="button" data-z="1" aria-pressed="false">Chamberí</button>
+        <button class="kt-chip" type="button" data-z="2" aria-pressed="false">Lavapiés</button>
+      </div>
+      <ul class="bares" id="bares"></ul>
+      <p class="kt-porque kt-porque--c"><span class="kt-porque__punto"></span><span class="kt-porque__texto" id="resultado"></span><span class="kt-porque__punto"></span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EQUIPO ============ -->
+<section class="bloque equipo" id="equipo" aria-labelledby="t-eq">
+  <div class="cuerpo">
+    <p class="etq" data-i18n="q_etq">Equipo</p>
+    <h2 class="equipo__marca" id="t-eq">laaabs.</h2>
+    <p class="lead" data-i18n="q_p">Tres personas, un fin de semana de hackathon en Madrid.</p>
+    <ul class="gente">
+      <li><span class="anillo" aria-hidden="true"></span><span class="gente__n">Antonio</span></li>
+      <li><span class="anillo" aria-hidden="true"></span><span class="gente__n">Álvaro</span></li>
+      <li><span class="anillo" aria-hidden="true"></span><span class="gente__n">Ángel</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ LISTA ============ -->
+<section class="bloque lista senal" id="lista" aria-labelledby="t-lista">
+  <div class="cuerpo lista__g">
+    <div>
+      <p class="etq" data-i18n="w_etq">Lista de espera</p>
+      <h2 id="t-lista" data-i18n="w_t">Cuando abramos en Madrid, que seas de los primeros</h2>
+      <p data-i18n="w_p">Déjanos tu correo. Se guarda en este navegador, todavía no hay servidor ni envíos.</p>
+    </div>
+    <div class="lista__caja">
+      <form id="form" novalidate>
+        <div class="kt-campo">
+          <label class="kt-campo__etiqueta" for="email" data-i18n="w_lab">Tu correo</label>
+          <input class="kt-campo__input" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="nombre@empresa.com" aria-describedby="emailError" required>
+          <p class="kt-campo__error" id="emailError" role="alert" hidden></p>
+        </div>
+        <fieldset class="rol">
+          <legend class="kt-campo__etiqueta" data-i18n="w_soy">Soy</legend>
+          <label><input type="radio" name="rol" value="profesional" checked><span data-i18n="w_pro">Profesional</span></label>
+          <label><input type="radio" name="rol" value="local"><span data-i18n="w_bar">Tengo un bar o restaurante</span></label>
+        </fieldset>
+        <button class="kt-btn" type="submit" data-i18n="w_btn">Apuntarme a la lista</button>
+      </form>
+      <div class="ok" id="ok" hidden tabindex="-1">
+        <p class="ok__t" data-i18n="w_ok">Apuntado. Cuando abramos en Madrid, eres de los primeros.</p>
+        <p class="kt-dato" data-i18n="w_ok2">Guardado solo en este navegador.</p>
+        <button class="kt-btn kt-btn--linea" type="button" id="otro" data-i18n="w_otro">Apuntar otro correo</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="pie noche">
+  <div class="cuerpo pie__g">
+    <a class="pie__logo" href="#inicio" aria-label="Kith"><svg viewBox="-4 -10 145 72" width="54" height="27" aria-hidden="true"><defs><clipPath id="lc2"><rect x="-4" y="0" width="145" height="56"/></clipPath></defs><g fill="none" stroke="currentColor" stroke-width="8" clip-path="url(#lc2)"><path d="M4 -2 V58"/><path d="M4 37 L41 -4"/><path d="M17.6 22 L44 60"/><path d="M57 16 V58"/><path d="M75 4 V42 Q75 52 85 52 H91"/><path d="M66 20 H90"/><path d="M104 -2 V58"/><path d="M104 58 V33 A13 13 0 0 1 130 33 V58"/></g><circle cx="57" cy="2" r="4.5" fill="none" stroke="var(--kt-acento)" stroke-width="3"/></svg></a>
+    <p class="kt-dato" data-i18n="p_1">Hecho por laaabs. en el hackathon Claude Community × Nova, Madrid, 11-13 dic 2026.</p>
+    <p class="kt-dato" data-i18n="p_2">Cifras del dataset de Nova (200 profesionales, 415 relaciones) y de su charla. Bares y personas de ejemplo.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

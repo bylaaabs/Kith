@@ -1,0 +1,132 @@
+/* Kith - variables de marca (kit 5, compatible con Nova)
+   Guía viva: marca.html - Logo: logo.svg - Símbolo: simbolo.svg - Favicon: favicon.svg - Voz: voz.md
+
+   Dirección: tech, oscuro y sobrio. Kith puede vivir dentro de la comunidad Nova sin chocar porque
+   comparte su base (#0d1117, #f6f8fb, #9aa4b2, #0eb0a4). Kith tiene logo y símbolo propios; Nova
+   aparece solo como texto ("pensado para la comunidad Nova"), nunca su logo.
+
+   Fuentes (Google Fonts, 3 familias):
+   Funnel Display 500/600 (titulares) - Funnel Sans 400/500/600 (texto) - Spline Sans Mono 400/500 (datos)
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+
+   Uso: <link rel="stylesheet" href="tokens.css"> (ruta relativa) y listo.
+   Ratios de contraste WCAG 2.x calculados con la fórmula de luminancia relativa. */
+
+:root {
+  color-scheme: dark;
+
+  /* Color - paleta fija */
+  --kith-noche: #0d1117;            /* fondo de todo. La base que comparte con Nova */
+  --kith-superficie: #151b23;       /* tarjetas, paneles, teléfono */
+  --kith-superficie-alta: #1c2430;  /* hover de filas, campos activos, capas encima */
+  --kith-linea: #2a3441;            /* separadores decorativos (no llevan información) */
+  --kith-borde-campo: #667180;      /* borde de campos y chips: 3.8:1 sobre noche, 3.5:1 sobre superficie (>= 3:1 no textual) */
+  --kith-texto: #f6f8fb;            /* 17.8:1 sobre noche - 16.3:1 sobre superficie - 14.7:1 sobre superficie alta */
+  --kith-texto-2: #9aa4b2;          /* 7.5:1 sobre noche - 6.9:1 sobre superficie - 6.2:1 sobre superficie alta */
+  --kith-texto-3: #808a98;          /* solo texto pequeño de apoyo: 5.4:1 sobre noche - 4.95:1 sobre superficie */
+  --kith-turquesa: #0eb0a4;         /* la otra persona, la acción, el foco: 7.0:1 sobre noche - 6.4:1 sobre superficie */
+  --kith-turquesa-vivo: #16c4b7;    /* hover del botón principal (texto noche encima: 8.7:1) */
+  --kith-turquesa-claro: #5fd6cb;   /* turquesa para texto pequeño sobre suave: 8.5:1 sobre turquesa suave */
+  --kith-turquesa-suave: #0f2b2b;   /* fondo de chips activos y avisos de éxito */
+  --kith-papel: #f6f8fb;            /* fondo claro, solo para el logo en papel o en prensa */
+  --kith-tinta: #0a7f76;            /* turquesa sobre papel: 4.6:1 sobre papel - 4.9:1 sobre blanco */
+  --kith-grafito: #4b5563;          /* texto secundario sobre papel: 7.1:1 */
+
+  /* Estados (texto sobre su fondo suave y sobre noche, todo >= 4.5:1) */
+  --kith-ok: #0eb0a4;               /* 5.5:1 sobre ok suave - 7.0:1 sobre noche */
+  --kith-ok-suave: #0f2b2b;
+  --kith-aviso: #e3a948;            /* 7.3:1 sobre aviso suave - 9.0:1 sobre noche */
+  --kith-aviso-suave: #2e2413;
+  --kith-error: #f2777a;            /* 6.0:1 sobre error suave - 6.9:1 sobre noche */
+  --kith-error-suave: #2f1a1c;
+
+  /* Semánticos (lo que usan las landings) */
+  --kith-fondo: var(--kith-noche);
+  --kith-panel: var(--kith-superficie);
+  --kith-accion: var(--kith-turquesa);
+  --kith-accion-hover: var(--kith-turquesa-vivo);
+  --kith-accion-texto: var(--kith-noche);   /* 7.0:1 sobre turquesa */
+  --kith-foco: var(--kith-turquesa);        /* anillo de foco: 7.0:1 sobre noche */
+  --kith-persona: var(--kith-turquesa);     /* el punto: siempre la otra persona */
+
+  /* Tipografía */
+  --kith-font-display: "Funnel Display", "Funnel Sans", system-ui, sans-serif;
+  --kith-font-body: "Funnel Sans", system-ui, -apple-system, sans-serif;
+  --kith-font-mono: "Spline Sans Mono", ui-monospace, "SF Mono", monospace;
+  /* Escala (rem sobre 16 px, razón ~1.25). Los titulares grandes encogen en móvil con clamp */
+  --kith-text-hero: clamp(2.5rem, 1.6rem + 4.2vw, 5rem);   /* 40-80 - Display 600, -0.035em, interlineado 0.98 */
+  --kith-text-h1: clamp(2rem, 1.5rem + 2.2vw, 3rem);       /* 32-48 - Display 600, -0.03em */
+  --kith-text-h2: 1.75rem;          /* 28 - Display 600, -0.02em */
+  --kith-text-h3: 1.25rem;          /* 20 - Display 500 */
+  --kith-text-lead: 1.1875rem;      /* 19 - Sans 400, interlineado 1.5 */
+  --kith-text-body: 1rem;           /* 16 - Sans 400, interlineado 1.55 */
+  --kith-text-small: 0.875rem;      /* 14 - Sans 400/500 */
+  --kith-text-dato: 0.875rem;       /* 14 - Mono 400: horas, metros, hex */
+  --kith-text-label: 0.75rem;       /* 12 - Mono 500, minúsculas, +0.02em. Sin mayúsculas forzadas */
+  --kith-tracking-display: -0.03em;
+  --kith-leading-tight: 1.02;
+  --kith-leading-body: 1.55;
+  --kith-medida: 64ch;              /* línea de lectura máxima */
+
+  /* Espacio (base 4 px) */
+  --kith-space-1: 4px;
+  --kith-space-2: 8px;
+  --kith-space-3: 12px;
+  --kith-space-4: 16px;
+  --kith-space-5: 24px;
+  --kith-space-6: 32px;
+  --kith-space-7: 48px;
+  --kith-space-8: 64px;
+  --kith-space-9: 96px;
+  --kith-space-10: 144px;
+
+  /* Forma: radios por jerarquía, no uno para todo */
+  --kith-radius-sm: 6px;            /* chips, etiquetas de dato */
+  --kith-radius: 12px;              /* botones, campos */
+  --kith-radius-lg: 20px;           /* tarjetas, paneles */
+  --kith-radius-tel: 44px;          /* marco de teléfono en demos */
+  --kith-radius-pill: 999px;
+  --kith-radius-icono: 22.5%;       /* icono de app iOS */
+  --kith-objetivo-tactil: 44px;     /* mínimo de cualquier cosa pulsable */
+
+  /* Sombras: sobre oscuro casi no se ven; se usa borde + un halo turquesa solo para la persona */
+  --kith-sombra-panel: 0 1px 0 rgba(246, 248, 251, 0.04) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+  --kith-halo-persona: 0 0 0 6px rgba(14, 176, 164, 0.16);
+  --kith-anillo-foco: 0 0 0 2px var(--kith-noche), 0 0 0 4px var(--kith-foco);
+
+  /* Movimiento */
+  --kith-dur-toque: 160ms;          /* hover, foco, chips, pulsar */
+  --kith-dur-base: 240ms;           /* paneles, avisos, cambio de idioma */
+  --kith-dur-revelar: 420ms;        /* fin del café: el perfil se desvela (la única transición lenta) */
+  --kith-dur-escalon: 50ms;         /* retardo entre elementos de una entrada escalonada */
+  --kith-dur-buscar: 2400ms;        /* la flecha busca: oscila y se asienta apuntando al punto */
+  --kith-dur-latido: 1800ms;        /* el punto late cuando estáis a menos de 5 m */
+  --kith-ease-salida: cubic-bezier(0.22, 0.61, 0.36, 1);  /* casi todo: entra rápido, frena suave */
+  --kith-ease-brujula: cubic-bezier(0.34, 1.4, 0.64, 1);  /* la flecha se pasa un poco y vuelve */
+  --kith-ease-entrada-salida: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kith-dur-toque: 0ms;
+    --kith-dur-base: 0ms;
+    --kith-dur-revelar: 0ms;
+    --kith-dur-escalon: 0ms;
+    --kith-dur-buscar: 0ms;
+    --kith-dur-latido: 0ms;
+  }
+}
+
+/* Utilidades mínimas que comparten todas las piezas */
+.kith-foco:focus-visible,
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--kith-foco);
+  outline-offset: 3px;
+}
+
+.kith-dato {
+  font-family: var(--kith-font-mono);
+  font-size: var(--kith-text-dato);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}

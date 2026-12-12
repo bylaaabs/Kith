@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 14 227 112" width="227" height="112" role="img" aria-labelledby="t">
+  <title id="t">Kith</title>
+  <!-- Wordmark dibujado a mano en una retícula de 100 u de altura de mayúscula. Trazo = 14 u.
+       La K es una persona (asta) y una flecha que la señala (chevron); el hueco entre las dos es lo que aún no sabes.
+       El punto de la i es la otra persona: el único elemento en turquesa. -->
+  <g fill="#f6f8fb">
+    <rect x="0" y="20" width="14" height="100"/>
+    <polygon points="57,20 75,20 43,70 75,120 57,120 25,70"/>
+    <rect x="85" y="48" width="14" height="72"/>
+    <polygon points="121,29 135,23 135,120 121,120"/>
+    <rect x="110" y="48" width="36" height="12"/>
+    <rect x="159" y="20" width="14" height="100"/>
+    <path d="M159 78a30 30 0 0 1 60 0v42h-14V78a16 16 0 0 0-32 0v42h-14z"/>
+  </g>
+  <circle cx="92" cy="29" r="8.5" fill="#0eb0a4"/>
+</svg>

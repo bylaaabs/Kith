@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="t">
+  <title id="t">Símbolo de Kith: una flecha que señala a una persona</title>
+  <!-- La flecha es la K sin asta (misma geometría que el wordmark al 80 %). El punto es la otra persona.
+       El hueco (12 u) es lo que aún no sabes: se cierra cuando os veis en el bar. -->
+  <circle cx="34" cy="60" r="12" fill="#0eb0a4"/>
+  <polygon fill="#f6f8fb" points="83.6,20 98,20 72.4,60 98,100 83.6,100 58,60"/>
+</svg>

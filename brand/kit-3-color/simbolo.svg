@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="t d">
+  <title id="t">Poso, el símbolo de Kith</title>
+  <desc id="d">Una taza de café vista desde arriba. La cara de quien te espera está en el fondo y solo se ve cuando se acaba el café.</desc>
+  <!-- Plato -->
+  <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
+  <!-- Asa -->
+  <path d="M95 60H105" fill="none" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
+  <!-- Taza -->
+  <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
+  <!-- Cara en el fondo (tapada por el café en reposo) -->
+  <g fill="none" stroke="#FF5A1F" stroke-width="3.5" stroke-linecap="round">
+    <path d="M52 55v2"/><path d="M68 55v2"/>
+    <path d="M52 65c4 4 12 4 16 0"/>
+  </g>
+  <!-- Café -->
+  <circle cx="60" cy="60" r="27" fill="#2A120A"/>
+  <!-- Brillo de la crema -->
+  <path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+</svg>

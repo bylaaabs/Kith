@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 92" width="180" height="92" role="img" aria-labelledby="t">
+  <title id="t">Kith</title>
+  <!-- Wordmark monolínea dibujado a mano: trazo de 11 con remates redondos. El punto de la i es el faro, en salvia. -->
+  <g fill="none" stroke="#1F2A24" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 14V78"/>
+    <path d="M50 14L15 55"/>
+    <path d="M29 39L52 78"/>
+    <path d="M73 36V78"/>
+    <path d="M96 18V63C96 72.5 101 78 110 78"/>
+    <path d="M86 36H109"/>
+    <path d="M130 14V78"/>
+    <path d="M130 55C130 42 138 35 148.5 35S167 42 167 55V78"/>
+  </g>
+  <circle cx="73" cy="15.5" r="7" fill="#86A08B"/>
+</svg>

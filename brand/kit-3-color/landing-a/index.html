@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith: cafés profesionales a ciegas</title>
+<meta name="description" content="No sabrás con quién. Sabrás por qué. Kith junta a dos profesionales que pueden ayudarse y les reserva un café en un bar. Hasta el fin del café no sabes quién es.">
+<meta name="theme-color" content="#FF5A1F">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kith">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="Kith: cafés profesionales a ciegas">
+<meta property="og:description" content="No sabrás con quién. Sabrás por qué. Un café de una hora con alguien que puede ayudarte. Y al revés.">
+<meta property="og:image" content="../simbolo.svg">
+<meta property="og:image:alt" content="Poso, una taza de café vista desde arriba">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="movil.css">
+<script>document.documentElement.classList.add("js");</script>
+<noscript><style>.esc--1{opacity:1;visibility:visible}.rev{opacity:1!important;transform:none!important}</style></noscript>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="k-logo" viewBox="0 6 198 94">
+    <path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/>
+    <circle cx="75" cy="22" r="10.5" style="fill:var(--taza, none)"/>
+    <circle cx="75" cy="22" r="8" style="fill:var(--cafe, currentColor)"/>
+    <path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M87.25 22A12.25 12.25 0 1 1 62.75 22A12.25 12.25 0 1 1 87.25 22ZM88 22H92"/>
+  </symbol>
+</svg>
+
+<a class="salto" href="#contenido"><span lang="es">Saltar al contenido</span><span lang="en">Skip to content</span></a>
+
+<header class="cab" id="cab">
+  <div class="envoltura cab__fila">
+    <a class="cab__logo" href="#portada" data-al-es="Kith, ir al inicio" data-al-en="Kith, back to top" aria-label="Kith, ir al inicio">
+      <svg viewBox="0 6 198 94" aria-hidden="true"><use href="#k-logo"/></svg>
+    </a>
+    <nav class="nav" id="nav" aria-label="Principal" data-al-es="Principal" data-al-en="Main">
+      <ul>
+        <li><a href="#como"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></a></li>
+        <li><a href="#regla"><span lang="es">La regla</span><span lang="en">The rule</span></a></li>
+        <li><a href="#bares"><span lang="es">Bares</span><span lang="en">Venues</span></a></li>
+        <li><a href="#preguntas"><span lang="es">Preguntas</span><span lang="en">FAQ</span></a></li>
+      </ul>
+      <a class="k-btn nav__cta" href="#lista"><span lang="es">Apuntarme</span><span lang="en">Sign me up</span></a>
+    </nav>
+    <div class="idioma" role="group" aria-label="Idioma / Language">
+      <button type="button" data-idioma="es" aria-pressed="true">ES</button>
+      <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+    </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-al-es="Menú" data-al-en="Menu" aria-label="Menú">
+      <span class="menu-btn__lineas" aria-hidden="true"><i></i><i></i></span>
+    </button>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- ═════ Escenario: portada + pasos, con el móvil pegado a un lado ═════ -->
+<div class="escenario" id="escenario">
+  <div class="envoltura esc-rej">
+
+    <section class="portada" id="portada" aria-labelledby="h1">
+      <p class="eyebrow e-in"><span lang="es">Cafés profesionales a ciegas</span><span lang="en">Blind professional coffees</span></p>
+      <h1 class="hero e-in" id="h1" style="--n:1"><span lang="es">No sabrás con quién. <span class="hero__2">Sabrás por qué.</span></span><span lang="en">You won't know who. <span class="hero__2">You'll know why.</span></span></h1>
+      <p class="entrada e-in" style="--n:2"><span lang="es">Un café de una hora con alguien que puede ayudarte. Y al revés.</span><span lang="en">An hour of coffee with someone who can help you. And the other way round.</span></p>
+      <div class="portada__acc e-in" style="--n:3">
+        <a class="k-btn k-btn--grande" href="#lista"><span lang="es">Apuntarme</span><span lang="en">Sign me up</span></a>
+        <a class="k-btn k-btn--sec k-btn--grande" href="#como"><span lang="es">Ver cómo funciona</span><span lang="en">See how it works</span></a>
+      </div>
+      <p class="portada__meta k-dato e-in" style="--n:4"><span lang="es">App para iPhone. Solo uso profesional.</span><span lang="en">iPhone app. Professional use only.</span></p>
+      <p class="portada__dato e-in" style="--n:5"><span lang="es"><strong>63 de 200</strong> profesionales dicen sentirse incómodos haciendo networking. Kith no es un evento. Es una mesa.</span><span lang="en"><strong>63 of 200</strong> professionals say networking makes them uncomfortable. Kith isn't an event. It's one table.</span></p>
+    </section>
+
+    <aside class="zona" id="zona" data-escena="1" data-al-es="Demostración animada de la app" data-al-en="Animated demo of the app" aria-label="Demostración animada de la app">
+      <div class="zona__pegado">
+        <div class="movil" id="movil" aria-hidden="true">
+          <div class="movil__cuerpo">
+            <div class="marco">
+              <i class="bt bt--a"></i><i class="bt bt--b"></i><i class="bt bt--c"></i><i class="bt bt--d"></i>
+              <div class="pantalla">
+                <i class="isla"></i>
+
+                <!-- Escena 0: el cuestionario -->
+                <section class="esc esc--0">
+                  <div class="q-prog e" style="--n:0"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div>
+                  <p class="q-n k-dato e" style="--n:1"><span lang="es">Pregunta 5 de 7</span><span lang="en">Question 5 of 7</span></p>
+                  <h4 class="q-t e" style="--n:2"><span lang="es">¿A quién te gustaría conocer?</span><span lang="en">Who would you like to meet?</span></h4>
+                  <div class="q-chips">
+                    <div class="q-chip m1 e" style="--n:3"><span><span lang="es">Quien ya ha montado un equipo</span><span lang="en">Someone who's built a team</span></span><i class="ck"></i></div>
+                    <div class="q-chip e" style="--n:4"><span><span lang="es">Alguien de otro sector</span><span lang="en">Someone from another sector</span></span><i class="ck"></i></div>
+                    <div class="q-chip m2 e" style="--n:5"><span><span lang="es">Quien lleva más años que yo</span><span lang="en">Someone with more years than me</span></span><i class="ck"></i></div>
+                    <div class="q-chip e" style="--n:6"><span><span lang="es">Me da igual</span><span lang="en">No preference</span></span><i class="ck"></i></div>
+                  </div>
+                  <div class="p-btn p-btn--esp e" style="--n:7"><span lang="es">Siguiente</span><span lang="en">Next</span></div>
+                </section>
+
+                <!-- Escena 1: la tarjeta a ciegas -->
+                <section class="esc esc--1">
+                  <p class="ci-top k-dato e" style="--n:0"><span lang="es">Tu próximo café</span><span lang="en">Your next coffee</span></p>
+                  <div class="ci-card e" style="--n:1">
+                    <div class="ci-cab">
+                      <div class="ci-taza" data-taza="mini"></div>
+                      <h4 class="ci-t"><span lang="es">Alguien quiere conocerte.</span><span lang="en">Someone wants to meet you.</span></h4>
+                    </div>
+                    <ul class="ci-ocultos">
+                      <li><span><span lang="es">Nombre</span><span lang="en">Name</span></span><i class="tapa"></i></li>
+                      <li><span><span lang="es">Empresa</span><span lang="en">Company</span></span><i class="tapa"></i></li>
+                      <li><span><span lang="es">Cargo</span><span lang="en">Role</span></span><i class="tapa"></i></li>
+                    </ul>
+                    <div class="ci-porque">
+                      <p class="k-dato"><span lang="es">Por qué os juntamos</span><span lang="en">Why we paired you</span></p>
+                      <p><span lang="es">Buscas a quien te cuente cómo montar un primer equipo comercial. Esta persona lo ha hecho tres veces y busca justo lo que tú sabes.</span><span lang="en">You want to hear how to build a first sales team. This person has done it three times and is looking for exactly what you know.</span></p>
+                    </div>
+                  </div>
+                  <div class="p-btn p-btn--esp p-btn--acepta e" style="--n:3"><span lang="es">Aceptar el café</span><span lang="en">Accept the coffee</span></div>
+                  <div class="p-btn p-btn--txt e" style="--n:4"><span lang="es">Ahora no</span><span lang="en">Not now</span></div>
+                </section>
+
+                <!-- Escena 2: la cita con bar destacado -->
+                <section class="esc esc--2">
+                  <div class="toast"><i></i><span><span lang="es">Tu café es mañana a las 9:30 en Café Lumbre.</span><span lang="en">Your coffee is tomorrow at 9:30 at Café Lumbre.</span></span></div>
+                  <p class="ci-chip e" style="--n:0"><i></i><span lang="es">Café confirmado</span><span lang="en">Coffee confirmed</span></p>
+                  <p class="cita-dia e" style="--n:1"><span lang="es">Mañana</span><span lang="en">Tomorrow</span> <span class="k-dato">9:30</span></p>
+                  <div class="mapa e" style="--n:2">
+                    <svg viewBox="0 0 280 170" aria-hidden="true">
+                      <rect width="280" height="170" fill="#FFF1EA"/>
+                      <g stroke="#FFFFFF" stroke-linecap="round" fill="none">
+                        <path d="M-10 52H290M-10 118H290" stroke-width="14"/>
+                        <path d="M70 -10V180M178 -10V180M236 -10V180" stroke-width="14"/>
+                        <path d="M-10 90 120 90 150 150" stroke-width="7"/>
+                      </g>
+                      <path class="ruta" d="M40 132 70 118 70 52 178 52" fill="none" stroke="#2A120A" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round"/>
+                      <circle cx="40" cy="132" r="6" fill="#2A120A"/>
+                      <circle class="onda" cx="178" cy="52" r="11" fill="none" stroke="#FF5A1F" stroke-width="3"/>
+                      <circle cx="178" cy="52" r="11" fill="#FF5A1F" stroke="#2A120A" stroke-width="3"/>
+                      <circle cx="178" cy="52" r="3.5" fill="#2A120A"/>
+                    </svg>
+                    <span class="mapa__dest"><span lang="es">Sitio destacado</span><span lang="en">Featured venue</span></span>
+                  </div>
+                  <div class="local e" style="--n:3">
+                    <h4>Café Lumbre</h4>
+                    <p><span lang="es">Local de ejemplo. Mínimo una hora.</span><span lang="en">Sample venue. One hour minimum.</span></p>
+                  </div>
+                  <div class="p-btn p-btn--sec e" style="--n:4"><span lang="es">Cómo llegar</span><span lang="en">Get directions</span></div>
+                </section>
+
+                <!-- Escena 3: Buscar -->
+                <section class="esc esc--3" data-fase="lejos">
+                  <p class="bu-top k-dato e" style="--n:0"><span lang="es">Buscando</span><span lang="en">Finding</span></p>
+                  <div class="radar e" style="--n:1">
+                    <i class="anillo a1"></i><i class="anillo a2"></i><i class="anillo a3"></i>
+                    <svg class="flecha" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 10 82 86 50 68 18 86Z" fill="#FF5A1F" stroke="#FF5A1F" stroke-width="8" stroke-linejoin="round"/></svg>
+                  </div>
+                  <p class="bu-dist e" style="--n:2"><span class="js-dist">24</span> m</p>
+                  <div class="bu-frase e" style="--n:3">
+                    <p class="f-lejos"><span lang="es">Está a 24 m, de frente.</span><span lang="en">They're 24 m away, straight ahead.</span></p>
+                    <p class="f-cerca"><span lang="es">Está a 4 m, un poco a tu derecha.</span><span lang="en">They're 4 m away, slightly to your right.</span></p>
+                  </div>
+                  <p class="bu-pista e" style="--n:4"><span lang="es">Buscarse también es parte del café.</span><span lang="en">Finding each other is part of the coffee.</span></p>
+                </section>
+
+                <!-- Escena 4: el café, con la cuenta atrás -->
+                <section class="esc esc--4" data-lista="0">
+                  <p class="bu-top k-dato e" style="--n:0"><span lang="es">Café en curso</span><span lang="en">Coffee in progress</span></p>
+                  <div class="tz-taza e" style="--n:1" data-taza="sorbos"></div>
+                  <p class="tz-min e" style="--n:2"><span class="js-min">12</span> min</p>
+                  <p class="tz-frase js-frase e" style="--n:3"><span lang="es">Faltan 12 minutos para poder terminar el café.</span><span lang="en">12 more minutes before you can finish the coffee.</span></p>
+                  <div class="p-btn p-btn--fin e" style="--n:4"><span lang="es">Fin del café</span><span lang="en">Coffee's done</span></div>
+                  <p class="tz-nota e" style="--n:5"><span lang="es">Solo si habéis venido los dos.</span><span lang="en">Only if you both showed up.</span></p>
+                </section>
+
+                <!-- Escena 5: el revelado -->
+                <section class="esc esc--5">
+                  <div class="rv-taza" data-taza="revela"></div>
+                  <h4 class="rv-t"><span lang="es">Ahora sí: esta es Marta.</span><span lang="en">Now you know: this is Marta.</span></h4>
+                  <div class="rv-card">
+                    <span class="rv-tag"><span lang="es">Perfil de ejemplo</span><span lang="en">Sample profile</span></span>
+                    <div class="rv-quien">
+                      <span class="rv-ini">M</span>
+                      <div><p class="rv-nom">Marta</p><p class="rv-rol"><span lang="es">Directora comercial, logística</span><span lang="en">Head of sales, logistics</span></p></div>
+                    </div>
+                    <div class="rv-fila"><p class="k-dato"><span lang="es">Te puede ayudar con</span><span lang="en">She can help you with</span></p><p><span lang="es">Montar tu primer equipo comercial</span><span lang="en">Building your first sales team</span></p></div>
+                    <div class="rv-fila"><p class="k-dato"><span lang="es">Tú le puedes ayudar con</span><span lang="en">You can help her with</span></p><p><span lang="es">Contratar perfiles técnicos</span><span lang="en">Hiring technical profiles</span></p></div>
+                    <div class="p-btn p-btn--esp"><span lang="es">Guardar a Marta como kith</span><span lang="en">Save Marta as kith</span></div>
+                  </div>
+                </section>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="leyenda" id="leyenda" aria-live="polite"></p>
+        <div class="ctrl">
+          <button class="ctrl__pausa" id="pausa" type="button" aria-pressed="false" aria-label="Pausar animación" data-al-es="Pausar animación" data-al-en="Pause animation">
+            <svg class="i-pausa" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </button>
+          <div class="dots" id="dots" role="group" aria-label="Pasos de la demostración" data-al-es="Pasos de la demostración" data-al-en="Demo steps">
+            <button type="button" class="dot" data-ir="0" aria-label="Paso 1" data-al-es="Ver el paso 1: el cuestionario" data-al-en="Show step 1: the questionnaire"><i></i></button>
+            <button type="button" class="dot" data-ir="1" aria-label="Paso 2" data-al-es="Ver el paso 2: la tarjeta a ciegas" data-al-en="Show step 2: the blind card"><i></i></button>
+            <button type="button" class="dot" data-ir="2" aria-label="Paso 3" data-al-es="Ver el paso 3: la cita" data-al-en="Show step 3: the coffee"><i></i></button>
+            <button type="button" class="dot" data-ir="3" aria-label="Paso 4" data-al-es="Ver el paso 4: buscarse" data-al-en="Show step 4: finding each other"><i></i></button>
+            <button type="button" class="dot" data-ir="4" aria-label="Paso 5" data-al-es="Ver el paso 5: el café" data-al-en="Show step 5: the coffee"><i></i></button>
+            <button type="button" class="dot" data-ir="5" aria-label="Paso 6" data-al-es="Ver el paso 6: el revelado" data-al-en="Show step 6: the reveal"><i></i></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="pasos" id="como" aria-labelledby="h-como">
+      <header class="pasos__cab rev">
+        <p class="eyebrow"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></p>
+        <h2 class="h2" id="h-como"><span lang="es">Del cuestionario al último sorbo.</span><span lang="en">From the questionnaire to the last sip.</span></h2>
+      </header>
+
+      <article class="paso rev" data-paso="1" data-escena="0">
+        <span class="paso__num">1</span>
+        <h3><span lang="es">Respondes siete preguntas.</span><span lang="en">You answer seven questions.</span></h3>
+        <p><span lang="es">Entras con Apple y cuentas lo que importa para un buen café. Sin CV y sin foto.</span><span lang="en">You sign in with Apple and say what matters for a good coffee. No résumé, no photo.</span></p>
+        <ul class="lista-chips">
+          <li><span lang="es">Qué buscas ahora</span><span lang="en">What you want now</span></li>
+          <li><span lang="es">En qué puedes ayudar</span><span lang="en">Where you can help</span></li>
+          <li><span lang="es">Tu sector</span><span lang="en">Your sector</span></li>
+          <li><span lang="es">Tu nivel</span><span lang="en">Your level</span></li>
+          <li><span lang="es">Tu reto</span><span lang="en">Your challenge</span></li>
+          <li><span lang="es">A quién te gustaría conocer</span><span lang="en">Who you'd like to meet</span></li>
+          <li><span lang="es">Qué te hace contestar a un desconocido</span><span lang="en">What makes you answer a stranger</span></li>
+        </ul>
+        <button type="button" class="k-btn k-btn--sec ver-movil" data-ver="0"><span lang="es">Verlo en el móvil</span><span lang="en">See it on the phone</span></button>
+      </article>
+
+      <article class="paso rev" data-paso="2" data-escena="1">
+        <span class="paso__num">2</span>
+        <h3><span lang="es">Os juntamos a los dos.</span><span lang="en">We pair the two of you.</span></h3>
+        <p><span lang="es">Kith junta a dos personas que ganan las dos: cada una puede ayudar en lo que busca la otra y coincidís en horario. Antes de la cita solo ves el porqué.</span><span lang="en">Kith pairs two people who both gain: each can help with what the other is after, and your schedules line up. Before the coffee, all you see is the why.</span></p>
+        <div class="vesno">
+          <div class="vesno__si">
+            <p class="k-dato"><span lang="es">Lo que ves</span><span lang="en">What you see</span></p>
+            <p class="vesno__porque"><span lang="es">El porqué, en una frase.</span><span lang="en">The why, in one sentence.</span></p>
+          </div>
+          <div class="vesno__no">
+            <p class="k-dato"><span lang="es">Lo que no ves</span><span lang="en">What you don't see</span></p>
+            <ul>
+              <li><span><span lang="es">Nombre</span><span lang="en">Name</span></span><i class="tapa"></i></li>
+              <li><span><span lang="es">Foto</span><span lang="en">Photo</span></span><i class="tapa"></i></li>
+              <li><span><span lang="es">Empresa</span><span lang="en">Company</span></span><i class="tapa"></i></li>
+              <li><span><span lang="es">Cargo</span><span lang="en">Role</span></span><i class="tapa"></i></li>
+            </ul>
+          </div>
+        </div>
+        <p class="paso__cierre"><span lang="es">Aceptas o no. Tú decides por el motivo.</span><span lang="en">You accept or you don't. You decide on the reason.</span></p>
+        <button type="button" class="k-btn k-btn--sec ver-movil" data-ver="1"><span lang="es">Verlo en el móvil</span><span lang="en">See it on the phone</span></button>
+      </article>
+
+      <article class="paso rev" data-paso="3" data-escena="2">
+        <span class="paso__num">3</span>
+        <h3><span lang="es">La cita se crea sola.</span><span lang="en">The coffee books itself.</span></h3>
+        <p><span lang="es">Día, hora y bar, ya decididos. Si en tu zona hay un local destacado, la cita va a ese.</span><span lang="en">Day, time and venue, already decided. If there's a featured venue in your area, the coffee goes there.</span></p>
+        <p class="paso__enlace"><a href="#bares"><span lang="es">Así sale un bar destacado</span><span lang="en">How a venue gets featured</span></a></p>
+        <button type="button" class="k-btn k-btn--sec ver-movil" data-ver="2"><span lang="es">Verlo en el móvil</span><span lang="en">See it on the phone</span></button>
+      </article>
+
+      <article class="paso rev" data-paso="4" data-escena="3">
+        <span class="paso__num">4</span>
+        <h3><span lang="es">Os encontráis con el móvil.</span><span lang="en">You find each other with your phones.</span></h3>
+        <p><span lang="es">En el bar acercáis los móviles: flecha y distancia, como Buscar de Apple. Esa pequeña incomodidad de buscaros es parte del café.</span><span lang="en">At the venue you bring your phones close: an arrow and a distance, like Apple's Find My. That small awkwardness of looking for each other is part of the coffee.</span></p>
+        <p class="paso__dato k-dato">24 m <i aria-hidden="true">→</i> 4 m</p>
+        <button type="button" class="k-btn k-btn--sec ver-movil" data-ver="3"><span lang="es">Verlo en el móvil</span><span lang="en">See it on the phone</span></button>
+      </article>
+
+      <article class="paso rev" data-paso="5" data-escena="4">
+        <span class="paso__num">5</span>
+        <h3><span lang="es">Al acabar el café, se revela todo.</span><span lang="en">When the coffee ends, everything is revealed.</span></h3>
+        <p><span lang="es">Pulsáis Fin del café. El botón se activa pasada una hora y solo si fuisteis los dos. Entonces ves quién es.</span><span lang="en">You press Coffee's done. The button unlocks after an hour, and only if you both came. Then you see who it is.</span></p>
+        <p class="paso__enlace"><a href="#regla"><span lang="es">Probar la regla</span><span lang="en">Try the rule</span></a></p>
+        <button type="button" class="k-btn k-btn--sec ver-movil" data-ver="4"><span lang="es">Verlo en el móvil</span><span lang="en">See it on the phone</span></button>
+      </article>
+    </section>
+
+  </div>
+</div>
+
+<!-- ═════ La regla ═════ -->
+<section class="regla" id="regla" aria-labelledby="h-regla">
+  <div class="envoltura regla__rej">
+    <div class="regla__texto rev">
+      <p class="eyebrow eyebrow--claro"><span lang="es">La regla</span><span lang="en">The rule</span></p>
+      <h2 class="h1" id="h-regla"><span lang="es">Solo cuenta si os veis.</span><span lang="en">It only counts if you meet.</span></h2>
+      <p class="entrada"><span lang="es">Kith no colecciona contactos. Colecciona cafés. La conexión existe cuando los dos habéis estado en la mesa, al menos una hora, y habéis terminado el café.</span><span lang="en">Kith doesn't collect contacts. It collects coffees. A connection exists once you've both been at the table for at least an hour and finished the coffee.</span></p>
+      <p class="regla__nota"><span lang="es">Mueve los mandos y mira cuándo se activa el botón.</span><span lang="en">Move the controls and see when the button unlocks.</span></p>
+    </div>
+
+    <div class="panel rev" id="panel-regla">
+      <div class="panel__taza" data-taza="panel" id="regla-taza"></div>
+      <p class="panel__tit"><span lang="es">Pruébalo con tu café</span><span lang="en">Try it with your coffee</span></p>
+      <div class="interr">
+        <button type="button" class="interr__fila" role="switch" aria-checked="true" id="sw-yo">
+          <span><span lang="es">Tú has llegado al bar</span><span lang="en">You've reached the venue</span></span><i class="interr__pista" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="interr__fila" role="switch" aria-checked="false" id="sw-otra">
+          <span><span lang="es">La otra persona ha llegado</span><span lang="en">The other person has arrived</span></span><i class="interr__pista" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="rango">
+        <label for="min"><span lang="es">Minutos de café</span><span lang="en">Minutes of coffee</span></label>
+        <output class="k-dato" id="min-out" for="min">35 min</output>
+        <input type="range" id="min" min="0" max="90" step="1" value="35">
+      </div>
+      <p class="panel__estado" id="regla-estado" aria-live="polite"></p>
+      <div class="panel__acc">
+        <button type="button" class="k-btn k-btn--grande" id="regla-fin" aria-disabled="true"><span lang="es">Fin del café</span><span lang="en">Coffee's done</span></button>
+        <button type="button" class="k-btn k-btn--sec k-btn--grande" id="regla-otra" hidden><span lang="es">Otro café</span><span lang="en">Another coffee</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ Los datos ═════ -->
+<section class="datos" id="datos" aria-labelledby="h-datos">
+  <div class="envoltura">
+    <header class="datos__cab rev">
+      <p class="eyebrow"><span lang="es">El motivo</span><span lang="en">Why</span></p>
+      <h2 class="h1" id="h-datos"><span lang="es">Casi nadie se atreve. Con razón.</span><span lang="en">Hardly anyone dares. For good reason.</span></h2>
+      <p class="datos__fuente k-dato"><span lang="es">Dataset de Nova: 200 profesionales y 415 relaciones.</span><span lang="en">Nova dataset: 200 professionals and 415 relationships.</span></p>
+    </header>
+
+    <div class="datos__cuerpo rev">
+      <div class="datos__ctrl">
+        <div class="chips" role="group" aria-label="Elige un dato" data-al-es="Elige un dato" data-al-en="Pick a figure" id="datos-chips">
+          <button type="button" class="k-chip" aria-pressed="true" data-d="0"><span lang="es">Incómodos</span><span lang="en">Uncomfortable</span></button>
+          <button type="button" class="k-chip" aria-pressed="false" data-d="1"><span lang="es">Cara a cara</span><span lang="en">Face to face</span></button>
+          <button type="button" class="k-chip" aria-pressed="false" data-d="2"><span lang="es">Relaciones débiles</span><span lang="en">Weak ties</span></button>
+          <button type="button" class="k-chip" aria-pressed="false" data-d="3"><span lang="es">Sin atreverse a pedir</span><span lang="en">Won't ask</span></button>
+          <button type="button" class="k-chip" aria-pressed="false" data-d="4"><span lang="es">Mensajes de IA</span><span lang="en">AI-sounding messages</span></button>
+        </div>
+        <p class="datos__cifra" aria-hidden="true"><span class="datos__n" id="datos-n">63</span><span class="datos__de" id="datos-de">de 200</span></p>
+        <p class="datos__frase" id="datos-frase" aria-live="polite"></p>
+      </div>
+      <div class="puntos-caja">
+        <div class="puntos" id="puntos" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="charla rev">
+      <div class="charla__item">
+        <p class="charla__n">13<span><span lang="es"> veces</span><span lang="en">×</span></span></p>
+        <p><span lang="es">Los recomendados tienen unas 13 veces más probabilidad de ser contratados.</span><span lang="en">Referred candidates are about 13 times more likely to be hired.</span></p>
+      </div>
+      <div class="charla__item">
+        <p class="charla__n">95<span> %</span></p>
+        <p><span lang="es">De los contratados por los clientes de Nova no vienen de ofertas publicadas.</span><span lang="en">Of the people hired by Nova's clients don't come from published job ads.</span></p>
+      </div>
+      <p class="charla__fuente k-dato"><span lang="es">De la charla de Nova.</span><span lang="en">From Nova's talk.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ Bares y restaurantes ═════ -->
+<section class="bares" id="bares" aria-labelledby="h-bares">
+  <div class="envoltura bares__rej">
+    <div class="bares__texto rev">
+      <p class="eyebrow"><span lang="es">Para bares y restaurantes</span><span lang="en">For bars and restaurants</span></p>
+      <h2 class="h1" id="h-bares"><span lang="es">Sal destacado en cada café de tu zona.</span><span lang="en">Be the featured table for every coffee near you.</span></h2>
+      <p class="entrada"><span lang="es">Cada café necesita una mesa. Si en una zona hay un local que paga por salir destacado, la cita va a ese.</span><span lang="en">Every coffee needs a table. If a venue in an area pays to be featured, the coffee goes there.</span></p>
+      <ul class="bares__reglas">
+        <li><strong><span lang="es">Pagas por destacar.</span><span lang="en">You pay to be featured.</span></strong> <span lang="es">No pagas por visita.</span><span lang="en">You don't pay per visit.</span></li>
+        <li><strong><span lang="es">Tu local es el sitio de la cita.</span><span lang="en">Your venue is where the coffee happens.</span></strong> <span lang="es">Dos profesionales, una hora, tu mesa.</span><span lang="en">Two professionals, an hour, your table.</span></li>
+      </ul>
+      <a class="k-btn k-btn--grande" href="#lista" id="cta-bar"><span lang="es">Quiero salir destacado</span><span lang="en">I want to be featured</span></a>
+    </div>
+
+    <div class="zona-mapa rev">
+      <p class="zona-mapa__tit"><span lang="es">Elige qué local paga en la zona</span><span lang="en">Pick which venue pays in the area</span></p>
+      <div class="chips" role="group" id="bares-chips" aria-label="Locales de ejemplo" data-al-es="Locales de ejemplo" data-al-en="Sample venues">
+        <button type="button" class="k-chip" aria-pressed="true" data-b="0">Café Lumbre</button>
+        <button type="button" class="k-chip" aria-pressed="false" data-b="1">Bar Tizón</button>
+        <button type="button" class="k-chip" aria-pressed="false" data-b="2">Casa Brasa</button>
+        <button type="button" class="k-chip" aria-pressed="false" data-b="-1"><span lang="es">Ninguno</span><span lang="en">None</span></button>
+      </div>
+      <div class="mapa-grande">
+        <svg viewBox="0 0 480 330" role="img" id="mapa-svg" aria-label="Mapa de ejemplo con tres locales y dos personas" data-al-es="Mapa de ejemplo con tres locales y dos personas" data-al-en="Sample map with three venues and two people">
+          <rect width="480" height="330" fill="#FFF1EA"/>
+          <g stroke="#FFFFFF" stroke-linecap="round" fill="none">
+            <path d="M-10 90H490M-10 220H490" stroke-width="22"/>
+            <path d="M110 -10V340M260 -10V340M400 -10V340" stroke-width="22"/>
+            <path d="M-10 160 180 160 220 340M300 -10 330 140 490 170" stroke-width="10"/>
+          </g>
+          <path id="ruta-a" class="m-ruta" fill="none"/>
+          <path id="ruta-b" class="m-ruta" fill="none"/>
+          <g id="persona-a" transform="translate(70 270)"><circle r="9" fill="#2A120A"/><text y="-16" text-anchor="middle" class="m-et" lang="es">Tú</text><text y="-16" text-anchor="middle" class="m-et" lang="en">You</text></g>
+          <g id="persona-b" transform="translate(205 285)"><circle r="9" fill="#2A120A"/><text y="-16" text-anchor="middle" class="m-et" lang="es">La otra persona</text><text y="-16" text-anchor="middle" class="m-et" lang="en">Other person</text></g>
+          <g class="pin" data-b="0" transform="translate(140 130)"><circle class="pin__onda" r="16"/><circle class="pin__c" r="13"/><circle class="pin__p" r="4"/><text y="-24" text-anchor="middle" class="m-et">Café Lumbre</text></g>
+          <g class="pin" data-b="1" transform="translate(340 100)"><circle class="pin__onda" r="16"/><circle class="pin__c" r="13"/><circle class="pin__p" r="4"/><text y="-24" text-anchor="middle" class="m-et">Bar Tizón</text></g>
+          <g class="pin" data-b="2" transform="translate(360 250)"><circle class="pin__onda" r="16"/><circle class="pin__c" r="13"/><circle class="pin__p" r="4"/><text y="-24" text-anchor="middle" class="m-et">Casa Brasa</text></g>
+        </svg>
+      </div>
+      <p class="zona-mapa__res" id="bares-res" aria-live="polite"></p>
+      <p class="zona-mapa__nota k-dato"><span lang="es">Locales de ejemplo, inventados.</span><span lang="en">Sample venues, made up.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ Preguntas ═════ -->
+<section class="faq" id="preguntas" aria-labelledby="h-faq">
+  <div class="envoltura faq__rej">
+    <header class="rev">
+      <p class="eyebrow"><span lang="es">Preguntas</span><span lang="en">Questions</span></p>
+      <h2 class="h1" id="h-faq"><span lang="es">Lo que se suele preguntar.</span><span lang="en">What people ask.</span></h2>
+    </header>
+    <div class="acordeon rev" id="acordeon">
+      <div class="acordeon__item">
+        <h3><button type="button" class="acordeon__btn" aria-expanded="false" aria-controls="r1" id="q1"><span lang="es">¿Tengo que aceptar la cita?</span><span lang="en">Do I have to accept the coffee?</span><i aria-hidden="true"></i></button></h3>
+        <div class="acordeon__panel" id="r1" role="region" aria-labelledby="q1"><div><p><span lang="es">No. Antes de la cita ves una frase con el porqué y decides si aceptas o no.</span><span lang="en">No. Before the coffee you see one sentence with the why, and you decide whether to accept.</span></p></div></div>
+      </div>
+      <div class="acordeon__item">
+        <h3><button type="button" class="acordeon__btn" aria-expanded="false" aria-controls="r2" id="q2"><span lang="es">¿Y si la otra persona no viene?</span><span lang="en">What if the other person doesn't show?</span><i aria-hidden="true"></i></button></h3>
+        <div class="acordeon__panel" id="r2" role="region" aria-labelledby="q2"><div><p><span lang="es">Sin los dos en la mesa no hay revelado. La conexión solo existe si os habéis visto en persona.</span><span lang="en">Without both of you at the table, nothing is revealed. A connection only exists if you've met in person.</span></p></div></div>
+      </div>
+      <div class="acordeon__item">
+        <h3><button type="button" class="acordeon__btn" aria-expanded="false" aria-controls="r3" id="q3"><span lang="es">¿Por qué no veo nombre ni foto?</span><span lang="en">Why can't I see a name or a photo?</span><i aria-hidden="true"></i></button></h3>
+        <div class="acordeon__panel" id="r3" role="region" aria-labelledby="q3"><div><p><span lang="es">Para que decidas por el motivo y no por el cargo o la cara. Todo se ve al terminar el café.</span><span lang="en">So you decide on the reason, not on the job title or the face. Everything shows when the coffee ends.</span></p></div></div>
+      </div>
+      <div class="acordeon__item">
+        <h3><button type="button" class="acordeon__btn" aria-expanded="false" aria-controls="r4" id="q4"><span lang="es">¿Es para quedar con cualquiera?</span><span lang="en">Is it for meeting just anyone?</span><i aria-hidden="true"></i></button></h3>
+        <div class="acordeon__panel" id="r4" role="region" aria-labelledby="q4"><div><p><span lang="es">No. Es solo para uso profesional. Los cruces salen de lo que buscas y de en qué puedes ayudar.</span><span lang="en">No. It's for professional use only. Pairings come from what you're after and where you can help.</span></p></div></div>
+      </div>
+      <div class="acordeon__item">
+        <h3><button type="button" class="acordeon__btn" aria-expanded="false" aria-controls="r5" id="q5"><span lang="es">¿Ya puedo descargarla?</span><span lang="en">Can I download it yet?</span><i aria-hidden="true"></i></button></h3>
+        <div class="acordeon__panel" id="r5" role="region" aria-labelledby="q5"><div><p><span lang="es">Todavía no. Kith nace en el hackathon Claude Community × Nova (Madrid, 11 a 13 de diciembre de 2026). La lista de espera de esta página guarda tu correo solo en este navegador, porque aún no hay servidor.</span><span lang="en">Not yet. Kith was born at the Claude Community × Nova hackathon (Madrid, 11 to 13 December 2026). The waitlist on this page saves your email in this browser only, because there's no server yet.</span></p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ Lista de espera ═════ -->
+<section class="lista" id="lista" aria-labelledby="h-lista">
+  <div class="envoltura lista__rej">
+    <div class="lista__texto rev">
+      <p class="eyebrow"><span lang="es">Lista de espera</span><span lang="en">Waitlist</span></p>
+      <h2 class="hero hero--medio" id="h-lista"><span lang="es">Guarda tu mesa.</span><span lang="en">Save your table.</span></h2>
+      <p class="entrada"><span lang="es">Apúntate y tu primer café queda en la lista. Aún no hay servidor: tu correo se guarda en este navegador.</span><span lang="en">Sign up and your first coffee is on the list. There's no server yet: your email is saved in this browser.</span></p>
+      <div class="lista__taza" data-taza="lista" aria-hidden="true"></div>
+    </div>
+
+    <div class="tarjeta-form rev">
+      <form id="form-lista" novalidate>
+        <div class="grupo">
+          <label for="correo"><span lang="es">Tu correo</span><span lang="en">Your email</span></label>
+          <input class="k-campo" id="correo" name="correo" type="email" autocomplete="email" inputmode="email" required aria-describedby="err-correo" data-ph-es="tu@correo.com" data-ph-en="you@email.com" placeholder="tu@correo.com">
+          <p class="k-aviso k-aviso--error err" id="err-correo" hidden></p>
+        </div>
+        <fieldset class="grupo">
+          <legend><span lang="es">Soy</span><span lang="en">I am</span></legend>
+          <div class="chips" role="group" id="rol-chips">
+            <button type="button" class="k-chip" aria-pressed="true" data-rol="profesional"><span lang="es">Profesional</span><span lang="en">Professional</span></button>
+            <button type="button" class="k-chip" aria-pressed="false" data-rol="bar"><span lang="es">Bar o restaurante</span><span lang="en">Bar or restaurant</span></button>
+          </div>
+        </fieldset>
+        <div class="grupo">
+          <label for="ciudad"><span lang="es">Ciudad <span class="opc">(opcional)</span></span><span lang="en">City <span class="opc">(optional)</span></span></label>
+          <input class="k-campo" id="ciudad" name="ciudad" type="text" autocomplete="address-level2" data-ph-es="Madrid" data-ph-en="Madrid" placeholder="Madrid">
+        </div>
+        <button class="k-btn k-btn--grande k-btn--ancho" type="submit"><span lang="es">Apuntarme</span><span lang="en">Sign me up</span></button>
+        <p class="aviso-form k-aviso k-aviso--aviso" id="aviso-form" hidden></p>
+        <p class="lista__nota"><span lang="es">Se guarda solo en este navegador. No se envía nada ni se escribe a nadie.</span><span lang="en">It's saved in this browser only. Nothing is sent and nobody is emailed.</span></p>
+      </form>
+      <div class="exito" id="exito" hidden tabindex="-1">
+        <div class="exito__taza" data-taza="exito" aria-hidden="true"></div>
+        <p class="exito__t"><span lang="es">Estás en la lista. Guardado en este navegador.</span><span lang="en">You're on the list. Saved in this browser.</span></p>
+        <button type="button" class="k-btn k-btn--sec" id="otro-correo"><span lang="es">Apuntar otro correo</span><span lang="en">Add another email</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="envoltura pie__rej">
+    <a class="pie__logo" href="#portada" aria-label="Kith"><svg viewBox="0 6 198 94" aria-hidden="true"><use href="#k-logo"/></svg></a>
+    <p class="pie__frase"><span lang="es">No sabrás con quién. Sabrás por qué.</span><span lang="en">You won't know who. You'll know why.</span></p>
+    <ul class="pie__nav">
+      <li><a href="#como"><span lang="es">Cómo funciona</span><span lang="en">How it works</span></a></li>
+      <li><a href="#regla"><span lang="es">La regla</span><span lang="en">The rule</span></a></li>
+      <li><a href="#bares"><span lang="es">Bares</span><span lang="en">Venues</span></a></li>
+      <li><a href="#lista"><span lang="es">Lista de espera</span><span lang="en">Waitlist</span></a></li>
+    </ul>
+    <p class="pie__legal"><span lang="es">Kith nace en el hackathon Claude Community × Nova, Madrid, 11 a 13 de diciembre de 2026. Equipo laaabs. Datos de Nova: 200 profesionales y 415 relaciones. Los bares y perfiles que aparecen son de ejemplo, inventados.</span><span lang="en">Kith was born at the Claude Community × Nova hackathon, Madrid, 11 to 13 December 2026. Team laaabs. Data from Nova: 200 professionals and 415 relationships. The venues and profiles shown are made-up samples.</span></p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

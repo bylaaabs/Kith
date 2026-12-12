@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kith · Guía de marca, kit Calma</title>
+<meta name="description" content="Guía viva de la marca Kith, kit 4 Calma: concepto, logo, símbolo, color, tipografía, componentes, voz y movimiento.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="marca.css">
+</head>
+<body>
+
+<!-- Piezas reutilizables: el wordmark y una mitad de flecha -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="kith" viewBox="0 0 180 92">
+    <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 14V78"/><path d="M50 14L15 55"/><path d="M29 39L52 78"/>
+      <path d="M73 36V78"/>
+      <path d="M96 18V63C96 72.5 101 78 110 78"/><path d="M86 36H109"/>
+      <path d="M130 14V78"/><path d="M130 55C130 42 138 35 148.5 35S167 42 167 55V78"/>
+    </g>
+    <circle class="k-punto" cx="73" cy="15.5" r="7" fill="var(--punto, #86A08B)"/>
+  </symbol>
+  <symbol id="flecha-junta" viewBox="0 0 120 120">
+    <path d="M60 33L37.5 84L60 72.5Z"/><path d="M60 33L82.5 84L60 72.5Z"/>
+  </symbol>
+  <symbol id="flecha" viewBox="0 0 120 120">
+    <path d="M57 33L37.5 84L57 72.5Z"/><path d="M63 33L82.5 84L63 72.5Z"/>
+  </symbol>
+</svg>
+
+<a class="solo-lector" href="#contenido"><span data-l="es">Saltar al contenido</span><span data-l="en">Skip to content</span></a>
+
+<header class="cabecera" id="cabecera">
+  <div class="cabecera__fila">
+    <a class="cabecera__logo" href="#concepto" aria-label="Kith">
+      <svg viewBox="0 0 180 92" aria-hidden="true"><use href="#kith"/></svg>
+      <span data-l="es">Guía de marca, kit 4 Calma</span><span data-l="en">Brand guide, kit 4 Calm</span>
+    </a>
+    <nav class="indice" aria-label="Secciones">
+      <a href="#concepto"><span data-l="es">Concepto</span><span data-l="en">Concept</span></a>
+      <a href="#logo">Logo</a>
+      <a href="#simbolo"><span data-l="es">Símbolo</span><span data-l="en">Symbol</span></a>
+      <a href="#color">Color</a>
+      <a href="#tipografia"><span data-l="es">Tipografía</span><span data-l="en">Type</span></a>
+      <a href="#componentes"><span data-l="es">Componentes</span><span data-l="en">Components</span></a>
+      <a href="#voz"><span data-l="es">Voz</span><span data-l="en">Voice</span></a>
+      <a href="#movimiento"><span data-l="es">Movimiento</span><span data-l="en">Motion</span></a>
+    </nav>
+    <div class="idioma" role="group" aria-label="Idioma / Language">
+      <button type="button" data-idioma="es" aria-pressed="true">ES</button>
+      <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="contenido">
+
+  <!-- CONCEPTO -->
+  <section class="seccion" id="concepto" style="padding-top:0">
+    <div class="portada">
+      <div class="portada__texto entra-portada">
+        <h1>
+          <span data-l="es">No sabrás con quién. Sabrás por qué.</span>
+          <span data-l="en">You won't know who. You'll know why.</span>
+        </h1>
+        <p class="lead" data-l="es">Kith es un café a ciegas entre dos profesionales que pueden ayudarse. No ves nombre, foto ni empresa: solo el motivo. Os buscáis en el bar con el móvil y, al acabar el café, os conocéis de verdad.</p>
+        <p class="lead" data-l="en">Kith sets up a blind coffee between two professionals who can help each other. No name, no photo, no company: just the reason. You find each other in the bar by phone, and when the coffee is over, you actually know each other.</p>
+        <p class="nota" data-l="es"><em>Kith</em> es una palabra inglesa real: la gente que conoces de verdad, como en <em>kith and kin</em>. Esta guía es la dirección Calma: mucho aire, salvia sobre niebla y una marca que respira despacio.</p>
+        <p class="nota" data-l="en"><em>Kith</em> is a real English word: the people you truly know, as in <em>kith and kin</em>. This guide is the Calm direction: plenty of air, sage on mist, and a brand that breathes slowly.</p>
+        <div class="portada__pie">
+          <a class="boton boton--primario" href="#simbolo"><span data-l="es">Ver el símbolo en marcha</span><span data-l="en">See the symbol move</span></a>
+          <a class="boton boton--secundario" href="#componentes"><span data-l="es">Ir a componentes</span><span data-l="en">Go to components</span></a>
+        </div>
+      </div>
+      <div class="portada__arte" aria-hidden="true">
+        <svg class="faro faro--portada" viewBox="0 0 120 120">
+          <circle class="faro__anillo faro__anillo--3" cx="60" cy="60" r="58"/>
+          <circle class="faro__anillo faro__anillo--2" cx="60" cy="60" r="47"/>
+          <circle class="faro__anillo faro__anillo--1" cx="60" cy="60" r="36"/>
+          <g class="respira"><g class="faro__flecha">
+            <path class="faro__mitad faro__mitad--izq" d="M57 33L37.5 84L57 72.5Z"/>
+            <path class="faro__mitad faro__mitad--der" d="M63 33L82.5 84L63 72.5Z"/>
+          </g></g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="piezas">
+      <div class="pieza">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><g fill="var(--k-salvia-media)" stroke="var(--k-salvia-media)" stroke-width="3" stroke-linejoin="round"><path d="M25 10L14 42L25 35Z"/><path d="M31 10L42 42L31 35Z"/></g></svg>
+        <h3><span data-l="es">Dos mitades de una flecha</span><span data-l="en">Two halves of one arrow</span></h3>
+        <p data-l="es">Cada persona trae su mitad: lo que busca y en qué puede ayudar. Solo juntas señalan a algún sitio. Es el gana-gana dibujado.</p>
+        <p data-l="en">Each person brings their half: what they need and what they can give. Only together do they point anywhere. Mutual benefit, drawn.</p>
+      </div>
+      <div class="pieza">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="12" width="15" height="32" rx="4" fill="var(--k-salvia)"/><rect x="31" y="12" width="15" height="32" rx="4" fill="var(--k-salvia)"/></svg>
+        <h3><span data-l="es">Dos pantallas del mismo color</span><span data-l="en">Two screens, one colour</span></h3>
+        <p data-l="es">En el bar, los dos móviles se tiñen de salvia y laten a la vez. Así os reconocéis sin saber quién sois.</p>
+        <p data-l="en">In the bar, both phones turn sage and pulse together. That's how you spot each other without knowing who's who.</p>
+      </div>
+      <div class="pieza">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25" fill="none" stroke="var(--k-salvia)" stroke-opacity=".4" stroke-width="2"/><circle cx="28" cy="28" r="15" fill="none" stroke="var(--k-salvia)" stroke-opacity=".7" stroke-width="2"/><circle cx="28" cy="28" r="5" fill="var(--k-salvia-media)"/></svg>
+        <h3><span data-l="es">El faro</span><span data-l="en">The beacon</span></h3>
+        <p data-l="es">Anillos que respiran despacio: estás cerca y alguien te espera. Es también el punto de la i del logo.</p>
+        <p data-l="en">Rings that breathe slowly: you're close and someone is waiting. It's also the dot on the i of the logo.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGO -->
+  <section class="seccion" id="logo">
+    <div class="seccion__cabeza">
+      <h2>Logo</h2>
+      <p class="lead" data-l="es">Un wordmark monolínea dibujado a mano, con remates redondos y un solo trazo de grosor. El punto de la i es el faro y siempre va en salvia.</p>
+      <p class="lead" data-l="en">A hand-drawn monoline wordmark with round ends and a single stroke weight. The dot on the i is the beacon and it's always sage.</p>
+    </div>
+    <div class="logo-lamina">
+      <svg viewBox="0 0 180 92" role="img" aria-label="Kith" style="color:var(--k-tinta)"><use href="#kith"/></svg>
+    </div>
+    <div class="logo-variantes">
+      <div class="logo-variante lv-salvia">
+        <svg viewBox="0 0 180 92" aria-hidden="true" style="--punto:#F3F4EF"><use href="#kith"/></svg>
+        <p data-l="es">Sobre salvia: letras en tinta, punto en niebla.</p>
+        <p data-l="en">On sage: ink letters, mist dot.</p>
+      </div>
+      <div class="logo-variante lv-noche">
+        <svg viewBox="0 0 180 92" aria-hidden="true" style="color:#E6EAE3"><use href="#kith"/></svg>
+        <p data-l="es">Modo bar: letras claras, el punto sigue en salvia.</p>
+        <p data-l="en">Bar mode: light letters, the dot stays sage.</p>
+      </div>
+      <div class="logo-variante lv-arena">
+        <svg viewBox="0 0 180 92" aria-hidden="true" style="--punto:#6B8772"><use href="#kith"/></svg>
+        <p data-l="es">Sobre arena: punto en salvia media para que no se pierda.</p>
+        <p data-l="en">On sand: mid-sage dot so it doesn't fade out.</p>
+      </div>
+    </div>
+
+    <div class="logo-reglas">
+      <div>
+        <h3 style="margin-bottom:var(--k-space-4)"><span data-l="es">Aire y tamaño</span><span data-l="en">Space and size</span></h3>
+        <div class="respeto">
+          <svg viewBox="0 0 300 196" aria-hidden="true">
+            <rect x="18" y="10" width="264" height="176" rx="12" fill="none" stroke="var(--k-salvia-media)" stroke-dasharray="4 5"/>
+            <g fill="var(--k-salvia-suave)"><rect x="18" y="84" width="42" height="28" rx="6"/><rect x="136" y="10" width="28" height="42" rx="6"/></g>
+            <svg x="60" y="52" width="180" height="92" viewBox="0 0 180 92" style="color:var(--k-tinta)"><use href="#kith"/></svg>
+            <g font-family="Commissioner, sans-serif" font-size="13" font-weight="600" fill="var(--k-salvia-honda)" text-anchor="middle"><text x="39" y="102">x</text><text x="150" y="35">x</text></g>
+          </svg>
+          <p class="nota" data-l="es">Deja alrededor, como mínimo, la altura de la x del logo. Tamaño mínimo: 72 px de ancho en pantalla y 18 mm en papel. Por debajo, usa el símbolo.</p>
+          <p class="nota" data-l="en">Leave at least the logo's x-height all around it. Minimum size: 72 px wide on screen and 18 mm in print. Below that, use the symbol.</p>
+        </div>
+        <ul class="bien-usos">
+          <li><span data-l="es">Tinta sobre niebla o papel, siempre que se pueda.</span><span data-l="en">Ink on mist or paper whenever possible.</span></li>
+          <li><span data-l="es">Usa los archivos: logo.svg, simbolo.svg y favicon.svg. No lo reescribas con una fuente.</span><span data-l="en">Use the files: logo.svg, simbolo.svg and favicon.svg. Never retype it in a font.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="margin-bottom:var(--k-space-4)"><span data-l="es">Así no</span><span data-l="en">Don't</span></h3>
+        <div class="mal-usos">
+          <div class="mal">
+            <svg viewBox="0 0 180 92" aria-hidden="true">
+              <defs><linearGradient id="g-mal" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#7A5AE0"/><stop offset="1" stop-color="#2FA8D8"/></linearGradient></defs>
+              <g fill="none" stroke="url(#g-mal)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14V78"/><path d="M50 14L15 55"/><path d="M29 39L52 78"/><path d="M73 36V78"/><path d="M96 18V63C96 72.5 101 78 110 78"/><path d="M86 36H109"/><path d="M130 14V78"/><path d="M130 55C130 42 138 35 148.5 35S167 42 167 55V78"/></g><circle cx="73" cy="15.5" r="7" fill="url(#g-mal)"/>
+            </svg>
+            <p><span data-l="es">Ni degradados ni otro color de letras.</span><span data-l="en">No gradients, no other letter colours.</span></p>
+          </div>
+          <div class="mal">
+            <svg viewBox="0 0 180 92" preserveAspectRatio="none" aria-hidden="true" style="color:var(--k-tinta);width:130px;height:40px"><use href="#kith"/></svg>
+            <p><span data-l="es">No lo estires ni lo aplastes.</span><span data-l="en">Don't stretch or squash it.</span></p>
+          </div>
+          <div class="mal">
+            <svg viewBox="0 0 180 92" aria-hidden="true" style="color:var(--k-tinta);--punto:#E0663F"><use href="#kith"/></svg>
+            <p><span data-l="es">El punto no cambia de color.</span><span data-l="en">The dot never changes colour.</span></p>
+          </div>
+          <div class="mal">
+            <svg viewBox="0 0 180 92" aria-hidden="true" style="color:var(--k-tinta);filter:drop-shadow(3px 4px 0 #B8C2BB)"><use href="#kith"/></svg>
+            <p><span data-l="es">Sin sombras, contornos ni efectos.</span><span data-l="en">No shadows, outlines or effects.</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SÍMBOLO -->
+  <section class="seccion" id="simbolo">
+    <div class="seccion__cabeza">
+      <h2><span data-l="es">El símbolo se acerca contigo</span><span data-l="en">The symbol moves closer with you</span></h2>
+      <p class="lead" data-l="es">Es la flecha de proximidad partida en dos. Mientras os buscáis, cada mitad respira por su lado; cuando estáis a un paso, se juntan y el faro suelta una onda. Mueve la distancia para verlo.</p>
+      <p class="lead" data-l="en">It's the proximity arrow split in two. While you look for each other, each half breathes on its own; one step away, they join and the beacon sends out a ripple. Drag the distance to see it.</p>
+    </div>
+    <div class="demo">
+      <div class="demo__arte" aria-hidden="true">
+        <svg class="faro" id="faro-demo" viewBox="0 0 120 120">
+          <circle class="faro__anillo faro__anillo--3" cx="60" cy="60" r="58"/>
+          <circle class="faro__anillo faro__anillo--2" cx="60" cy="60" r="47"/>
+          <circle class="faro__anillo faro__anillo--1" cx="60" cy="60" r="36"/>
+          <g class="respira"><g class="faro__flecha">
+            <path class="faro__mitad faro__mitad--izq" d="M57 33L37.5 84L57 72.5Z"/>
+            <path class="faro__mitad faro__mitad--der" d="M63 33L82.5 84L63 72.5Z"/>
+          </g></g>
+        </svg>
+      </div>
+      <div class="demo__control">
+        <div class="demo__lectura" aria-live="polite">
+          <span class="demo__metros k-cifra" id="demo-metros">24<span class="unidad">m</span></span>
+          <span class="demo__estado" id="demo-estado">Cerca</span>
+        </div>
+        <div>
+          <label for="demo-rango" class="nota"><span data-l="es">Distancia hasta la otra persona</span><span data-l="en">Distance to the other person</span></label>
+          <input class="rango" id="demo-rango" type="range" min="0" max="40" step="1" value="24">
+          <div class="rango-etiquetas" aria-hidden="true"><span>0 m</span><span>40 m</span></div>
+        </div>
+        <div class="fases" role="group" aria-label="Fases">
+          <button class="chip" type="button" data-fase="40" aria-pressed="false"><span data-l="es">Esperando</span><span data-l="en">Waiting</span></button>
+          <button class="chip" type="button" data-fase="12" aria-pressed="false"><span data-l="es">Acercándose</span><span data-l="en">Getting close</span></button>
+          <button class="chip" type="button" data-fase="0" aria-pressed="false"><span data-l="es">Encontrados</span><span data-l="en">Found</span></button>
+        </div>
+        <p class="nota" data-l="es">El símbolo nunca gira ni rebota. Solo respira (6 s por ciclo) y se acerca (1,2 s por paso). Con movimiento reducido, se muestra quieto en su fase.</p>
+        <p class="nota" data-l="en">The symbol never spins or bounces. It only breathes (6 s per cycle) and moves closer (1.2 s per step). With reduced motion it sits still in its current phase.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLOR -->
+  <section class="seccion" id="color">
+    <div class="seccion__cabeza">
+      <h2>Color</h2>
+      <p class="lead" data-l="es">Neutros templados con una sola nota de salvia. La salvia es el color de la marca y de las pantallas en el bar; para texto y acciones se usa su versión honda. Toca una muestra para copiar el hex.</p>
+      <p class="lead" data-l="en">Warm neutrals with a single note of sage. Sage is the brand colour and the colour of both screens in the bar; for text and actions we use its deep version. Tap a swatch to copy the hex.</p>
+    </div>
+    <div class="paleta">
+      <button class="muestra muestra--grande muestra--clara" type="button" data-hex="#F3F4EF">
+        <span class="muestra__color" style="background:#F3F4EF;color:#1F2A24">Aa 13.4:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Niebla</span><span class="muestra__hex">#F3F4EF</span><span class="muestra__rol"><span data-l="es">Fondo general. Ni crema ni gris.</span><span data-l="en">Main background. Neither cream nor grey.</span></span></span>
+      </button>
+      <button class="muestra muestra--grande" type="button" data-hex="#1F2A24">
+        <span class="muestra__color" style="background:#1F2A24;color:#F3F4EF">Aa 13.4:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Tinta</span><span class="muestra__hex">#1F2A24</span><span class="muestra__rol"><span data-l="es">Texto principal y logo. Verde casi negro.</span><span data-l="en">Body text and logo. Near-black green.</span></span></span>
+      </button>
+      <button class="muestra muestra--grande" type="button" data-hex="#86A08B">
+        <span class="muestra__color" style="background:#86A08B;color:#1F2A24">Aa 5.2:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Salvia</span><span class="muestra__hex">#86A08B</span><span class="muestra__rol"><span data-l="es">Marca, símbolo y pantallas del bar. Nunca texto sobre claro.</span><span data-l="en">Brand, symbol and bar screens. Never text on light.</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#3E5A48">
+        <span class="muestra__color" style="background:#3E5A48;color:#FBFBF8">Aa 7.3:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Salvia honda</span><span class="muestra__hex">#3E5A48</span><span class="muestra__rol"><span data-l="es">Acciones, enlaces, foco.</span><span data-l="en">Actions, links, focus.</span></span><span class="muestra__ratio"><span data-l="es">6.9:1 sobre niebla</span><span data-l="en">6.9:1 on mist</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#6B8772">
+        <span class="muestra__color" style="background:#6B8772;color:#FBFBF8"></span>
+        <span class="muestra__datos"><span class="muestra__nombre">Salvia media</span><span class="muestra__hex">#6B8772</span><span class="muestra__rol"><span data-l="es">Iconos y gráficos sobre claro.</span><span data-l="en">Icons and graphics on light.</span></span><span class="muestra__ratio"><span data-l="es">3.6:1 sobre niebla, solo no-texto</span><span data-l="en">3.6:1 on mist, non-text only</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#E7EDE5">
+        <span class="muestra__color" style="background:#E7EDE5;color:#3E5A48">Aa 6.4:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Salvia suave</span><span class="muestra__hex">#E7EDE5</span><span class="muestra__rol"><span data-l="es">Selección, chips activos, avisos buenos.</span><span data-l="en">Selection, active chips, good notices.</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#E8E2D4">
+        <span class="muestra__color" style="background:#E8E2D4;color:#1F2A24">Aa 11.5:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Arena</span><span class="muestra__hex">#E8E2D4</span><span class="muestra__rol"><span data-l="es">La mesa del bar: tarjeta a ciegas y detalles cálidos.</span><span data-l="en">The bar table: blind card and warm details.</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#5B6660">
+        <span class="muestra__color" style="background:#5B6660;color:#FBFBF8">Aa 5.8:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Liquen</span><span class="muestra__hex">#5B6660</span><span class="muestra__rol"><span data-l="es">Texto secundario. 5.4:1 sobre niebla.</span><span data-l="en">Secondary text. 5.4:1 on mist.</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#DCDFD7">
+        <span class="muestra__color" style="background:#DCDFD7"></span>
+        <span class="muestra__datos"><span class="muestra__nombre">Línea</span><span class="muestra__hex">#DCDFD7</span><span class="muestra__rol"><span data-l="es">Bordes y separadores.</span><span data-l="en">Borders and dividers.</span></span></span>
+      </button>
+      <button class="muestra muestra--clara" type="button" data-hex="#FBFBF8">
+        <span class="muestra__color" style="background:#FBFBF8;color:#1F2A24">Aa 14.3:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Papel</span><span class="muestra__hex">#FBFBF8</span><span class="muestra__rol"><span data-l="es">Superficies: tarjetas y campos.</span><span data-l="en">Surfaces: cards and fields.</span></span></span>
+      </button>
+      <button class="muestra" type="button" data-hex="#1A221E">
+        <span class="muestra__color" style="background:#1A221E;color:#B3C7B6">Aa 9.1:1</span>
+        <span class="muestra__datos"><span class="muestra__nombre">Noche</span><span class="muestra__hex">#1A221E</span><span class="muestra__rol"><span data-l="es">Fondo del modo bar, mientras os buscáis.</span><span data-l="en">Bar mode background, while you search.</span></span></span>
+      </button>
+    </div>
+    <div class="proporcion" role="img" aria-label="Proporción de uso: niebla 58 %, papel 16 %, tinta 12 %, salvia 8 %, arena 6 %">
+      <span style="flex:58;background:#E9EBE4"></span><span style="flex:16;background:#FBFBF8"></span><span style="flex:12;background:#1F2A24"></span><span style="flex:8;background:#86A08B"></span><span style="flex:6;background:#E8E2D4"></span>
+    </div>
+    <p class="nota" style="margin-top:var(--k-space-3)" data-l="es">Proporción de uso: mucha niebla y papel, la tinta justa, la salvia en un solo sitio por pantalla.</p>
+    <p class="nota" style="margin-top:var(--k-space-3)" data-l="en">Usage ratio: lots of mist and paper, just enough ink, and sage in one place per screen.</p>
+  </section>
+
+  <!-- TIPOGRAFÍA -->
+  <section class="seccion" id="tipografia">
+    <div class="seccion__cabeza">
+      <h2><span data-l="es">Tipografía</span><span data-l="en">Typography</span></h2>
+      <p class="lead" data-l="es">Tres familias con tres trabajos distintos: una redondeada que habla bajito, una humanista que se lee sin esfuerzo y una de cifras para lo que cambia en vivo.</p>
+      <p class="lead" data-l="en">Three families, three separate jobs: a rounded face that speaks softly, a humanist one that reads effortlessly, and a figures face for what changes live.</p>
+    </div>
+    <div class="tipos">
+      <div class="tipo">
+        <div class="tipo__ficha"><strong>Zen Maru Gothic</strong><span>500 · 700</span><span data-l="es">Titulares y frases de por qué.</span><span data-l="en">Headlines and why-sentences.</span></div>
+        <p class="tipo__muestra-display" data-l="es">Un café. Una hora. Alguien que puede ayudarte.</p>
+        <p class="tipo__muestra-display" data-l="en">One coffee. One hour. Someone who can help.</p>
+      </div>
+      <div class="tipo">
+        <div class="tipo__ficha"><strong>Commissioner</strong><span>400 · 500 · 600</span><span data-l="es">Texto, botones y formularios.</span><span data-l="en">Body, buttons and forms.</span></div>
+        <div class="tipo__muestra-texto">
+          <p class="lead" style="color:var(--k-texto)" data-l="es">Respondes siete preguntas: qué buscas ahora, en qué puedes ayudar, tu sector y tu reto. Claude junta a dos personas que ganan las dos y os busca día, hora y bar.</p>
+          <p class="lead" style="color:var(--k-texto)" data-l="en">You answer seven questions: what you need right now, where you can help, your field and your challenge. Claude pairs two people who both win and picks the day, time and bar.</p>
+          <p class="nota" data-l="es">Para 63 de 200 profesionales del estudio de Nova, hacer networking es incómodo. Kith quita la parte que sobra.</p>
+          <p class="nota" data-l="en">For 63 of the 200 professionals in Nova's study, networking feels awkward. Kith removes the part nobody needs.</p>
+        </div>
+      </div>
+      <div class="tipo">
+        <div class="tipo__ficha"><strong>Spline Sans Mono</strong><span>400 · 500</span><span data-l="es">Solo cifras vivas: distancia, hora, minutos.</span><span data-l="en">Live figures only: distance, time, minutes.</span></div>
+        <div class="tipo__muestra-cifra">
+          <span class="k-cifra grande">8<span class="unidad">m</span></span>
+          <span class="k-cifra media">18:30</span>
+          <span class="k-cifra media">59:12</span>
+        </div>
+      </div>
+    </div>
+    <div class="escala" aria-label="Escala tipográfica">
+      <div class="escala__fila"><span>Hero 40-76</span><span style="font-family:var(--k-font-display);font-size:clamp(2rem,1.4rem + 2.6vw,3.25rem);line-height:1.05;letter-spacing:-0.025em"><span data-l="es">Sabrás por qué</span><span data-l="en">You'll know why</span></span></div>
+      <div class="escala__fila"><span>H1 32-48</span><span style="font-family:var(--k-font-display);font-size:var(--k-text-h1);line-height:1.15"><span data-l="es">Tu café del jueves</span><span data-l="en">Your Thursday coffee</span></span></div>
+      <div class="escala__fila"><span>H2 28</span><span style="font-family:var(--k-font-display);font-size:var(--k-text-h2)"><span data-l="es">Por qué os juntamos</span><span data-l="en">Why we paired you</span></span></div>
+      <div class="escala__fila"><span>H3 20</span><span style="font-family:var(--k-font-display);font-weight:700;font-size:var(--k-text-h3)"><span data-l="es">Café Almendro, bar de ejemplo</span><span data-l="en">Café Almendro, sample bar</span></span></div>
+      <div class="escala__fila"><span>Lead 19</span><span style="font-size:var(--k-text-lead)"><span data-l="es">Aceptas o no. No hace falta explicar nada.</span><span data-l="en">Say yes or not now. No explanations needed.</span></span></div>
+      <div class="escala__fila"><span>Body 16</span><span><span data-l="es">El botón de fin del café se activa a la hora, y solo si los dos estáis allí.</span><span data-l="en">The end-of-coffee button unlocks after an hour, and only if you're both there.</span></span></div>
+      <div class="escala__fila"><span>Small 14</span><span style="font-size:var(--k-text-small);color:var(--k-texto-2)"><span data-l="es">El sitio está a 12 minutos andando.</span><span data-l="en">The place is a 12-minute walk away.</span></span></div>
+    </div>
+  </section>
+
+  <!-- COMPONENTES -->
+  <section class="seccion" id="componentes">
+    <div class="seccion__cabeza">
+      <h2><span data-l="es">Componentes base</span><span data-l="en">Core components</span></h2>
+      <p class="lead" data-l="es">Pocos, redondos y con mucho aire. Todos funcionan: pruébalos.</p>
+      <p class="lead" data-l="en">Few, rounded and roomy. They all work: try them.</p>
+    </div>
+
+    <div class="componentes">
+      <div class="panel panel--mitad">
+        <h3><span data-l="es">Botón</span><span data-l="en">Button</span></h3>
+        <p class="nota" data-l="es">Píldora de 48 px de alto. Uno primario por pantalla. El texto dice lo que pasa al tocarlo.</p>
+        <p class="nota" data-l="en">48 px tall pill. One primary per screen. The label says what happens when you tap it.</p>
+        <div class="fila">
+          <button class="boton boton--primario" type="button" data-tostada-es="Café aceptado" data-tostada-en="Coffee accepted"><span data-l="es">Aceptar el café</span><span data-l="en">Accept the coffee</span></button>
+          <button class="boton boton--secundario" type="button" data-tostada-es="Lo dejamos para otra vez" data-tostada-en="Maybe next time"><span data-l="es">Ahora no</span><span data-l="en">Not now</span></button>
+        </div>
+        <div class="fila">
+          <button class="boton boton--suave boton--sm" type="button" data-tostada-es="Abriendo el mapa del bar" data-tostada-en="Opening the bar map"><span data-l="es">Cómo llegar</span><span data-l="en">Directions</span></button>
+          <button class="boton boton--primario boton--sm" type="button" disabled><span data-l="es">Fin del café</span><span data-l="en">End of coffee</span></button>
+        </div>
+        <p class="nota" data-l="es">Fin del café sale desactivado hasta que pasa una hora y los dos estáis en el sitio.</p>
+        <p class="nota" data-l="en">End of coffee stays disabled until an hour has passed and you're both there.</p>
+      </div>
+
+      <div class="panel panel--mitad">
+        <h3><span data-l="es">Campo</span><span data-l="en">Field</span></h3>
+        <p class="nota" data-l="es">Etiqueta siempre visible, ayuda debajo y error que dice cómo arreglarlo.</p>
+        <p class="nota" data-l="en">Label always visible, help underneath and errors that say how to fix them.</p>
+        <form class="campo" id="form-espera" novalidate>
+          <label for="correo"><span data-l="es">Tu correo para la lista de espera</span><span data-l="en">Your email for the waitlist</span></label>
+          <div class="campo__fila">
+            <input id="correo" name="correo" type="email" autocomplete="email" inputmode="email" data-ph-es="nombre@empresa.com" data-ph-en="name@company.com" placeholder="nombre@empresa.com" aria-describedby="correo-ayuda">
+            <button class="boton boton--primario" type="submit"><span data-l="es">Apuntarme</span><span data-l="en">Join</span></button>
+          </div>
+          <p class="campo__ayuda" id="correo-ayuda" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="panel panel--ancho">
+        <h3>Chip</h3>
+        <p class="nota" data-l="es">Para responder el cuestionario. Se marcan con un punto, no con un check. Elige hasta tres.</p>
+        <p class="nota" data-l="en">For answering the questionnaire. Selected chips get a dot, not a check. Pick up to three.</p>
+        <fieldset style="border:0;padding:0;margin:0;display:grid;gap:var(--k-space-3)">
+          <legend style="font-weight:600;padding:0;margin-bottom:var(--k-space-3)"><span data-l="es">¿En qué puedes ayudar?</span><span data-l="en">Where can you help?</span></legend>
+          <div class="chips" id="chips-ayuda">
+            <button class="chip" type="button" aria-pressed="true"><span data-l="es">Ventas B2B</span><span data-l="en">B2B sales</span></button>
+            <button class="chip" type="button" aria-pressed="false"><span data-l="es">Levantar una ronda</span><span data-l="en">Raising a round</span></button>
+            <button class="chip" type="button" aria-pressed="false"><span data-l="es">Producto</span><span data-l="en">Product</span></button>
+            <button class="chip" type="button" aria-pressed="false"><span data-l="es">Contratar al primer equipo</span><span data-l="en">First hires</span></button>
+            <button class="chip" type="button" aria-pressed="false"><span data-l="es">Marca y diseño</span><span data-l="en">Brand and design</span></button>
+            <button class="chip" type="button" aria-pressed="false"><span data-l="es">Datos e IA</span><span data-l="en">Data and AI</span></button>
+          </div>
+          <p class="campo__ayuda" id="chips-ayuda-texto" aria-live="polite"></p>
+        </fieldset>
+      </div>
+
+      <div class="panel panel--ancho">
+        <h3><span data-l="es">Tarjeta a ciegas</span><span data-l="en">Blind card</span></h3>
+        <div class="ciegas-envoltura">
+          <article class="ciegas" id="ciegas" aria-label="Propuesta de café">
+            <div class="ciegas__cabeza">
+              <div class="ciegas__silueta" aria-hidden="true"><svg viewBox="0 0 120 120" style="fill:var(--k-salvia-media);stroke:var(--k-salvia-media);stroke-width:6;stroke-linejoin:round"><use href="#flecha"/></svg></div>
+              <div class="ciegas__quien">
+                <strong><span data-l="es">Tu café del jueves</span><span data-l="en">Your Thursday coffee</span></strong>
+                <span data-l="es">Persona sin revelar</span><span data-l="en">Person not revealed yet</span>
+              </div>
+            </div>
+            <div class="ciegas__oculto" aria-hidden="true"><span style="width:38%"></span><span style="width:24%"></span><span style="width:30%"></span></div>
+            <div class="ciegas__porque">
+              <small><span data-l="es">Por qué os juntamos</span><span data-l="en">Why we paired you</span></small>
+              <p data-l="es">Esta persona cerró una ronda semilla y ahora necesita ordenar sus ventas. Tú buscas justo lo contrario.</p>
+              <p data-l="en">This person just closed a seed round and now needs to sort out sales. You're looking for exactly the opposite.</p>
+            </div>
+            <dl class="ciegas__cita">
+              <dt><span data-l="es">Cuándo</span><span data-l="en">When</span></dt><dd><span data-l="es">Jueves 17 dic, <span class="k-cifra">18:30</span></span><span data-l="en">Thu 17 Dec, <span class="k-cifra">18:30</span></span></dd>
+              <dt><span data-l="es">Dónde</span><span data-l="en">Where</span></dt><dd><span data-l="es">Café Almendro (bar de ejemplo)</span><span data-l="en">Café Almendro (sample bar)</span></dd>
+              <dt><span data-l="es">Cuánto</span><span data-l="en">How long</span></dt><dd><span data-l="es">Una hora, como mínimo</span><span data-l="en">At least an hour</span></dd>
+            </dl>
+            <div class="ciegas__acciones">
+              <button class="boton boton--primario" type="button" id="ciegas-si"><span data-l="es">Aceptar el café</span><span data-l="en">Accept the coffee</span></button>
+              <button class="boton boton--secundario" type="button" id="ciegas-no"><span data-l="es">Ahora no</span><span data-l="en">Not now</span></button>
+            </div>
+            <p class="ciegas__hecho" role="status"><span data-l="es">Café aceptado. El jueves te guiamos hasta la mesa.</span><span data-l="en">Coffee accepted. On Thursday we'll guide you to the table.</span> <button class="boton boton--suave boton--sm" type="button" id="ciegas-reset" style="margin-top:var(--k-space-3)"><span data-l="es">Deshacer</span><span data-l="en">Undo</span></button></p>
+          </article>
+          <ul class="porque-lista">
+            <li><strong><span data-l="es">Sin nombre, foto ni cargo</span><span data-l="en">No name, photo or title</span></strong><span data-l="es">Para que decidas por el motivo y no por la empresa. Las barras grises dicen que ahí hay algo, pero no qué.</span><span data-l="en">So you decide on the reason, not the company. The grey bars say something is there, not what.</span></li>
+            <li><strong><span data-l="es">La frase del por qué es la protagonista</span><span data-l="en">The why-sentence is the star</span></strong><span data-l="es">Es lo único que sabes, así que va en la fuente de titulares y sobre papel, el único sitio claro de la tarjeta.</span><span data-l="en">It's all you know, so it gets the headline face, on paper, the only bright spot in the card.</span></li>
+            <li><strong><span data-l="es">Fondo arena</span><span data-l="en">Sand background</span></strong><span data-l="es">Es la mesa del bar: el sitio y la hora son reales, la persona todavía no.</span><span data-l="en">It's the bar table: the place and time are real, the person isn't yet.</span></li>
+            <li><strong><span data-l="es">Dos botones, sin culpa</span><span data-l="en">Two buttons, no guilt</span></strong><span data-l="es">"Ahora no" pesa lo mismo que aceptar. No pedimos explicaciones.</span><span data-l="en">"Not now" weighs the same as accepting. We never ask why.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel panel--ancho">
+        <h3><span data-l="es">Aviso</span><span data-l="en">Notice</span></h3>
+        <div class="avisos">
+          <div class="aviso aviso--bien" role="status"><div><strong><span data-l="es">Os habéis visto</span><span data-l="en">You've met</span></strong><span data-l="es">Ya podéis ver quién era la otra persona.</span><span data-l="en">You can now see who the other person was.</span></div></div>
+          <div class="aviso aviso--aviso"><div><strong><span data-l="es">Tu café empieza en 20 minutos</span><span data-l="en">Your coffee starts in 20 minutes</span></strong><span data-l="es">El sitio está a 12 minutos andando. Sal con calma.</span><span data-l="en">The place is a 12-minute walk. Leave with time to spare.</span></div></div>
+          <div class="aviso aviso--error" role="alert"><div><strong><span data-l="es">No hemos podido confirmar la cita</span><span data-l="en">We couldn't confirm the meeting</span></strong><span data-l="es">Revisa tu conexión y vuelve a tocar Aceptar el café.</span><span data-l="en">Check your connection and tap Accept the coffee again.</span></div></div>
+        </div>
+      </div>
+
+      <div class="panel panel--ancho" style="padding:0;background:none">
+        <div class="bar" data-theme="bar">
+          <div class="bar__texto">
+            <h3 style="font-size:var(--k-text-h2);font-weight:500"><span data-l="es">Pantalla del bar</span><span data-l="en">Bar screen</span></h3>
+            <p data-l="es">Al llegar, la app pasa a modo bar. Las dos pantallas se tiñen del mismo salvia, laten a la vez y una flecha os apunta el uno al otro. Esa pequeña búsqueda es parte del café.</p>
+            <p data-l="en">When you arrive, the app switches to bar mode. Both screens turn the same sage, pulse together, and an arrow points you at each other. That little search is part of the coffee.</p>
+            <div class="fila">
+              <button class="boton boton--primario" type="button" id="bar-simular"><span data-l="es">Simular el encuentro</span><span data-l="en">Simulate the meeting</span></button>
+            </div>
+          </div>
+          <div class="moviles" aria-hidden="true">
+            <div class="movil"><div class="movil__pantalla k-late">
+              <span class="movil__isla"></span>
+              <svg class="movil__flecha" id="flecha-a" viewBox="0 0 120 120" style="transform:rotate(68deg)"><use href="#flecha-junta"/></svg>
+              <div><div class="movil__metros k-cifra" data-metros>18<span class="unidad">m</span></div><div class="movil__dir"><span data-l="es">a tu derecha</span><span data-l="en">to your right</span></div></div>
+            </div></div>
+            <div class="movil"><div class="movil__pantalla k-late">
+              <span class="movil__isla"></span>
+              <svg class="movil__flecha" id="flecha-b" viewBox="0 0 120 120" style="transform:rotate(-68deg)"><use href="#flecha-junta"/></svg>
+              <div><div class="movil__metros k-cifra" data-metros>18<span class="unidad">m</span></div><div class="movil__dir"><span data-l="es">a tu izquierda</span><span data-l="en">to your left</span></div></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VOZ -->
+  <section class="seccion" id="voz">
+    <div class="seccion__cabeza">
+      <h2><span data-l="es">Voz</span><span data-l="en">Voice</span></h2>
+      <p class="lead" data-l="es">Habla como alguien que te presenta a otra persona en voz baja, en una mesa: corto, cálido y sin vender nada. El detalle está en voz.md.</p>
+      <p class="lead" data-l="en">It speaks like someone introducing you to another person, quietly, at a table: short, warm, never selling. Full detail in voz.md.</p>
+    </div>
+    <div class="voz">
+      <div class="panel">
+        <h3><span data-l="es">Cuatro reglas</span><span data-l="en">Four rules</span></h3>
+        <ul class="principios">
+          <li><strong><span data-l="es">El porqué va primero</span><span data-l="en">The why comes first</span></strong><span data-l="es">Antes de pedir nada, decimos por qué.</span><span data-l="en">Before we ask for anything, we say why.</span></li>
+          <li><strong><span data-l="es">Calma, no prisa</span><span data-l="en">Calm, not rush</span></strong><span data-l="es">Sin cuentas atrás, sin "últimas plazas", sin mayúsculas.</span><span data-l="en">No countdowns, no "last spots", no shouting.</span></li>
+          <li><strong><span data-l="es">Sin presión social</span><span data-l="en">No social pressure</span></strong><span data-l="es">Decir que no es tan fácil como decir que sí.</span><span data-l="en">Saying no is as easy as saying yes.</span></li>
+          <li><strong><span data-l="es">Frases cortas, verbos claros</span><span data-l="en">Short sentences, plain verbs</span></strong><span data-l="es">Quedar, buscar, encontrar, revelar. Nada de jerga.</span><span data-l="en">Meet, find, reveal. No jargon.</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3><span data-l="es">Palabras</span><span data-l="en">Words</span></h3>
+        <p class="nota"><span data-l="es">Sí</span><span data-l="en">Yes</span></p>
+        <ul class="palabras palabras--si">
+          <li data-l="es">café</li><li data-l="es">por qué</li><li data-l="es">encontraros</li><li data-l="es">de verdad</li><li data-l="es">cara a cara</li><li data-l="es">a tu ritmo</li><li data-l="es">fin del café</li><li data-l="es">cerca</li>
+          <li data-l="en">coffee</li><li data-l="en">why</li><li data-l="en">find each other</li><li data-l="en">for real</li><li data-l="en">face to face</li><li data-l="en">at your pace</li><li data-l="en">end of coffee</li><li data-l="en">nearby</li>
+        </ul>
+        <p class="nota"><span data-l="es">No</span><span data-l="en">No</span></p>
+        <ul class="palabras palabras--no">
+          <li data-l="es">match perfecto</li><li data-l="es">desbloquea</li><li data-l="es">potencia</li><li data-l="es">conecta con miles</li><li data-l="es">algoritmo</li><li data-l="es">leads</li><li data-l="es">¡no te lo pierdas!</li>
+          <li data-l="en">perfect match</li><li data-l="en">unlock</li><li data-l="en">supercharge</li><li data-l="en">connect with thousands</li><li data-l="en">algorithm</li><li data-l="en">leads</li><li data-l="en">don't miss out!</li>
+        </ul>
+      </div>
+    </div>
+    <div class="frases">
+      <div class="frase"><span>Hero</span><p data-l="es">No sabrás con quién. Sabrás por qué.</p><p data-l="en">You won't know who. You'll know why.</p></div>
+      <div class="frase"><span><span data-l="es">Propuesta</span><span data-l="en">Proposal</span></span><p data-l="es">Tienes un café el jueves con alguien que puede ayudarte con tu ronda.</p><p data-l="en">You've got coffee on Thursday with someone who can help with your round.</p></div>
+      <div class="frase"><span><span data-l="es">En el bar</span><span data-l="en">In the bar</span></span><p data-l="es">Está cerca. Busca la otra pantalla salvia.</p><p data-l="en">They're close. Look for the other sage screen.</p></div>
+      <div class="frase"><span><span data-l="es">Vacío</span><span data-l="en">Empty</span></span><p data-l="es">Todavía no hay café. Cuando encontremos a alguien que gane contigo, te avisamos.</p><p data-l="en">No coffee yet. When we find someone who wins with you, we'll let you know.</p></div>
+      <div class="frase"><span><span data-l="es">Revelado</span><span data-l="en">Reveal</span></span><p data-l="es">Ya os conocéis. Ahora también sabes quién era.</p><p data-l="en">Now you've met. Now you also know who it was.</p></div>
+    </div>
+  </section>
+
+  <!-- MOVIMIENTO -->
+  <section class="seccion" id="movimiento">
+    <div class="seccion__cabeza">
+      <h2><span data-l="es">Movimiento</span><span data-l="en">Motion</span></h2>
+      <p class="lead" data-l="es">Lento por defecto. La marca respira, se acerca y late; no rebota, no gira, no parpadea. Si el sistema pide menos movimiento, todo se queda quieto en su estado final.</p>
+      <p class="lead" data-l="en">Slow by default. The brand breathes, draws closer and pulses; it never bounces, spins or flashes. If the system asks for reduced motion, everything rests in its final state.</p>
+    </div>
+    <div class="movimientos">
+      <div class="mov">
+        <div class="mov__escena" aria-hidden="true"><span class="mov__punto k-respira"></span></div>
+        <div class="mov__datos"><code>--k-dur-respiro 6000ms</code><h3><span data-l="es">Respiro</span><span data-l="en">Breath</span></h3><p data-l="es">El símbolo en reposo y el punto de la i. Entra 2,6 s, se queda 0,8 s, sale 2,6 s.</p><p data-l="en">The resting symbol and the dot on the i. In 2.6 s, hold 0.8 s, out 2.6 s.</p></div>
+      </div>
+      <div class="mov">
+        <div class="mov__escena" aria-hidden="true"><span class="mov__pareja"><i></i><i></i></span></div>
+        <div class="mov__datos"><code>--k-dur-latido 2400ms</code><h3><span data-l="es">Latido</span><span data-l="en">Pulse</span></h3><p data-l="es">Las dos pantallas del bar, siempre en fase. Nunca más rápido que esto.</p><p data-l="en">Both bar screens, always in phase. Never faster than this.</p></div>
+      </div>
+      <div class="mov">
+        <div class="mov__escena" aria-hidden="true"><span class="mov__acercar" id="mov-acercar"><i></i><i></i></span></div>
+        <div class="mov__datos"><code>--k-dur-acercar 1200ms</code><h3><span data-l="es">Acercar</span><span data-l="en">Approach</span></h3><p data-l="es">Cada paso de distancia. Llega y frena suave.</p><p data-l="en">Each distance step. Arrives and eases in.</p><button class="boton boton--suave boton--sm" type="button" id="btn-acercar"><span data-l="es">Reproducir</span><span data-l="en">Play</span></button></div>
+      </div>
+      <div class="mov">
+        <div class="mov__escena" aria-hidden="true"><span class="mov__lista entra" id="mov-lista"><i></i><i></i><i></i><i></i></span></div>
+        <div class="mov__datos"><code>--k-escalon 50ms</code><h3><span data-l="es">Entrada escalonada</span><span data-l="en">Staggered entry</span></h3><p data-l="es">Una sola vez, al cargar. Cada elemento entra 50 ms después del anterior en 240 ms.</p><p data-l="en">Once, on load. Each item enters 50 ms after the last, over 240 ms.</p><button class="boton boton--suave boton--sm" type="button" id="btn-lista"><span data-l="es">Reproducir</span><span data-l="en">Play</span></button></div>
+      </div>
+    </div>
+    <div class="tabla-envoltura">
+      <table class="tabla-mov">
+        <thead><tr><th>Token</th><th><span data-l="es">Valor</span><span data-l="en">Value</span></th><th><span data-l="es">Para qué</span><span data-l="en">Used for</span></th></tr></thead>
+        <tbody>
+          <tr><td>--k-dur-rapida</td><td>160ms</td><td><span data-l="es">Hover, foco, chips</span><span data-l="en">Hover, focus, chips</span></td></tr>
+          <tr><td>--k-dur-base</td><td>240ms</td><td><span data-l="es">Paneles, avisos, idioma</span><span data-l="en">Panels, notices, language</span></td></tr>
+          <tr><td>--k-dur-lenta</td><td>480ms</td><td><span data-l="es">Revelar la tarjeta, acordeones</span><span data-l="en">Card reveal, accordions</span></td></tr>
+          <tr><td>--k-ease-respiro</td><td>cubic-bezier(.37,0,.63,1)</td><td><span data-l="es">Respiro y latido</span><span data-l="en">Breath and pulse</span></td></tr>
+          <tr><td>--k-ease-salida</td><td>cubic-bezier(.22,1,.36,1)</td><td><span data-l="es">Todo lo que llega</span><span data-l="en">Everything that arrives</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="pie">
+  <svg viewBox="0 0 180 92" aria-hidden="true" style="color:var(--k-tinta)"><use href="#kith"/></svg>
+  <p data-l="es">Kit 4 Calma. Hackathon Claude Community × Nova, Madrid, diciembre 2026. Equipo laaabs.</p>
+  <p data-l="en">Kit 4 Calm. Claude Community × Nova Hackathon, Madrid, December 2026. Team laaabs.</p>
+  <p><a href="tokens.css">tokens.css</a> &nbsp; <a href="voz.md">voz.md</a> &nbsp; <a href="logo.svg">logo.svg</a> &nbsp; <a href="simbolo.svg">simbolo.svg</a></p>
+</footer>
+
+<div class="tostada" id="tostada" role="status" aria-live="polite"></div>
+<script src="marca.js"></script>
+</body>
+</html>

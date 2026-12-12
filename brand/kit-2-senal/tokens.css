@@ -1,0 +1,333 @@
+/* Kith, kit 2 "Señal". Variables de marca y piezas base.
+   Guía viva: marca.html - Logo: logo.svg - Símbolo: simbolo.svg - Voz: voz.md
+   Uso en una landing: <link rel="stylesheet" href="../tokens.css"> y nada más.
+   Fuentes (Google Fonts, 3 familias): Albert Sans 500/600/700 (titulares),
+   Atkinson Hyperlegible Next 400/500/600 (lectura), Martian Mono 300-600 con eje de ancho 75-112.5 (señal: porqués, datos, cifras).
+   Ratios de contraste calculados con la fórmula WCAG 2.2. AA = 4.5:1 texto normal, 3:1 texto grande e iconos. */
+
+@import url("https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600&family=Martian+Mono:wdth,wght@75..112.5,300..600&display=swap");
+
+:root {
+  /* ---------- Color: paleta fija (no cambia con el tema) ---------- */
+  --kt-papel: #F4F4F0;          /* blanco roto: el fondo de todo */
+  --kt-blanco: #FFFFFF;         /* superficies elevadas: tarjetas, campos */
+  --kt-grafito: #1D1E21;        /* tinta: texto, logo, botón principal. 15.1:1 sobre papel, 16.7:1 sobre blanco */
+  --kt-grafito-2: #5C5E64;      /* texto secundario. 5.9:1 sobre papel, 6.5:1 sobre blanco */
+  --kt-grafito-3: #696B71;      /* pistas, metadatos. 4.8:1 sobre papel, 5.3:1 sobre blanco */
+  --kt-niebla: #EAEAE4;         /* superficies hundidas, chips. grafito-2 encima: 5.4:1 */
+  --kt-linea: #D9D9D2;          /* bordes y reglas (decorativo, no transmite estado) */
+  --kt-noche: #17181B;          /* fondo del modo oscuro y bloques a sangre */
+
+  /* La señal: el único acento. Solo marca el porqué, la acción viva y el pulso.
+     Nunca para texto de cuerpo. Sobre papel 3.1:1 (vale para iconos, líneas y texto de 24 px o más). */
+  --kt-senal: #F94C10;
+  --kt-senal-tinta: #B5390A;    /* señal cuando tiene que ser texto: 5.4:1 sobre papel, 5.0:1 sobre señal-suave */
+  --kt-senal-suave: #FDE9DF;    /* fondo del porqué y de avisos. grafito encima: 14.2:1 */
+  --kt-sobre-senal: #1D1E21;    /* texto sobre señal sólida: 4.8:1. Nunca blanco (3.5:1, no pasa) */
+
+  /* Estados. Color base para puntos e iconos (no textual, >= 3:1) y tinta para texto (>= 4.5:1) */
+  --kt-ok: #1F7A55;             /* confirmado, los dos habéis ido. 5.3:1 sobre blanco, 4.8:1 sobre papel */
+  --kt-ok-suave: #E2F1E8;
+  --kt-ok-tinta: #17734F;       /* 5.0:1 sobre ok-suave */
+  --kt-error: #B4232A;          /* error de formulario. 6.5:1 sobre blanco */
+  --kt-error-suave: #FBE5E5;
+  --kt-error-tinta: #A8202A;    /* 6.0:1 sobre error-suave */
+
+  /* ---------- Semánticas (cambian con el tema) ---------- */
+  --kt-fondo: var(--kt-papel);
+  --kt-superficie: var(--kt-blanco);
+  --kt-hundido: var(--kt-niebla);
+  --kt-texto: var(--kt-grafito);
+  --kt-texto-2: var(--kt-grafito-2);
+  --kt-texto-3: var(--kt-grafito-3);
+  --kt-borde: var(--kt-linea);
+  --kt-borde-fuerte: #B9B9B1;   /* borde de campos: 1.9:1, se apoya en la etiqueta visible */
+  --kt-accion: var(--kt-grafito);        /* botón principal: grafito, no señal */
+  --kt-accion-texto: var(--kt-papel);    /* 15.1:1 */
+  --kt-acento: var(--kt-senal);
+  --kt-acento-texto: var(--kt-senal-tinta);
+  --kt-acento-suave: var(--kt-senal-suave);
+  --kt-foco: var(--kt-senal);            /* anillo de foco: 3.1:1 sobre papel, con 2 px de separación */
+
+  /* ---------- Tipografía ---------- */
+  --kt-font-display: "Albert Sans", ui-sans-serif, system-ui, sans-serif;
+  --kt-font-texto: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --kt-font-mono: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Escala sobre 16 px, razón ~1.25 con saltos de 1.33 arriba */
+  --kt-text-mega: clamp(2.75rem, 1.6rem + 5.2vw, 6rem);  /* 44 a 96, Albert Sans 600, -0.04em, interlineado 0.95 */
+  --kt-text-display: clamp(2.25rem, 1.6rem + 2.8vw, 4rem); /* 36 a 64, Albert Sans 600, -0.035em */
+  --kt-text-h1: 2.25rem;        /* 36, Albert Sans 600, -0.03em */
+  --kt-text-h2: 1.75rem;        /* 28, Albert Sans 600, -0.02em */
+  --kt-text-h3: 1.375rem;       /* 22, Albert Sans 600, -0.01em */
+  --kt-text-lead: 1.1875rem;    /* 19, Atkinson 400, interlineado 1.5 */
+  --kt-text-body: 1rem;         /* 16, Atkinson 400, interlineado 1.55 */
+  --kt-text-small: 0.875rem;    /* 14, Atkinson 400/500 */
+  --kt-text-porque: 0.9375rem;  /* 15, Martian Mono 400, ancho 87.5, interlineado 1.6: la frase del porqué */
+  --kt-text-dato: 0.8125rem;    /* 13, Martian Mono 400: hora, sitio, distancia */
+  --kt-text-etiqueta: 0.75rem;  /* 12, Martian Mono 500, minúsculas, +0.02em. Nunca en mayúsculas */
+  --kt-text-cifra: clamp(3rem, 2rem + 4vw, 5.5rem); /* cifras grandes y distancia en el encuentro: Martian Mono 300, ancho 75 */
+
+  --kt-leading-apretado: 0.95;
+  --kt-leading-titulo: 1.08;
+  --kt-leading-texto: 1.55;
+  --kt-leading-mono: 1.6;
+  --kt-ancho-mono-estrecho: 75;   /* font-stretch para cifras y porqués largos en móvil */
+  --kt-ancho-mono-normal: 87.5;
+  --kt-medida: 64ch;              /* ancho máximo de párrafo */
+
+  /* ---------- Espacio (base 4 px) ---------- */
+  --kt-space-1: 4px;
+  --kt-space-2: 8px;
+  --kt-space-3: 12px;
+  --kt-space-4: 16px;
+  --kt-space-5: 20px;
+  --kt-space-6: 24px;
+  --kt-space-7: 32px;
+  --kt-space-8: 40px;
+  --kt-space-9: 48px;
+  --kt-space-10: 64px;
+  --kt-space-11: 96px;
+  --kt-space-12: 128px;
+  --kt-tactil: 44px;              /* alto mínimo de todo lo que se toca */
+  --kt-gutter: clamp(20px, 4vw, 48px);
+
+  /* ---------- Forma ---------- */
+  --kt-radius-xs: 3px;            /* chips de dato, teclas */
+  --kt-radius-sm: 6px;            /* chips, avisos pequeños */
+  --kt-radius: 10px;              /* botones, campos */
+  --kt-radius-lg: 16px;           /* tarjetas, paneles */
+  --kt-radius-xl: 24px;           /* pantallas de app, láminas */
+  --kt-radius-pill: 999px;
+  --kt-radius-icono: 22.5%;       /* icono de app iOS */
+  --kt-trazo: 1.5px;              /* grosor de la línea del porqué en interfaz */
+  --kt-anillo: 10px;              /* diámetro del punto anónimo en interfaz */
+
+  /* ---------- Sombras (pocas: la profundidad la dan bordes y papel) ---------- */
+  --kt-sombra-borde: 0 0 0 1px var(--kt-borde);
+  --kt-sombra-1: 0 1px 0 rgba(29, 30, 33, 0.04), 0 0 0 1px var(--kt-borde);
+  --kt-sombra-2: 0 1px 2px rgba(29, 30, 33, 0.06), 0 8px 24px -12px rgba(29, 30, 33, 0.18), 0 0 0 1px var(--kt-borde);
+  --kt-sombra-foco: 0 0 0 2px var(--kt-fondo), 0 0 0 4px var(--kt-foco);
+
+  /* ---------- Movimiento ---------- */
+  --kt-dur-tic: 120ms;            /* pulsar, cambiar un chip */
+  --kt-dur-paso: 180ms;           /* hover, foco, cambio de texto */
+  --kt-dur-panel: 240ms;          /* entrada de avisos, acordeones, paneles */
+  --kt-dur-escalon: 50ms;         /* retraso entre elementos de una entrada escalonada */
+  --kt-dur-trazo: 900ms;          /* la línea del porqué se dibuja desde los dos puntos hacia el centro */
+  --kt-dur-tecleo: 22ms;          /* por carácter cuando el porqué se escribe en mono */
+  --kt-dur-revelado: 600ms;       /* fin del café: los anillos se rellenan */
+  --kt-dur-pulso: 2400ms;         /* el punto que recorre la línea, en bucle solo mientras se espera */
+  --kt-ease-salida: cubic-bezier(0.22, 1, 0.36, 1);       /* entradas y respuestas */
+  --kt-ease-trazo: cubic-bezier(0.65, 0, 0.35, 1);        /* dibujo de líneas */
+  --kt-ease-precisa: cubic-bezier(0.2, 0, 0, 1);          /* hover y foco */
+
+  color-scheme: light;
+}
+
+/* ---------- Modo oscuro: automático o forzado con data-theme="dark" ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --kt-fondo: #17181B;
+    --kt-superficie: #222327;
+    --kt-hundido: #2A2B30;
+    --kt-texto: #EDEDE8;          /* 15.1:1 sobre fondo, 13.4:1 sobre superficie */
+    --kt-texto-2: #A3A5AB;        /* 7.2:1 / 6.4:1 */
+    --kt-texto-3: #8A8C92;        /* 5.3:1 / 4.7:1 */
+    --kt-borde: #33353A;
+    --kt-borde-fuerte: #4A4C52;
+    --kt-accion: #EDEDE8;
+    --kt-accion-texto: #17181B;   /* 15.1:1 */
+    --kt-acento: #FF6A33;         /* 6.2:1 sobre fondo */
+    --kt-acento-texto: #FF9A70;   /* 8.6:1 sobre fondo, 8.1:1 sobre acento-suave */
+    --kt-acento-suave: #2A1A13;
+    --kt-foco: #FF6A33;
+    --kt-ok-suave: #16291F;
+    --kt-ok-tinta: #6FD3A4;       /* 9.8:1 */
+    --kt-error-suave: #331A1C;
+    --kt-error-tinta: #FF8A80;    /* 7.8:1 */
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --kt-fondo: #17181B;
+  --kt-superficie: #222327;
+  --kt-hundido: #2A2B30;
+  --kt-texto: #EDEDE8;
+  --kt-texto-2: #A3A5AB;
+  --kt-texto-3: #8A8C92;
+  --kt-borde: #33353A;
+  --kt-borde-fuerte: #4A4C52;
+  --kt-accion: #EDEDE8;
+  --kt-accion-texto: #17181B;
+  --kt-acento: #FF6A33;
+  --kt-acento-texto: #FF9A70;
+  --kt-acento-suave: #2A1A13;
+  --kt-foco: #FF6A33;
+  --kt-ok-suave: #16291F;
+  --kt-ok-tinta: #6FD3A4;
+  --kt-error-suave: #331A1C;
+  --kt-error-tinta: #FF8A80;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kt-dur-tic: 0ms;
+    --kt-dur-paso: 0ms;
+    --kt-dur-panel: 0ms;
+    --kt-dur-escalon: 0ms;
+    --kt-dur-trazo: 0ms;
+    --kt-dur-tecleo: 0ms;
+    --kt-dur-revelado: 0ms;
+  }
+}
+
+/* =====================================================================
+   Piezas base. Las landings las usan tal cual; cada una puede añadir lo suyo.
+   ===================================================================== */
+
+/* El porqué: dos puntos anónimos unidos por una línea de datos con la frase en mono.
+   <p class="kt-porque"><span class="kt-porque__punto"></span><span class="kt-porque__texto">...</span><span class="kt-porque__punto"></span></p>
+   Añade .is-revelado para rellenar los puntos (fin del café). */
+.kt-porque {
+  display: flex;
+  align-items: center;
+  gap: var(--kt-space-3);
+  margin: 0;
+  font-family: var(--kt-font-mono);
+  font-size: var(--kt-text-porque);
+  font-stretch: 87.5%;
+  font-weight: 400;
+  line-height: var(--kt-leading-mono);
+  color: var(--kt-texto);
+}
+.kt-porque__texto {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: var(--kt-space-2) var(--kt-space-3);
+  background: var(--kt-acento-suave);
+  border-radius: var(--kt-radius-xs);
+  box-shadow: inset 0 calc(var(--kt-trazo) * -1) 0 var(--kt-acento);
+}
+.kt-porque::before,
+.kt-porque::after {
+  content: "";
+  flex: 1 1 var(--kt-space-6);
+  min-width: var(--kt-space-3);
+  height: var(--kt-trazo);
+  background: var(--kt-texto);
+}
+.kt-porque::before { order: 1; }
+.kt-porque__texto { order: 2; }
+.kt-porque::after { order: 3; }
+.kt-porque__punto {
+  flex: none;
+  order: 0;
+  width: var(--kt-anillo);
+  height: var(--kt-anillo);
+  border: var(--kt-trazo) solid var(--kt-texto);
+  border-radius: 50%;
+  transition: background-color var(--kt-dur-revelado) var(--kt-ease-salida), border-color var(--kt-dur-revelado) var(--kt-ease-salida);
+}
+.kt-porque__punto:last-child { order: 4; }
+.kt-porque.is-revelado .kt-porque__punto { background: var(--kt-acento); border-color: var(--kt-acento); }
+
+/* Botón. Variantes: --senal (la acción del momento, una por pantalla), --linea, --fantasma */
+.kt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kt-space-2);
+  min-height: var(--kt-tactil);
+  padding: 0 var(--kt-space-5);
+  border: 1px solid transparent;
+  border-radius: var(--kt-radius);
+  background: var(--kt-accion);
+  color: var(--kt-accion-texto);
+  font-family: var(--kt-font-display);
+  font-size: var(--kt-text-body);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--kt-dur-tic) var(--kt-ease-precisa), background-color var(--kt-dur-paso) var(--kt-ease-precisa), box-shadow var(--kt-dur-paso) var(--kt-ease-precisa);
+}
+.kt-btn:hover { box-shadow: inset 0 -2px 0 var(--kt-acento); }
+.kt-btn:active { transform: translateY(1px); }
+.kt-btn:focus-visible { outline: none; box-shadow: var(--kt-sombra-foco); }
+.kt-btn[disabled], .kt-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.kt-btn--senal { background: var(--kt-acento); color: var(--kt-sobre-senal); }
+.kt-btn--senal:hover { box-shadow: inset 0 -2px 0 var(--kt-grafito); }
+.kt-btn--linea { background: transparent; color: var(--kt-texto); border-color: var(--kt-borde-fuerte); }
+.kt-btn--linea:hover { border-color: var(--kt-texto); box-shadow: none; }
+.kt-btn--fantasma { background: transparent; color: var(--kt-texto); padding: 0 var(--kt-space-3); }
+.kt-btn--fantasma:hover { box-shadow: inset 0 -1.5px 0 var(--kt-texto); }
+
+/* Campo con etiqueta visible. Estado de error: aria-invalid="true" en el input + .kt-campo__error */
+.kt-campo { display: grid; gap: var(--kt-space-2); }
+.kt-campo__etiqueta { font-family: var(--kt-font-texto); font-size: var(--kt-text-small); font-weight: 600; color: var(--kt-texto); }
+.kt-campo__pista { font-family: var(--kt-font-mono); font-size: var(--kt-text-etiqueta); color: var(--kt-texto-3); }
+.kt-campo__input {
+  min-height: var(--kt-tactil);
+  padding: 0 var(--kt-space-4);
+  border: 1px solid var(--kt-borde-fuerte);
+  border-radius: var(--kt-radius);
+  background: var(--kt-superficie);
+  color: var(--kt-texto);
+  font-family: var(--kt-font-texto);
+  font-size: var(--kt-text-body);
+  transition: border-color var(--kt-dur-paso) var(--kt-ease-precisa), box-shadow var(--kt-dur-paso) var(--kt-ease-precisa);
+}
+.kt-campo__input::placeholder { color: var(--kt-texto-3); }
+.kt-campo__input:hover { border-color: var(--kt-texto-2); }
+.kt-campo__input:focus-visible { outline: none; border-color: var(--kt-texto); box-shadow: 0 0 0 3px var(--kt-acento-suave), 0 0 0 4px var(--kt-acento); }
+.kt-campo__input[aria-invalid="true"] { border-color: var(--kt-error); }
+.kt-campo__error { font-family: var(--kt-font-texto); font-size: var(--kt-text-small); color: var(--kt-error-tinta); }
+
+/* Chip: datos del cuestionario (sector, nivel, qué buscas). aria-pressed para los seleccionables */
+.kt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kt-space-2);
+  min-height: 32px;
+  padding: 0 var(--kt-space-3);
+  border: 1px solid var(--kt-borde);
+  border-radius: var(--kt-radius-sm);
+  background: var(--kt-superficie);
+  color: var(--kt-texto-2);
+  font-family: var(--kt-font-mono);
+  font-size: var(--kt-text-etiqueta);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+button.kt-chip { min-height: var(--kt-tactil); cursor: pointer; transition: border-color var(--kt-dur-tic) var(--kt-ease-precisa), background-color var(--kt-dur-tic) var(--kt-ease-precisa), color var(--kt-dur-tic) var(--kt-ease-precisa); }
+button.kt-chip:hover { border-color: var(--kt-texto-2); color: var(--kt-texto); }
+button.kt-chip:focus-visible { outline: none; box-shadow: var(--kt-sombra-foco); }
+.kt-chip[aria-pressed="true"] { background: var(--kt-texto); border-color: var(--kt-texto); color: var(--kt-fondo); }
+.kt-chip__punto { width: 6px; height: 6px; border-radius: 50%; background: var(--kt-acento); }
+
+/* Aviso: una línea, con el pulso a la izquierda. Variantes --ok y --error */
+.kt-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kt-space-3);
+  padding: var(--kt-space-3) var(--kt-space-4);
+  border-radius: var(--kt-radius-sm);
+  background: var(--kt-acento-suave);
+  color: var(--kt-texto);
+  font-family: var(--kt-font-texto);
+  font-size: var(--kt-text-small);
+  line-height: 1.45;
+  box-shadow: inset 2px 0 0 var(--kt-acento);
+}
+.kt-aviso--ok { background: var(--kt-ok-suave); box-shadow: inset 2px 0 0 var(--kt-ok); }
+.kt-aviso--error { background: var(--kt-error-suave); box-shadow: inset 2px 0 0 var(--kt-error); }
+.kt-aviso__hora { font-family: var(--kt-font-mono); font-size: var(--kt-text-etiqueta); color: var(--kt-texto-2); white-space: nowrap; }
+
+/* Etiqueta de dato en mono: minúsculas, nunca mayúsculas espaciadas */
+.kt-dato { font-family: var(--kt-font-mono); font-size: var(--kt-text-dato); font-stretch: 87.5%; color: var(--kt-texto-2); letter-spacing: 0.01em; }
+
+/* Foco visible por defecto para todo lo que no tenga uno propio */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--kt-foco); outline-offset: 2px; }
