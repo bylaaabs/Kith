@@ -207,7 +207,7 @@ struct ProposalsView: View {
                 .foregroundStyle(.white.opacity(0.9))
                 .multilineTextAlignment(.center)
             if huboMatch || tieneMatch {
-                Button("Ver mis quedadas") { Haptics.confirmarAhora(); app.selectedTab = .quedadas }
+                Button("Ver mis quedadas") { app.selectedTab = .quedadas }
                     .buttonStyle(BotonBlancoKith())
                     .frame(maxWidth: 260)
             }

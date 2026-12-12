@@ -50,10 +50,10 @@ struct MatchView: View {
                     PropuestaKithCard(quedada: q, ocupado: ocupado, onAceptar: { Task { await aceptar(q) } },
                                       onCambiar: onCambiar ?? onElegir)
                     if q.yoAcepto == true {
-                        Button("Ver la quedada") { Haptics.confirmarAhora(); onElegir() }.buttonStyle(BotonBlancoKith())
+                        Button("Ver la quedada") { onElegir() }.buttonStyle(BotonBlancoKith())
                     }
                 } else {
-                    Button("Elegir sitio y hora") { Haptics.confirmarAhora(); onElegir() }
+                    Button("Elegir sitio y hora") { onElegir() }
                         .buttonStyle(BotonBlancoKith())
                 }
                 Button(action: onCerrar) {
@@ -129,7 +129,7 @@ struct EventoAvisoSheet: View {
                 .font(.kithTexto(16))
                 .foregroundStyle(.white.opacity(0.9))
                 .multilineTextAlignment(.center)
-            Button("Ver quién hay") { Haptics.confirmarAhora(); onEntrar() }
+            Button("Ver quién hay") { onEntrar() }
                 .buttonStyle(BotonBlancoKith())
         }
         .foregroundStyle(.white)

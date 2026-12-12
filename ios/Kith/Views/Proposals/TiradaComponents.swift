@@ -82,7 +82,7 @@ struct EventHeroCard: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            Button("Ver quién hay") { Haptics.confirmarAhora(); onEntrar() }
+            Button("Ver quién hay") { onEntrar() }
                 .buttonStyle(BotonBlancoKith())
         }
         .foregroundStyle(.white)
