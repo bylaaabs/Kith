@@ -28,6 +28,7 @@ struct ProposalCard: View {
                 if !subtitulo.isEmpty {
                     Text(subtitulo).font(.kithTexto(15)).foregroundStyle(Theme.pizarra).lineLimit(1)
                 }
+                ComunidadChip(comunidad: propuesta.comunidadVisible).padding(.top, 6)
                 if demo && propuesta.origen == "nova" { SelloEncontradoConNova().padding(.top, 6) }
             }
 

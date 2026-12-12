@@ -53,6 +53,26 @@ struct ComunidadTests {
         let sin = try decode(Usuario.self, "{ \(usuarioBase) }")
         #expect(sin.comunidades.isEmpty)
     }
+
+    @Test func chipOcultoSinComunidad() {
+        #expect(ComunidadChip.texto(nil) == nil)
+        #expect(ComunidadChip.texto("") == nil)
+        #expect(ComunidadChip.texto("  ") == nil)
+        #expect(ComunidadChip.texto(" Nova ") == "Nova")
+        #expect(ComunidadChip.texto("Claude Community Madrid") == "Claude Community Madrid")
+    }
+
+    @Test func comunidadVisibleDeLaPropuesta() throws {
+        let ficha = try decode(Propuesta.self, """
+        { "id": "P1", "otro": { "rol": "r", "nivel": "Mid", "ciudad": "Madrid", "sector": "s", "comunidad": "Nova" },
+          "porque_para_ti": "a", "porque_para_el_otro": "b", "pregunta": "¿c?", "citas": [], "estado": "pendiente", "semana": "2026-W50" }
+        """)
+        #expect(ficha.comunidadVisible == "Nova")
+        let arriba = try decode(Propuesta.self, "{ \(propuestaBase), \"comunidad\": \"Claude Community Madrid\" }")
+        #expect(arriba.comunidadVisible == "Claude Community Madrid")
+        let vacia = try decode(Propuesta.self, "{ \(propuestaBase), \"comunidad\": \"\" }")
+        #expect(vacia.comunidadVisible == nil)
+    }
 }
 
 struct CorreoTests {
