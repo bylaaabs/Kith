@@ -1,0 +1,2706 @@
+{
+  "persona_demo": "R007",
+  "umbral": 7,
+  "conexiones": [
+    {
+      "a": "R001",
+      "b": "R061",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R002",
+      "b": "R063",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R003",
+      "b": "R140",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R004",
+      "b": "R010",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R004",
+      "b": "R019",
+      "tipo": "Excompañeros/as",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R004",
+      "b": "R022",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R004",
+      "b": "R114",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R004",
+      "b": "R190",
+      "tipo": "Compañeros/as de trabajo ahora",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R005",
+      "b": "R062",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R005",
+      "b": "R082",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R005",
+      "b": "R151",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R005",
+      "b": "R196",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R006",
+      "b": "R029",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R006",
+      "b": "R033",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R006",
+      "b": "R036",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R006",
+      "b": "R037",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R006",
+      "b": "R046",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R006",
+      "b": "R047",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R006",
+      "b": "R076",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R006",
+      "b": "R097",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R006",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R006",
+      "b": "R185",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R007",
+      "b": "R018",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R007",
+      "b": "R032",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R007",
+      "b": "R096",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R007",
+      "b": "R155",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R007",
+      "b": "R173",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R007",
+      "b": "R182",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R008",
+      "b": "R018",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R008",
+      "b": "R056",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R008",
+      "b": "R057",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R008",
+      "b": "R168",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R008",
+      "b": "R186",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R009",
+      "b": "R010",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R009",
+      "b": "R011",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R009",
+      "b": "R054",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R009",
+      "b": "R157",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R009",
+      "b": "R167",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R010",
+      "b": "R011",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R010",
+      "b": "R075",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R011",
+      "b": "R074",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R011",
+      "b": "R157",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R011",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R012",
+      "b": "R013",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R012",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R014",
+      "b": "R122",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R016",
+      "b": "R168",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R016",
+      "b": "R169",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R016",
+      "b": "R173",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R016",
+      "b": "R182",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R016",
+      "b": "R197",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R017",
+      "b": "R033",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R017",
+      "b": "R091",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R017",
+      "b": "R096",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R017",
+      "b": "R119",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R017",
+      "b": "R154",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R017",
+      "b": "R175",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R019",
+      "b": "R037",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R019",
+      "b": "R185",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R020",
+      "b": "R051",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R020",
+      "b": "R066",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R020",
+      "b": "R157",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R021",
+      "b": "R022",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R021",
+      "b": "R106",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R021",
+      "b": "R151",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R021",
+      "b": "R152",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R021",
+      "b": "R153",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R021",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R021",
+      "b": "R171",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R021",
+      "b": "R185",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R021",
+      "b": "R196",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R021",
+      "b": "R198",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R022",
+      "b": "R037",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R022",
+      "b": "R083",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R022",
+      "b": "R114",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R022",
+      "b": "R152",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R022",
+      "b": "R153",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R022",
+      "b": "R193",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R023",
+      "b": "R053",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R023",
+      "b": "R067",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R023",
+      "b": "R198",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R024",
+      "b": "R025",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R024",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R025",
+      "b": "R157",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R025",
+      "b": "R164",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R026",
+      "b": "R029",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R026",
+      "b": "R046",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R026",
+      "b": "R082",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R026",
+      "b": "R097",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R026",
+      "b": "R153",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R026",
+      "b": "R170",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R026",
+      "b": "R171",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R027",
+      "b": "R031",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R027",
+      "b": "R196",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R028",
+      "b": "R030",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R028",
+      "b": "R067",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R028",
+      "b": "R082",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R028",
+      "b": "R151",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R029",
+      "b": "R030",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R029",
+      "b": "R151",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R030",
+      "b": "R041",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R031",
+      "b": "R037",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R031",
+      "b": "R067",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R031",
+      "b": "R133",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R031",
+      "b": "R151",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R031",
+      "b": "R196",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R032",
+      "b": "R096",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R032",
+      "b": "R155",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R033",
+      "b": "R091",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R033",
+      "b": "R183",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R036",
+      "b": "R038",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R036",
+      "b": "R046",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R036",
+      "b": "R067",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R036",
+      "b": "R171",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R036",
+      "b": "R185",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R036",
+      "b": "R198",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R037",
+      "b": "R046",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R037",
+      "b": "R051",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R037",
+      "b": "R082",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R037",
+      "b": "R083",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R037",
+      "b": "R180",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R037",
+      "b": "R185",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R038",
+      "b": "R131",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R038",
+      "b": "R133",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R039",
+      "b": "R084",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R040",
+      "b": "R085",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R040",
+      "b": "R163",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R040",
+      "b": "R185",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R041",
+      "b": "R042",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R041",
+      "b": "R062",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R041",
+      "b": "R157",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R042",
+      "b": "R062",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R043",
+      "b": "R044",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R045",
+      "b": "R170",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R046",
+      "b": "R067",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R046",
+      "b": "R180",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R048",
+      "b": "R129",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R050",
+      "b": "R129",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R051",
+      "b": "R052",
+      "tipo": "Excompañeros/as",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R051",
+      "b": "R053",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R051",
+      "b": "R067",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R051",
+      "b": "R082",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R051",
+      "b": "R198",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R052",
+      "b": "R053",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R052",
+      "b": "R067",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R052",
+      "b": "R083",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R052",
+      "b": "R115",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R052",
+      "b": "R170",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R052",
+      "b": "R196",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R053",
+      "b": "R066",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R053",
+      "b": "R067",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R053",
+      "b": "R077",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R053",
+      "b": "R082",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R054",
+      "b": "R055",
+      "tipo": "Excompañeros/as",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R054",
+      "b": "R116",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R054",
+      "b": "R157",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R054",
+      "b": "R176",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R055",
+      "b": "R075",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R056",
+      "b": "R181",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R057",
+      "b": "R169",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R057",
+      "b": "R173",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R059",
+      "b": "R060",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R059",
+      "b": "R189",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R060",
+      "b": "R098",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R062",
+      "b": "R092",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R062",
+      "b": "R108",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R062",
+      "b": "R134",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R062",
+      "b": "R136",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R062",
+      "b": "R163",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R063",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R066",
+      "b": "R067",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R066",
+      "b": "R114",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R066",
+      "b": "R153",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R066",
+      "b": "R196",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R066",
+      "b": "R198",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R067",
+      "b": "R076",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R067",
+      "b": "R095",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R067",
+      "b": "R172",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R070",
+      "b": "R072",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R073",
+      "b": "R084",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R074",
+      "b": "R075",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R075",
+      "b": "R084",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R075",
+      "b": "R167",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R076",
+      "b": "R078",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R076",
+      "b": "R081",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R076",
+      "b": "R082",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R076",
+      "b": "R095",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R076",
+      "b": "R097",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R076",
+      "b": "R198",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R077",
+      "b": "R082",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R077",
+      "b": "R083",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R077",
+      "b": "R095",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R077",
+      "b": "R115",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R078",
+      "b": "R082",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R078",
+      "b": "R083",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R078",
+      "b": "R095",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R079",
+      "b": "R080",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R080",
+      "b": "R091",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R080",
+      "b": "R092",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R080",
+      "b": "R096",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R080",
+      "b": "R155",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R081",
+      "b": "R082",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R081",
+      "b": "R083",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R081",
+      "b": "R095",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R081",
+      "b": "R097",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R081",
+      "b": "R114",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R081",
+      "b": "R198",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R082",
+      "b": "R083",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R082",
+      "b": "R097",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R082",
+      "b": "R114",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R082",
+      "b": "R131",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R082",
+      "b": "R151",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R082",
+      "b": "R171",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R082",
+      "b": "R198",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R083",
+      "b": "R095",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R083",
+      "b": "R132",
+      "tipo": "Excompañeros/as",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R087",
+      "b": "R163",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R088",
+      "b": "R139",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R091",
+      "b": "R092",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R091",
+      "b": "R096",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R092",
+      "b": "R096",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R092",
+      "b": "R155",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R093",
+      "b": "R094",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R095",
+      "b": "R097",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R096",
+      "b": "R173",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R096",
+      "b": "R181",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R096",
+      "b": "R183",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R096",
+      "b": "R197",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R097",
+      "b": "R171",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R099",
+      "b": "R188",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R104",
+      "b": "R105",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R106",
+      "b": "R107",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R106",
+      "b": "R186",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R107",
+      "b": "R170",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R110",
+      "b": "R186",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R111",
+      "b": "R112",
+      "tipo": "Compañeros/as de trabajo ahora",
+      "cercania": "Fuerte",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R111",
+      "b": "R113",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R111",
+      "b": "R196",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R114",
+      "b": "R115",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R114",
+      "b": "R196",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R114",
+      "b": "R198",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R115",
+      "b": "R196",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R116",
+      "b": "R156",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R118",
+      "b": "R119",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R118",
+      "b": "R173",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R118",
+      "b": "R175",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R118",
+      "b": "R181",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R118",
+      "b": "R183",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R119",
+      "b": "R169",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R119",
+      "b": "R173",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R120",
+      "b": "R121",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R120",
+      "b": "R122",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R120",
+      "b": "R144",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R120",
+      "b": "R159",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R121",
+      "b": "R144",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R126",
+      "b": "R128",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R126",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R127",
+      "b": "R128",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R127",
+      "b": "R194",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R127",
+      "b": "R198",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R129",
+      "b": "R130",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R129",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R131",
+      "b": "R132",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R131",
+      "b": "R133",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R131",
+      "b": "R148",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R131",
+      "b": "R151",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R132",
+      "b": "R198",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R133",
+      "b": "R170",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R134",
+      "b": "R135",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R134",
+      "b": "R191",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R135",
+      "b": "R199",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R136",
+      "b": "R183",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R136",
+      "b": "R198",
+      "tipo": "Excompañeros/as",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R138",
+      "b": "R139",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R138",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R140",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R142",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R143",
+      "b": "R144",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R143",
+      "b": "R159",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R143",
+      "b": "R160",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R144",
+      "b": "R159",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R144",
+      "b": "R160",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R148",
+      "b": "R149",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R148",
+      "b": "R156",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R148",
+      "b": "R163",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R148",
+      "b": "R165",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R149",
+      "b": "R165",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R150",
+      "b": "R164",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R150",
+      "b": "R165",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R151",
+      "b": "R170",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R151",
+      "b": "R171",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R151",
+      "b": "R198",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R152",
+      "b": "R185",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R154",
+      "b": "R155",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R154",
+      "b": "R182",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R155",
+      "b": "R175",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R155",
+      "b": "R182",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R156",
+      "b": "R175",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R156",
+      "b": "R177",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R156",
+      "b": "R187",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R157",
+      "b": "R169",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R157",
+      "b": "R176",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R157",
+      "b": "R183",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R157",
+      "b": "R187",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R159",
+      "b": "R167",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R161",
+      "b": "R183",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R162",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R163",
+      "b": "R164",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R163",
+      "b": "R165",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R164",
+      "b": "R186",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R167",
+      "b": "R187",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R167",
+      "b": "R190",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R169",
+      "b": "R173",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R170",
+      "b": "R171",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R170",
+      "b": "R185",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R170",
+      "b": "R198",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R171",
+      "b": "R198",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R173",
+      "b": "R174",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R173",
+      "b": "R175",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R173",
+      "b": "R181",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R173",
+      "b": "R182",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R173",
+      "b": "R197",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R175",
+      "b": "R181",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R175",
+      "b": "R182",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R175",
+      "b": "R183",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R176",
+      "b": "R177",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R176",
+      "b": "R178",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R181",
+      "b": "R197",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    },
+    {
+      "a": "R182",
+      "b": "R183",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 8
+    },
+    {
+      "a": "R183",
+      "b": "R197",
+      "tipo": "Se conocieron en eventos o comunidades del sector",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 2
+    },
+    {
+      "a": "R186",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 3
+    },
+    {
+      "a": "R188",
+      "b": "R189",
+      "tipo": "Amigos/as o conocidos/as de la ciudad",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 4
+    },
+    {
+      "a": "R191",
+      "b": "R198",
+      "tipo": "Recruiter y candidato/a",
+      "cercania": "Débil",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 5
+    },
+    {
+      "a": "R193",
+      "b": "R197",
+      "tipo": "Compañeros/as de estudios",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 6
+    },
+    {
+      "a": "R196",
+      "b": "R198",
+      "tipo": "Cliente o proveedor",
+      "cercania": "Media",
+      "donde": "Comunidad Nova",
+      "hace_semanas": 7
+    }
+  ],
+  "pareja": {
+    "a": "R007",
+    "b": "R114",
+    "hace_horas": 2,
+    "donde": "Comunidad Nova",
+    "sentidos": 1
+  },
+  "presentaciones": [
+    {
+      "presenta": "R007",
+      "a_quien": "R114",
+      "presentado": "R032",
+      "puntos": 11.8,
+      "porque": "Dice «Llegar a una Big Four después de haber hecho de todo, sin el currículum típico» y Silvia N. busca «Gente de retail operations, expansión o visual merchandising en oficinas centrales de marcas de moda en Madrid, sobre todo quien haya hecho».",
+      "cita": {
+        "campo": "p22_tema_mentoria",
+        "texto": "Llegar a una Big Four después de haber hecho de todo, sin el currículum típico"
+      }
+    }
+  ]
+}

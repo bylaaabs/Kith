@@ -9,7 +9,7 @@ const VACIAS = new Set(("de la que el en y a los las del se por un una para con 
   "empresa empresas anos pais trabajo trabajar mismo misma otros otras otro otra sector cosas tiempo donde cuando quiero busco " +
   "the and of to in for with my i also").split(/\s+/));
 
-function palabras(texto: string): Set<string> {
+export function palabras(texto: string): Set<string> {
   return new Set(
     texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
       .split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !VACIAS.has(w)),
@@ -22,12 +22,18 @@ function solapan(a: Etapa, b: Etapa): boolean {
   return a.inicio <= fin(b) && b.inicio <= fin(a);
 }
 
+// Solo gente con una comunidad en común. Simétrico: si cualquiera de los dos no tiene comunidades, no se filtra.
+export function compartenComunidad(a: Persona, b: Persona): boolean {
+  if (!a.comunidades?.length || !b.comunidades?.length) return true;
+  return b.comunidades.some((c) => a.comunidades!.includes(c));
+}
+
 export function preseleccionar(quien: Persona, sala: Persona[], relaciones: Relacion[], max = 12): Candidato[] {
   const ciudad = palabras(quien.ciudad);
   const busca = new Set([...palabras(`${quien.campos.p09_reto_profesional} ${quien.campos.p11_conexiones_que_buscas}`)].filter((w) => !ciudad.has(w)));
   const quiereMentor = /mentor/i.test(quien.campos.p10_objetivos);
 
-  const resultado = sala.filter((p) => p.id !== quien.id).map((p): Candidato => {
+  const resultado = sala.filter((p) => p.id !== quien.id && compartenComunidad(quien, p)).map((p): Candidato => {
     const pistas: string[] = [];
     let puntos = 0;
 

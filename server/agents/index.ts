@@ -8,6 +8,7 @@ import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type E
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
+import { compartenComunidad } from "./preseleccion.ts";
 import { pedirCriterios, personaQueFalta, criteriosDe } from "./nova.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, esDemo, MODELO } from "./comun.ts";
 
@@ -50,6 +51,9 @@ async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise
   for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
   return crearComunidad(perfiles, relaciones(), pesos());
 }
+
+// Pares dentro de una comunidad común (misma regla que la preselección del stub).
+const dentroDeComunidad = (com: Comunidad, p: Par) => compartenComunidad(com.perfiles.get(p.a)!.persona, com.perfiles.get(p.b)!.persona);
 
 // --- Textos (porqués) con caché por pareja --------------------------------------------------
 const RUTA_TEXTOS = rutaCache("textos.json");
@@ -105,7 +109,8 @@ export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promi
   // Con Claude solo si se pide de forma explícita (generar-cache.ts): en una petición del servidor
   // llamaría a Claude por toda la comunidad. El servidor usa plantillas + textos ya cacheados.
   const usarClaude = opts.usarClaude ?? false;
-  const soloKit = !fuente || fuente.personas().every((p) => /^R\d+$/.test(p.id));
+  // La caché se generó sin comunidades: si la fuente las trae, se recalcula.
+  const soloKit = !fuente || fuente.personas().every((p) => /^R\d+$/.test(p.id) && !p.comunidades?.length);
   if (!usarClaude && !opts.extra?.length && !opts.sinCache && soloKit) {
     const cache = leerJSON<Semana | null>(RUTA_SEMANA, null);
     if (cache) {
@@ -115,7 +120,7 @@ export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promi
   }
   const com = await comunidad(opts.extra, usarClaude);
   const todos = ids ?? [...com.perfiles.keys()];
-  let pares = todosLosPares(com, todos);
+  let pares = todosLosPares(com, todos).filter((p) => dentroDeComunidad(com, p));
   const hechas = new Map<string, PropuestaMotor>();
 
   if (usarClaude) {
@@ -160,9 +165,9 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
   if (!yo) throw new Error(`No conozco a ${id}: pásalo en extra`);
   if (usarClaude && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude });
   const excluir = new Set(opts.excluir ?? []);
-  const demanda = calcularDemanda(todosLosPares(com));
+  const demanda = calcularDemanda(todosLosPares(com).filter((p) => dentroDeComunidad(com, p)));
   const candidatos = [...com.perfiles.values()]
-    .filter((o) => !excluir.has(o.persona.id))
+    .filter((o) => !excluir.has(o.persona.id) && compartenComunidad(yo.persona, o.persona))
     .map((o) => mutuo(yo, o, com))
     .filter((p): p is Par => !!p?.pasa)
     .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
