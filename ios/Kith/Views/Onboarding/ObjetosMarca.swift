@@ -156,7 +156,7 @@ struct CartaVacia: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Capsule().fill(Theme.noche).frame(height: 12).frame(maxWidth: .infinity, alignment: .leading).scaleEffect(x: 1, anchor: .leading)
-            Capsule().fill(Color(hex: 0xD3E3F3)).frame(width: 90, height: 6)
+            Capsule().fill(Theme.lineaClara).frame(width: 90, height: 6)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 18).padding(.vertical, 14)

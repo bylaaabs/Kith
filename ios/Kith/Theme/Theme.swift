@@ -31,6 +31,17 @@ enum Theme {
     ]
     static let textPrimary = Color.white
     static let textSecondary = Color(hex: 0xB4C6D9)   // bruma: 10:1 sobre noche
+    /// Texto terciario: solo sobre noche o surface, nunca sobre surface2 (baja de contraste).
+    static let textTertiary = Color(hex: 0x7F93AB)
+    /// Fondo suave del azul (chips "Te aporta") y su texto.
+    static let accentSoft = Color(hex: 0x0B3358)
+    static let onAccentSoft = Color(hex: 0x7FC4FF)
+    /// Línea decorativa sobre superficies claras (cartas, sobre).
+    static let lineaClara = Color(hex: 0xD3E3F3)
+    /// Error sobre fondo claro (6,57:1 sobre blanco).
+    static let error = Color(hex: 0xB4231B)
+    /// Error sobre noche (7,6:1).
+    static let errorSobreNoche = Color(hex: 0xFF6B72)
 
     static let margin: CGFloat = 20
     static let buttonHeight: CGFloat = 52
