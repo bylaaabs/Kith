@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.DS_Store
+ios
+web
+pitch
+docs
+resources
+datos
+.claude
+server/data/kith.db*
+server/agents/estado
+server/nova/.nova-auth.json

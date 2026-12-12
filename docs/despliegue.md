@@ -1,0 +1,75 @@
+# Despliegue del servidor en laaabs-2
+
+De un servidor vacío a `/api/salud` respondiendo. Todo corre en Docker: no hace falta Node en la máquina.
+
+## Qué hay
+- `Dockerfile`: imagen con Node 26, la API y las dependencias del motor (Claude) y de Nova.
+- `compose.yaml`: el servicio `kith` y, opcional, el túnel de Cloudflare (perfil `tunel`).
+- `./datos/` (se crea solo, no se versiona): base de datos SQLite, estado del motor y sesión de Nova. Es lo único que hay que conservar entre despliegues.
+- `.env` (copia de `.env.example`, no se versiona): claves y ajustes.
+
+## 1. Preparar (una vez)
+Requisitos: Docker con el plugin `compose` y `git`.
+
+```bash
+git clone https://github.com/bylaaabs/Claude-x-Nova.git kith && cd kith
+cp .env.example .env
+nano .env    # ANTHROPIC_API_KEY, NOVA_API_KEY, PORT y, si hay túnel, TUNNEL_TOKEN
+```
+
+Sesión de Nova: el login abre un navegador, así que se hace en un portátil (`cd server/nova && node login.ts`) y se copia el archivo al servidor:
+
+```bash
+mkdir -p datos
+scp server/nova/.nova-auth.json laaabs-2:~/kith/datos/nova-auth.json
+```
+
+Sin ese archivo el servidor arranca igual y usa la caché de Nova versionada.
+
+## 2. Arrancar
+Hay dos formas. **Para la app de TestFlight, la B** (iOS exige https).
+
+**A. Puerto abierto (http, para probar)**
+```bash
+docker compose up -d --build
+curl http://IP:PUERTO/api/salud     # {"ok":true,...}
+```
+Abre `PORT` en el firewall. Con http, la app de iOS solo llega si se desactiva ATS: no lo uses para TestFlight.
+
+**B. Túnel de Cloudflare (https, sin abrir puertos)**
+1. En Cloudflare Zero Trust > Networks > Tunnels, crea un túnel (tipo Cloudflared) y copia el token.
+2. En la pestaña "Public hostname" del túnel: subdominio, por ejemplo `api.kithbynova.com` (el dominio tiene que estar en Cloudflare) o un subdominio de `laaabs.com`. Servicio: `HTTP` → `kith:8787`.
+3. En el `.env`: `TUNNEL_TOKEN=...`, `BIND=127.0.0.1` y `KITH_PROXY_RED_PRIVADA=1`.
+4. Arranca:
+```bash
+docker compose --profile tunel up -d --build
+curl https://api.kithbynova.com/api/salud
+```
+
+Por qué el túnel y no el proxy de Cloudflare delante del puerto: con el proxy, todas las peticiones llegan desde IPs de Cloudflare y los límites de ritmo (10 altas por hora y por IP) se reparten entre todos los usuarios. Con el túnel, el servidor lee la IP real de cada persona de `CF-Connecting-IP`.
+
+## 3. Apuntar la app (build de TestFlight)
+En `ios/Config/Kith.xcconfig` (en xcconfig, `//` empieza un comentario):
+```
+KITH_SERVER_URL = https:/$()/api.kithbynova.com
+```
+Con https no hace falta ninguna excepción de ATS. Las direcciones IP no se pueden poner como excepción de ATS: por eso hace falta un dominio.
+
+## 4. Actualizar
+```bash
+git pull
+docker compose --profile tunel up -d --build    # sin --profile tunel si usas la opción A
+```
+`./datos` no se toca: los usuarios y las quedadas siguen ahí.
+
+## 5. Logs y estado
+```bash
+docker compose ps                     # "healthy" cuando /api/salud responde
+docker compose logs -f kith           # servidor
+docker compose logs -f tunel          # túnel
+```
+
+## Modo demo
+`DEMO=1` en el `.env` y `docker compose up -d`: sin Claude ni Nova, con las personas del kit. Sirve de plan B si falla la red o las APIs.
+
+Para empezar de cero: `docker compose down && rm -rf datos` (borra todos los usuarios).
