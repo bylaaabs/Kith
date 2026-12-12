@@ -227,12 +227,14 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/presentaciones\\/([^/]+)\\/responder$": "/api/presentaciones/P-no-existe/responder",
       "^\\/api\\/presentaciones\\/([^/]+)\\/pedir$": "/api/presentaciones/P-no-existe/pedir",
       "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar",
+      "^\\/api\\/conexiones\\/([^/]+)\\/gracias$": `/api/conexiones/${cid}/gracias`,
+      "^\\/api\\/gracias$": "/api/gracias", "^\\/api\\/gracias\\/([^/]+)\\/reaccion$": "/api/gracias/G-no-existe/reaccion",
     };
     const rutas = app.rutas as { metodo: string; patron: string }[];
     for (const r of rutas) assert.ok(plantillas[r.patron], `ruta sin cubrir en el barrido: ${r.metodo} ${r.patron}`);
     const raros: unknown[] = [null, [], [1, 2], 5, "texto", true, "x".repeat(100_000), {}];
     const claves = ["apple_user", "nombre", "email", "nova_perfil", "disponibilidad", "identity_token", "historial", "busca", "ofrece", "regla", "rol", "ciudad",
-      "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match"];
+      "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match", "rasgos", "reaccion"];
     const valores: unknown[] = [{ x: 1 }, [{ y: 2 }], 7, null, true, "z".repeat(5000), [null], ["a", 1, {}, null], -1e999];
     const mal: string[] = [];
     for (const r of rutas) {
