@@ -73,4 +73,8 @@ docker compose logs -f tunel          # túnel
 ## Modo demo
 `DEMO=1` en el `.env` y `docker compose up -d`: sin Claude ni Nova, con las personas del kit. Sirve de plan B si falla la red o las APIs.
 
+**Atajos de demo con el motor real (`ATAJOS_DEMO=1`)**: Claude y Nova siguen funcionando, pero se abren las rutas de demo: entrar como una persona del kit (`/api/demo/entrar`, por ejemplo Ana = R031 y Bruno = R038), emparejar a dos del kit (`/api/demo/pareja`) y adelantar 24 h (`/api/demo/adelantar`). Sin él, esas rutas dan 404 o 403 en el servidor público.
+- **Cuidado:** con `ATAJOS_DEMO=1`, cualquiera que tenga la URL puede entrar como cualquier persona del kit. No hay token ni lista de IPs.
+- Úsalo solo mientras dure el hackathon (ensayos y demo en directo). Después, quítalo del `.env` y aplica con `docker compose up -d`.
+
 Para empezar de cero: `docker compose down && rm -rf datos` (borra todos los usuarios).
