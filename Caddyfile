@@ -1,12 +1,32 @@
 # HTTPS directo en laaabs-2, sin Cloudflare (el túnel y el proxy de Cloudflare se bloquean en España en horario de LaLiga).
-# Caddy saca solo los certificados de Let's Encrypt. Hace falta: registros A del dominio hacia la IP pública de laaabs-2
-# y los puertos 80 y 443 abiertos. Arranque: docker compose --profile https up -d --build (guía: docs/despliegue.md).
-api.{$KITH_DOMINIO} {
-	encode gzip
-	reverse_proxy kith:8787
-}
-
+# Caddy saca solo los certificados de Let's Encrypt. Hace falta: registros A de kithbynova.com y www hacia la IP pública
+# de laaabs-2 y los puertos 80 y 443 abiertos. Arranque: docker compose --profile https up -d --build (guía: docs/despliegue.md).
+#
+# Un solo dominio para la landing y la app (sin subdominio api). La landing y el servidor de la app tienen las dos
+# /api/alta y /api/stats, así que se reparten así:
+#   - /api/stats                  → landing (la app no la usa);
+#   - /api/alta con cabecera Origin → landing (el navegador siempre manda Origin en un POST; la app iOS no lo manda);
+#   - el resto de /api/           → servidor de la app;
+#   - todo lo demás               → landing.
 {$KITH_DOMINIO}, www.{$KITH_DOMINIO} {
 	encode gzip
-	reverse_proxy landing:8788
+
+	@landing_stats path /api/stats
+	@landing_alta {
+		path /api/alta
+		header Origin *
+	}
+
+	handle @landing_stats {
+		reverse_proxy landing:8788
+	}
+	handle @landing_alta {
+		reverse_proxy landing:8788
+	}
+	handle /api/* {
+		reverse_proxy kith:8787
+	}
+	handle {
+		reverse_proxy landing:8788
+	}
 }
