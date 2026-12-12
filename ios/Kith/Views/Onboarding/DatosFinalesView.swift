@@ -91,12 +91,12 @@ struct DatosFinalesView: View {
                     .aparece(aparecio, orden: 0, reduce: reduceMotion)
                 Text("Último paso")
                     .font(Self.cuerpo(15, .semibold))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.noche)
                     .padding(.top, 24)
                     .aparece(aparecio, orden: 1, reduce: reduceMotion)
                 Text("¿A quién le guardamos la mesa?")
                     .font(Self.titulo(30))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(Theme.noche)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
                     .accessibilityAddTraits(.isHeader)
@@ -107,7 +107,7 @@ struct DatosFinalesView: View {
 
                 Text("Para avisarte de tus cafés y de la comunidad. Nada más.")
                     .font(Self.cuerpo(15))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.noche)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 16)
                     .aparece(aparecio, orden: 5, reduce: reduceMotion)
@@ -116,7 +116,7 @@ struct DatosFinalesView: View {
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .kithFondo(.bienvenida)
+        .kithFondo(.datos)
         .safeAreaInset(edge: .bottom, spacing: 0) { botonInferior }
         .scaleEffect(saliendo && !reduceMotion ? 0.94 : 1)
         .blur(radius: saliendo && !reduceMotion ? 12 : 0)
@@ -137,7 +137,7 @@ struct DatosFinalesView: View {
     /// Dos puntos (tú y la otra persona) que se acercan cuando los datos están completos.
     private var puntos: some View {
         HStack(spacing: completo ? 4 : 12) {
-            Circle().fill(Theme.accent).frame(width: 40, height: 40)
+            Circle().fill(Theme.accent).overlay(Circle().stroke(.white, lineWidth: 2)).frame(width: 40, height: 40)
             // El otro, en blanco (provisional: Theme.textPrimary hasta que exista Theme.encaje).
             Circle().fill(Theme.textPrimary).frame(width: 40, height: 40)
         }
@@ -197,14 +197,14 @@ struct DatosFinalesView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(titulo)
                 .font(Self.cuerpo(13, .semibold))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.noche)
             contenido()
                 .font(Self.cuerpo(17))
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(Theme.noche)
                 .tint(Theme.accent)
                 .padding(.horizontal, 16)
                 .frame(minHeight: Theme.buttonHeight)
-                .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius))
+                .environment(\.colorScheme, .light).background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cornerRadius))
                 .overlay(
                     RoundedRectangle(cornerRadius: Theme.cornerRadius)
                         .strokeBorder(hayError ? Self.error : Color.clear, lineWidth: 1.5)
@@ -219,14 +219,14 @@ struct DatosFinalesView: View {
             if let errorEnvio {
                 Text(errorEnvio)
                     .font(Self.cuerpo(15))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.noche)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
             Button(action: enviar) {
                 HStack(spacing: 10) {
-                    if enviando { ProgressView().tint(Theme.onAccent) }
+                    if enviando { ProgressView().tint(.white) }
                     Text(enviando ? "Preparando tu café" : "Entrar en Kith")
                         .contentTransition(.opacity)
                 }
@@ -242,7 +242,6 @@ struct DatosFinalesView: View {
         .padding(.horizontal, Theme.margin)
         .padding(.top, 8)
         .padding(.bottom, 8)
-        .background(Theme.background)
     }
 
     // MARK: Acción
@@ -277,7 +276,7 @@ struct DatosFinalesView: View {
         let estilo: Font.TextStyle = size >= 17 ? .body : (size >= 15 ? .subheadline : .footnote)
         return .system(estilo).weight(peso)
     }
-    private static let error = Theme.errorSobreNoche
+    private static let error = Theme.noche
 }
 
 /// Botón principal de esta pantalla. Activo: azul con texto oscuro. Inactivo: superficie y texto secundario,
@@ -288,9 +287,9 @@ private struct BotonDatosStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.kith(.headline))
-            .foregroundStyle(activo ? Theme.onAccent : Theme.textSecondary)
+            .foregroundStyle(activo ? Color.white : Theme.noche)
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .background(activo ? Theme.accent : Theme.surface2, in: .capsule)
+            .background(activo ? Theme.noche : Color.white.opacity(0.68), in: .capsule)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -299,9 +298,9 @@ private extension View {
     /// Aparición escalonada de 50 ms por elemento. Con Reduce Motion solo un fundido corto.
     func aparece(_ visible: Bool, orden: Int, reduce: Bool) -> some View {
         opacity(visible ? 1 : 0)
-            .offset(y: visible || reduce ? 0 : 16)
+            .offset(y: visible || reduce ? 0 : 6)
             .animation(
-                reduce ? .easeIn(duration: 0.2) : .smooth(duration: 0.5).delay(Double(orden) * 0.05),
+                reduce ? .easeIn(duration: 0.2) : .easeInOut(duration: 0.95).delay(Double(orden) * 0.05),
                 value: visible
             )
     }

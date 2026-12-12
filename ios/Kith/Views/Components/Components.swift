@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// "A ciegas": antes del tap no hay foto, solo Poso.
+/// Antes del encuentro no se muestra la foto de la persona.
 struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Theme.surface2.overlay { PosoView(size: size * 0.8) }
+        Image("AvatarCiego").resizable().scaledToFit()
             .frame(width: size, height: size)
             .clipShape(.circle)
             .accessibilityLabel("Perfil a ciegas")

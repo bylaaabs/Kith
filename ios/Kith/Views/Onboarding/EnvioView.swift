@@ -61,7 +61,7 @@ struct EnvioView: View {
             let islaY = max(8, arriba - 48)
             let islaCentro = islaY + 18.5
             ZStack {
-                Theme.azul
+                FondoKith(fondo: .bienvenida)
                 titulos(arriba: arriba)
                 if cuentaVisible { cuenta.position(x: geo.size.width / 2, y: y0 + altoSobre / 2 + 120).transition(.opacity.combined(with: .offset(y: 20))) }
                 sobre

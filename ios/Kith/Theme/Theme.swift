@@ -53,21 +53,84 @@ enum Theme {
 /// Fondos con la marca (kit de Antonio, #57). Rellenan la pantalla y quedan detrás del contenido.
 enum KithFondo: String {
     case bienvenida = "FondoBienvenida"
+    case datos = "FondoDatos"
     case propuestas = "FondoPropuestas"
     case match = "FondoMatch"
     case faro = "FondoFaro"
     case red = "FondoRed"
 }
 
-extension View {
-    func kithFondo(_ fondo: KithFondo) -> some View {
-        background {
-            // Fondo liso azul noche: Ángel ve los fondos del kit demasiado oscuros. Vuelven cuando Astra
-            // entregue unos con más luz (#57); `fondo` se conserva para entonces.
-            Theme.background
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
+/// Mantiene la imagen fuera del cálculo de tamaño del contenido y de los gestos.
+struct FondoKith: View {
+    let fondo: KithFondo
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    @Environment(\.scenePhase) private var escena
+    @Environment(\.colorSchemeContrast) private var contraste
+
+    var body: some View {
+        GeometryReader { geo in
+            if reducir || contraste == .increased || escena != .active {
+                Image(fondo.rawValue)
+                    .resizable().scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+                    .overlay { if contraste == .increased { Theme.cielo.opacity(0.35) } }
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
+                    let seconds = tick.date.timeIntervalSinceReferenceDate
+                    let ciclo = 60.0
+                    let phase = Float(seconds.truncatingRemainder(dividingBy: ciclo) / ciclo) * 2 * .pi
+                    Theme.accent.colorEffect(ShaderLibrary.cristalKith(
+                        .float2(geo.size), .float(phase), .float(indice)))
+                }
+            }
         }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var indice: Float {
+        switch fondo {
+        case .bienvenida: 0
+        case .propuestas: 1
+        case .match: 2
+        case .faro: 3
+        case .red: 4
+        case .datos: 5
+        }
+    }
+}
+
+/// Entrada única con profundidad para las tarjetas. No se repite al editar el contenido.
+private struct EntradaKith: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) var reducir
+    private var estado = State(initialValue: false)
+    private var visible: Bool {
+        get { estado.wrappedValue }
+        nonmutating set { estado.wrappedValue = newValue }
+    }
+    let demora: Double
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(visible || reducir ? 1 : 0)
+            .rotation3DEffect(.degrees(visible || reducir ? 0 : -3), axis: (x: 1, y: 0, z: 0))
+            .offset(y: visible || reducir ? 0 : 9)
+            .onAppear {
+                if reducir { visible = true }
+                else { withAnimation(.easeInOut(duration: 1.15).delay(demora)) { visible = true } }
+            }
+    }
+}
+
+extension View {
+    func entradaKith(_ demora: Double = 0) -> some View {
+        modifier(EntradaKith(demora: demora))
+    }
+
+    func kithFondo(_ fondo: KithFondo) -> some View {
+        background { FondoKith(fondo: fondo) }
     }
 }
 

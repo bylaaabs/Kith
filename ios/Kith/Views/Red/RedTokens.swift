@@ -1,28 +1,20 @@
 import SwiftUI
 
-/// Tokens de la marca azul (issue #57, rama `.propia` de Ángel) para esta pantalla.
-/// `Theme.swift` de esta rama sigue siendo el teal viejo y no se toca desde aquí, así que toda la pantalla
-/// lee SOLO de este enum (ningún hex fuera). Cuando `Theme.swift` traiga los tokens, se sustituye cada
-/// valor por su `Theme.*` en este único sitio.
+/// La red comparte los colores del resto de pantallas claras.
 enum Red {
-    static let fondo = Theme.background
-    static let tarjeta = Theme.surface
-    static let capa = Theme.surface2
-    static let linea = Theme.line
-    /// Tú y la acción.
+    static let fondo = Theme.cielo
+    static let tarjeta = Color.white.opacity(0.95)
+    static let capa = Theme.hielo
+    static let linea = Theme.cielo
     static let accion = Theme.accent
-    /// Texto sobre azul (nunca blanco sobre #1193FF).
-    static let sobreAccion = Theme.onAccent
-    static let texto = Theme.textPrimary
-    static let textoSecundario = Theme.textSecondary
-    /// No usar sobre `capa`: baja de contraste.
-    static let textoTerciario = Theme.textTertiary
-    /// Chip "Te aporta": fondo y texto.
-    static let accentSoft = Theme.accentSoft
-    static let sobreAccentSoft = Theme.onAccentSoft
-    /// La otra persona y lo compartido, en blanco. Chip "Le aportas": fondo `otroSoft`.
-    static let otro = Theme.textPrimary
-    static let otroSoft = Theme.surface2
+    static let sobreAccion = Theme.noche
+    static let texto = Theme.noche
+    static let textoSecundario = Theme.noche
+    static let textoTerciario = Theme.pizarra
+    static let accentSoft = Theme.hielo
+    static let sobreAccentSoft = Theme.noche
+    static let otro = Theme.noche
+    static let otroSoft = Theme.hielo
 
     static let cardRadius: CGFloat = 20
     static let margin: CGFloat = 20

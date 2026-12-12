@@ -22,7 +22,7 @@ struct RevealView: View {
 
     var body: some View {
         ZStack {
-            Theme.azul.ignoresSafeArea()
+            FondoKith(fondo: .match)
             tazas
             VStack(spacing: 20) {
                 ScrollView {
@@ -188,21 +188,22 @@ struct RatingView: View {
                 .font(.kith(.largeTitle, .bold))
             Text("Es privado: \(conexion.otra.nombre.split(separator: " ").first.map(String.init) ?? "la otra persona") no lo verá. Sirve para afinar tus próximas propuestas.")
                 .font(.kith(.callout))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.noche)
                 .multilineTextAlignment(.center)
             HStack(spacing: 12) {
                 Button("No") { Task { await valorar(false) } }
-                    .buttonStyle(.kithSecondary)
+                    .buttonStyle(.kithPrimarySobreClaro)
                 Button("Sí") { Task { await valorar(true) } }
-                    .buttonStyle(.kithPrimary)
+                    .buttonStyle(.kithPrimarySobreClaro)
             }
             .disabled(sent != nil)
             .sensoryFeedback(.selection, trigger: sent)
             Spacer()
             Button("Más tarde", action: onDone)
                 .frame(minHeight: Theme.minTouch)
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.noche)
         }
+        .foregroundStyle(Theme.noche)
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
     }

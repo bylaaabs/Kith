@@ -16,7 +16,6 @@ struct WelcomeView: View {
     @State private var detalle = 0.0
     @State private var escala: CGFloat = 0.45
     @State private var desplaza: CGFloat = -400
-    @State private var giro = 0.0
     @State private var sobreVisible = false
     @State private var recorte = true
     @State private var islaGrande = false
@@ -41,7 +40,7 @@ struct WelcomeView: View {
             let islaY = max(8, arriba - 48)
             let islaAbajo = islaY + 37 * 1.3 + 2
             ZStack {
-                Theme.azul
+                FondoKith(fondo: .bienvenida)
                 contenido
                     .padding(.horizontal, Theme.margin)
                     .padding(.top, arriba)
@@ -109,7 +108,6 @@ struct WelcomeView: View {
         ZStack {
             SobreView(ancho: ancho, abre: abre, detalle: detalle)
             .scaleEffect(escala, anchor: .top)
-            .rotationEffect(.degrees(giro))
             .position(x: hueco.midX, y: hueco.minY + alto / 2 + desplaza)
             .opacity(sobreVisible ? 1 : 0)
         }
@@ -151,7 +149,7 @@ struct WelcomeView: View {
         desplaza = islaDesplaza
         try? await Task.sleep(for: .milliseconds(250))
         // 1. La isla se agranda.
-        withAnimation(.spring(duration: 0.4, bounce: 0.4)) { islaGrande = true }
+        withAnimation(.easeInOut(duration: 0.65)) { islaGrande = true }
         g1 += 1
         try? await Task.sleep(for: .milliseconds(380))
         // 2. El sobre se imprime hacia abajo.
@@ -159,14 +157,12 @@ struct WelcomeView: View {
         PatronAnillos.shared.imprimir(duracion: 1.1)
         withAnimation(.easeInOut(duration: 1.1)) { desplaza = islaDesplaza + alto * 0.45 + 24 }
         try? await Task.sleep(for: .milliseconds(1200))
-        // 3. Se suelta y cae al centro con muelle, girando y bamboleando.
+        // 3. El sobre se posa suavemente en el centro.
         recorte = false
-        giro = 7
-        withAnimation(.spring(duration: 0.8, bounce: 0.35)) { desplaza = 0; escala = 1 }
-        withAnimation(.spring(duration: 1.0, bounce: 0.55)) { giro = 0 }
-        try? await Task.sleep(for: .milliseconds(330))
+        withAnimation(.easeInOut(duration: 1.65)) { desplaza = 0; escala = 1 }
+        try? await Task.sleep(for: .milliseconds(820))
         g2 += 1
-        withAnimation(.spring(duration: 0.4, bounce: 0.3)) { islaGrande = false }
+        withAnimation(.easeInOut(duration: 0.7)) { islaGrande = false }
         try? await Task.sleep(for: .milliseconds(500))
         // 4. Se revela: de lavado a nítido, y entran titular y botones.
         withAnimation(.easeOut(duration: 0.8)) { detalle = 1 }

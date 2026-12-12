@@ -8,7 +8,7 @@ struct AltaRaiz: View {
     var body: some View {
         if app.token != nil, app.usuario == nil {
             ZStack {
-                Theme.azul.ignoresSafeArea()
+                FondoKith(fondo: .bienvenida)
                 ProgressView().tint(Theme.noche)
             }
             .task { app.usuario = await app.intentar { try await $0.yo() } }
@@ -36,7 +36,7 @@ struct AltaView: View {
 
     var body: some View {
         ZStack {
-            Theme.azul.ignoresSafeArea()
+            FondoKith(fondo: .bienvenida)
             if enviando {
                 EnvioView(modelo: modelo) { paso in
                     // Error del servidor en busca u ofrece: se vuelve a ese paso con el mensaje.
@@ -163,7 +163,7 @@ struct AltaView: View {
             }
         }
         .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
-        .background(Theme.azul)
+        .background(LinearGradient(colors: [Theme.azul.opacity(0), Theme.azul.opacity(0.90)], startPoint: .top, endPoint: .bottom))
     }
 
     /// El botón de Apple con la etiqueta de la carta: debajo va el de sistema (recibe el toque), encima solo la etiqueta.
