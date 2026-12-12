@@ -36,6 +36,8 @@ nonisolated protocol KithService: Sendable {
     func adelantar(conexion id: String?) async throws
     /// v1.3: nombre y correo al final del alta de demo.
     func registro(nombre: String, email: String) async throws
+    /// Solo demo local: con un solo iPhone, elige desde qué papel (Ana, Bruno o Carla) se ve el trío.
+    func verComo(papel: PapelPresentacion) async
 }
 
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
@@ -45,6 +47,7 @@ extension KithService {
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func adelantar(conexion id: String?) async throws { throw KithError.servidor("Solo disponible en la demo.") }
     func registro(nombre: String, email: String) async throws { throw KithError.servidor("Registro no disponible.") }
+    func verComo(papel: PapelPresentacion) async {}
 }
 
 nonisolated enum KithError: LocalizedError, Sendable {

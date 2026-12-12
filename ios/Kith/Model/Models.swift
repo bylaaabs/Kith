@@ -23,6 +23,8 @@ nonisolated struct Ficha: Codable, Hashable, Sendable {
     var ciudad: String
     var sector: String
     var distanciaKm: Double?
+    /// v1.3: nombre visible de la primera comunidad en común.
+    var comunidad: String? = nil
 }
 
 nonisolated struct Cita: Codable, Hashable, Sendable {
@@ -98,7 +100,10 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     /// v1.2: solo si la propone Kith; hacen falta los dos para confirmarla.
     var yoAcepto: Bool? = nil
     var otroAcepto: Bool? = nil
+    /// v1.3: `false` en las quedadas directas que nacen de una presentación (sin pantalla a ciegas).
+    var aCiegas: Bool? = nil
 
+    var esACiegas: Bool { aCiegas != false }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
 }
 

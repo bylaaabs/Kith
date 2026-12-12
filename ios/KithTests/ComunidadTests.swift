@@ -89,6 +89,10 @@ struct PresentacionesTests {
     { "id": "R300", "nombre": "Carla Vidal", "puesto": "Head of Growth", "empresa": "Nova", "ciudad": "Madrid" }
     """
 
+    private let bruno = """
+    { "id": "R045", "nombre": "Diego Martín", "puesto": "Engineering Manager", "empresa": "Cabify", "ciudad": "Madrid" }
+    """
+
     @Test func decodificaLosTresPapeles() throws {
         let recibes = try decode(Presentacion.self, """
         { "id": "PR1", "conexion_id": "C1", "papel": "recibes", "estado": "sugerida", "porque": "p",
@@ -109,9 +113,10 @@ struct PresentacionesTests {
 
         let presentas = try decode(Presentacion.self, """
         { "id": "PR1", "conexion_id": "C1", "papel": "presentas", "estado": "aceptada", "porque": "p",
-          "otra": \(carla), "con_cafe": true, "quedada_id": "Q9" }
+          "otra": \(bruno), "con_cafe": true, "quedada_id": "Q9" }
         """)
         #expect(presentas.papel == .presentas)
+        #expect(presentas.otra?.nombre == "Diego Martín")
         #expect(presentas.estado == .aceptada)
         #expect(presentas.quedadaId == "Q9")
     }

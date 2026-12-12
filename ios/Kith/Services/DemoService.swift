@@ -11,8 +11,8 @@ actor DemoService: KithService {
     private var tapPendiente: (con: String, en: Date)?
     /// Presentación del trío de demo (Ana = Marta, Bruno = Diego, Carla): estado compartido entre los tres papeles.
     private var trio = TrioDemo()
-    /// Desde qué papel se ve el trío (la demo no tiene a los otros dos iPhone).
-    private let papel: PapelPresentacion
+    /// Desde qué papel se ve el trío (la demo no tiene a los otros dos iPhone): se cambia con `verComo`.
+    private var papel: PapelPresentacion
     private var registros: [(nombre: String, email: String)] = []
 
     /// `pantalla` (solo DEBUG, `-kithPantalla`): "quedadas…" siembra quedadas de ejemplo; "quedadas-vacia" lo deja todo vacío.
@@ -198,15 +198,24 @@ actor DemoService: KithService {
         guard trio.generada, id == TrioDemo.id else { throw KithError.servidor("Esa presentación ya no existe.") }
         guard trio.estado == .propuesta else { throw KithError.servidor("Todavía no te la han propuesto.") }
         trio.estado = acepta ? .aceptada : .rechazada
+        if acepta { aceptarPresentacion() }
         return trio.vistaDelPapel(papel)
     }
 
     func adelantar(conexion id: String?) async throws {
         try await pausa(0.3)
         if let id, !conexiones.contains(where: { $0.id == id }) { throw KithError.servidor("No encuentro esa conexión.") }
-        trio.conexionId = id ?? conexiones.first?.id ?? TrioDemo.conexionPorDefecto
+        guard let destino = conexiones.first(where: { $0.id == id }) ?? conexiones.first else {
+            throw KithError.servidor("Todavía no tienes conexiones.")
+        }
+        if trio.generada, trio.conexionId != destino.id { trio = TrioDemo() }
+        trio.conexionId = destino.id
+        trio.bruno = destino.otra
+        trio.ana = usuario.nombre.split(separator: " ").first.map(String.init) ?? usuario.nombre
         trio.generada = true
     }
+
+    func verComo(papel nuevo: PapelPresentacion) async { papel = nuevo }
 
     func registro(nombre: String, email: String) async throws {
         try await pausa(0.3)
@@ -217,6 +226,27 @@ actor DemoService: KithService {
     }
 
     // MARK: - Ayudas
+
+    /// Al aceptar Carla: el contacto aparece en la red (en la demo solo hay una) y, si Ana lo propuso,
+    /// nace la quedada directa entre Bruno y Carla, ya con sitio y hora y sin pantalla a ciegas.
+    private func aceptarPresentacion() {
+        let carla = TrioDemo.carla
+        conexiones.append(Conexion(
+            id: "C-\(TrioDemo.id)", otra: carla, donde: "Presentada por \(trio.ana)",
+            cuando: ISO8601DateFormatter().string(from: .now), pregunta: nil, servido: nil,
+            origen: .encuentro, comunidad: "Comunidad Nova"))
+        guard trio.conCafe else { return }
+        let otra = papel == .presentas ? trio.bruno : carla
+        let hora = Franjas.horaParaQuedada(usuario.disponibilidad ?? [], ["lab-tarde"], desde: .now)
+        let q = Quedada(
+            id: "Q-\(TrioDemo.id)", propuestaId: TrioDemo.id,
+            otro: Ficha(rol: "\(otra.puesto) · \(otra.empresa)", nivel: "", ciudad: otra.ciudad, sector: "", comunidad: "Comunidad Nova"),
+            locales: DemoData.locales, local: DemoData.locales.first, hora: ISO8601DateFormatter().string(from: hora),
+            propuestaPorMi: false, estado: .confirmada, yoLlegado: false, otroLlegado: false, otroNiToken: nil,
+            pregunta: "¿Cómo montaste un equipo de datos desde cero?", aCiegas: false)
+        quedadas.append(q)
+        trio.quedadaId = q.id
+    }
 
     private func indice(_ id: String) throws -> Int {
         guard let i = quedadas.firstIndex(where: { $0.id == id }) else { throw KithError.servidor("No encuentro esa quedada.") }
