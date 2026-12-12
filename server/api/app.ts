@@ -448,6 +448,23 @@ export async function crearApp(o: Opciones = {}) {
       return { token, usuario: verUsuario(u) };
     }, true],
 
+    // Nombre y correo al final del alta (los queremos todos). Un correo, una fila: si repite, se actualiza.
+    ["POST", /^\/api\/registro$/, ({ yo, body }) => {
+      const nombre = String(body.nombre ?? "").trim(), email = String(body.email ?? "").trim().toLowerCase();
+      if (!nombre) falla(400, "Falta tu nombre.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) falla(400, "Ese correo no parece válido.");
+      const comunidad = comunidadesDe(db, yo)[0] ?? COMUNIDAD_POR_DEFECTO;
+      q(`INSERT INTO registros (email, nombre, comunidad, usuario, en) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (email) DO UPDATE SET nombre = excluded.nombre, comunidad = excluded.comunidad, usuario = excluded.usuario, en = excluded.en`)
+        .run(email, nombre, comunidad, yo, ahora());
+      return { ok: true };
+    }],
+
+    ["GET", /^\/api\/stats$/, () => {
+      const filas = q("SELECT comunidad, COUNT(*) AS n FROM registros GROUP BY comunidad").all() as Fila[];
+      return { altas: { total: filas.reduce((s, f) => s + f.n, 0), por_comunidad: Object.fromEntries(filas.map((f) => [f.comunidad, f.n])) } };
+    }, true],
+
     ["POST", /^\/api\/entrevista\/turno$/, async ({ yo, body }) => {
       const u = usuario(yo)!;
       const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad });

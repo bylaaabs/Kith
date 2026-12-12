@@ -94,6 +94,30 @@ test("la comunidad sale en propuestas, en Mi red y en el usuario (nombres visibl
   }
 });
 
+test("registro: pide nombre y correo válidos, guarda uno por correo y /api/stats cuenta por comunidad", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const demo = (await llamar("POST", "/api/demo/entrar", undefined, { persona_id: "R007" })).json;
+    const ccm = await altaSoloCcm(llamar, "reg");
+    assert.equal((await llamar("POST", "/api/registro", undefined, { nombre: "A", email: "a@b.co" })).status, 401);
+    for (const mal of [{ nombre: "", email: "a@b.co" }, { nombre: "Ana" }, { nombre: "Ana", email: "a@b" }, { nombre: "Ana", email: "no es correo@x.com" }]) {
+      assert.equal((await llamar("POST", "/api/registro", demo.token, mal)).status, 400, JSON.stringify(mal));
+    }
+    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 0, por_comunidad: {} } });
+
+    assert.deepEqual((await llamar("POST", "/api/registro", demo.token, { nombre: "Ana Ruiz", email: "Ana@Ejemplo.com" })).json, { ok: true });
+    await llamar("POST", "/api/registro", demo.token, { nombre: "Ana R.", email: "ana@ejemplo.com" }); // mismo correo: no duplica
+    await llamar("POST", "/api/registro", ccm.token, { nombre: "Luis", email: "luis@ejemplo.com" });
+    const fila = app.db.prepare("SELECT * FROM registros WHERE email = 'ana@ejemplo.com'").get() as any;
+    assert.equal(fila.nombre, "Ana R.");
+    assert.equal(fila.usuario, "R007");
+    assert.equal(fila.comunidad, "nova");
+    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 2, por_comunidad: { nova: 1, "claude-community-madrid": 1 } } });
+  } finally {
+    await app.cerrar();
+  }
+});
+
 test("el stub solo propone dentro de la comunidad de la persona", async () => {
   const personas = dataset.personas.map((p, i) => ({ ...p, comunidades: i === 0 ? ["claude-community-madrid"] : i < 60 ? ["claude-community-madrid"] : ["nova"] }));
   const motor = crearMotorStub({ personas: () => personas as any, relaciones: dataset.relaciones });
