@@ -77,8 +77,14 @@ test("ritmo: propuestas, agitar y tope general respetan lo configurado", async (
   const { app, llamar, entrar } = await arrancar({ limites: { propuestasHora: 3, agitarHora: 2, usuarioMin: 8 } });
   try {
     const t = await entrar("R010");
-    for (let i = 0; i < 3; i++) assert.equal((await llamar("GET", "/api/propuestas", t)).status, 200);
-    const r = await llamar("GET", "/api/propuestas", t);
+    // Con la semana llena GET /api/propuestas es una lectura (no llama al motor): no gasta el tope.
+    const semana = (await llamar("GET", "/api/propuestas", t)).json;
+    assert.equal(semana.propuestas.length, 3);
+    for (let i = 0; i < 3; i++) assert.equal((await llamar("GET", "/api/propuestas", t)).status, 200, `lectura ${i}`); // más de propuestasHora
+    assert.equal((await llamar("GET", `/api/propuestas/${semana.propuestas[0].id}`, t)).status, 200);
+    // La sala del evento sí llama al motor y comparte el tope.
+    for (let i = 0; i < 2; i++) assert.equal((await llamar("GET", "/api/eventos/E001/sala", t)).status, 200, `sala ${i}`);
+    const r = await llamar("GET", "/api/eventos/E001/sala", t);
     assert.equal(r.status, 429);
     assert.match(r.json.error, /propuestas/i);
     const t2 = await entrar("R011");
@@ -210,6 +216,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/salud$": "/api/salud", "^\\/api\\/demo\\/entrar$": "/api/demo/entrar", "^\\/api\\/demo\\/pareja$": "/api/demo/pareja",
       "^\\/api\\/alta$": "/api/alta", "^\\/api\\/entrevista\\/turno$": "/api/entrevista/turno", "^\\/api\\/perfil$": "/api/perfil",
       "^\\/api\\/yo$": "/api/yo", "^\\/api\\/repaso$": "/api/repaso", "^\\/api\\/propuestas$": "/api/propuestas",
+      "^\\/api\\/propuestas\\/([^/]+)$": `/api/propuestas/${pid}`,
       "^\\/api\\/propuestas\\/([^/]+)\\/responder$": `/api/propuestas/${pid}/responder`,
       "^\\/api\\/quedadas$": "/api/quedadas", "^\\/api\\/quedadas\\/([^/]+)$": `/api/quedadas/${qid}`,
       "^\\/api\\/quedadas\\/([^/]+)\\/proponer$": `/api/quedadas/${qid}/proponer`,

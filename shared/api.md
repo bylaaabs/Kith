@@ -18,7 +18,7 @@ type Ficha = {            // lo que se ve ANTES del tap: nada que identifique (v
   nivel: string           // "Senior" | "Mid" | "Junior" | "Fundador/a" ... (nunca edad; "" si no es un nivel conocido)
   ciudad: string
   sector: string
-  distancia_km?: number
+  distancia_km?: number   // solo si los dos sois de la misma ciudad; si no, la app enseña la ciudad
   comunidad?: string      // v1.3: nombre visible de la primera comunidad en común ("Claude Community Madrid", "Nova")
 }
 type Cita = {
@@ -104,6 +104,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). Se guarda sin URL, email, teléfono, edad, nombre ni empresa y con máximo 300 caracteres; si no queda nada, 400 | `Usuario` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
+| `GET /api/propuestas/:id` | | `Propuesta`. Sin motor y sin el tope de propuestas: la app lo consulta mientras espera el sí de la otra persona. **404** si no es tuya |
 | `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
 | `GET /api/quedadas` | | `Quedada[]` |
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
@@ -158,7 +159,7 @@ Notas:
   | `POST /api/perfil`, por usuario | 6 / hora | `PERFIL_HORA` |
   | Entrevistas nuevas (`historial` vacío), por usuario | 6 / hora | `ENTREVISTA_HORA` |
   | Turnos de entrevista, por usuario | 80 / hora | `TURNOS_HORA` |
-  | `GET /api/propuestas` y `/eventos/:id/sala`, por usuario | 60 / hora | `PROPUESTAS_HORA` |
+  | `GET /api/propuestas` (solo si la semana no está llena y llama al motor) y `/eventos/:id/sala`, por usuario | 60 / hora | `PROPUESTAS_HORA` |
   | `POST /api/eventos/:id/agitar`, por usuario | 30 / hora | `AGITAR_HORA` |
   | `POST /api/demo/pareja`, por usuario | 20 / hora | `PAREJA_HORA` |
   | Cualquier ruta, por usuario | 240 / minuto | `USUARIO_MIN` |

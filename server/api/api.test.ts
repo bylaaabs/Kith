@@ -403,3 +403,41 @@ test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre
     await app.cerrar();
   }
 });
+
+test("GET /api/propuestas/:id: una sola propuesta sin motor; ve el match, 404 si no es tuya, y pasar se puede deshacer", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R010");
+    const [p, q] = (await llamar("GET", "/api/propuestas", t)).json.propuestas;
+    assert.equal((await llamar("GET", `/api/propuestas/${p.id}`, t)).json.estado, "pendiente");
+    assert.equal((await llamar("POST", `/api/propuestas/${p.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
+    await esperar(150);
+    const vista = (await llamar("GET", `/api/propuestas/${p.id}`, t)).json;
+    assert.equal(vista.estado, "match");
+    assert.ok(vista.quedada_id);
+    const otro = await entrar("R011");
+    assert.equal((await llamar("GET", `/api/propuestas/${p.id}`, otro)).status, 404);
+    assert.equal((await llamar("GET", "/api/propuestas/no-existe", t)).status, 404);
+    // Deshacer "Pasar": volver a responder que sí.
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: false })).json.estado, "pasada");
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("ficha: la distancia solo sale si los dos sois de la misma ciudad; si no, queda la ciudad", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R010");
+    const yo = (await llamar("GET", "/api/yo", t)).json;
+    const norm = (c: string) => c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[,(]/)[0].trim();
+    for (const p of (await llamar("GET", "/api/propuestas", t)).json.propuestas) {
+      const otraCiudad = app.db.prepare("SELECT ciudad FROM usuarios WHERE id = ?").get(otroDeLaPropuesta(app, p.id, yo.id)).ciudad as string;
+      const misma = !!otraCiudad && norm(otraCiudad) === norm(yo.ciudad ?? "");
+      assert.equal("distancia_km" in p.otro, misma, `${yo.ciudad} / ${otraCiudad}`);
+    }
+  } finally {
+    await app.cerrar();
+  }
+});

@@ -103,7 +103,7 @@ test("la ficha de una persona del kit sale sin género, sin id y sin nombre en t
     vistas.push(...(await llamar("GET", `/api/eventos/${ev.id}/sala`, t)).json.propuestas.map((p: any) => p.otro));
     assert.ok(vistas.length > 3);
     for (const f of vistas) {
-      assert.deepEqual(Object.keys(f).sort(), ["ciudad", "comunidad", "distancia_km", "nivel", "rol", "sector"]);
+      assert.deepEqual(Object.keys(f).filter((k) => k !== "distancia_km").sort(), ["ciudad", "comunidad", "nivel", "rol", "sector"]);
       assert.deepEqual(marcasRol(f.rol), [], f.rol);
       assert.doesNotMatch(f.rol, /\b(desarrolladora|diseñadora|ingeniera|arquitecta|directora|fundadora|consultora|abogada|enfermera|jefa|profesora|psicóloga)\b/i, f.rol);
     }
