@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { CAMPOS_CITABLES, type CampoCitable, type Persona } from "./personas.ts";
-import { perfilConceptos, conceptosBusca, reBusca, DOMINIO_DE, type Concepto } from "./objetivo.ts";
+import { perfilConceptos, conceptosBusca, reBusca, DOMINIO_DE, FUNCION_DE, type Concepto } from "./objetivo.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, MODELO } from "./comun.ts";
 
 type Def = {
@@ -25,22 +25,22 @@ export const TAXONOMIA = {
   entrevistas: { nombre: "Preparar entrevistas", busca: /entrevista/, ofrece: /preparar entrevistas/ },
   revisar_cv: { nombre: "Revisar CV o portfolio", busca: /revis|\bcv\b|curriculum|portfolio|si estoy listo/, ofrece: /revisar cv/ },
   presentaciones: { nombre: "Presentar a gente", busca: /presentar|contactos|abrir (puertas|la puerta)|intro|que me conecte|red de/, ofrece: /presentar a gente/ },
-  inversion: { nombre: "Inversión", busca: /levantar inversion|inversor|business angel|financiacion|ronda|capital/, ofrece: /invertir o asesorar/ },
-  asesoria_startup: { nombre: "Asesorar una startup", busca: /startup|emprend|montar (mi|una|un)|lanzar|mi proyecto|fundador/, ofrece: /invertir o asesorar|fundador|cofundador|\bceo\b|emprendedor/ },
+  inversion: { nombre: "Inversión", busca: /levantar inversion|inversor|business angel|financiacion|ronda|capital/, ofrece: /invertir o asesorar|venture|\bvc\b|investor|private equity|business angel|inversor/ },
+  asesoria_startup: { nombre: "Asesorar una startup", busca: /startup|emprend|montar (mi|una|un)|lanzar|mi proyecto|fundador/, ofrece: /invertir o asesorar|fundador|cofundador|co-?founder|founder|\bceo\b|emprendedor/ },
   clientes: { nombre: "Clientes", busca: /conseguir clientes|clientes|vender a|compradores/, ofrece: /director|head of|responsable de compras|gerente|\bceo\b|\bcto\b|\bcoo\b/ },
   partners: { nombre: "Proveedores o partners", busca: /proveedor|partner|alianza|colaborador/ },
-  cofundador: { nombre: "Cofundador/a", busca: /cofundador|\bsoci[oa]s?\b/, simetrica: true },
+  cofundador: { nombre: "Cofundador/a", busca: /cofundador|co-?founder|\bsoci[oa]s?\b/, simetrica: true },
   cambio_sector: { nombre: "Cambiar de sector", busca: /cambiar de sector|reconvert|transicion|dar el salto|pasar de .* a /, ofrece: /paso a|se paso|cambio a|dio el salto|se reconvirtio|pasar de .* a / },
   mudanza: { nombre: "Mudarse de ciudad o país", busca: /mudarme|mudar|irme a|trasladar|vivir en/, ofrece: /se traslado|se mudo|se fue a|vive en .* desde|volvio a|llego a/ },
   internacional: { nombre: "Experiencia internacional", busca: /internacional|extranjero|fuera de espana|europe|idioma|ingles|mercado europeo/, ofrece: /extranjer|londres|berlin|paris|internacional|su pais|ee ?uu|alemania|reino unido|holanda|remoto para/ },
   conocer_ciudad: { nombre: "Conocer gente en la ciudad", busca: /conocer gente en mi ciudad|gente de (aqui|mi ciudad)|en mi ciudad/, simetrica: true },
   aprender_sector: { nombre: "Aprender del sector", busca: /aprender de gente de mi sector|aprender|que esperan|como funciona/ },
-  liderazgo: { nombre: "Liderar equipos", busca: /liderar|gestionar (un )?equipo|primer equipo|manager|ser cto|escalar|de \d+ a \d+/, ofrece: /head of|director|lider|jefe|manager|\bcto\b|\bcpo\b|\bceo\b/ },
+  liderazgo: { nombre: "Liderar equipos", busca: /liderar|gestionar (un )?equipo|primer equipo|manager|ser cto|escalar|de \d+ a \d+/, ofrece: /head of|director|lider|jefe|manager|\bcto\b|\bcpo\b|\bceo\b|chief|\bvp\b/ },
   pares: { nombre: "Pares en su misma situación", busca: /pares|gente como yo|en mi (misma )?situacion|mismo punto|igual que yo|con quienes? hablar en confianza/, simetrica: true, blanda: true },
   mirada_fresca: { nombre: "Mirada fresca", busca: /mirada|perspectiva|feedback de usuarios|gente joven|nuevas generaciones|probar (el|mi) producto/, blanda: true },
   visibilidad: { nombre: "Visibilidad", busca: /visibilidad|charla|ponente|marca personal|que me conozcan|darme a conocer/, ofrece: /comunidad|organiza|evento|podcast|periodis|medios/ },
   // Dominio: "busca" = quiere contactos o experiencia en el área; "ofrece" = trabaja o ha trabajado en ella.
-  dom_tecnologia: { nombre: "Tecnología", dominio: true, busca: /desarroll|ingenier|backend|frontend|\bcto\b|software|program|devops|\bqa\b/, ofrece: /desarroll|ingenier|backend|frontend|\bcto\b|software|program|devops|\bqa\b|tecnolog/ },
+  dom_tecnologia: { nombre: "Tecnología", dominio: true, busca: /desarroll|ingenier\w* (de )?(software|informatic|sistemas|telecom)|backend|frontend|\bcto\b|software|program|devops|\bqa\b|\bsre\b|platform engineer/, ofrece: /desarroll|ingenier\w* (de )?(software|informatic|sistemas|telecom)|backend|frontend|\bcto\b|software|program|devops|\bqa\b|\bsre\b|platform engineer|tecnolog/ },
   dom_datos_ia: { nombre: "Datos e IA", dominio: true, busca: /datos|\bdata\b|machine learning|\bml\b|\bia\b|inteligencia artificial|analitic/, ofrece: /datos|\bdata\b|machine learning|\bml\b|\bia\b|inteligencia artificial|analitic/ },
   dom_producto: { nombre: "Producto", dominio: true, busca: /\bproducto\b|\bproduct\b|\bpms?\b|\bcpo\b/, ofrece: /\bproducto\b|\bproduct\b|\bpms?\b|\bcpo\b/ },
   dom_diseno: { nombre: "Diseño y UX", dominio: true, busca: /disen|\bux\b|\bui\b|creativ/, ofrece: /disen|\bux\b|\bui\b|creativ/ },
@@ -172,7 +172,7 @@ function dominiosDeDestino(p: Persona, et: { busca: Item[]; ofrece: Item[] }) {
 export function experienciaOfrece(p: Persona, ofrece: Item[]): Item[] {
   const out = ofrece.map((i) => ({ ...i }));
   for (const [c, fuerza] of perfilConceptos(p) as Map<Concepto, number>) {
-    const e = DOMINIO_DE[c] as Etiqueta | undefined;
+    const e = (DOMINIO_DE[c] ?? FUNCION_DE[c]) as Etiqueta | undefined;
     if (e) poner(out, { etiqueta: e, prioridad: fuerza >= 0.9 ? 3 : fuerza >= 0.5 ? 2 : 1 });
   }
   return out;
@@ -196,7 +196,7 @@ export function etiquetarReglas(p: Persona): Etiquetas {
   }
   dominiosDeDestino(p, et);
   // La entrevista pregunta "¿en qué te suele pedir consejo la gente?": lo que cuenta en P22 es consejo que puede dar.
-  if (!/^R\d+$/.test(p.id) && p.campos.p22_puede_ayudar.trim()) poner(et.ofrece, { etiqueta: "mentoria", prioridad: 3, cita: citaDe(p, "p22_puede_ayudar", /./) });
+  if (!/^(R\d+|NV-.*)$/.test(p.id) && p.campos.p22_puede_ayudar.trim()) poner(et.ofrece, { etiqueta: "mentoria", prioridad: 3, cita: citaDe(p, "p22_puede_ayudar", /./) });
   reglasEstructuradas(p, et);
   et.ofrece = experienciaOfrece(p, et.ofrece);
   et.busca = et.busca.sort((a, b) => b.prioridad - a.prioridad).slice(0, 8);

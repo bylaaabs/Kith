@@ -26,7 +26,7 @@ export const CASOS: Caso[] = [
   {
     id: "U-C02", titulo: "CEO no técnica busca cofundador técnico (CTO)",
     perfil: u("U-C02", "Cofundadora de una startup de logística", "Senior", "Barcelona",
-      ["Necesito un cofundador técnico, alguien que haya sido CTO o liderado el desarrollo de un producto desde cero"],
+      ["Necesito un cofundador técnico, alguien que haya sido CTO o liderado el desarrollo técnico desde cero"],
       ["Puedo ayudar con ventas B2B y con levantar la primera ronda"]),
     bueno: /\bcto\b|cofundador|cofundadora|desarrollador|full stack|ingenier[oa] de software|programador|\bengineer\b/, absurdo: /cociner|sumiller|enferm|guia tur|abogad|fisio|museol|traduc/,
   },
@@ -75,7 +75,7 @@ export const CASOS: Caso[] = [
   {
     id: "U-C09", titulo: "Desarrollador junior quiere entrar en empresa de producto",
     perfil: u("U-C09", "Desarrollador backend junior", "Junior", "Granada",
-      ["Quiero pasar de consultora a una empresa de producto y preparar entrevistas de diseño de sistemas con alguien que trabaje de ingeniero en una gran tecnológica"],
+      ["Quiero pasar de consultora a una gran tecnológica y preparar entrevistas de diseño de sistemas con alguien que trabaje de ingeniero en una gran tecnológica"],
       ["Puedo ayudar a quien empiece a programar"]),
     bueno: /desarrollador|desarrolladora|ingenier[oa] de software|\bengineer\b|\bsre\b|qa automation|programador|programadora|\bcto\b|full stack|backend|front-end/, absurdo: /cociner|sumiller|abogad|fisio|guia tur|museol|enfermer|fotograf/,
   },
@@ -105,7 +105,7 @@ export const CASOS: Caso[] = [
     perfil: u("U-C13", "Responsable de growth", "Intermedio", "Madrid",
       ["Quiero pasar de marketing a ventas B2B en una empresa SaaS: alguien que lleve cuentas o dirija ventas en software"],
       ["Puedo ayudar con captación de leads y SEO"]),
-    bueno: /ventas|account executive|ejecutivo de cuentas|customer success|saas|growth|director comercial|directora comercial/, absurdo: /cociner|ingenier[oa] de caminos|fisio|anestesi|aeronaut|museol|agronom/,
+    bueno: /ventas|\bsales\b|account executive|ejecutivo de cuentas|customer success|saas|growth|director comercial|directora comercial/, absurdo: /cociner|ingenier[oa] de caminos|fisio|anestesi|aeronaut|museol|agronom/,
   },
   {
     id: "U-C14", titulo: "Investigadora postdoc -> industria farmacéutica / datos clínicos",

@@ -117,7 +117,9 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
   if (!/^R\d+$/.test(A.persona.id)) {
     const objetivo = objetivoDe(A.persona);
     if (objetivo.length) {
-      const f = afinidad(objetivo, B.persona);
+      let f = afinidad(objetivo, B.persona);
+      // Quien busca un mentor no lo busca más júnior que él.
+      if (A.et.busca.some((i) => i.etiqueta === "mentoria") && nivel(B.persona.seniority) === "junior" && nivel(A.persona.seniority) === "senior") f *= 0.5;
       s = f >= cfg.minAfinidad ? (1 - cfg.pesoObjetivo) * s + cfg.pesoObjetivo * f : s * cfg.sinObjetivo;
     }
   }

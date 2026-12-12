@@ -28,8 +28,8 @@ const C: Record<Concepto, { busca: RegExp; tiene: RegExp }> = {
     tiene: /healthtech|salud digital|medtech|e-health|digital health|telemedicina|clinical data|bioinform|ciencia de datos.*salud/,
   },
   finanzas: {
-    busca: /finanz|financ|banca|banco|\bbank|contab|fiscal|auditor|tesorer|controller|\bcfo\b|seguros/,
-    tiene: /finanz|financ|banca|banco|\bbank|contab|fiscal|auditor|tesorer|controller|\bcfo\b|seguros|banquero/,
+    busca: /finanz|financ|banca|banco|\bbank|contab|fiscal|auditor|tesorer|controller|\bcfo\b|seguros|finance|accountant|banker|\baudit/,
+    tiene: /finanz|financ|banca|banco|\bbank|contab|fiscal|auditor|tesorer|controller|\bcfo\b|seguros|banquero|finance|accountant|banker|\baudit/,
   },
   inversion: {
     busca: /venture|\bvc\b|private equity|capital riesgo|business angel|inversor|investor|investment|fondo de inversion|invertir/,
@@ -40,8 +40,8 @@ const C: Record<Concepto, { busca: RegExp; tiene: RegExp }> = {
     tiene: /\bdatos?\b|\bdata\b|machine learning|\bml\b|inteligencia artificial|analitic|business intelligence|\bbi\b|bioinform/,
   },
   tecnologia: {
-    busca: /desarroll|developer|program|ingenier[oa] de software|software|\bengineer|backend|frontend|front-end|full stack|\bcto\b|devops|\bsre\b|\bqa\b|tecnico|tecnolog/,
-    tiene: /desarroll|developer|program|ingenier[oa] de software|software engineer|\bengineer\b|backend|frontend|front-end|full stack|\bcto\b|devops|\bsre\b|qa automation|platform engineer/,
+    busca: /desarroll|developer|program|ingenier[oa] de software|software|\bengineering|(software|backend|frontend|platform|devops|data|ml|cloud) engineer|backend|frontend|front-end|full stack|\bcto\b|devops|\bsre\b|\bqa\b|tecnico|tecnolog/,
+    tiene: /desarroll|developer|program|ingenier[oa] de software|(software|backend|frontend|front-end|platform|devops|data|ml|cloud|qa) engineer|backend|frontend|front-end|full stack|\bcto\b|devops|\bsre\b|qa automation|platform engineer/,
   },
   cofundador: {
     busca: /cofundador|cofounder|co-founder|socio fundador|socio tecnico/,
@@ -56,24 +56,24 @@ const C: Record<Concepto, { busca: RegExp; tiene: RegExp }> = {
     tiene: /dise[nñ]ador|dise[nñ]adora|\bux\b|\bui\b|designer|ilustrador|ilustradora|director de arte|dise[nñ]o (grafico|digital|de producto)|patronista/,
   },
   marketing: {
-    busca: /marketing|growth|marca\b|comunicacion|contenido|community|\bseo\b|publicidad|branding/,
-    tiene: /marketing|growth|comunicacion|contenido|community|\bseo\b|publicidad|branding|redes sociales/,
+    busca: /marketing|growth|marca\b|comunicacion|contenido|community|\bseo\b|publicidad|branding|\bbrand\b|\bcontent\b|social media/,
+    tiene: /marketing|growth|comunicacion|contenido|community|\bseo\b|publicidad|branding|redes sociales|\bbrand\b|\bcontent\b|social media/,
   },
   ventas: {
-    busca: /ventas|comercial|\bb2b\b|key account|\bsales\b|account executive|cuentas|customer success|saas/,
-    tiene: /ventas|comercial|\bb2b\b|key account|\bsales\b|account executive|ejecutivo de cuentas|customer success|saas|export manager|asesor comercial/,
+    busca: /ventas|comercial|\bb2b\b|key account|\bsales\b|account executive|cuentas|customer success|saas|business development|account manager|account director/,
+    tiene: /ventas|comercial|\bb2b\b|key account|\bsales\b|account executive|ejecutivo de cuentas|customer success|saas|export manager|asesor comercial|business development|account manager|account director/,
   },
   rrhh: {
-    busca: /rrhh|recursos humanos|recruit|reclut|seleccion|talent|headhunt|\bpeople\b|talento/,
-    tiene: /rrhh|recursos humanos|recruit|reclut|seleccion|talent|headhunt|\bpeople\b/,
+    busca: /rrhh|recursos humanos|recruit|reclut|seleccion|talent|headhunt|\bpeople\b|talento|\bhr\b|human resources/,
+    tiene: /rrhh|recursos humanos|recruit|reclut|seleccion|talent|headhunt|\bpeople\b|\bhr\b|human resources/,
   },
   salud: {
-    busca: /salud|sanitari|sanidad|hospital|medic|farma|clinic|health|medtech|biomed|psicolog|fisioter|enferm|pharma|oncolog/,
-    tiene: /salud|sanitari|sanidad|hospital|medic|farma|clinic|health|medtech|biomed|psicolog|fisioter|enferm|pharma|oncolog|\bmsl\b/,
+    busca: /salud|sanitari|sanidad|hospital|medic|farma|clinic|health|medtech|biomed|psicolog|fisioter|enferm|pharma|oncolog|healthcare|physician|nurse|clinician|\bdoctor\b/,
+    tiene: /salud|sanitari|sanidad|hospital|medic|farma|clinic|health|medtech|biomed|psicolog|fisioter|enferm|pharma|oncolog|\bmsl\b|healthcare|physician|nurse|clinician|\bdoctor\b/,
   },
   legal: {
-    busca: /abogad|legal|juridic|derecho|lawyer|letrad|litigi|despacho/,
-    tiene: /abogad|legal|juridic|derecho|lawyer|letrad|litigi|despacho|graduado social/,
+    busca: /abogad|legal|juridic|derecho|lawyer|letrad|litigi|despacho|attorney|\bcounsel\b|\blaw\b/,
+    tiene: /abogad|legal|juridic|derecho|lawyer|letrad|litigi|despacho|graduado social|attorney|\bcounsel\b|\blaw\b/,
   },
   compliance: {
     busca: /compliance|cumplimiento|regulat|normativ|riesgos/,
@@ -84,44 +84,44 @@ const C: Record<Concepto, { busca: RegExp; tiene: RegExp }> = {
     tiene: /consultor|consulting|estrategia/,
   },
   educacion: {
-    busca: /educa|docen|profesor|colegio|universidad|formacion/,
-    tiene: /educa|docen|profesor|colegio|universidad|formador/,
+    busca: /educa|docen|profesor|colegio|universidad|formacion|teacher|education|lecturer/,
+    tiene: /educa|docen|profesor|colegio|universidad|formador|teacher|education|lecturer/,
   },
   energia: {
-    busca: /energ|renovab|fotovolt|eolic|solar|electric|offshore/,
-    tiene: /energ|renovab|fotovolt|eolic|solar|electric|offshore/,
+    busca: /energ|renovab|fotovolt|eolic|solar|electric|offshore|photovoltaic|renewable|wind farm|\bwind\b/,
+    tiene: /energ|renovab|fotovolt|eolic|solar|electric|offshore|photovoltaic|renewable|wind farm|\bwind\b/,
   },
   hosteleria: {
-    busca: /hosteler|restaur|hotel|turism|cocin|sumiller|gastronom|eventos/,
-    tiene: /hosteler|restaur|hotel|turism|cociner|cocina|sumiller|gastronom|eventos|vino|bodega/,
+    busca: /hosteler|restaur|hotel|turism|cocin|sumiller|gastronom|eventos|hospitality|\bchef\b|restaurant/,
+    tiene: /hosteler|restaur|hotel|turism|cociner|cocina|sumiller|gastronom|eventos|vino|bodega|hospitality|\bchef\b|restaurant/,
   },
   construccion: {
-    busca: /construcc|arquitect|inmobiliar|obra\b|ingenier[oa] civil|caminos/,
-    tiene: /construcc|arquitect|inmobiliar|obra\b|ingenier[oa] (civil|de caminos)|aparejador/,
+    busca: /construcc|arquitect|inmobiliar|obra\b|ingenier[oa] civil|caminos|civil engineer|construction|architect\b/,
+    tiene: /construcc|arquitect|inmobiliar|obra\b|ingenier[oa] (civil|de caminos)|aparejador|civil engineer|construction|architect\b/,
   },
   logistica: {
-    busca: /logistic|suministro|transporte|operaciones|supply/,
-    tiene: /logistic|suministro|transporte|operaciones|supply|almacen/,
+    busca: /logistic|suministro|transporte|operaciones|supply|logistics|supply chain/,
+    tiene: /logistic|suministro|transporte|operaciones|supply|almacen|logistics|supply chain/,
   },
   ciencia: {
-    busca: /investigac|cientific|laboratorio|doctorado|\bphd\b|postdoc|biotec/,
-    tiene: /investigad|cientific|laboratorio|doctorado|\bphd\b|postdoc|biotec/,
+    busca: /investigac|cientific|laboratorio|doctorado|\bphd\b|postdoc|biotec|researcher|scientist|research/,
+    tiene: /investigad|cientific|laboratorio|doctorado|\bphd\b|postdoc|biotec|researcher|scientist|research/,
   },
   cultura: {
-    busca: /periodis|audiovisual|editorial|medios|\bcine\b|fotograf|musica|cultura/,
-    tiene: /periodis|audiovisual|editor|medios|\bcine\b|fotograf|music|cultur|museo|museol/,
+    busca: /periodis|audiovisual|editorial|medios|\bcine\b|fotograf|musica|cultura|journalis\w*|film|music/,
+    tiene: /periodis|audiovisual|editor|medios|\bcine\b|fotograf|music|cultur|museo|museol|journalis\w*|film|music/,
   },
   publico: {
-    busca: /sector publico|administracion|\bong\b|tercer sector|fundacion|cooperacion|ayuntamiento/,
-    tiene: /sector publico|administracion|\bong\b|tercer sector|fundaci|cooperacion|ayuntamiento|ministerio/,
+    busca: /sector publico|administracion|\bong\b|tercer sector|fundacion|cooperacion|ayuntamiento|public sector|nonprofit|non-profit/,
+    tiene: /sector publico|administracion|\bong\b|tercer sector|fundaci|cooperacion|ayuntamiento|ministerio|public sector|nonprofit|non-profit/,
   },
   retail: {
     busca: /retail|moda|tienda|ecommerce|e-commerce/,
     tiene: /retail|moda|tienda|ecommerce|e-commerce|dependient/,
   },
   agro: {
-    busca: /agro|agricultur|ganader|alimenta/,
-    tiene: /agro|agricultur|ganader|alimenta/,
+    busca: /agro|agricultur|ganader|alimenta|agri\w*/,
+    tiene: /agro|agricultur|ganader|alimenta|agri\w*/,
   },
 };
 export const reBusca = (c: Concepto) => C[c].busca;
@@ -134,7 +134,7 @@ const ORIGEN: RegExp[] = [
   // "dejar el despacho y ...", "salir de la academia para ..."
   /\b(?:dejar|abandonar|salir de)\s+(?:el|la|los|las)?\s*\w+(?:\s+\w+)?\s+(?:y|para|e)\s+/g,
   // "vengo de X", "soy X", "trabajo en X": describen de dónde viene
-  /\b(?:vengo de|soy|trabajo (?:en|de)|llevo \d+ anos? (?:en|de))\s+[^,;.:]{1,60}/g,
+  /\b(?:vengo de|soy|trabajo (?:en|de)|llevo \d+ anos? (?:en|de))\s+(?:un |una )?\w+(?:\s+(?:de|en|del|de la)\s+(?:la |el )?\w+){0,2}/g,
   // "desde X" (de dónde sale quien hizo el paso)
   /\bdesde\s+(?:el |la |los |las )?\w+/g,
 ];
@@ -214,3 +214,6 @@ export const DOMINIO_DE: Partial<Record<Concepto, string>> = {
   energia: "dom_industria", hosteleria: "dom_turismo", construccion: "dom_inmobiliaria", logistica: "dom_logistica",
   ciencia: "dom_ciencia", cultura: "dom_cultura", publico: "dom_publico", retail: "dom_retail", agro: "dom_agro",
 };
+
+// Concepto -> etiqueta funcional que esa experiencia también ofrece.
+export const FUNCION_DE: Partial<Record<Concepto, string>> = { cofundador: "cofundador", inversion: "inversion", liderazgo: "liderazgo" };

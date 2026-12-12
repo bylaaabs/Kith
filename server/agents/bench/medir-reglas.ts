@@ -16,6 +16,8 @@ process.env.KITH_ESTADO_DIR ??= mkdtempSync(path.join(tmpdir(), "kith-medir-"));
 const { personas } = dataset();
 const textoDe = new Map(personas.map((p) => [p.id, normalizarTexto([p.campos.rol_actual, ...p.historial.map((h) => h.puesto), p.sector, p.campos.p22_tema_mentoria].filter(Boolean).join(" · "))]));
 const novaPerfiles = NOVA_PRUEBA.map(perfilDeCandidato);
+// Como los pasa el servidor al motor: PerfilTexto (rol, no puesto).
+const novaExtra = novaPerfiles.map((n) => ({ ...n, rol: n.puesto }));
 for (const n of novaPerfiles) textoDe.set(n.id, normalizarTexto(`${n.puesto} ${n.sector}`));
 const rolDe = (id: string) => personas.find((p) => p.id === id)?.campos.rol_actual ?? novaPerfiles.find((n) => n.id === id)?.puesto ?? id;
 
@@ -24,7 +26,7 @@ export type Medida = { caso: Caso; top: { id: string; rol: string; bueno: boolea
 export async function medir(conNova: boolean): Promise<Medida[]> {
   const out: Medida[] = [];
   for (const caso of CASOS) {
-    const extra = conNova ? [caso.perfil, ...novaPerfiles] : [caso.perfil];
+    const extra = conNova ? [caso.perfil, ...novaExtra] : [caso.perfil];
     const props = await proponerPara(caso.perfil.id, { extra, cuantas: 3, usarClaude: false, sinCache: true });
     const top = props.map((p) => {
       const t = textoDe.get(p.b) ?? "";
