@@ -210,11 +210,14 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
     var quedadaId: String? = nil
     /// v1.4: Bruno ya se lo ha pedido a Ana (tarjeta de Ana y de Bruno).
     var pedida: Bool = false
+    /// v1.4: solo en la tarjeta de Carla (`tePresentan`): quién la presenta (Ana), sin puesto ni empresa.
+    var presenta: PersonaRevelada? = nil
 
     init(id: String, conexionId: String, papel: PapelPresentacion, estado: EstadoPresentacion, porque: String,
-         otra: PersonaRevelada? = nil, conCafe: Bool, quedadaId: String? = nil, pedida: Bool = false) {
+         otra: PersonaRevelada? = nil, conCafe: Bool, quedadaId: String? = nil, pedida: Bool = false, presenta: PersonaRevelada? = nil) {
         self.id = id; self.conexionId = conexionId; self.papel = papel; self.estado = estado; self.porque = porque
         self.otra = otra; self.conCafe = conCafe; self.quedadaId = quedadaId; self.pedida = pedida
+        self.presenta = presenta
     }
 
     /// El servidor solo manda `pedida` cuando es true.
@@ -229,6 +232,7 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
         conCafe = try c.decode(Bool.self, forKey: .conCafe)
         quedadaId = try c.decodeIfPresent(String.self, forKey: .quedadaId)
         pedida = try c.decodeIfPresent(Bool.self, forKey: .pedida) ?? false
+        presenta = try c.decodeIfPresent(PersonaRevelada.self, forKey: .presenta)
     }
 }
 
@@ -242,6 +246,8 @@ nonisolated struct Salud: Codable, Sendable {
     var motivo: String?
     /// El motor real falló o no está: responde el stub (no implica modo demo).
     var motorDegradado: Bool? = nil
+    /// v1.4: el servidor real tiene abiertos los atajos de demo (`ATAJOS_DEMO=1`): entrar como Ana o Bruno, adelantar 24 h.
+    var atajos: Bool? = nil
 }
 
 nonisolated struct ParejaDemo: Codable, Sendable {
