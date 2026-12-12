@@ -290,6 +290,8 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
     var lat: Double? = nil
     var lon: Double? = nil
     var radioM: Double? = nil
+    /// Ya has hecho check-in: el tap sin quedada ("He conocido a alguien") funciona con quien también esté.
+    var dentro: Bool? = nil
 }
 
 nonisolated struct Sala: Codable, Sendable {
