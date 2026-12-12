@@ -58,11 +58,15 @@ type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: stri
 // Ana ve a Carla, Bruno ve el porqué sin el nombre y Carla recibe la petición. Sin el sí de Carla no se comparte nada.
 type Presentacion = {
   id: string, conexion_id: string,
-  papel: "presentas" | "te_presentan" | "recibes",   // presentas = Carla; te_presentan = Bruno; recibes = Ana
+  papel: "presentas" | "te_presentan" | "recibes",   // el papel es el de TU pantalla: recibes = Ana; presentas = Carla; te_presentan = Bruno (ver la tabla de abajo)
   estado: "sugerida" | "propuesta" | "aceptada" | "rechazada",
   porque: string, con_cafe: boolean, quedada_id?: string,
   otra?: PersonaRevelada   // solo en "presentas" (Carla ve a Bruno), "recibes" (Ana ve a Carla) y en "te_presentan" cuando estado = "aceptada"
 }
+// Quién es quién (fuente de verdad para servidor y app; el plan de #55 los nombraba al revés y vale este contrato):
+//   Ana   = tiene a Carla en su red, quedó con Bruno.   papel `recibes`      ve a Carla (`otra`) y decide presentar.
+//   Carla = la presentada.                              papel `presentas`    ve a Bruno (`otra`) y acepta o pasa.
+//   Bruno = a quien le interesa Carla.                  papel `te_presentan` ve solo `porque`; `otra` (Carla) solo con estado `aceptada`.
 type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ciudad: string,
                  foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean,
                  disponibilidad: Franja[],   // v1.2
@@ -101,7 +105,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien recibe (Ana). Carla pasa a verla como `presentas` con estado `propuesta` |
 | `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla. Con `acepta: true` y `con_cafe`, nace una quedada directa entre Bruno y Carla (no a ciegas, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
 | `POST /api/demo/adelantar` | `{ conexion_id? }` | `{ ok }`. Retrasa 24 h la conexión (por defecto la última del usuario) para enseñar las presentaciones. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
-| `POST /api/registro` | `{ nombre, email }` | `{ ok }`. 400 si falta el nombre o el correo no es válido |
+| `POST /api/registro` | `{ nombre, email, comunidad? }` | `{ ok }`. 400 si falta el nombre, el correo no es válido o la comunidad no existe. Se guarda con `comunidad` (la indicada, o la de origen de quien se registra: Claude Community Madrid antes que Nova) |
 | `GET /api/stats` | | `{ altas: { total, por_comunidad: { [id]: number } } }` (registros de nombre y correo) |
 | `GET /api/locales` | `?quedada=Q…` | `Local[]` (patrocinados primero, dentro de la distancia máxima) |
 
