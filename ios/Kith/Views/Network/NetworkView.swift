@@ -54,6 +54,8 @@ struct NetworkView: View {
             }
             .refreshable { await cargar() }
             .task { await cargar() }
+            .sensoryFeedback(Haptics.pulsar, trigger: verPresentaciones) { _, abierta in abierta }
+            .sensoryFeedback(.success, trigger: pendientes) { antes, ahora in ahora > antes }
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
                 EncounterFlowView(mode: .encuentro, encounter: encounter)
             }

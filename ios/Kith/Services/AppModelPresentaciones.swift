@@ -2,8 +2,12 @@ import Foundation
 
 /// Lo que llaman las pantallas de presentaciones (v1.4). Los errores salen en la alerta de siempre (`intentar`).
 extension AppModel {
-    func cargarPresentaciones() async {
-        if let lista = await intentar({ try await $0.presentaciones() }) { presentaciones = lista }
+    /// `true` si ha llegado la lista (la hoja usa el `false` para enseñar "Probar otra vez").
+    @discardableResult
+    func cargarPresentaciones() async -> Bool {
+        guard let lista = await intentar({ try await $0.presentaciones() }) else { return false }
+        presentaciones = lista
+        return true
     }
 
     /// Ana presenta a Carla a Bruno, con o sin café. `true` si ha ido bien.

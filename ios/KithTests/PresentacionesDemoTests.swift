@@ -23,3 +23,12 @@ struct PresentacionesDemoTests {
         #expect(try decode(Ficha.self, #"{ "rol": "r", "nivel": "", "ciudad": "", "sector": "", "comunidad": "Nova" }"#).comunidad == "Nova")
     }
 }
+
+struct PresentacionesHojaTests {
+    @Test func errorSoloSiFallaYNoHayLista() {
+        #expect(PresentacionesHoja.enseñaError(fallo: true, vacia: true))
+        #expect(!PresentacionesHoja.enseñaError(fallo: true, vacia: false))
+        #expect(!PresentacionesHoja.enseñaError(fallo: false, vacia: true))
+        #expect(!PresentacionesHoja.enseñaError(fallo: false, vacia: false))
+    }
+}
