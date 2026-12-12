@@ -21,6 +21,7 @@ export type Opciones = {
   demo?: boolean;            // DEMO=1: sin red, todo con el stub
   retrasoKitMs?: number;     // cuánto tardan en contestar las personas del kit
   ventanaTapMs?: number;     // los dos taps deben llegar en menos de esto
+  equipoDemo?: string;       // correos del equipo de la demo, separados por comas (si no, DEMO_EQUIPO)
   ventanaAgitarMs?: number;  // dos agitados emparejan si están a ± esto
   esperaAgitarMs?: number;   // cuánto espera un agitado a que llegue otro
   kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit (por defecto solo en demo)
@@ -131,6 +132,15 @@ export async function crearApp(o: Opciones = {}) {
     atajosDemo: (o.demo ?? process.env.DEMO === "1") || process.env.ATAJOS_DEMO === "1",
     kitAgita: false,
   };
+  // Equipo de la demo (solo con atajos): los correos de DEMO_EQUIPO (separados por comas, en el .env del servidor,
+  // nunca en el repo) forman un grupo que se recibe entre sí y puede reiniciar la demo desde Yo. Sin DEMO_EQUIPO,
+  // valen los nombres «angel1», «antonio1» y «alvaro1» (sin mayúsculas, tildes ni espacios).
+  const correosEquipo = new Set(String(o.equipoDemo ?? process.env.DEMO_EQUIPO ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+  const NOMBRES_EQUIPO = new Set(["angel1", "antonio1", "alvaro1"]);
+  const normalizarDemo = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toLowerCase();
+  const esEquipo = (u: Fila | undefined) => !!u && !u.kit && cfg.atajosDemo && (correosEquipo.size
+    ? correosEquipo.has(String(u.email ?? "").trim().toLowerCase())
+    : NOMBRES_EQUIPO.has(normalizarDemo(u.nombre)));
   // Con dos iPhone reales, agitar solo empareja a quien agita: el kit entra solo en demo o con KIT_AGITA=1.
   cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
@@ -283,6 +293,8 @@ export async function crearApp(o: Opciones = {}) {
       // Cuenta entrada con "Entrar con la demo" (persona del kit): la app solo enseña los sellos de verificación en ese modo.
       // Demo: persona del kit o cuenta creada con "Entrar con la demo" (apple_user "demo-…").
       ...(u.kit || String(u.apple_user ?? "").startsWith("demo-") ? { demo: true } : {}),
+      // Equipo de la demo: la app enseña «Empezar la demo otra vez» en Yo.
+      ...(esEquipo(u) ? { demo_equipo: true } : {}),
     };
   }
   // Qué no puede verse de una persona antes del tap: su nombre, su empresa y las del historial (kit) o las del perfil (real).
@@ -547,19 +559,15 @@ export async function crearApp(o: Opciones = {}) {
   // otros como primeras cartas de la tirada, con el porqué del motor.
   // Desde ahí todo es el flujo real: aceptar los dos, quedada, juntar los iPhone o agitar.
   const parejasEnCurso = new Set<string>();
-  // Los usuarios del equipo para la demo: «angel1», «antonio1» y «alvaro1» forman un solo grupo y se reciben entre sí.
-  // Se comparan sin mayúsculas, tildes ni espacios (el teclado puede escribir «Alvaro1»).
-  const EQUIPO_DEMO = new Set(["angel1", "antonio1", "alvaro1"]);
-  const normalizarDemo = (nombre: unknown) => String(nombre ?? "").normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toLowerCase();
-  const numeroDemo = (nombre: unknown) =>
-    EQUIPO_DEMO.has(normalizarDemo(nombre)) ? "equipo" : String(nombre ?? "").trim().match(/\s(\d{1,3})$/)?.[1];
+  const grupoDemo = (u: Fila | undefined) =>
+    !u || u.kit ? undefined : esEquipo(u) ? "equipo" : String(u.nombre ?? "").trim().match(/\s(\d{1,3})$/)?.[1];
   async function parejaDemo(yo: string) {
     if (!cfg.atajosDemo) return;
     const u = usuario(yo);
-    const n = u && !u.kit ? numeroDemo(u.nombre) : undefined;
+    const n = grupoDemo(u);
     if (!n) return;
     const semana = semanaISO(ahora());
-    const otros = (q("SELECT id, nombre FROM usuarios WHERE kit = 0 AND id != ?").all(yo) as Fila[]).filter((f) => numeroDemo(f.nombre) === n);
+    const otros = (q("SELECT * FROM usuarios WHERE kit = 0 AND id != ?").all(yo) as Fila[]).filter((f) => grupoDemo(f) === n);
     for (const { id: otro } of otros as { id: string }[]) {
       const clave = clavePar(yo, otro);
       if (parejasEnCurso.has(clave)) continue;
@@ -575,6 +583,30 @@ export async function crearApp(o: Opciones = {}) {
         parejasEnCurso.delete(clave);
       }
     }
+  }
+
+  // «Empezar la demo otra vez»: borra todo lo que hay entre tú y el resto del equipo (cartas, quedadas, conexión,
+  // gracias, taps y agitados, también los del evento) y os vuelve a poner como primera carta. Sin límite de veces.
+  async function reiniciarDemoEquipo(yo: string) {
+    if (!cfg.atajosDemo) falla(404, "Ruta no encontrada.");
+    if (!esEquipo(usuario(yo))) falla(403, "Solo para el equipo de la demo.");
+    const otros = (q("SELECT * FROM usuarios WHERE kit = 0 AND id != ?").all(yo) as Fila[]).filter(esEquipo).map((f) => f.id as string);
+    for (const otro of otros) {
+      const par = [yo, otro, otro, yo];
+      const props = (q("SELECT id FROM propuestas WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").all(...par) as Fila[]).map((f) => f.id as string);
+      const cons = (q("SELECT id FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").all(...par) as Fila[]).map((f) => f.id as string);
+      for (const c of cons) q("DELETE FROM gracias WHERE conexion_id = ?").run(c);
+      q("DELETE FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").run(...par);
+      q("DELETE FROM quedadas WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").run(...par);
+      for (const pid of props) q("DELETE FROM agitados WHERE propuesta_id = ?").run(pid);
+      q("DELETE FROM propuestas WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").run(...par);
+      q("DELETE FROM taps WHERE (de = ? AND a = ?) OR (de = ? AND a = ?)").run(...par);
+    }
+    // Los agitados sueltos de los dos (sin par) tampoco deben emparejar con nadie al repetir.
+    for (const id of [yo, ...otros]) q("DELETE FROM agitados WHERE usuario = ? AND propuesta_id IS NULL").run(id);
+    salaCalculada.clear();
+    await parejaDemo(yo);
+    return { ok: true, companeros: otros.length };
   }
 
   async function asegurarSemana(yo: string) {
@@ -949,6 +981,8 @@ export async function crearApp(o: Opciones = {}) {
       q("INSERT INTO tokens VALUES (?, ?, ?)").run(token, u!.id, ahora());
       return { token, usuario: verUsuario(u!) };
     }, true],
+
+    ["POST", /^\/api\/demo\/equipo\/reiniciar$/, ({ yo }) => reiniciarDemoEquipo(yo)],
 
     // Modo "dos iPhone": propuesta mutua entre dos usuarios (match: true la deja ya en quedada).
     // Los ids se teclean a mano (U + hex en minúsculas, R/NV- en mayúsculas): se aceptan con cualquier mayúscula.

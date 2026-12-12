@@ -85,3 +85,58 @@ test("angel1, antonio1 y alvaro1: a cada uno le salen los otros dos como primera
     assert.ok(!deParecido.some((p) => pares.has(p.id)), "ni otro nombre parecido");
   } finally { await app.cerrar(); }
 });
+
+test("equipo por correo (DEMO_EQUIPO): se reciben entre sí y «Empezar la demo otra vez» lo deja como nuevo", async () => {
+  delete process.env.DEMO; process.env.ATAJOS_DEMO = "1"; process.env.KITH_MOTOR = "stub";
+  const { crearApp } = await import("./app.ts");
+  const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: false, equipoDemo: "uno@equipo.test, Dos@Equipo.test" });
+  await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
+  const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+  const L = async (m: string, ruta: string, t?: string, body?: unknown) => {
+    const r = await fetch(base + ruta, { method: m, headers: { "content-type": "application/json", ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { s: r.status, j: await r.json() as any };
+  };
+  const persona = async (nombre: string, email: string) => {
+    const alta = (await L("POST", "/api/alta", undefined, { apple_user: `demo-${nombre}`, nombre, email, disponibilidad: ["lab-tarde"] })).j;
+    await L("POST", "/api/perfil", alta.token, { busca: ["socios para mi startup"], ofrece: ["producto y ventas"] });
+    return { id: alta.usuario.id as string, t: alta.token as string, demoEquipo: !!alta.usuario.demo_equipo };
+  };
+  try {
+    const uno = await persona("Álvaro", "uno@equipo.test");
+    const dos = await persona("Antonio", "dos@equipo.test");
+    const fuera = await persona("alvaro1", "otra@persona.test"); // con correo, el nombre ya no cuenta
+    assert.ok(uno.demoEquipo && dos.demoEquipo && !fuera.demoEquipo, "demo_equipo solo para los correos del equipo");
+    const primera = async (t: string) => (await L("GET", "/api/propuestas", t)).j.propuestas[0];
+    const p = await primera(uno.t);
+    assert.equal((await primera(dos.t)).id, p.id, "carta común");
+    assert.ok(!(((await L("GET", "/api/propuestas", fuera.t)).j.propuestas) as any[]).some((x) => x.id === p.id));
+
+    // Hasta el tap.
+    await L("POST", `/api/propuestas/${p.id}/responder`, uno.t, { acepta: true });
+    const qid = (await L("POST", `/api/propuestas/${p.id}/responder`, dos.t, { acepta: true })).j.quedada_id;
+    await L("POST", `/api/quedadas/${qid}/confirmar`, uno.t); await L("POST", `/api/quedadas/${qid}/confirmar`, dos.t);
+    await L("POST", `/api/quedadas/${qid}/llegado`, uno.t, {}); await L("POST", `/api/quedadas/${qid}/llegado`, dos.t, {});
+    await L("POST", "/api/tap", uno.t, { con: qid });
+    assert.equal((await L("POST", "/api/tap", dos.t, { con: qid })).j.estado, "conectados");
+    assert.equal((await L("GET", "/api/red", uno.t)).j.length, 1);
+
+    // Alguien de fuera no puede reiniciar.
+    assert.equal((await L("POST", "/api/demo/equipo/reiniciar", fuera.t)).s, 403);
+    // Reiniciar: sin conexión ni quedada, y una carta nueva y común, la primera para los dos.
+    const r = (await L("POST", "/api/demo/equipo/reiniciar", dos.t)).j;
+    assert.deepEqual(r, { ok: true, companeros: 1 });
+    assert.equal((await L("GET", "/api/red", uno.t)).j.length, 0, "ya no estáis en Tus kith");
+    assert.equal(((await L("GET", "/api/quedadas", uno.t)).j as any[]).length, 0);
+    const nueva = await primera(uno.t);
+    assert.notEqual(nueva.id, p.id);
+    assert.equal(nueva.estado, "pendiente");
+    assert.equal((await primera(dos.t)).id, nueva.id);
+    // Y se puede repetir el tap.
+    await L("POST", `/api/propuestas/${nueva.id}/responder`, uno.t, { acepta: true });
+    const q2 = (await L("POST", `/api/propuestas/${nueva.id}/responder`, dos.t, { acepta: true })).j.quedada_id;
+    await L("POST", `/api/quedadas/${q2}/confirmar`, uno.t); await L("POST", `/api/quedadas/${q2}/confirmar`, dos.t);
+    await L("POST", `/api/quedadas/${q2}/llegado`, uno.t, {}); await L("POST", `/api/quedadas/${q2}/llegado`, dos.t, {});
+    await L("POST", "/api/tap", uno.t, { con: q2 });
+    assert.equal((await L("POST", "/api/tap", dos.t, { con: q2 })).j.estado, "conectados", "segunda vuelta");
+  } finally { await app.cerrar(); }
+});

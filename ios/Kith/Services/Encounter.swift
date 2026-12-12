@@ -44,7 +44,10 @@ final class Encounter {
         link.stop()
         empezo = .now
         tapped = false
+        // Como AirDrop: el tap es el gesto de juntar los iPhone. Si el encuentro se abre con los dos ya pegados
+        // (después de agitar, por ejemplo), no cuenta hasta que se separan y se vuelven a juntar.
         detector = TapDetector()
+        detector.esperaSeparacion = true
         finder.onUpdate = { [weak self] d in self?.reading(d) }
         finder.onLost = { [weak self] in self?.lost() }
         finder.onMyTokenChanged = { [weak self] token in self?.myTokenChanged(token) }

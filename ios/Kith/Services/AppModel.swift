@@ -135,6 +135,10 @@ final class AppModel {
         // "perfil" y "entrevista" eran los pasos del alta con chat: ahora todo es "alta".
         paso = Paso(rawValue: guardado) ?? (["perfil", "entrevista"].contains(guardado) ? .alta : .bienvenida)
         token = Keychain.read(Keys.token)
+        #if DEBUG
+        // Pruebas de interfaz: una sesión solo en memoria (no toca el Llavero), p. ej. para ver las pestañas sin servidor.
+        if let prueba = d.string(forKey: "kithTokenPrueba"), !prueba.isEmpty { token = prueba }
+        #endif
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
         escucharAvisoValorar()
         escucharSesionCaducada()

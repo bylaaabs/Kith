@@ -51,7 +51,12 @@ final class AltaPantallasUITests: XCTestCase {
         app.buttons[nombres[2]].tap()
         sleep(1)
         let despues = nombres.map { app.buttons[$0].frame }
-        XCTAssertEqual(antes, despues, "algún chip ha cambiado de tamaño o de sitio al elegirlo")
+        // Medio punto de margen: el diseño redondea a fracciones de píxel (232,33332 frente a 232,33333).
+        for (a, d) in zip(antes, despues) {
+            for (x, y) in [(a.minX, d.minX), (a.minY, d.minY), (a.width, d.width), (a.height, d.height)] {
+                XCTAssertEqual(x, y, accuracy: 0.5, "algún chip ha cambiado de tamaño o de sitio al elegirlo")
+            }
+        }
     }
 
     @MainActor

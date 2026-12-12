@@ -11,6 +11,8 @@ final class AltaUITests: XCTestCase {
 
     @MainActor
     func testAltaPorLaDemoHastaLasPropuestas() throws {
+        // Sin el servidor de demo en 8796 (`DEMO=1 PORT=8796 npm start`) no se puede recorrer: se salta, no falla.
+        try XCTSkipUnless(servidorDemoResponde(), "arranca el servidor de demo en el puerto 8796")
         let app = XCUIApplication()
         app.launchArguments = ["-kith.serverURL", "http://localhost:8796", "-kith.paso", "bienvenida", "-kithSinBorrador"]
         app.launch()
@@ -96,5 +98,11 @@ final class AltaUITests: XCTestCase {
         a.name = nombre
         a.lifetime = .keepAlways
         add(a)
+    }
+
+    /// En localhost, con el puerto cerrado la conexión se rechaza al momento.
+    private func servidorDemoResponde() -> Bool {
+        guard let url = URL(string: "http://localhost:8796/api/salud") else { return false }
+        return (try? Data(contentsOf: url)) != nil
     }
 }
