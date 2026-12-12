@@ -372,7 +372,18 @@ export async function crearApp(o: Opciones = {}) {
   async function contenidoPar(a: string, b: string): Promise<PropuestaMotor> {
     const m = await gastando(a, (mo) => mo.proponerSemana([a, b]));
     const pm = [...(m.get(a) ?? []), ...(m.get(b) ?? [])].find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
-    return pm ? desde(pm, a) : {
+    if (pm) return desde(pm, a);
+    // Sin par del motor: si ya hubo una propuesta entre los dos (la sala, otra semana), sus porqués valen más que el genérico.
+    const previa = q(`SELECT * FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND porque_a NOT LIKE 'Habéis coincidido aquí%'
+                      ORDER BY puntuacion DESC, creada DESC LIMIT 1`).get(a, b, b, a) as Fila | undefined;
+    if (previa) {
+      const soyA = previa.a === a;
+      return {
+        a, b, puntuacion: previa.puntuacion ?? 0, puntuacion_a: 0, puntuacion_b: 0, verificada: !!previa.verificada, citas: json(previa.citas),
+        porque_para_a: soyA ? previa.porque_a : previa.porque_b, porque_para_b: soyA ? previa.porque_b : previa.porque_a, pregunta: previa.pregunta,
+      };
+    }
+    return {
       a, b, puntuacion: 0, puntuacion_a: 0, puntuacion_b: 0, verificada: true, citas: [],
       porque_para_a: "Habéis coincidido aquí y vuestros perfiles se complementan.", porque_para_b: "Habéis coincidido aquí y vuestros perfiles se complementan.",
       pregunta: "¿Qué te ha traído hoy aquí?",
@@ -575,12 +586,87 @@ export async function crearApp(o: Opciones = {}) {
     return { estado: "esperando" };
   }
 
+  // ---------- Evento: check-in con ubicación ----------
+  const PRECISION_MAX_M = 150; // una precisión peor no ensancha más la geocerca
+  const eventoOFalla = (id: string) => (q("SELECT * FROM eventos WHERE id = ?").get(id) as Fila | undefined) ?? falla(404, "No encuentro ese evento.");
+  const asistentesDe = (ev: string) => (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(ev) as Fila).n as number;
+  const fmtDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+  /** Comprueba que `body.lat/lon` está dentro de la geocerca (radio + precisión). Con DEMO=1 o ATAJOS_DEMO=1 no se mira. */
+  function comprobarDentro(ev: Fila, body: Fila) {
+    if (cfg.atajosDemo) return;
+    const lat = Number(body.lat), lon = Number(body.lon);
+    if (body.lat == null || body.lon == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      falla(403, "Para entrar en el evento necesitamos tu ubicación. Actívala y vuelve a probar.");
+    }
+    const precision = Math.min(Math.max(Number(body.precision) || 0, 0), PRECISION_MAX_M);
+    const m = km({ lat, lon }, { lat: ev.lat ?? NOVA_HOUSE.lat, lon: ev.lon ?? NOVA_HOUSE.lon }) * 1000;
+    if (m > RADIO_EVENTO_M + precision) falla(403, `Estás a ${fmtDistancia(m)} de ${ev.lugar}. El check-in se hace allí.`);
+  }
+  /** Ya dentro, nada que mirar; si no, la ubicación decide (o el modo demo). */
+  function asegurarCheckin(yo: string, ev: Fila, body: Fila) {
+    if (q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(ev.id, yo)) return;
+    comprobarDentro(ev, body);
+    q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev.id, yo, ahora());
+  }
+
+  // ---------- Sala del evento ----------
+  // Cuándo se calculó la sala de cada persona: solo se vuelve a llamar al motor si ha entrado alguien desde entonces.
+  const salaCalculada = new Map<string, number>();
+  const salaEnCurso = new Map<string, Promise<void>>();
+  const esDeAgitar = (pid: string) => !!q("SELECT 1 FROM agitados WHERE propuesta_id = ? LIMIT 1").get(pid);
+  async function completarSala(yo: string, ev: string) {
+    const clave = `${ev}|${yo}`;
+    const todas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ?").all(yo, yo, ev) as Fila[];
+    const vivas = todas.filter((p) => !esDeAgitar(p.id) && !p.quedada_id && (p.a === yo ? p.resp_a : p.resp_b) == null);
+    if (vivas.length >= POR_SEMANA) return;
+    const ultima = salaCalculada.get(clave);
+    if (ultima != null && !q("SELECT 1 FROM checkins WHERE evento = ? AND usuario != ? AND en > ? LIMIT 1").get(ev, yo, ultima)) return;
+    salaCalculada.set(clave, ahora());
+    const ya = new Set(todas.map((p) => otroDe(p, yo)));
+    const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
+    // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
+    const validas = ((await gastando(yo, (m) => m.proponerSemana(sala))).get(yo) ?? []).map((x) => desde(x, yo))
+      .filter((pm) => pm.a === yo && pm.b !== yo && !ya.has(pm.b) && compartenComunidad(db, yo, pm.b));
+    for (const pm of validas) {
+      if (vivas.length >= POR_SEMANA) break;
+      if (ya.has(pm.b)) continue;
+      ya.add(pm.b);
+      vivas.push({ id: insertarPropuesta(pm, { evento: ev }) });
+    }
+  }
+  async function verSala(yo: string, ev: Fila) {
+    asegurarCheckin(yo, ev, {});
+    const clave = `${ev.id}|${yo}`;
+    let tarea = salaEnCurso.get(clave);
+    if (!tarea) {
+      tarea = completarSala(yo, ev.id).finally(() => salaEnCurso.delete(clave));
+      salaEnCurso.set(clave, tarea);
+    }
+    await tarea;
+    const filas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev.id) as Fila[];
+    const vistas = filas.map((p) => ({ agitar: esDeAgitar(p.id), p: verPropuesta(p, yo) }));
+    return {
+      // Te conviene aquí: lo que propone la sala, sin lo que ya pasaste. Ya conectados: los pares del agitar.
+      propuestas: vistas.filter((v) => !v.agitar && (v.p.estado === "pendiente" || v.p.estado === "aceptada" || v.p.estado === "match")).map((v) => v.p),
+      conectados: vistas.filter((v) => v.agitar).map((v) => v.p),
+      asistentes: asistentesDe(ev.id),
+    };
+  }
+
   // ---------- Agitar ----------
   const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
   async function emparejarAgitados(evento: string, miFila: number, yo: string, otro: string, suFila?: number) {
     // Primero se reservan los dos (síncrono) para que nadie más se cuele mientras el motor contesta.
     q("UPDATE agitados SET con = ? WHERE id = ?").run(otro, miFila);
     if (suFila) q("UPDATE agitados SET con = ? WHERE id = ?").run(yo, suFila);
+    // Volver a agitar con la misma persona en el mismo evento reutiliza su propuesta y su quedada: sin duplicados.
+    const ya = q(`SELECT p.id FROM propuestas p JOIN agitados g ON g.propuesta_id = p.id
+                  WHERE p.evento = ? AND ((p.a = ? AND p.b = ?) OR (p.a = ? AND p.b = ?)) AND p.quedada_id IS NOT NULL LIMIT 1`)
+      .get(evento, yo, otro, otro, yo) as Fila | undefined;
+    if (ya) {
+      q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(ya.id, miFila, suFila ?? -1);
+      return;
+    }
     let pid: string;
     try {
       pid = insertarPropuesta(await contenidoPar(yo, otro), { evento, resp: 1 });
@@ -593,9 +679,8 @@ export async function crearApp(o: Opciones = {}) {
     crearQuedada(p, { local: LOCAL_EVENTO.id, estado: "confirmada" });
     q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(pid, miFila, suFila ?? -1);
   }
-  async function agitar(yo: string, evento: string, en: string) {
-    if (!q("SELECT 1 FROM eventos WHERE id = ?").get(evento)) falla(404, "No encuentro ese evento.");
-    q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(evento, yo, ahora());
+  async function agitar(yo: string, evento: string, en: string, body: Fila) {
+    asegurarCheckin(yo, eventoOFalla(evento), body);
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
     const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
     const par = (q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(recibido - ?) <= ? AND recibido >= ?
@@ -866,39 +951,22 @@ export async function crearApp(o: Opciones = {}) {
       return verConexion(q("SELECT * FROM conexiones WHERE id = ?").get(c!.id) as Fila, yo);
     }],
 
-    ["GET", /^\/api\/eventos\/actual$/, () => {
+    ["GET", /^\/api\/eventos\/actual$/, ({ yo }) => {
       const e = q("SELECT * FROM eventos WHERE actual = 1 LIMIT 1").get() as Fila | undefined;
       if (!e) return null;
-      const n = (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(e.id) as Fila).n;
-      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n, lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M };
+      const dentro = !!q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(e.id, yo);
+      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: asistentesDe(e.id), lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M, dentro };
     }],
 
-    ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, params }) => {
-      if (!q("SELECT 1 FROM eventos WHERE id = ?").get(params[0])) falla(404, "No encuentro ese evento.");
-      q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(params[0], yo, ahora());
-      return { ok: true };
+    ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, body, params }) => {
+      const ev = eventoOFalla(params[0]);
+      asegurarCheckin(yo, ev, body);
+      return { ok: true, asistentes: asistentesDe(ev.id) };
     }],
 
-    ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, async ({ yo, params }) => {
-      const ev = params[0];
-      if (!q("SELECT 1 FROM eventos WHERE id = ?").get(ev)) falla(404, "No encuentro ese evento.");
-      q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev, yo, ahora());
-      const leer = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev) as Fila[];
-      if (leer().length === 0) {
-        const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
-        const ya = new Set<string>();
-        // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
-        const validas = ((await gastando(yo, (m) => m.proponerSemana(sala))).get(yo) ?? []).map((x) => desde(x, yo)).filter((pm) => compartenComunidad(db, yo, pm.b));
-        for (const pm of validas.slice(0, POR_SEMANA)) {
-          if (pm.b === yo || ya.has(pm.b)) continue;
-          ya.add(pm.b);
-          insertarPropuesta(pm, { evento: ev });
-        }
-      }
-      return { propuestas: leer().map((p) => verPropuesta(p, yo)) };
-    }],
+    ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, ({ yo, params }) => verSala(yo, eventoOFalla(params[0]))],
 
-    ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""))],
+    ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""), body)],
 
     ...presentaciones.rutas,
 
