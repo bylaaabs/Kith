@@ -312,7 +312,7 @@ struct MeetupDetailView: View {
                 subtitulo("Ya está en tus kith. ¿Se lo presentas a alguien?")
             }
             Button("Ver en tus kith") { app.selectedTab = .red }
-                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+                .buttonStyle(BotonBlancoKith())
         }
         .entradaKith()
         .onAppear {

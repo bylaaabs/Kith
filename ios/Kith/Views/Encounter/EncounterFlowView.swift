@@ -62,7 +62,7 @@ struct EncounterFlowView: View {
                         encounter: encounter, demo: app.encuentroSimulado, hasQuedada: quedadaId != nil,
                         tapping: tapping, status: status, latido: latidos, fallos: fallos)
                 case .revelado(let c):
-                    RevealView(conexion: c, hapticos: hapticos, onFundido: { fondoMatch = true }, onListo: { dismiss() })
+                    RevealView(conexion: c, hapticos: hapticos, onFundido: { fondoMatch = true }, onListo: { listo(c) })
                 }
             }
             .foregroundStyle(.white)
@@ -113,6 +113,13 @@ struct EncounterFlowView: View {
             }
         }
         .sensoryFeedback(.warning, trigger: fallos)
+    }
+
+    /// «Ver en Tus kith»: cierra y deja Tus kith delante, con el nuevo kith resaltado arriba.
+    private func listo(_ c: Conexion) {
+        app.kithNuevo = c.id
+        app.selectedTab = .red
+        dismiss()
     }
 
     /// Llegada: la brújula se llena y dice "Aquí" 1,2 s; luego, cara a cara.
@@ -213,6 +220,7 @@ struct EncounterFlowView: View {
             do {
                 let r = try await app.service.tap(con: otroId)
                 if r.estado == .conectados, let c = r.conexion {
+                    app.nuevoKith(c)
                     withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }
                     return
                 }
