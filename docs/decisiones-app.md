@@ -5,7 +5,7 @@ Hay que ponerlas en común con todo el equipo. **Sustituyen** lo que diga `docs/
 | # | Tema | Decisión |
 |---|---|---|
 | 1 | Nombre | Sin cerrar. Va por algo tipo **"Kith"** (amigos o conocidos de confianza). Hasta tener marca propia, se diseña con la de **Nova** |
-| 2 | Identidad | Nombre y foto se revelan **al hacer tap**, móvil con móvil, como AirDrop. **Confirmado el sáb 12 (Álvaro):** se revela en el tap y no al acabar el café, como proponía `brand/BRIEF.md`, porque en la demo no se puede esperar una hora |
+| 2 | Identidad | **En debate (sáb 12).** Dos opciones: (a) se revela **al acabar el café**, con "fin del café" tras al menos 1 h y si fuisteis los dos. Es lo que cuentan la marca y la landing de Antonio (`brand/kith/`, Poso: "la cara está en el fondo de la taza") y, de momento, se queda así. (b) Se revela **con el tap** al encontraros, que es como funciona hoy la app iOS. **En la demo**, el revelado será instantáneo, sin esperar la hora (por decidir cómo). Lo cerramos entre los tres |
 | 3 | Match | Solo si **ganan los dos** (porqué para ti y porqué para el otro) |
 | 3b | Antes del café | **Solo una frase** con el porqué. Ni nombre, ni foto, ni empresa, ni cargo, ni sector o seniority (sáb 12, de `brand/BRIEF.md`, confirmado por Álvaro). La app y las landings que enseñan más datos hay que cambiarlas |
 | 4 | Límite | 3 propuestas por semana, para empezar. Se irá ajustando |
@@ -19,7 +19,7 @@ Hay que ponerlas en común con todo el equipo. **Sustituyen** lo que diga `docs/
 | 12 | Alta | El perfil importado de Nova **más una mini entrevista por voz** con el agente: qué buscas ahora, qué ofreces y cómo te gusta que te escriban |
 | 13 | Agente | **Mínimo**: hace la entrevista del alta y un repaso semanal de 30 s ("¿sigue valiendo lo que buscas?"). Sin chat y sin agentes que hablen entre sí |
 | 14 | Después de quedar | **Sin seguimiento a las 48 h.** Solo una valoración privada de 2 toques ("¿os ha servido?") que alimenta el emparejamiento |
-| 15 | Conectar | **El tap es la única forma de conectar.** No hay botón de "conectar": en LinkedIn conectas con cualquiera, aquí solo si os habéis visto. Vale para quedadas y para cualquier encuentro en persona |
+| 15 | Conectar | **El tap es la única forma de conectar** (si el revelado pasa a "fin del café", el tap sigue sirviendo para verificar que os habéis visto; ver #2). No hay botón de "conectar": en LinkedIn conectas con cualquiera, aquí solo si os habéis visto. Vale para quedadas y para cualquier encuentro en persona |
 | 16 | Nova | Que **Nova lo pueda adoptar** sin depender de nosotros: motor y API separados de la app, tema visual cambiable y un perfil compatible con el de Nova |
 | 17 | Créditos | 300 $ de créditos de la API de Claude para el motor y para pruebas cuando esté montado |
 
