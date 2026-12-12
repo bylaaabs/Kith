@@ -55,3 +55,8 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
   - Con varias citas, cada fila dice si te toca a ti («Te toca · …»), y las que solo falta aceptar llevan su botón «Aceptar» en la lista.
   - Las personas del kit contestan en 1,5 s (antes 4 s), configurable con `KIT_RETRASO_MS`.
   - El estado y el turno salen de una lógica pura (`Logic/TurnoQuedada.swift`) con pruebas. Tests: KithTests 103/103 y servidor 91/91.
+- Demo de dos personas con dos iPhone (sesión principal de Álvaro, a petición suya; avisado en el tablón para no pisar el workflow de punta a punta de Ángel):
+  - `npm run demo:dos` arranca el servidor real con atajos. Quien se da de alta con el mismo número al final del nombre («Ángel Martín 1», «Álvaro Carpintero 1») recibe al otro como primera carta de la tirada, con el porqué del motor. Lo demás es el flujo real: aceptar los dos, quedada, juntar los iPhone y agitar.
+  - Sin atajos el número no hace nada. Pedir la tirada otra vez no duplica la carta.
+  - Hoy mira cada 4 s si hay cartas nuevas (solo con atajos), así que al primero le llega la carta del segundo sin recargar.
+  - Pruebas: `demo-dos-iphone.test.ts` (servidor 93/93).

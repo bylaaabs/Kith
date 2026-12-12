@@ -68,6 +68,7 @@ struct ProposalsView: View {
                 }
             }
             .task { await cargar() }
+            .task { await vigilarCartasNuevas() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
             .onDisappear { app.ubicacion.parar() }
@@ -235,6 +236,23 @@ struct ProposalsView: View {
         if nueva.estado == .match {
             huboMatch = true
             abrir(nueva)
+        }
+    }
+
+    /// Demo con dos iPhone (atajos activos): la carta de la otra persona llega cuando termina su alta.
+    /// Mientras Hoy está abierto se mira cada 4 s y solo se toca la tirada si hay cartas nuevas.
+    private func vigilarCartasNuevas() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(4))
+            guard app.atajosDemo, busy == nil, salida == nil, matchCon == nil, let actual = semana,
+                  let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
+            let antes = Set(actual.propuestas.map(\.id))
+            let nuevas = s.propuestas.filter { !antes.contains($0.id) }
+            guard !nuevas.isEmpty else { continue }
+            withAnimation(.snappy) {
+                semana = s
+                if let primera = nuevas.first(where: { $0.estado == .pendiente }) { pagina = primera.id }
+            }
         }
     }
 
