@@ -274,6 +274,14 @@ struct QuedadaTests {
         #expect(Formato.cuentaAtras(iso(-60), desde: ahora) == "ahora")
     }
 
+    @Test func calendarioHoyMientrasNoPaseLaHora() {
+        let ahora = Date(timeIntervalSince1970: 1_800_000_000)
+        let iso = { (s: Double) in ISO8601DateFormatter().string(from: ahora.addingTimeInterval(s)) }
+        #expect(Formato.aunNoHaPasado(iso(30 * 60), ahora: ahora))
+        #expect(!Formato.aunNoHaPasado(iso(-60), ahora: ahora))
+        #expect(!Formato.aunNoHaPasado(nil, ahora: ahora))
+    }
+
     @Test func diaDelRevelado() {
         // El servidor manda el día suelto ("2026-12-13"): nunca debe salir crudo.
         #expect(Formato.dia("2026-12-13") == "13 dic")
