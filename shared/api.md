@@ -72,6 +72,7 @@ type Presentacion = {
   porque: string, con_cafe: boolean, quedada_id?: string,
   pedida?: boolean         // v1.4: Bruno ya se lo ha pedido a Ana; solo aparece si es true, en la tarjeta de Ana (presentas) y en la de Bruno (recibes)
   otra?: PersonaRevelada   // ver la tabla de abajo
+  presenta?: PersonaRevelada // v1.4: solo en la tarjeta de Carla (te_presentan): quién la presenta (Ana), sin puesto ni empresa
 }
 // Quién es quién (decisión de Antonio, v1.4; vale sobre el plan de #55 y sobre la v1.3 de este fichero):
 //   Ana   = tiene a Carla en su red, quedó con Bruno.  papel `presentas`    ve a Carla en `otra` (nombre, foto, porqué) y decide presentar.

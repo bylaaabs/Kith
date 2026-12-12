@@ -95,6 +95,9 @@ test("(Task 10) Ana ve a Carla; Bruno solo el porqué; Carla nada hasta que Ana 
     assert.equal(deCarla.otra.nombre, nombreDe(BRUNO));
     assert.equal(deCarla.otra.puesto, "");
     assert.equal(deCarla.otra.empresa, "");
+    assert.equal(deCarla.presenta.id, ANA, "Carla sabe quién la presenta");
+    assert.equal(deCarla.presenta.nombre, nombreDe(ANA));
+    assert.equal(deCarla.presenta.puesto, "");
   } finally { await app.cerrar(); }
 });
 
