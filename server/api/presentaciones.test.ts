@@ -339,3 +339,26 @@ test("(v1.5) bloquear: la presentación desaparece para los tres, sus acciones d
     assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/bloquear`, otro, {})).status, 404);
   } finally { await app.cerrar(); }
 });
+
+test("(v1.5) bloquear cancela el café directo y, en propuesta, el sí automático de Carla ya no llega", async () => {
+  const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 30 });
+  try {
+    const s = await sugerida();
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
+    await esperar(150);
+    const qid = (await llamar("GET", "/api/presentaciones", tb)).json[0].quedada_id;
+    assert.ok(qid);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/bloquear`, tb, {})).json.ok, true);
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, tb)).json.estado, "cancelada");
+  } finally { await app.cerrar(); }
+  const t2 = await trio({ aceptaCarlaMs: 100 });
+  try {
+    const s = await t2.sugerida();
+    await t2.llamar("POST", `/api/presentaciones/${s.id}/presentar`, t2.ta, { con_cafe: true });
+    await t2.llamar("POST", `/api/presentaciones/${s.id}/bloquear`, t2.ta, {});
+    await esperar(300);
+    const fila = t2.app.db.prepare("SELECT estado, quedada_id FROM presentaciones WHERE id = ?").get(s.id) as any;
+    assert.equal(fila.estado, "rechazada");
+    assert.equal(fila.quedada_id, null);
+  } finally { await t2.app.cerrar(); }
+});

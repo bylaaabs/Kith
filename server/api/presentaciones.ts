@@ -177,14 +177,19 @@ export function montarPresentaciones(d: Deps) {
   }
 
   // Bloquear y denunciar desde una tarjeta: bloquea a la persona de la que trata (Ana y Bruno, a Carla; Carla, a Bruno),
-  // la presentación desaparece para los tres y nunca más sale otra entre ellos. Si Carla aún no había contestado, cuenta como un no.
+  // la presentación desaparece para los tres y nunca más sale otra entre ellos. Si Carla aún no había contestado, cuenta como un no
+  // (sea quien sea quien bloquea: así su "sí" automático de la demo ya no crea el café). Si ya había café directo, se cancela.
   // La denuncia queda en la base para revisarla a mano.
   function bloquear(yo: string, id: string, body: Fila) {
     const p = deLaPersona(id, yo);
     const bloqueado = yo === p.presentado ? p.a_quien : p.presentado;
-    if (p.estado === "propuesta" && yo === p.presentado) contestar(p.id, false);
     q("INSERT OR REPLACE INTO bloqueos (usuario, bloqueado, presentacion_id, denuncia, en) VALUES (?, ?, ?, ?, ?)")
       .run(yo, bloqueado, p.id, body.denuncia === false ? 0 : 1, ahora());
+    if (p.estado === "propuesta") contestar(p.id, false);
+    if (p.quedada_id) {
+      q(`UPDATE quedadas SET estado = 'cancelada', llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL, acepta_a = 0, acepta_b = 0
+         WHERE id = ? AND estado NOT IN ('cancelada', 'conectados')`).run(p.quedada_id);
+    }
     return { ok: true };
   }
 
