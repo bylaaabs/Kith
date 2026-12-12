@@ -1,0 +1,316 @@
+// Interfaz del motor que usa el servidor (shared/api.md, sección "Motor").
+// Las personas reales (U…) entran en el mismo motor: el servidor las pasa en `extra`.
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, type Relacion } from "./personas.ts";
+import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
+import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
+import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
+import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, esDemo, MODELO } from "./comun.ts";
+
+export type { PropuestaMotor, PerfilTexto, Etiquetas };
+export { CONFIG, esDemo };
+
+type Opciones = { extra?: PerfilTexto[]; usarClaude?: boolean; sinCache?: boolean };
+
+export function semanaISO(d = new Date()): string {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dia = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dia);
+  const inicio = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const n = Math.ceil(((t.getTime() - inicio.getTime()) / 86400000 + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(n).padStart(2, "0")}`;
+}
+
+// --- Comunidad -----------------------------------------------------------------------------
+const pesos = (): Pesos => leerJSON<Pesos>(rutaEstado("pesos.json"), {});
+
+// El servidor puede pasar su fuente (kit + usuarios reales de SQLite). Si no, solo el kit.
+export type Fuente = { personas: () => Persona[]; relaciones: Relacion[] };
+let fuente: Fuente | null = null;
+export function configurarFuente(f: Fuente): void {
+  fuente = f;
+}
+const relaciones = () => fuente?.relaciones ?? dataset().relaciones;
+
+function personasDe(extra: PerfilTexto[] = []): Persona[] {
+  const personas = fuente ? fuente.personas() : dataset().personas;
+  const reales = extra.map(desdePerfilTexto);
+  const ids = new Set(reales.map((p) => p.id));
+  return [...personas.filter((p) => !ids.has(p.id)), ...reales];
+}
+
+async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise<Comunidad> {
+  const personas = personasDe(extra);
+  const perfiles: Perfil[] = [];
+  for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
+  return crearComunidad(perfiles, relaciones(), pesos());
+}
+
+// --- Textos (porqués) con caché por pareja --------------------------------------------------
+const RUTA_TEXTOS = rutaCache("textos.json");
+const clavePar = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+let textos: Record<string, PropuestaMotor> | null = null;
+const tablaTextos = () => (textos ??= leerJSON<Record<string, PropuestaMotor>>(RUTA_TEXTOS, {}));
+
+function girar(p: PropuestaMotor, id: string): PropuestaMotor {
+  if (p.a === id) return p;
+  return { ...p, a: p.b, b: p.a, puntuacion_a: p.puntuacion_b, puntuacion_b: p.puntuacion_a, porque_para_a: p.porque_para_b, porque_para_b: p.porque_para_a };
+}
+
+async function explicar(par: Par, com: Comunidad, usarClaude: boolean, guardar = true): Promise<PropuestaMotor> {
+  const A = com.perfiles.get(par.a)!, B = com.perfiles.get(par.b)!;
+  const ya = tablaTextos()[clavePar(par.a, par.b)];
+  if (ya && (ya.fuente === "claude" || !usarClaude)) {
+    // Se revalida contra los perfiles actuales (un usuario puede haber cambiado su ficha).
+    const g = girar(ya, par.a);
+    if (verificarPar(g, A.persona, B.persona).ok) return g;
+  }
+  let p: PropuestaMotor;
+  if (usarClaude) {
+    try {
+      p = await explicarConClaude(par, A, B);
+    } catch (e) {
+      console.error(`[motor] Claude falló en ${par.a}-${par.b}: ${(e as Error).message}`);
+      p = propuestaPlantilla(par, A, B);
+    }
+  } else p = propuestaPlantilla(par, A, B);
+  if (guardar && p.fuente === "claude" && /^R/.test(par.a) && /^R/.test(par.b)) {
+    tablaTextos()[clavePar(par.a, par.b)] = p;
+    escribirJSON(RUTA_TEXTOS, tablaTextos());
+  }
+  return p;
+}
+
+async function enLotes<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < xs.length; i += n) out.push(...(await Promise.all(xs.slice(i, i + n).map(f))));
+  return out;
+}
+
+// --- API ------------------------------------------------------------------------------------
+export async function etiquetar(p: PerfilTexto | Persona | Record<string, unknown>): Promise<Etiquetas> {
+  return etiquetarPersona(aPersona(p as Record<string, unknown>));
+}
+
+type Semana = { semana: string; generado: string; fuente: "claude" | "plantilla"; propuestas: Record<string, PropuestaMotor[]> };
+const RUTA_SEMANA = rutaCache("semana.json");
+
+// Reparto de toda la comunidad. Cada lista va orientada: `a` es la persona de la clave.
+export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promise<Map<string, PropuestaMotor[]>> {
+  const usarClaude = opts.usarClaude ?? hayClaude();
+  const soloKit = !fuente || fuente.personas().every((p) => /^R\d+$/.test(p.id));
+  if (!usarClaude && !opts.extra?.length && !opts.sinCache && soloKit) {
+    const cache = leerJSON<Semana | null>(RUTA_SEMANA, null);
+    if (cache) {
+      const todas = new Map(Object.entries(cache.propuestas));
+      return new Map((ids ?? [...todas.keys()]).map((id) => [id, todas.get(id) ?? []]));
+    }
+  }
+  const com = await comunidad(opts.extra, usarClaude);
+  const todos = ids ?? [...com.perfiles.keys()];
+  let pares = todosLosPares(com, todos);
+  const hechas = new Map<string, PropuestaMotor>();
+
+  if (usarClaude) {
+    // Claude reordena los topK de cada persona; solo pasan los verificados, con su peso combinado.
+    const demanda = calcularDemanda(pares);
+    const elegidos = new Set<Par>();
+    const porPersona = new Map<string, Par[]>();
+    for (const p of pares) for (const id of [p.a, p.b]) porPersona.set(id, [...(porPersona.get(id) ?? []), p]);
+    for (const lista of porPersona.values()) lista.sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda)).slice(0, CONFIG.topK).forEach((p) => elegidos.add(p));
+    const explicadas = await enLotes([...elegidos], 8, async (par) => ({ par, prop: await explicar(par, com, true) }));
+    for (const { par, prop } of explicadas) hechas.set(clavePar(par.a, par.b), prop);
+    pares = explicadas.filter((x) => x.prop.verificada).map(({ par, prop }) => ({ ...par, h: prop.puntuacion }));
+  } else {
+    // Sin IA: la plantilla es instantánea, así que se verifica antes del reparto y solo entran las que pasan.
+    pares = pares.filter((par) => {
+      const prop = propuestaPlantilla(par, com.perfiles.get(par.a)!, com.perfiles.get(par.b)!);
+      const cache = tablaTextos()[clavePar(par.a, par.b)];
+      hechas.set(clavePar(par.a, par.b), cache?.fuente === "claude" ? girar(cache, par.a) : prop);
+      return prop.verificada;
+    });
+  }
+
+  const reparto = repartir(pares, todos);
+  const salida = new Map<string, PropuestaMotor[]>();
+  for (const [id, lista] of reparto.porPersona) {
+    const props: PropuestaMotor[] = [];
+    for (const par of lista) {
+      const k = clavePar(par.a, par.b);
+      if (!hechas.has(k)) hechas.set(k, await explicar(par, com, usarClaude));
+      props.push(girar(hechas.get(k)!, id));
+    }
+    salida.set(id, props);
+  }
+  return salida;
+}
+
+// Usuario nuevo, sin esperar a la semana: reglas para todos, Claude solo para el top.
+export async function proponerPara(id: string, opts: Opciones & { cuantas?: number; excluir?: string[] } = {}): Promise<PropuestaMotor[]> {
+  const usarClaude = opts.usarClaude ?? hayClaude();
+  const com = await comunidad(opts.extra, false);
+  const yo = com.perfiles.get(id);
+  if (!yo) throw new Error(`No conozco a ${id}: pásalo en extra`);
+  if (usarClaude && !/^R/.test(id)) yo.et = await etiquetarPersona(yo.persona, { usarClaude });
+  const excluir = new Set(opts.excluir ?? []);
+  const demanda = calcularDemanda(todosLosPares(com));
+  const candidatos = [...com.perfiles.values()]
+    .filter((o) => !excluir.has(o.persona.id))
+    .map((o) => mutuo(yo, o, com))
+    .filter((p): p is Par => !!p?.pasa)
+    .sort((x, y) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda));
+  const cuantas = opts.cuantas ?? CONFIG.capacidad;
+  const top = candidatos.slice(0, usarClaude ? cuantas + 2 : cuantas);
+  const props = await Promise.all(top.map((p) => explicar(orientar(p, id), com, usarClaude, false)));
+  return props.filter((p) => p.verificada).sort((x, y) => y.puntuacion - x.puntuacion).slice(0, cuantas).map((p) => girar(p, id));
+}
+
+// --- Señales: guarda y ajusta pesos por persona y etiqueta (Beta simple, por sentido) ---------
+type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido"; en?: string };
+const EFECTO: Record<Senal["tipo"], [number, number]> = { acepta: [0.5, 0], tap: [0.5, 0], servido: [1, 0], pasa: [0, 0.5], no_servido: [0, 1] };
+
+export function registrarSenal(s: Senal, extra: PerfilTexto[] = []): void {
+  const rutaS = rutaEstado("senales.json");
+  escribirJSON(rutaS, [...leerJSON<Senal[]>(rutaS, []), { ...s, en: s.en ?? new Date().toISOString() }]);
+  const porId = new Map(personasDe(extra).map((p) => [p.id, p]));
+  const de = porId.get(s.de), a = porId.get(s.a);
+  if (!de || !a) return;
+  const com = crearComunidad([{ persona: de, et: etiquetasRapidas(de) }, { persona: a, et: etiquetasRapidas(a) }], []);
+  const par = mutuo(com.perfiles.get(de.id)!, com.perfiles.get(a.id)!, com);
+  if (!par) return;
+  // Solo las etiquetas que de buscaba y a cubría: la valoración es de un sentido, no de la pareja.
+  const rutaB = rutaEstado("beta.json");
+  const beta = leerJSON<Record<string, Record<string, [number, number]>>>(rutaB, {});
+  const [da, db] = EFECTO[s.tipo];
+  const p = pesos();
+  for (const c of par.va.cubiertas) {
+    const e = c.busca.etiqueta as Etiqueta;
+    const [al, be] = beta[de.id]?.[e] ?? [0, 0];
+    (beta[de.id] ??= {})[e] = [al + da, be + db];
+    (p[de.id] ??= {})[e] = Math.round((0.5 + (al + da + 1) / (al + da + be + db + 2)) * 100) / 100; // 1 = neutro, entre 0,5 y 1,5
+  }
+  escribirJSON(rutaB, beta);
+  escribirJSON(rutaEstado("pesos.json"), p);
+}
+
+// --- Entrevista del alta (agente mínimo) --------------------------------------------------
+export type Turno = { quien: "agente" | "yo"; texto: string };
+export type ResultadoTurno = { pregunta?: string; terminado: boolean; perfil?: PerfilTexto };
+
+const GUION = [
+  "¿Qué estás buscando ahora mismo? Piensa en una persona concreta que te ayudaría.",
+  "¿Y en qué podrías echar tú una mano a otra persona? Lo que te sale fácil y a otros les cuesta.",
+  "Última: ¿cómo te gusta que te escriba alguien que no conoces para que le contestes?",
+];
+const PREVIA = "Antes de nada: ¿a qué te dedicas y en qué ciudad estás?";
+
+function trocear(texto: string): string[] {
+  return texto.split(/(?<=[.;])\s+|\s+y también\s+/).map((s) => s.trim().replace(/[.;]$/, "")).filter((s) => s.length > 3);
+}
+
+function entrevistaGuion(historial: Turno[], nova?: PerfilTexto | null): ResultadoTurno {
+  const guion = nova ? GUION : [PREVIA, ...GUION];
+  const respuestas = historial.filter((t) => t.quien === "yo").map((t) => t.texto.trim());
+  if (respuestas.length < guion.length) return { pregunta: guion[respuestas.length], terminado: false };
+  const r = nova ? ["", ...respuestas] : respuestas;
+  const [rolCiudad, busca, ofrece, regla] = r;
+  const ciudad = nova?.ciudad || (rolCiudad.match(/en ([A-ZÁÉÍÓÚ][\p{L} ]+)$/u)?.[1] ?? "");
+  return {
+    terminado: true,
+    perfil: {
+      id: nova?.id ?? "", nombre: nova?.nombre, rol: nova?.rol || rolCiudad.replace(/,? en [A-ZÁÉÍÓÚ][\p{L} ]+$/u, "").replace(/^(soy|trabajo como|trabajo de)\s+/i, ""),
+      nivel: nova?.nivel ?? "", ciudad, sector: nova?.sector, trayectoria: nova?.trayectoria, empresa: nova?.empresa,
+      busca: trocear(busca), ofrece: trocear(ofrece), regla,
+    },
+  };
+}
+
+const SalidaEntrevista = z.object({
+  terminado: z.boolean(),
+  pregunta: z.string(),
+  busca: z.array(z.string()),
+  ofrece: z.array(z.string()),
+  regla: z.string(),
+  rol: z.string(),
+  ciudad: z.string(),
+});
+const SISTEMA_ENTREVISTA = `Eres el agente de alta de una app que propone cafés a ciegas entre profesionales, solo si ganan los dos.
+Haces una mini entrevista por voz: 3 o 4 preguntas cortas en español, de una en una, para saber (1) qué busca ahora, (2) qué puede ofrecer a otros, (3) cómo le gusta que le escriban desconocidos. Si no tienes su perfil profesional, pregunta también a qué se dedica y en qué ciudad.
+Usa el perfil importado de Nova para no preguntar lo que ya sabes y para concretar ("veo que llevas años en pagos: ¿...?").
+Mientras falte algo: terminado=false y la siguiente pregunta (máximo 25 palabras). Cuando lo tengas o tras 4 respuestas: terminado=true, pregunta vacía, y busca/ofrece como frases cortas con las palabras de la persona, regla como su frase, rol y ciudad.`;
+
+export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | Record<string, unknown> | null): Promise<ResultadoTurno> {
+  // El servidor puede mandar el perfil con "puesto" en vez de "rol".
+  const n = nova as Record<string, unknown> | null | undefined;
+  const perfilNova: PerfilTexto | null = n ? { busca: [], ofrece: [], nivel: "", ...n, rol: String(n.rol ?? n.puesto ?? ""), ciudad: String(n.ciudad ?? ""), id: String(n.id ?? "") } as PerfilTexto : null;
+  if (!hayClaude()) return entrevistaGuion(historial, perfilNova);
+  try {
+    const contexto = perfilNova ? `Perfil importado de Nova: ${JSON.stringify({ rol: perfilNova.rol, nivel: perfilNova.nivel, ciudad: perfilNova.ciudad, sector: perfilNova.sector, trayectoria: perfilNova.trayectoria })}` : "Sin perfil de Nova.";
+    const conversacion = historial.map((t) => `${t.quien === "agente" ? "AGENTE" : "PERSONA"}: ${t.texto}`).join("\n") || "(todavía no ha empezado)";
+    const r = await new Anthropic().messages.parse({
+      model: MODELO,
+      max_tokens: 2000,
+      output_config: { effort: "low", format: zodOutputFormat(SalidaEntrevista) },
+      system: SISTEMA_ENTREVISTA,
+      messages: [{ role: "user", content: `${contexto}\n\n${conversacion}` }],
+    });
+    const o = r.parsed_output;
+    if (!o) throw new Error(`sin JSON (${r.stop_reason})`);
+    const respuestas = historial.filter((t) => t.quien === "yo").length;
+    if (!o.terminado && respuestas < 4 && o.pregunta.trim()) return { pregunta: o.pregunta.trim(), terminado: false };
+    return {
+      terminado: true,
+      perfil: {
+        id: perfilNova?.id ?? "", nombre: perfilNova?.nombre, rol: o.rol || perfilNova?.rol || "", nivel: perfilNova?.nivel ?? "",
+        ciudad: o.ciudad || perfilNova?.ciudad || "", sector: perfilNova?.sector, trayectoria: perfilNova?.trayectoria,
+        empresa: perfilNova?.empresa, busca: o.busca, ofrece: o.ofrece, regla: o.regla,
+      },
+    };
+  } catch (e) {
+    console.error(`[entrevista] Claude falló, sigo con el guion: ${(e as Error).message}`);
+    return entrevistaGuion(historial, perfilNova);
+  }
+}
+
+// --- Nova Recruiter: importar perfil en el alta ----------------------------------------------
+// Los datos reales de Nova van a estado/ (sin versionar). cache/nova-demo.json son perfiles inventados.
+function nivelPorAnos(anos: number | null): string {
+  if (anos == null) return "";
+  return anos < 3 ? "Junior" : anos < 7 ? "Intermedio" : anos < 15 ? "Senior" : "Director/a";
+}
+
+export async function importarNova(consulta: string): Promise<PerfilTexto | null> {
+  const clave = consulta.trim().toLowerCase();
+  const demo = leerJSON<PerfilTexto[]>(rutaCache("nova-demo.json"), []);
+  const deDemo = () => demo.find((p) => clave.includes((p.nombre ?? "").toLowerCase().split(" ")[0])) ?? demo[0] ?? null;
+  if (esDemo()) return deDemo();
+  const rutaN = rutaEstado("nova.json");
+  const cache = leerJSON<Record<string, PerfilTexto | null>>(rutaN, {});
+  if (clave in cache) return cache[clave];
+  try {
+    const { conectar } = await import("../nova/cliente.ts");
+    const { buscarFuera } = await import("../nova/buscar.ts");
+    const cliente = await conectar({ interactivo: false });
+    try {
+      const r = await Promise.race([
+        buscarFuera(cliente, consulta, 1, 0),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("Nova tarda más de 45 s")), 45_000).unref()),
+      ]);
+      const n = r.perfiles[0];
+      const perfil: PerfilTexto | null = n ? {
+        id: `NOVA-${n.profileId}`, nombre: n.nombre, rol: n.cargo || n.titular, nivel: nivelPorAnos(n.anos), ciudad: n.ciudad,
+        trayectoria: [n.titular, n.estudios].filter(Boolean).join(". "), empresa: n.empresa ?? undefined, busca: [], ofrece: [],
+      } : null;
+      escribirJSON(rutaN, { ...cache, [clave]: perfil });
+      return perfil;
+    } finally {
+      await cliente.close().catch(() => {});
+    }
+  } catch (e) {
+    console.error(`[nova] sin conexión con Nova Recruiter (${(e as Error).message}); el alta sigue sin importar`);
+    return null;
+  }
+}

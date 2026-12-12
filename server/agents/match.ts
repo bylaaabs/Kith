@@ -6,7 +6,8 @@ import { z } from "zod";
 import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
 import type { Candidato } from "./preseleccion.ts";
 
-export const MODELO = "claude-opus-5-5";
+export { MODELO } from "./comun.ts";
+import { MODELO } from "./comun.ts";
 
 const Cita = z.object({
   persona_id: z.string(),
@@ -41,7 +42,7 @@ function ficha(p: Persona, pistas: string[] = []): string {
   return `[${p.id}] ${p.nombre} · ${p.ciudad} · ${p.area} · ${p.seniority}\n${campos}${extra}`;
 }
 
-const normalizar = (s: string) =>
+export const normalizar = (s: string) =>
   s.toLowerCase().replace(/[“”«»"']/g, "").replace(/\s+/g, " ").trim().replace(/[.,;:]+$/, "");
 
 export function verificar(recs: z.infer<typeof Recomendacion>[], porId: Map<string, Persona>, idsValidos: Set<string>): Match[] {
@@ -75,4 +76,197 @@ export async function emparejar(quien: Persona, candidatos: Candidato[], cliente
 
   const porId = new Map([quien, ...candidatos.map((c) => c.persona)].map((p) => [p.id, p]));
   return verificar(respuesta.parsed_output.recomendaciones, porId, new Set(candidatos.map((c) => c.persona.id)));
+}
+
+// --- v1: porqués para los dos lados, verificador ampliado y plantilla sin IA -------------------
+import { normalizarTexto, nombreEtiqueta, type Etiqueta } from "./etiquetas.ts";
+import { armonica, type Par, type Perfil } from "./puntuacion.ts";
+import type { CampoCitable } from "./personas.ts";
+
+export type CitaMotor = { persona_id: string; campo: CampoCitable; texto: string; valida?: boolean };
+export type PropuestaMotor = {
+  a: string; b: string;
+  puntuacion: number; puntuacion_a: number; puntuacion_b: number;
+  porque_para_a: string; porque_para_b: string; pregunta: string;
+  citas: CitaMotor[];
+  verificada: boolean;
+  fuente: "claude" | "plantilla";
+  fallos?: string[];
+};
+type Textos = Pick<PropuestaMotor, "porque_para_a" | "porque_para_b" | "pregunta" | "citas">;
+
+const VACIAS_V = new Set("sobre entre desde hasta para porque donde cuando quien quiere puede tiene tienes buscas busca ofrece persona alguien gente otros otras mucho muchos todos todas tambien ademas puedes podria esta este estos estas".split(" "));
+const significativas = (s: string) => new Set(normalizarTexto(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !VACIAS_V.has(w)));
+
+// Nombres y empresas de las dos personas: nada de esto puede salir antes del tap.
+export function identificables(...ps: Persona[]): string[] {
+  const t = ps.flatMap((p) => [p.nombre.split(/\s+/)[0], ...p.historial.map((h) => h.empresa), p.empresaActual?.empresa ?? ""]);
+  return [...new Set(t.map((x) => x.trim()).filter((x) => x.length >= 3))];
+}
+const contiene = (texto: string, termino: string) =>
+  new RegExp(`(^|[^\\p{L}])${termino.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu").test(texto);
+export const esAnonimo = (texto: string, prohibidos: string[]) => !prohibidos.some((t) => contiene(texto, t));
+
+// Comprueba: (a) citas literales en su campo; (b) cada porqué habla del otro (cita suya y palabras de su ficha);
+// (c) nada identificable (nombre, empresa) antes del tap; (d) los dos porqués y la pregunta presentes.
+export function verificarPar(t: Textos, A: Persona, B: Persona): { ok: boolean; fallos: string[]; citas: CitaMotor[] } {
+  const fallos: string[] = [];
+  const porId = new Map([[A.id, A], [B.id, B]]);
+  const citas = t.citas.map((c) => {
+    const fuente = porId.get(c.persona_id)?.campos[c.campo] ?? "";
+    return { ...c, valida: c.texto.trim().length > 0 && normalizar(fuente).includes(normalizar(c.texto)) };
+  });
+  if (citas.some((c) => !c.valida)) fallos.push("cita que no está literal en su campo");
+  if (!t.porque_para_a?.trim() || t.porque_para_a.trim().length < 15) fallos.push("falta el porqué para A");
+  if (!t.porque_para_b?.trim() || t.porque_para_b.trim().length < 15) fallos.push("falta el porqué para B");
+  if (!t.pregunta?.trim()) fallos.push("falta la pregunta");
+  const hablaDe = (porque: string, otro: Persona) => {
+    const suyas = citas.filter((c) => c.valida && c.persona_id === otro.id);
+    if (!suyas.length) return false;
+    const material = significativas([...suyas.map((c) => c.texto), otro.campos.rol_actual].join(" "));
+    return [...significativas(porque)].some((w) => material.has(w));
+  };
+  if (!hablaDe(t.porque_para_a ?? "", B)) fallos.push("el porqué para A no habla de B");
+  if (!hablaDe(t.porque_para_b ?? "", A)) fallos.push("el porqué para B no habla de A");
+  const prohibidos = identificables(A, B);
+  const visibles = [t.porque_para_a, t.porque_para_b, t.pregunta, ...citas.map((c) => c.texto)].join(" \n ");
+  if (!esAnonimo(visibles, prohibidos)) fallos.push("sale un nombre o una empresa antes del tap");
+  return { ok: fallos.length === 0, fallos, citas };
+}
+
+const PREGUNTAS: Partial<Record<Etiqueta, string>> = {
+  mentoria: "¿Qué consejo te habría gustado recibir cuando estabas donde estoy yo ahora?",
+  empleo: "¿Qué miráis de verdad cuando contratáis a alguien para un puesto como el mío?",
+  talento: "¿Qué tendría que tener un proyecto para que te plantearas cambiar?",
+  entrevistas: "¿Qué pregunta de entrevista te pilló más desprevenido y cómo la contestarías hoy?",
+  revisar_cv: "Si tuvieras dos minutos con mi perfil, ¿qué es lo primero que cambiarías?",
+  presentaciones: "¿A quién de tu entorno crees que le interesaría lo que estoy haciendo?",
+  inversion: "¿Qué tiene que ver un inversor en los primeros diez minutos para seguir escuchando?",
+  asesoria_startup: "¿Qué decisión de tus primeros meses montando algo volverías a tomar sin dudar?",
+  clientes: "¿Cómo decidís en tu equipo a qué proveedor nuevo dar una oportunidad?",
+  partners: "¿Qué os falta hoy que os gustaría encontrar fuera de casa?",
+  cofundador: "¿Qué parte del proyecto no harías nunca solo?",
+  cambio_sector: "¿Qué fue lo más difícil de cambiar de sector y qué te sirvió de lo anterior?",
+  mudanza: "¿Qué te habría ahorrado meses cuando llegaste a la ciudad?",
+  internacional: "¿Qué valoran aquí que no valoraban donde trabajabas antes?",
+  aprender_sector: "¿Qué es lo que la gente de fuera no entiende de vuestro sector?",
+  liderazgo: "¿Qué cambió en tu forma de trabajar la primera vez que tuviste equipo?",
+  mirada_fresca: "¿Qué es lo primero que te chirría cuando ves cómo trabajamos los de más años?",
+  pares: "¿Qué estás probando tú ahora que te esté funcionando?",
+  conocer_ciudad: "¿Cuál es tu sitio para un café tranquilo por aquí?",
+  visibilidad: "¿Dónde te ha merecido más la pena contar lo que haces?",
+};
+
+// Porqués de plantilla a partir de las coberturas: siempre con citas literales y sin datos identificables.
+export function plantilla(par: Par, A: Perfil, B: Perfil): Textos {
+  const prohibidos = identificables(A.persona, B.persona);
+  const citas: CitaMotor[] = [];
+  const poner = (persona: Persona, c?: { campo: CampoCitable; texto: string }) => {
+    if (!c || !esAnonimo(c.texto, prohibidos) || citas.some((x) => x.persona_id === persona.id && x.texto === c.texto)) return undefined;
+    citas.push({ persona_id: persona.id, campo: c.campo, texto: c.texto });
+    return c.texto;
+  };
+  const VERBO: Partial<Record<CampoCitable, string>> = {
+    p22_tema_mentoria: "ofrece mentoría en esto", p22_puede_ayudar: "se ofrece para", rol_actual: "trabaja como",
+    trayectoria: "viene de aquí", p10_objetivos: "está en lo mismo", p11_conexiones_que_buscas: "busca justo esto",
+    p09_reto_profesional: "está con este reto",
+  };
+  const lado = (yo: Perfil, otro: Perfil, v: Par["va"]) => {
+    const top = v.cubiertas[0];
+    const rol = otro.persona.campos.rol_actual;
+    const rolCita = rol && esAnonimo(rol, prohibidos) ? { campo: "rol_actual" as CampoCitable, texto: rol } : undefined;
+    if (!top) return `Esta persona trabaja como ${rol.toLowerCase()} y puede abrirte otra mirada.`;
+    const deYo = poner(yo.persona, top.busca.cita);
+    // Para mentoría, mejor el tema concreto (P22) que la casilla marcada.
+    const tema22 = top.busca.etiqueta === "mentoria" && otro.persona.campos.p22_tema_mentoria
+      ? { campo: "p22_tema_mentoria" as CampoCitable, texto: otro.persona.campos.p22_tema_mentoria.split(/(?<=[.;])\s+/)[0].replace(/[.;]$/, "") } : undefined;
+    const elegida = [tema22, top.ofrece.cita, rolCita].find((c) => c && esAnonimo(c.texto, prohibidos));
+    const deOtro = poner(otro.persona, elegida);
+    const tema = nombreEtiqueta(top.busca.etiqueta).toLowerCase();
+    const segunda = v.cubiertas[1] ? ` (y ${nombreEtiqueta(v.cubiertas[1].busca.etiqueta).toLowerCase()})` : "";
+    const tuyo = deYo ? `: «${deYo}»` : "";
+    const suyo = deOtro && elegida ? `Esta persona ${VERBO[elegida.campo] ?? "lo cuenta así"}: «${deOtro}».` : `Esta persona trabaja como ${rol.toLowerCase()}.`;
+    const extra = v.extras.length ? ` Además, ${v.extras.join(" y ")}.` : "";
+    return `Buscas ${tema}${segunda}${tuyo}. ${suyo}${extra}`;
+  };
+  const porque_para_a = lado(A, B, par.va);
+  const porque_para_b = lado(B, A, par.vb);
+  const conPregunta = par.va.cubiertas.filter((c) => PREGUNTAS[c.busca.etiqueta]);
+  const n = Number(B.persona.id.replace(/\D/g, "")) || 0;
+  const tema = conPregunta.length ? conPregunta[n % Math.min(2, conPregunta.length)].busca.etiqueta : undefined;
+  return { porque_para_a, porque_para_b, pregunta: (tema && PREGUNTAS[tema]) || "¿En qué estás ahora que te esté costando más de lo que esperabas?", citas };
+}
+
+export function propuestaPlantilla(par: Par, A: Perfil, B: Perfil): PropuestaMotor {
+  const t = plantilla(par, A, B);
+  const v = verificarPar(t, A.persona, B.persona);
+  return {
+    a: par.a, b: par.b, puntuacion: par.h, puntuacion_a: par.sa, puntuacion_b: par.sb,
+    ...t, citas: v.citas, verificada: v.ok, fuente: "plantilla", ...(v.ok ? {} : { fallos: v.fallos }),
+  };
+}
+
+// --- Claude reordena: una llamada por pareja y sentido, dos pasadas con A y B cambiados ---------
+const SalidaPar = z.object({
+  puntuacion_a: z.number().int(),
+  puntuacion_b: z.number().int(),
+  porque_para_a: z.string(),
+  porque_para_b: z.string(),
+  pregunta: z.string(),
+  citas: z.array(z.object({ de: z.enum(["A", "B"]), campo: z.enum(CAMPOS_CITABLES), texto: z.string() })),
+});
+
+const SISTEMA_PAR = `Eres el motor de emparejamiento de una comunidad profesional: propone cafés a ciegas solo si ganan los dos.
+Recibes dos perfiles anónimos, A y B. Evalúa en cada sentido:
+- puntuacion_a (1-5): cuánto le aporta B a A, según lo que A busca. puntuacion_b (1-5): cuánto le aporta A a B.
+- porque_para_a: 1-2 frases dirigidas a A (de tú) que dicen qué le aporta B, mencionando algo concreto del perfil de B.
+- porque_para_b: igual, dirigido a B, sobre lo que le aporta A.
+- pregunta: lo primero que A puede preguntarle a B al sentarse, específica de los dos y que cumpla lo que B pide para contestar (p25_que_te_hace_contestar).
+- citas: LITERALES, copiadas carácter a carácter (4-20 palabras): al menos una de A y una de B, con el campo exacto.
+Prohibido antes del encuentro: nombres de personas y nombres de empresas, en cualquier texto. Sé honesto: si a un lado no le aporta, pon 1-2.
+Escribe en español neutro, sin adjetivos vacíos.`;
+
+function fichaAnonima(p: Persona): string {
+  const prohibidos = identificables(p);
+  const campos = CAMPOS_CITABLES.filter((c) => p.campos[c] && esAnonimo(p.campos[c], prohibidos)).map((c) => `  ${c}: ${p.campos[c]}`).join("\n");
+  return `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector ?? ""} · Ciudad: ${p.ciudad}\n${campos}`;
+}
+
+async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {
+  const r = await cliente.messages.parse({
+    model: MODELO,
+    max_tokens: 3000,
+    output_config: { effort: "low", format: zodOutputFormat(SalidaPar) },
+    system: SISTEMA_PAR,
+    messages: [{ role: "user", content: `PERSONA A:\n${fichaAnonima(A.persona)}\n\nPERSONA B:\n${fichaAnonima(B.persona)}\n\nCoincidencias que ve el motor: ${pistas}` }],
+  });
+  if (!r.parsed_output) throw new Error(`Sin JSON (stop_reason: ${r.stop_reason})`);
+  const o = r.parsed_output;
+  const citas = o.citas.map((c) => ({ persona_id: c.de === "A" ? A.persona.id : B.persona.id, campo: c.campo, texto: c.texto }));
+  return { ...o, citas };
+}
+
+const acotar = (n: number) => Math.min(5, Math.max(1, n));
+
+export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente = new Anthropic()): Promise<PropuestaMotor> {
+  const pistas = [
+    ...par.va.cubiertas.slice(0, 3).map((c) => `A busca ${nombreEtiqueta(c.busca.etiqueta)} y B lo ofrece`),
+    ...par.vb.cubiertas.slice(0, 3).map((c) => `B busca ${nombreEtiqueta(c.busca.etiqueta)} y A lo ofrece`),
+  ].join("; ") || "pocas";
+  const [p1, p2] = await Promise.all([pasada(A, B, pistas, cliente), pasada(B, A, pistas, cliente)]);
+  const llmA = (acotar(p1.puntuacion_a) + acotar(p2.puntuacion_b)) / 2;
+  const llmB = (acotar(p1.puntuacion_b) + acotar(p2.puntuacion_a)) / 2;
+  const opciones: Textos[] = [
+    { porque_para_a: p1.porque_para_a, porque_para_b: p1.porque_para_b, pregunta: p1.pregunta, citas: p1.citas },
+    { porque_para_a: p2.porque_para_b, porque_para_b: p2.porque_para_a, pregunta: p1.pregunta, citas: p2.citas },
+  ];
+  for (const t of opciones) {
+    const v = verificarPar(t, A.persona, B.persona);
+    if (v.ok) {
+      const puntuacion = 0.5 * par.h + 0.5 * armonica((llmA - 1) / 4, (llmB - 1) / 4);
+      return { a: par.a, b: par.b, puntuacion: Math.round(puntuacion * 1000) / 1000, puntuacion_a: llmA, puntuacion_b: llmB, ...t, citas: v.citas, verificada: true, fuente: "claude" };
+    }
+  }
+  // Ninguna pasada pasa el verificador: plantilla (con las puntuaciones de reglas).
+  return propuestaPlantilla(par, A, B);
 }

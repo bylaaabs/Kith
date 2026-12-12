@@ -1,25 +1,48 @@
-# server/agents/: Stream A (Antonio)
+# server/agents/: Stream A (Antonio) · motor de emparejamiento de Kith
 
-Motor de emparejamiento: a quién merece la pena conocer, por qué (con citas literales de las fichas) y la primera pregunta.
+Propone cafés a ciegas **solo si ganan los dos**: porqué para cada lado con citas literales, primera pregunta y reparto semanal de máx. 3 por persona. Pipeline de `docs/investigacion-matching.md` §5.
 
-## Cómo funciona
+## Piezas
 
-1. `personas.ts`: carga las 200 personas del kit (`resources/kit/`, no versionado) como fichas: qué busca (P9-P11), qué ofrece (P22), su regla para contestar (P25), empresas objetivo (P26), historial y relaciones.
-2. `preseleccion.ts`: sin IA. Puntúa a toda la sala: lo que uno busca frente al perfil del otro, empresa objetivo, misma ciudad, mentoría, si coincidieron en una empresa. Cada punto deja una pista.
-3. `match.ts`: Claude (`claude-opus-5-5`, salida JSON con esquema) elige el top 3 con porqué, citas literales, primera pregunta y cómo respeta la regla P25 del otro. Después `verificar()` comprueba sin IA que cada cita existe en el campo que dice; si alguna es inventada, la recomendación sale marcada.
+| Archivo | Qué hace |
+|---|---|
+| `personas.ts` | Carga las 200 del kit (`server/data/kit/` → `NOVA_KIT_DIR` → `resources/kit/`). `desdePerfilTexto` y `aPersona` meten a los usuarios reales (U…) en el mismo formato. |
+| `etiquetas.ts` | Paso 0. Taxonomía fija de 40 etiquetas (20 funcionales + 20 de área) en `busca` / `ofrece`, con prioridad 1-3 y cita literal. Claude etiqueta una vez por perfil (caché por id + hash en `cache/etiquetas.json`); sin clave, etiquetador por palabras clave. |
+| `puntuacion.ts` | Pasos 1-2. `s(A←B)` y `s(B←A)`, media armónica, mínimo por lado `τ = 0,25` (`KITH_TAU`), descarta a los que ya se conocen, suma si hay amigo de confianza en común o empresa objetivo (P26). |
+| `match.ts` | Paso 3-4. Claude reordena (una llamada por pareja y sentido, dos pasadas con A y B cambiados, se promedian) y escribe `porque_para_a`, `porque_para_b`, `pregunta` y citas. `verificarPar()`: citas literales en su campo, cada porqué habla del otro, nada identificable antes del tap (nombre, empresas), los dos porqués presentes. Si falla, plantilla sin IA (que también se verifica). |
+| `reparto.ts` | Paso 5. Rondas de emparejamiento voraz por peso conjunto, máx. 3, capacidad 2 para los más demandados, 0 si nadie encaja. |
+| `index.ts` | Interfaz de `shared/api.md`: `etiquetar`, `proponerSemana`, `proponerPara`, `turnoEntrevista`, `importarNova`, `registrarSenal`, `configurarFuente`. |
+| `bench.ts` | Banco de pruebas (#33): 4 motores, métricas y 120 pares a ciegas en `bench/`. |
+| `generar-cache.ts` | Regenera `cache/` (modo demo). |
+
+## Decisiones
+
+- **Puntuación por sentido**: mezcla de "o-ruidoso" (cubrir bien una necesidad importante ya vale) y fracción cubierta (que no gane quien ofrece de todo). Mentoría, empleo, entrevistas… de alguien de otro área valen ×0,25; un junior mentorizando a un senior, ×0,3. Distinta ciudad ×0,8 (no se descarta: hay ciudades con 1-2 personas).
+- **Los que ofrecen poco** (juniors, estudiantes): las reglas les dan valores "blandos" que sí ofrecen: `mirada_fresca` (la busca quien contrata o monta algo), `talento` (quien busca trabajo se lo ofrece a quien contrata), y etiquetas simétricas (`pares` entre gente del mismo nivel, `conocer_ciudad` en la misma ciudad, `cofundador`). Así dos juniors de la misma ciudad pasan τ entre sí (hay test).
+- **Por qué no Gale-Shapley**: el grafo no es bipartito y en "compañeros de piso" puede no haber emparejamiento estable; además buscamos valor conjunto y reparto justo, no estabilidad. El voraz por peso es una 1/2-aproximación del de peso máximo, instantáneo y explicable. En un voraz, `log(w)` da el mismo orden que `w`; la justicia sale de que cada ronda da como mucho 1 propuesta por persona, de `w' = w / (1 + 0,3·log(1 + demanda))` y de la capacidad 2 para el 5 % más demandado.
+- **Aprendizaje** (`registrarSenal`): Beta por persona y etiqueta, solo en el sentido de quien valora (acepta/tap +0,5, servido +1; pasa +0,5 y no_servido +1 al fallo). El multiplicador va de 0,5 a 1,5 sobre la prioridad. Señales y pesos en `estado/` (sin versionar).
+- **Nova Recruiter**: `importarNova` usa `server/nova/` (OAuth guardado con `node ../nova/login.ts`), con caché en `estado/nova.json` (datos reales, sin versionar). En modo demo devuelve perfiles inventados de `cache/nova-demo.json`.
+
+## Modo demo
+
+`DEMO=1` o sin `ANTHROPIC_API_KEY`: sin red ni Claude. Etiquetas, propuestas de la semana de las 200 (`cache/semana.json`) y entrevistas de ejemplo salen de `cache/` (versionado). Los usuarios reales se puntúan al momento con reglas y plantillas (~0,1 s). La entrevista sigue un guion fijo de 3 preguntas (4 sin perfil de Nova).
+
+**Estado actual de la caché: generada SIN IA** (no había clave en la máquina). Con clave: `ANTHROPIC_API_KEY=… node generar-cache.ts --forzar` (unas 200 llamadas de etiquetado + ~2 por pareja del top 6, en lotes de 8).
 
 ## Uso
 
 ```bash
 cd server/agents && npm install
-node cli.ts R007 --sin-claude   # solo la preselección, no gasta nada
-node cli.ts R007                # con Claude: hace falta ANTHROPIC_API_KEY (o `ant auth login`)
-npm test                        # pruebas del verificador
+npm test                         # verificador, reparto, puntuación, interfaz en modo demo
+node cli.ts R007 --sin-claude    # etiquetas, candidatos en los dos sentidos y propuestas de la semana
+node cli.ts R007                 # con Claude (ANTHROPIC_API_KEY)
+node bench.ts                    # bench/resultados.md y pares a ciegas
+node generar-cache.ts            # regenera cache/
 ```
 
 ## Pendiente
 
-- Probar la llamada a Claude (falta clave en el Mac de Antonio).
-- Modo demo: guardar resultados para cuando falle la red.
-- Nova Recruiter para "la persona que falta" fuera de la sala (`server/nova/`).
-- Banco de pruebas con las 200 personas (v1 → v2).
+- Generar la caché con Claude (etiquetas y porqués) y repetir el bench con esas etiquetas.
+- Valorar a ciegas `bench/pares-ciegos.md` (2 personas del equipo) y destapar `bench/clave.json`.
+- Revisar a mano la taxonomía con ~20 perfiles: el etiquetador por reglas es ruidoso (p. ej. "aprender" o "producto" en textos genéricos).
+- Exploración (1 de cada 5 propuestas entre las de más incertidumbre): no implementada.

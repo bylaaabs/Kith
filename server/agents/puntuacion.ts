@@ -1,0 +1,143 @@
+// Pasos 1-2: valor en cada sentido (lo que busca A frente a lo que ofrece B, y al revés) y valor mutuo.
+import type { Persona, Relacion } from "./personas.ts";
+import { esDominio, dominioDeArea, type Etiquetas, type Item, type Etiqueta } from "./etiquetas.ts";
+
+export const CONFIG = {
+  tau: Number(process.env.KITH_TAU ?? 0.25), // mínimo por lado: por debajo, la pareja no sale
+  penCiudad: 0.8,       // distinta ciudad: el café es en persona, cuenta menos (no se descarta: hay ciudades con 1-2 personas)
+  bonusEmpresa: 0.25,   // B trabaja en una empresa objetivo de A (P26)
+  bonusAval: 0.1,       // amigo de confianza en común
+  sinDominio: 0.25,      // mentoría, empleo... de alguien de otro área valen menos
+  topK: 6,              // candidatos por persona que pasan a Claude y que cuentan para la demanda
+  capacidad: 3,         // propuestas por semana
+  capEstrella: 2,       // capacidad de los más demandados
+  lambda: 0.3,          // penalización por demanda: w' = w / (1 + λ·log(1 + demanda))
+};
+export type Config = typeof CONFIG;
+
+export type Perfil = { persona: Persona; et: Etiquetas };
+// Pesos aprendidos por persona y etiqueta (registrarSenal): multiplicador de la prioridad, 1 = neutro.
+export type Pesos = Record<string, Partial<Record<Etiqueta, number>>>;
+
+export type Comunidad = {
+  perfiles: Map<string, Perfil>;
+  conocidos: Map<string, Set<string>>; // cualquier relación previa: no se proponen
+  confianza: Map<string, Set<string>>; // relaciones con confianza "Sí" para pedir ayuda
+  pesos: Pesos;
+};
+
+export function crearComunidad(perfiles: Perfil[], relaciones: Relacion[], pesos: Pesos = {}): Comunidad {
+  const conocidos = new Map<string, Set<string>>();
+  const confianza = new Map<string, Set<string>>();
+  const unir = (m: Map<string, Set<string>>, a: string, b: string) => {
+    if (!m.has(a)) m.set(a, new Set());
+    m.get(a)!.add(b);
+  };
+  for (const r of relaciones) {
+    unir(conocidos, r.a, r.b); unir(conocidos, r.b, r.a);
+    if (r.confianza === "Sí") { unir(confianza, r.a, r.b); unir(confianza, r.b, r.a); }
+  }
+  return { perfiles: new Map(perfiles.map((p) => [p.persona.id, p])), conocidos, confianza, pesos };
+}
+
+export type Cobertura = { busca: Item; ofrece: Item; valor: number };
+export type Valor = { s: number; cubiertas: Cobertura[]; extras: string[] };
+
+const PESO_OFRECE = { 1: 0.65, 2: 0.85, 3: 1 } as const;
+const DEPENDE_DOMINIO = new Set<Etiqueta>(["mentoria", "empleo", "talento", "entrevistas", "revisar_cv", "aprender_sector", "liderazgo"]);
+
+function dominios(items: Item[]): Set<Etiqueta> {
+  return new Set(items.filter((i) => esDominio(i.etiqueta)).map((i) => i.etiqueta));
+}
+
+const MEZCLA = 0.5;
+const nivel = (s: string) => (/junior|intermedio|estudiante/i.test(s) ? "junior" : "senior");
+
+// s(A←B) ∈ [0,1]: "o-ruidoso" sobre lo que busca A. Cubrir bien una necesidad importante ya vale mucho;
+// así quien busca una sola cosa (p. ej. un junior) no queda por debajo de τ por tener la lista corta.
+export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG): Valor {
+  // Áreas que le interesan a A: las que nombra al buscar; si no nombra ninguna, la suya.
+  const dObjetivo = dominios(A.et.busca);
+  const dA = dominioDeArea(A.persona.area);
+  if (!dObjetivo.size && dA) dObjetivo.add(dA);
+  const dB = dominios(B.et.ofrece);
+  const mismoDominio = [...dObjetivo].some((d) => dB.has(d));
+  const pesos = com.pesos[A.persona.id] ?? {};
+
+  const cubiertas: Cobertura[] = [];
+  let resto = 1, total = 0, cubierto = 0;
+  for (const b of A.et.busca) {
+    const imp = Math.min(1, (b.prioridad / 3) * (pesos[b.etiqueta] ?? 1));
+    total += imp;
+    const o = B.et.ofrece.find((x) => x.etiqueta === b.etiqueta);
+    if (!o) continue;
+    if (b.etiqueta === "conocer_ciudad" && A.persona.ciudad !== B.persona.ciudad) continue;
+    if (b.etiqueta === "pares" && nivel(A.persona.seniority) !== nivel(B.persona.seniority)) continue;
+    let cov = PESO_OFRECE[o.prioridad];
+    // Un mentor tiene que ir por delante: un junior mentorizando a un senior vale poco.
+    if (b.etiqueta === "mentoria" && nivel(B.persona.seniority) === "junior" && nivel(A.persona.seniority) === "senior") cov *= 0.3;
+    if (DEPENDE_DOMINIO.has(b.etiqueta) && !mismoDominio) cov *= b.etiqueta === "aprender_sector" ? 0 : cfg.sinDominio;
+    const v = imp * cov;
+    if (v <= 0) continue;
+    cubiertas.push({ busca: b, ofrece: o, valor: v });
+    resto *= 1 - v;
+    cubierto += v;
+  }
+  // Mezcla: o-ruidoso (una necesidad bien cubierta ya vale) y fracción cubierta (que no gane quien ofrece de todo).
+  let s = total > 0 ? MEZCLA * (1 - resto) + (1 - MEZCLA) * (cubierto / total) : 0;
+  const extras: string[] = [];
+  const empresa = B.persona.empresaActual;
+  if (empresa?.empresa_id && A.persona.empresasObjetivo.includes(empresa.empresa_id)) {
+    s += cfg.bonusEmpresa * (1 - s);
+    extras.push("trabaja en una de tus empresas objetivo");
+  }
+  const amigosA = com.confianza.get(A.persona.id);
+  const amigosB = com.confianza.get(B.persona.id);
+  if (amigosA && amigosB && [...amigosA].some((x) => amigosB.has(x))) {
+    s += cfg.bonusAval * (1 - s);
+    extras.push("tenéis una persona de confianza en común");
+  }
+  // Pocos datos del otro lado: penalización suave (como el 1/n de OkCupid).
+  if (B.et.ofrece.length <= 1) s *= 0.8;
+  return { s: Math.round(s * 1000) / 1000, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras };
+}
+
+export type Par = {
+  a: string; b: string;
+  sa: number; sb: number;   // s(A←B) y s(B←A)
+  h: number;                // media armónica (con penalización por ciudad)
+  pasa: boolean;            // min(sa, sb) ≥ τ
+  va: Valor; vb: Valor;
+};
+
+export const armonica = (x: number, y: number) => (x + y > 0 ? (2 * x * y) / (x + y) : 0);
+
+export function mutuo(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG): Par | null {
+  if (A.persona.id === B.persona.id) return null;
+  if (com.conocidos.get(A.persona.id)?.has(B.persona.id)) return null; // ya se conocen
+  const va = valor(A, B, com, cfg);
+  const vb = valor(B, A, com, cfg);
+  let h = armonica(va.s, vb.s);
+  if (A.persona.ciudad !== B.persona.ciudad) h *= cfg.penCiudad;
+  return {
+    a: A.persona.id, b: B.persona.id, sa: va.s, sb: vb.s, h: Math.round(h * 1000) / 1000,
+    pasa: Math.min(va.s, vb.s) >= cfg.tau, va, vb,
+  };
+}
+
+// Todos los pares válidos (los dos lados por encima de τ), una vez por pareja.
+export function todosLosPares(com: Comunidad, ids?: string[], cfg: Config = CONFIG): Par[] {
+  const lista = (ids ?? [...com.perfiles.keys()]).map((id) => com.perfiles.get(id)).filter((p): p is Perfil => !!p);
+  const pares: Par[] = [];
+  for (let i = 0; i < lista.length; i++)
+    for (let j = i + 1; j < lista.length; j++) {
+      const p = mutuo(lista[i], lista[j], com, cfg);
+      if (p?.pasa) pares.push(p);
+    }
+  return pares;
+}
+
+// Gira un par para que `a` sea la persona indicada.
+export function orientar(p: Par, id: string): Par {
+  return p.a === id ? p : { ...p, a: p.b, b: p.a, sa: p.sb, sb: p.sa, va: p.vb, vb: p.va };
+}

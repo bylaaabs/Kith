@@ -1,35 +1,45 @@
-// Uso: node server/agents/cli.ts R007 [--sin-claude]
-// Con --sin-claude solo enseña la preselección (no gasta nada).
+// Uso: node cli.ts R007 [--sin-claude]
+// Enseña las etiquetas, los mejores candidatos en los dos sentidos y las propuestas para esa persona.
+// Con --sin-claude (o sin clave, o DEMO=1) todo sale de reglas, plantillas y caché: no gasta nada.
 import Anthropic from "@anthropic-ai/sdk";
-import { cargarDataset } from "./personas.ts";
-import { preseleccionar } from "./preseleccion.ts";
-import { emparejar } from "./match.ts";
+import { dataset } from "./personas.ts";
+import { etiquetasRapidas, nombreEtiqueta } from "./etiquetas.ts";
+import { crearComunidad, mutuo, CONFIG, type Par } from "./puntuacion.ts";
+import { proponerPara, proponerSemana } from "./index.ts";
+import { hayClaude } from "./comun.ts";
 
 const [id = "R007", ...flags] = process.argv.slice(2);
-const { personas, relaciones } = cargarDataset();
+const usarClaude = hayClaude() && !flags.includes("--sin-claude");
+const { personas, relaciones } = dataset();
 const quien = personas.find((p) => p.id === id);
 if (!quien) { console.error(`No existe ${id} (hay ${personas.length} personas, R001-R200)`); process.exit(1); }
 
-console.log(`\n${quien.id} ${quien.nombre} · ${quien.ciudad}\nBusca: ${quien.campos.p11_conexiones_que_buscas}\n`);
-const candidatos = preseleccionar(quien, personas, relaciones);
-console.log(`Preselección (${candidatos.length}):`);
-for (const c of candidatos) console.log(`  ${c.persona.id} ${c.persona.nombre} (${c.puntos} pts) · ${c.pistas.join(" | ")}`);
+const et = etiquetasRapidas(quien);
+const lista = (xs: typeof et.busca) => xs.map((i) => `${nombreEtiqueta(i.etiqueta)} (${i.prioridad})`).join(", ");
+console.log(`\n${quien.id} · ${quien.campos.rol_actual} · ${quien.seniority} · ${quien.ciudad}   [etiquetas: ${et.fuente}]`);
+console.log(`Busca:  ${lista(et.busca)}`);
+console.log(`Ofrece: ${lista(et.ofrece)}`);
 
-if (flags.includes("--sin-claude")) process.exit(0);
+const com = crearComunidad(personas.map((p) => ({ persona: p, et: etiquetasRapidas(p) })), relaciones);
+const yo = com.perfiles.get(id)!;
+const pares = personas.map((p) => mutuo(yo, com.perfiles.get(p.id)!, com)).filter((p): p is Par => !!p);
+const validos = pares.filter((p) => p.pasa).sort((x, y) => y.h - x.h);
+console.log(`\nPares con los dos lados ≥ τ=${CONFIG.tau}: ${validos.length} de ${pares.length} (descartados los que ya se conocen)`);
+for (const p of validos.slice(0, 6)) console.log(`  ${p.b} · ${com.perfiles.get(p.b)!.persona.campos.rol_actual.slice(0, 40).padEnd(40)} para ti ${p.sa.toFixed(2)} · para el otro ${p.sb.toFixed(2)} · conjunto ${p.h.toFixed(2)}`);
 
 try {
-  const matches = await emparejar(quien, candidatos);
-  console.log(`\nTop ${matches.length} de Claude:`);
-  for (const m of matches) {
-    const p = personas.find((x) => x.id === m.persona_id)!;
-    console.log(`\n→ ${p.id} ${p.nombre} · ${p.campos.rol_actual} ${m.verificada ? "[citas verificadas]" : "[OJO: alguna cita no está en la ficha]"}`);
-    console.log(`  Por qué: ${m.porque}`);
-    for (const c of m.citas) console.log(`    ${c.valida ? "✓" : "✗"} ${c.persona_id}.${c.campo}: "${c.texto}"`);
-    console.log(`  Primera pregunta: ${m.primera_pregunta}`);
-    console.log(`  Su regla: ${m.como_respeta_su_regla}`);
+  const semana = (await proponerSemana([id], { usarClaude: false })).get(id) ?? [];
+  const props = usarClaude ? await proponerPara(id, { usarClaude: true }) : semana;
+  console.log(`\nPropuestas ${usarClaude ? "con Claude (ahora)" : "de la semana (reparto, sin IA)"}: ${props.length}${props.length ? "" : " (esta semana nadie te aporta de verdad)"}`);
+  for (const p of props) {
+    console.log(`\n→ ${p.b} · conjunto ${p.puntuacion} [${p.fuente}${p.verificada ? ", verificada" : `, NO verificada: ${p.fallos?.join("; ")}`}]`);
+    console.log(`  Para ti:      ${p.porque_para_a}`);
+    console.log(`  Para el otro: ${p.porque_para_b}`);
+    console.log(`  Pregunta:     ${p.pregunta}`);
+    for (const c of p.citas) console.log(`    ${c.valida ? "✓" : "✗"} ${c.persona_id}.${c.campo}: "${c.texto}"`);
   }
 } catch (e) {
-  if (e instanceof Anthropic.AuthenticationError) console.error("\nFalta la clave de Claude: ant auth login o ANTHROPIC_API_KEY");
+  if (e instanceof Anthropic.AuthenticationError) console.error("\nFalta la clave de Claude: ANTHROPIC_API_KEY (o usa --sin-claude)");
   else if (e instanceof Anthropic.RateLimitError) console.error("\nLímite de uso de la API, prueba en un minuto");
   else if (e instanceof Anthropic.APIError) console.error(`\nError de la API ${e.status}: ${e.message}`);
   else console.error(`\n${(e as Error).message}`);
