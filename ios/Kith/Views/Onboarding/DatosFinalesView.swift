@@ -5,8 +5,11 @@ import SwiftUI
 /// Solo usa tokens que ya existen en `Theme` (el rediseño de Ángel los cambiará de valor sin tocar este archivo).
 /// Los helpers de tipografía y el color de error son privados hasta que `Theme` traiga `display/body` y `error`.
 struct DatosFinalesView: View {
-    /// Se llama con el nombre y el correo ya limpios. Si lanza, se enseña un aviso suave y se puede reintentar.
+    /// Se llama con el nombre y el correo ya limpios. Solo guarda: NO debe navegar (la salida se anima después).
+    /// Si lanza, se enseña un aviso suave y se puede reintentar.
     let onEnviar: (_ nombre: String, _ email: String) async throws -> Void
+    /// Se llama cuando la animación de salida ha terminado. Aquí es donde quien llama cambia de pantalla.
+    let onTerminado: () -> Void
 
     @State private var nombre: String
     @State private var email: String
@@ -22,14 +25,21 @@ struct DatosFinalesView: View {
 
     private enum Campo { case nombre, email }
 
-    init(onEnviar: @escaping (_ nombre: String, _ email: String) async throws -> Void) {
-        self.init(nombre: "", email: "", enviando: false, errorEnvio: nil, intentado: false, onEnviar: onEnviar)
+    init(
+        onEnviar: @escaping (_ nombre: String, _ email: String) async throws -> Void,
+        onTerminado: @escaping () -> Void = {}
+    ) {
+        self.init(
+            nombre: "", email: "", enviando: false, errorEnvio: nil, intentado: false,
+            onEnviar: onEnviar, onTerminado: onTerminado
+        )
     }
 
     /// Para las previews: permite arrancar en un estado concreto.
     fileprivate init(
         nombre: String, email: String, enviando: Bool, errorEnvio: String?, intentado: Bool,
-        onEnviar: @escaping (_ nombre: String, _ email: String) async throws -> Void
+        onEnviar: @escaping (_ nombre: String, _ email: String) async throws -> Void,
+        onTerminado: @escaping () -> Void = {}
     ) {
         _nombre = State(initialValue: nombre)
         _email = State(initialValue: email)
@@ -37,6 +47,7 @@ struct DatosFinalesView: View {
         _errorEnvio = State(initialValue: errorEnvio)
         _intentado = State(initialValue: intentado)
         self.onEnviar = onEnviar
+        self.onTerminado = onTerminado
     }
 
     // MARK: Validación local
@@ -44,7 +55,8 @@ struct DatosFinalesView: View {
     private var nombreLimpio: String { nombre.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var emailLimpio: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var emailValido: Bool { Self.correoValido(emailLimpio) }
-    private var puedeEnviar: Bool { !nombreLimpio.isEmpty && emailValido && !enviando && !saliendo }
+    private var completo: Bool { !nombreLimpio.isEmpty && emailValido }
+    private var puedeEnviar: Bool { completo && !enviando && !saliendo }
 
     /// a@b.co sí, a@b no. Sin espacios, una sola @, dominio con punto y extensión de 2 letras o más.
     private static func correoValido(_ texto: String) -> Bool {
@@ -61,6 +73,12 @@ struct DatosFinalesView: View {
         guard !emailLimpio.isEmpty || intentado else { return nil }
         guard !emailValido, foco != .email || intentado else { return nil }
         return emailLimpio.isEmpty ? "Escribe tu correo para seguir." : "Revisa el correo, parece que le falta algo."
+    }
+
+    /// Igual que el del correo: solo sale tras intentar enviar o al dejar el campo con algo escrito.
+    private var mensajeNombre: String? {
+        guard nombreLimpio.isEmpty, intentado || (foco != .nombre && !nombre.isEmpty) else { return nil }
+        return "Dinos cómo te llamamos."
     }
 
     // MARK: Cuerpo
@@ -106,7 +124,7 @@ struct DatosFinalesView: View {
         .animation(.smooth(duration: 0.25), value: saliendo)
         .sensoryFeedback(.success, trigger: exito)
         .sensoryFeedback(.error, trigger: fallo)
-        .sensoryFeedback(.selection, trigger: puedeEnviar)
+        .sensoryFeedback(.selection, trigger: completo) { antes, ahora in !antes && ahora }
         .task {
             aparecio = true
             try? await Task.sleep(for: .milliseconds(450))
@@ -118,25 +136,38 @@ struct DatosFinalesView: View {
 
     /// Dos puntos (tú y la otra persona) que se acercan cuando los datos están completos.
     private var puntos: some View {
-        let completo = !nombreLimpio.isEmpty && emailValido
-        return HStack(spacing: completo ? -14 : 8) {
-            Circle().fill(Theme.surface2).frame(width: 40, height: 40)
+        HStack(spacing: completo ? 4 : 12) {
             Circle().fill(Theme.accent).frame(width: 40, height: 40)
+            // El otro, en blanco (provisional: Theme.textPrimary hasta que exista Theme.encaje).
+            Circle().fill(Theme.textPrimary).frame(width: 40, height: 40)
         }
-        .animation(reduceMotion ? .easeIn(duration: 0.2) : .spring(duration: 0.6, bounce: 0.25), value: completo)
+        // Sin rebote y sin solaparse: la fusión se reserva para el match.
+        .animation(reduceMotion ? .easeIn(duration: 0.2) : .spring(duration: 0.6, bounce: 0), value: completo)
         .accessibilityHidden(true)
     }
 
     private var campos: some View {
         VStack(alignment: .leading, spacing: 20) {
-            campo(titulo: "Tu nombre", orden: 3) {
-                TextField("Cómo te llaman", text: $nombre)
-                    .textContentType(.givenName)
-                    .textInputAutocapitalization(.words)
-                    .submitLabel(.next)
-                    .focused($foco, equals: .nombre)
-                    .onSubmit { foco = .email }
+            VStack(alignment: .leading, spacing: 8) {
+                campo(titulo: "Tu nombre", orden: 3, hayError: mensajeNombre != nil) {
+                    TextField("Cómo te llaman", text: $nombre)
+                        .textContentType(.givenName)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.next)
+                        .focused($foco, equals: .nombre)
+                        .onSubmit {
+                            if nombreLimpio.isEmpty { intentado = true } else { foco = .email }
+                        }
+                }
+                if let mensajeNombre {
+                    Text(mensajeNombre)
+                        .font(Self.cuerpo(13, .medium))
+                        .foregroundStyle(Self.error)
+                        .transition(.opacity.combined(with: .offset(y: -4)))
+                        .accessibilityLabel("Error en el nombre. \(mensajeNombre)")
+                }
             }
+            .animation(.smooth(duration: 0.24), value: mensajeNombre)
             VStack(alignment: .leading, spacing: 8) {
                 campo(titulo: "Tu correo", orden: 4, hayError: mensajeCorreo != nil) {
                     TextField("tu@correo.com", text: $email)
@@ -200,8 +231,10 @@ struct DatosFinalesView: View {
                         .contentTransition(.opacity)
                 }
             }
-            .buttonStyle(.kithPrimary)
-            .disabled(!puedeEnviar)
+            .buttonStyle(BotonDatosStyle(activo: puedeEnviar || enviando))
+            // Enviando no usa .disabled: el botón sigue en azul lleno y solo ignora los toques.
+            .disabled(!puedeEnviar && !enviando)
+            .allowsHitTesting(!enviando)
             .accessibilityHint(puedeEnviar ? "" : "Escribe tu nombre y un correo válido para activarlo")
         }
         .animation(.smooth(duration: 0.24), value: enviando)
@@ -226,6 +259,8 @@ struct DatosFinalesView: View {
                 try await onEnviar(nombre, correo)
                 exito += 1
                 saliendo = true
+                try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 250))
+                onTerminado()
             } catch {
                 fallo += 1
                 errorEnvio = "No hemos podido guardarlo. Comprueba la conexión y prueba otra vez."
@@ -243,6 +278,21 @@ struct DatosFinalesView: View {
         return .system(estilo).weight(peso)
     }
     private static let error = Color(red: 1, green: 0.42, blue: 0.447) // #FF6B72, 7,6:1 sobre el fondo
+}
+
+/// Botón principal de esta pantalla. Activo: azul con texto oscuro. Inactivo: superficie y texto secundario,
+/// para que se lea que existe aunque falte algo (el estilo común lo deja casi invisible).
+private struct BotonDatosStyle: ButtonStyle {
+    let activo: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(activo ? Theme.onAccent : Theme.textSecondary)
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .background(activo ? Theme.accent : Theme.surface2, in: .capsule)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
 }
 
 private extension View {
