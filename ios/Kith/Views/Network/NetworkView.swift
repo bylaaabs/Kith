@@ -134,6 +134,7 @@ private struct ConnectionRow: View {
                 Text("\(conexion.donde) · \(Formato.dia(conexion.cuando))")
                     .font(.kithDato(12, .medium, relativeTo: .caption)).foregroundStyle(Theme.pizarra)
                     .lineLimit(1).minimumScaleFactor(0.7)
+                ComunidadChip(comunidad: conexion.comunidad, prefijo: "Os conocisteis en").padding(.top, 4)
             }
             Spacer(minLength: 0)
             if conexion.servido == nil {

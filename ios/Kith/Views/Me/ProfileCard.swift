@@ -25,6 +25,20 @@ struct ProfileCard: View {
                     Text([usuario.puesto, usuario.empresa, usuario.ciudad].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.kithTexto(15))
                         .foregroundStyle(Theme.pizarra)
+                    let comunidades = usuario.comunidades.compactMap(ComunidadChip.texto)
+                    if !comunidades.isEmpty {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                ForEach(comunidades, id: \.self) { ComunidadChip(comunidad: $0) }
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(comunidades, id: \.self) { ComunidadChip(comunidad: $0) }
+                            }
+                        }
+                        .padding(.top, 6)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("Tus comunidades: \(comunidades.joined(separator: ", "))")
+                    }
                 }
                 Spacer(minLength: 0)
             }
