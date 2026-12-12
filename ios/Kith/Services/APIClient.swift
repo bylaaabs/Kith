@@ -30,6 +30,8 @@ nonisolated struct APIClient: KithService {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
+            // Con token, un 401 es la sesión. En el alta (sin token) es Apple y se enseña su mensaje.
+            if status == 401, token != nil, path != "/api/alta" { throw KithError.sesionCaducada }
             if let err = try? KithJSON.decoder().decode(ErrorServidor.self, from: data) {
                 throw KithError.servidor(err.error)
             }

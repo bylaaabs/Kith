@@ -142,6 +142,13 @@ final class AppModel {
         selectedTab = .propuestas
     }
 
+    /// El servidor ya no reconoce el token: se sale con un aviso suave. El borrador del alta se queda.
+    func caducarSesion() {
+        guard token != nil else { return }
+        cerrarSesion()
+        errorMessage = KithError.sesionCaducada.localizedDescription
+    }
+
     /// Llama al servidor. Los errores se muestran en una alerta (salvo `silencioso`) y devuelve `nil`.
     /// Si no responde reintenta `reintentos` veces y marca `sinServidor` (aviso con Reintentar).
     @discardableResult
@@ -163,6 +170,8 @@ final class AppModel {
                 }
                 sinServidor = true
                 if !silencioso { errorMessage = "No hay conexión con el servidor. Revisa la wifi y Yo › Servidor." }
+            } catch KithError.sesionCaducada {
+                caducarSesion()
             } catch is CancellationError {
             } catch {
                 if !silencioso { errorMessage = error.localizedDescription }

@@ -66,10 +66,13 @@ nonisolated enum KithError: LocalizedError, Sendable {
     case servidor(String)
     case sinRespuesta
     case urlInvalida
+    /// 401 con sesión: el token ya no vale (base de datos nueva o sesión cerrada en el servidor).
+    case sesionCaducada
 
     var errorDescription: String? {
         switch self {
         case .servidor(let texto): texto
+        case .sesionCaducada: "Tu sesión ha caducado. Vuelve a entrar y seguimos donde lo dejaste."
         case .sinRespuesta: "El servidor no responde."
         case .urlInvalida: "La URL del servidor no es válida."
         }
