@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node server/api/index.ts",
     "demo": "DEMO=1 node server/api/index.ts",
+    "demo:dos": "ATAJOS_DEMO=1 node server/api/index.ts",
     "tunel": "node scripts/tunel.ts",
     "test": "KITH_MOTOR=stub node --test \"server/api/*.test.ts\"",
     "test:motor": "node scripts/dependencias.ts && node --test \"server/agents/*.test.ts\"",
@@ -17,6 +18,7 @@
     "bench": "node server/agents/bench.ts",
     "prestart": "node scripts/dependencias.ts",
     "predemo": "node scripts/dependencias.ts",
+    "predemo:dos": "node scripts/dependencias.ts",
     "pretest": "node scripts/dependencias.ts"
   }
 }

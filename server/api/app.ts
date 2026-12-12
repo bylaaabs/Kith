@@ -393,7 +393,37 @@ export async function crearApp(o: Opciones = {}) {
     generando.set(yo, tarea);
     tarea.catch((e) => console.warn(`[propuestas] no se pudieron precalcular para ${yo}: ${(e as Error).message}`)); // si falla, GET lo reintenta
   }
+  // Demo con dos iPhone (solo con atajos): quien se da de alta con el mismo número al final del nombre
+  // («Ángel Martín 1», «Álvaro Carpintero 1») recibe al otro como primera carta de la tirada, con el porqué del motor.
+  // Desde ahí todo es el flujo real: aceptar los dos, quedada, juntar los iPhone o agitar.
+  const parejasEnCurso = new Set<string>();
+  const numeroDemo = (nombre: unknown) => String(nombre ?? "").trim().match(/\s(\d{1,3})$/)?.[1];
+  async function parejaDemo(yo: string) {
+    if (!cfg.atajosDemo) return;
+    const u = usuario(yo);
+    const n = u && !u.kit ? numeroDemo(u.nombre) : undefined;
+    if (!n) return;
+    const semana = semanaISO(ahora());
+    const otros = (q("SELECT id, nombre FROM usuarios WHERE kit = 0 AND id != ?").all(yo) as Fila[]).filter((f) => numeroDemo(f.nombre) === n);
+    for (const { id: otro } of otros as { id: string }[]) {
+      const clave = clavePar(yo, otro);
+      if (parejasEnCurso.has(clave)) continue;
+      const ya = q("SELECT 1 FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL").get(yo, otro, otro, yo, semana);
+      if (ya) continue;
+      parejasEnCurso.add(clave);
+      try {
+        const id = insertarPropuesta(await contenidoPar(yo, otro));
+        // Primera de la tirada para los dos: antes que cualquier otra propuesta de la semana.
+        const primera = (q("SELECT MIN(creada) AS m FROM propuestas WHERE (a IN (?, ?) OR b IN (?, ?)) AND semana = ? AND evento IS NULL").get(yo, otro, yo, otro, semana) as Fila).m as number;
+        q("UPDATE propuestas SET creada = ? WHERE id = ?").run(Math.min(primera, ahora()) - 1, id);
+      } finally {
+        parejasEnCurso.delete(clave);
+      }
+    }
+  }
+
   async function asegurarSemana(yo: string) {
+    await parejaDemo(yo);
     const semana = semanaISO(ahora());
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;

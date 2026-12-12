@@ -2,6 +2,16 @@
 
 iPhone del equipo: 13 en adelante. El 13 tiene flecha con UWB directo; del 14 en adelante la flecha necesita la ayuda de cámara (moved el móvil un poco al abrir Buscar hasta que aparezca).
 
+## Demo de dos personas desde cero (Álvaro y Ángel)
+
+1. En el Mac: `npm run reset` y `npm run demo:dos`. Es el servidor real con atajos (`ATAJOS_DEMO=1`): `/api/salud` debe dar `demo: false` y `atajos: true`. Con `npm run demo` no vale, porque simula el encuentro con un solo móvil.
+2. Cada uno hace el alta en su iPhone con su nombre y **el mismo número al final**: «Ángel Martín 1» y «Álvaro Carpintero 1». Para repetir sin borrar la base, usad otro número («… 2»).
+3. En cuanto el segundo termina el alta, el servidor os empareja: sois la primera carta de la tirada de los dos, con el porqué del motor. Si el primero ya estaba en Hoy, la carta le aparece sola en unos 4 s.
+4. Aceptáis los dos: match y quedada con el sitio y la hora que propone Kith. El primero que acepta va solo a Quedadas cuando acepta el segundo.
+5. Los dos aceptáis la propuesta de Kith (o uno la cambia y el otro la confirma). Después, «He llegado» en los dos y los pasos 3 a 10 de abajo: juntar los iPhone, revelado y agitar en el evento.
+
+## Prueba completa
+
 1. **Preparación**
    - Mac enchufado y awaaake activo. Borrar `server/data/kith.db` (o `npm run reset`) y arrancar el servidor de la demo.
    - `/api/salud` debe dar `demo: false`.

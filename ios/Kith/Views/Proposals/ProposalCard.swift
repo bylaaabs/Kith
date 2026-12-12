@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Una propuesta de la tirada: la carta dentro de un sobre abierto, con el sello de Poso.
 /// Sin porcentajes: el porqué va en una frase. El porqué largo va en una hoja.
 struct ProposalCard: View {
     let propuesta: Propuesta
@@ -10,7 +9,13 @@ struct ProposalCard: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            SobreCarta(selloAplastado: busy) { carta }
+            ScrollView {
+                carta.padding(.bottom, 24)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .background(.white, in: .rect(cornerRadius: Theme.cardRadius))
+            .clipShape(.rect(cornerRadius: Theme.cardRadius))
+            .shadow(color: Theme.noche.opacity(0.12), radius: 16, y: 8)
             acciones
         }
     }
@@ -100,13 +105,13 @@ struct ProposalCard: View {
                         .shadow(color: Theme.noche.opacity(0.18), radius: 14, y: 6)
                 }
                 .buttonStyle(.softPlain)
-                .accessibilityLabel("Pasar")
+                .accessibilityLabel("Ahora no")
                 .accessibilityHint("Puedes deshacerlo unos segundos después")
                 Button { onAnswer(true) } label: {
                     if busy {
                         ProgressView().tint(Theme.noche)
                     } else {
-                        Label("Aceptar el café", systemImage: "cup.and.saucer.fill")
+                        Label("Quiero conocerte", systemImage: "cup.and.saucer.fill")
                     }
                 }
                 .buttonStyle(BotonBlancoKith())
@@ -137,94 +142,6 @@ private struct AporteTexto: View {
             .padding(.horizontal, 12)
             .frame(minHeight: 32)
             .background(Theme.hielo, in: .capsule)
-    }
-}
-
-/// Sobre abierto sobre fondo azul: forro azul hondo, la carta dentro y el frente blanco con el sello de Poso.
-/// La carta sube al aparecer (solo transform). Con «Reducir movimiento» está ya en su sitio.
-struct SobreCarta<Carta: View>: View {
-    var selloAplastado = false
-    @ViewBuilder var carta: () -> Carta
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dentro = false
-
-    private let solapa: CGFloat = 52
-    private let bolsillo: CGFloat = 92
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            SolapaAbierta().fill(Theme.azul700).frame(height: solapa)
-            RoundedRectangle(cornerRadius: 20).fill(Theme.azul700).padding(.top, solapa - 1)
-            ScrollView {
-                carta().padding(.bottom, bolsillo + 8)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
-            .background(Color.white, in: .rect(cornerRadius: 14))
-            .padding(.horizontal, 12)
-            .padding(.top, solapa + 8)
-            .offset(y: dentro || reduceMotion ? 0 : 9)
-            .clipShape(Rectangle())
-            frente
-        }
-        .onAppear {
-            guard !dentro else { return }
-            withAnimation(.easeInOut(duration: 1.15).delay(0.1)) { dentro = true }
-        }
-    }
-
-    private var frente: some View {
-        ZStack(alignment: .top) {
-            FrenteSobre(corte: 0.42).fill(Color.white)
-            BordeV(corte: 0.42).stroke(Theme.cielo, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-            PosoView(size: 64)
-                .scaleEffect(selloAplastado ? 0.9 : 1)
-                .animation(.spring(duration: 0.3, bounce: 0.35), value: selloAplastado)
-                .offset(y: bolsillo * 0.42 - 32)
-        }
-        .frame(height: bolsillo)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-    }
-
-    nonisolated private struct SolapaAbierta: Shape {
-        func path(in r: CGRect) -> Path {
-            var p = Path()
-            p.move(to: CGPoint(x: r.width * 0.02, y: r.height))
-            p.addLine(to: CGPoint(x: r.width * 0.5, y: 0))
-            p.addLine(to: CGPoint(x: r.width * 0.98, y: r.height))
-            p.closeSubpath()
-            return p
-        }
-    }
-
-    /// Frente del sobre: borde de arriba en V, esquinas de abajo redondas.
-    nonisolated private struct FrenteSobre: Shape {
-        var corte: CGFloat
-        func path(in r: CGRect) -> Path {
-            let radio: CGFloat = 20
-            var p = Path()
-            p.move(to: CGPoint(x: r.minX, y: r.minY))
-            p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * corte))
-            p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - radio))
-            p.addArc(center: CGPoint(x: r.maxX - radio, y: r.maxY - radio), radius: radio, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: CGPoint(x: r.minX + radio, y: r.maxY))
-            p.addArc(center: CGPoint(x: r.minX + radio, y: r.maxY - radio), radius: radio, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
-            p.closeSubpath()
-            return p
-        }
-    }
-
-    nonisolated private struct BordeV: Shape {
-        var corte: CGFloat
-        func path(in r: CGRect) -> Path {
-            var p = Path()
-            p.move(to: CGPoint(x: r.minX + 2, y: r.minY + 1))
-            p.addLine(to: CGPoint(x: r.midX, y: r.minY + r.height * corte))
-            p.addLine(to: CGPoint(x: r.maxX - 2, y: r.minY + 1))
-            return p
-        }
     }
 }
 

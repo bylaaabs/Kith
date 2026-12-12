@@ -64,7 +64,7 @@ struct ProposalsView: View {
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
             .animation(.smooth, value: pasadaReciente?.id)
-            .toolbar(.hidden, for: .navigationBar)
+            .barraKith()
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }
@@ -83,6 +83,7 @@ struct ProposalsView: View {
             .task { await cargar() }
             .task(id: esperando) { await vigilarAceptadas() }
             .task(id: pasadaReciente?.id) { await caducarDeshacer() }
+            .task { await vigilarCartasNuevas() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
             .onChange(of: scenePhase) { _, fase in if fase == .active { Task { await cargar() } } }
@@ -169,28 +170,27 @@ struct ProposalsView: View {
             .simultaneousGesture(deslizarArriba(p))
     }
 
-    /// Deslizar el sobre hacia arriba = "Aceptar el café". Solo desde la solapa o el frente del sobre:
+    /// Deslizar hacia arriba = "Quiero conocerte". Solo desde la fila de botones, bajo la carta:
     /// la carta tiene su propio scroll y leerla no puede aceptar el café por accidente.
     private func deslizarArriba(_ p: Propuesta) -> some Gesture {
         DragGesture(minimumDistance: 24)
             .onChanged { v in
-                guard p.estado == .pendiente, busy == nil, desdeElSobre(v.startLocation),
+                guard p.estado == .pendiente, busy == nil, desdeLosBotones(v.startLocation),
                       abs(v.translation.height) > abs(v.translation.width) * 1.5 else { return }
                 arrastre = v.translation.height
             }
             .onEnded { v in
-                let acepta = p.estado == .pendiente && busy == nil && desdeElSobre(v.startLocation)
+                let acepta = p.estado == .pendiente && busy == nil && desdeLosBotones(v.startLocation)
                     && v.translation.height < -140 && abs(v.translation.height) > abs(v.translation.width) * 1.5
                 withAnimation(.spring(duration: 0.35)) { arrastre = 0 }
                 if acepta { Task { await responder(p, acepta: true) } }
             }
     }
 
-    /// Solapa (arriba, 60 pt) o frente del sobre (los 92 pt sobre los botones, que ocupan 56 + 16).
-    private func desdeElSobre(_ punto: CGPoint) -> Bool {
+    /// La fila de "Ahora no" y "Quiero conocerte" (56 pt de alto) más el hueco de 16 pt que la separa de la carta.
+    private func desdeLosBotones(_ punto: CGPoint) -> Bool {
         guard altoTarjeta > 0 else { return false }
-        let botones: CGFloat = 72, frente: CGFloat = 92
-        return punto.y < 60 || (punto.y > altoTarjeta - botones - frente && punto.y < altoTarjeta - botones)
+        return punto.y > altoTarjeta - 72
     }
 
     /// Fin de la tirada: empuja fuera de la app, no a seguir mirando.
@@ -380,6 +380,21 @@ struct ProposalsView: View {
         if nueva.estado == .match {
             huboMatch = true
             mostrarMatch(nueva)
+        }
+    }
+
+    /// Demo con dos iPhone (atajos activos): la carta de la otra persona llega cuando termina su alta.
+    /// Mientras Hoy está abierto se mira cada 4 s y solo se toca la tirada si hay cartas nuevas.
+    private func vigilarCartasNuevas() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(4))
+            guard app.atajosDemo, busy == nil, salida == nil, matchCon == nil, let actual = semana,
+                  let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
+            let antes = Set(actual.propuestas.map(\.id))
+            let nuevas = s.propuestas.filter { !antes.contains($0.id) }
+            guard !nuevas.isEmpty else { continue }
+            aplicar(s)
+            if let primera = nuevas.first(where: { $0.estado == .pendiente }) { withAnimation(.snappy) { pagina = primera.id } }
         }
     }
 
