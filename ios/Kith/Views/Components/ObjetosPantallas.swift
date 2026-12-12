@@ -8,6 +8,7 @@ struct BarraTapada: View {
     var fraccion: CGFloat = 0.62
     var alto: CGFloat = 14
     var color: Color = Theme.noche
+    var etiqueta = "Tapado. Se sabe al acabar el café"
 
     var body: some View {
         Color.clear
@@ -18,11 +19,12 @@ struct BarraTapada: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel("Tapado. Se sabe al acabar el café")
+            .accessibilityLabel(etiqueta)
     }
 }
 
 /// "Con:" seguido de la barra. Una sola fila, para el ticket y para la carta.
+/// Directamente sobre `FondoKith`, `tinta` tiene que ser `.white`.
 struct ConTapado: View {
     var tinta: Color = Theme.pizarra
     var fraccion: CGFloat = 0.62
@@ -56,13 +58,14 @@ struct DosTazas: View {
 /// Dos trozos pegados (`arriba` y `abajo`) forman las muescas laterales.
 nonisolated struct TrozoTicket: Shape {
     var arriba: Bool
-    var radio: CGFloat = 20
+    var radio: CGFloat = 28  // Theme.cardRadius (aquí no se puede leer: la forma es nonisolated)
     var muesca: CGFloat = 12
 
     func path(in r: CGRect) -> Path {
         let base = UnevenRoundedRectangle(
             topLeadingRadius: arriba ? radio : 0, bottomLeadingRadius: arriba ? 0 : radio,
-            bottomTrailingRadius: arriba ? 0 : radio, topTrailingRadius: arriba ? radio : 0
+            bottomTrailingRadius: arriba ? 0 : radio, topTrailingRadius: arriba ? radio : 0,
+            style: .continuous
         ).path(in: r)
         let y = arriba ? r.maxY : r.minY
         let izquierda = Path(ellipseIn: CGRect(x: r.minX - muesca, y: y - muesca, width: muesca * 2, height: muesca * 2))
@@ -146,8 +149,10 @@ struct SecundarioSobreClaro: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.noche)
             .background(Theme.hielo, in: .capsule)
-            .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(.capsule)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, pulsado in pulsado }
     }
 }
 
@@ -172,5 +177,104 @@ struct CargandoSobre: View {
         .onAppear { respira = true }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(texto)
+    }
+}
+
+/// Cerrar sobre el azul: una x blanca en un círculo de cristal.
+struct BotonCerrarCristal: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.kith(.headline))
+                .foregroundStyle(.white)
+                .frame(width: Theme.minTouch, height: Theme.minTouch)
+                .kithGlass(in: Circle())
+        }
+        .buttonStyle(.softPlain)
+        .accessibilityLabel("Cerrar")
+    }
+}
+
+/// El estallido de la marca en el pico del revelado: 12 gotas blancas que salen del centro y se apagan.
+/// Sin confeti de colores. Con «Reducir movimiento» no se dibuja.
+struct EstalloGotas: View {
+    let trigger: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let gotas = 12
+
+    var body: some View {
+        if reduceMotion {
+            EmptyView()
+        } else {
+            ZStack {
+                ForEach(0..<Self.gotas, id: \.self) { i in
+                    gota(i)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func gota(_ i: Int) -> some View {
+        let angulo = Double(i) * 30 + 8
+        let tamano = CGFloat(8 + (i * 5) % 9)
+        let distancia = 90 + Double((i * 37) % 61)
+        let rad = angulo * .pi / 180
+        let dx = cos(rad) * distancia
+        let dy = sin(rad) * distancia
+        // En reposo el progreso vale 1: invisible. Al dispararse va de 0 a 1 con salida suave.
+        return KithArtwork(mark: .drop)
+            .fill(.white)
+            .frame(width: tamano, height: tamano * 1.25)
+            .rotationEffect(.degrees(angulo + 90))
+            .keyframeAnimator(initialValue: 1.0, trigger: trigger) { vista, progreso in
+                let t = 1 - pow(1 - progreso, 3)
+                vista
+                    .scaleEffect(0.4 + 0.6 * t)
+                    .opacity(progreso >= 1 ? 0 : 0.9 * (1 - t))
+                    .offset(x: dx * t, y: dy * t)
+            } keyframes: { _ in
+                LinearKeyframe(0, duration: 0)
+                LinearKeyframe(1, duration: 0.9)
+            }
+    }
+}
+
+/// Onda expansiva del pico: un aro blanco que crece y se apaga en 0,6 s. Sin «Reducir movimiento» no sale.
+struct OndaExpansiva: View {
+    let trigger: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Onda {
+        var escala = 0.3
+        var opacidad = 0.0
+    }
+
+    var body: some View {
+        if reduceMotion {
+            EmptyView()
+        } else {
+            Circle()
+                .strokeBorder(.white, lineWidth: 3)
+                .frame(width: 120, height: 120)
+                .keyframeAnimator(initialValue: Onda(), trigger: trigger) { aro, onda in
+                    aro.scaleEffect(onda.escala).opacity(onda.opacidad)
+                } keyframes: { _ in
+                    KeyframeTrack(\.escala) {
+                        LinearKeyframe(0.3, duration: 0)
+                        CubicKeyframe(3, duration: 0.6)
+                    }
+                    KeyframeTrack(\.opacidad) {
+                        LinearKeyframe(1, duration: 0)
+                        CubicKeyframe(0, duration: 0.6)
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
