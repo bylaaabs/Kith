@@ -1,0 +1,4 @@
+// Equipo de firma. Para usar otro sin tocar el repo, crea Config/Signing.local.xcconfig
+// con DEVELOPMENT_TEAM = <tu equipo> (está en .gitignore).
+DEVELOPMENT_TEAM = 3862GT8D5W
+#include? "Signing.local.xcconfig"

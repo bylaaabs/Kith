@@ -1,0 +1,173 @@
+import Foundation
+import Testing
+@testable import Kith
+
+struct ContractDecodingTests {
+    private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        try KithJSON.decoder().decode(type, from: Data(json.utf8))
+    }
+
+    @Test func propuestasSemana() throws {
+        let json = """
+        { "semana": "2026-W50", "nadie_encaja": false, "propuestas": [{
+            "id": "P1",
+            "otro": { "rol": "Product Lead en logística", "nivel": "Senior", "ciudad": "Madrid", "sector": "Logística", "distancia_km": 1.2 },
+            "porque_para_ti": "a", "porque_para_el_otro": "b", "pregunta": "¿c?",
+            "citas": [{ "campo": "experiencia", "texto": "4 años" }],
+            "estado": "match", "quedada_id": "Q1", "semana": "2026-W50" }] }
+        """
+        let s = try decode(PropuestasSemana.self, json)
+        #expect(s.nadieEncaja == false)
+        let p = try #require(s.propuestas.first)
+        #expect(p.otro.distanciaKm == 1.2)
+        #expect(p.porqueParaElOtro == "b")
+        #expect(p.estado == .match)
+        #expect(p.quedadaId == "Q1")
+        #expect(p.citas.first?.campo == "experiencia")
+    }
+
+    @Test func quedadaConLocales() throws {
+        let json = """
+        { "id": "Q1", "propuesta_id": "P1",
+          "otro": { "rol": "r", "nivel": "Mid", "ciudad": "Madrid", "sector": "s" },
+          "locales": [{ "id": "L1", "nombre": "Café Comercial", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
+                        "patrocinado": true, "oferta": "-20 %", "lat": 40.4, "lon": -3.7 }],
+          "estado": "llegado", "yo_llegado": true, "otro_llegado": true, "otro_ni_token": "QUJD", "pregunta": "¿?" }
+        """
+        let q = try decode(Quedada.self, json)
+        #expect(q.estado == .llegado)
+        #expect(q.otroNiToken == "QUJD")
+        #expect(q.locales.first?.minutosB == 7)
+        #expect(q.locales.first?.patrocinado == true)
+        #expect(q.local == nil)
+        #expect(q.otro.distanciaKm == nil)
+    }
+
+    @Test func tapYConexion() throws {
+        let json = """
+        { "estado": "conectados", "conexion": { "id": "C1",
+          "otra": { "id": "R112", "nombre": "Lucía Ferrer", "puesto": "Product Lead", "empresa": "Paack", "ciudad": "Madrid" },
+          "donde": "Café Comercial", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
+        """
+        let r = try decode(RespuestaTap.self, json)
+        #expect(r.estado == .conectados)
+        #expect(r.conexion?.otra.nombre == "Lucía Ferrer")
+        #expect(r.conexion?.servido == nil)
+        #expect(r.conexion?.origen == .quedada)
+    }
+
+    @Test func sesionYUsuario() throws {
+        let json = """
+        { "token": "t", "usuario": { "id": "R007", "nombre": "Marta", "puesto": "PD", "empresa": "X", "ciudad": "Madrid",
+          "busca": ["a"], "ofrece": ["b"], "regla": "c", "nova_importado": true } }
+        """
+        let s = try decode(Sesion.self, json)
+        #expect(s.usuario.novaImportado)
+        #expect(s.usuario.fotoUrl == nil)
+    }
+
+    @Test func eventoNulo() throws {
+        #expect(try decode(Evento?.self, "null") == nil)
+        let e = try decode(Evento?.self, #"{ "id": "E1", "nombre": "Hack", "lugar": "Nova", "asistentes": 38 }"#)
+        #expect(e?.asistentes == 38)
+    }
+
+    @Test func peticionesEnSnakeCase() throws {
+        struct In: Encodable { let personaId: String; let niToken: String?; let localId: String }
+        let data = try KithJSON.encoder().encode(In(personaId: "R007", niToken: "x", localId: "L1"))
+        let s = String(decoding: data, as: UTF8.self)
+        #expect(s.contains("\"persona_id\""))
+        #expect(s.contains("\"ni_token\""))
+        #expect(s.contains("\"local_id\""))
+    }
+}
+
+struct ShakeDetectorTests {
+    @Test func tresPicosRapidosSonUnAgitado() {
+        var d = ShakeDetector()
+        var fired = false
+        for (i, t) in [0.0, 0.1, 0.2, 0.3, 0.4, 0.5].enumerated() {
+            fired = d.add(magnitude: i.isMultiple(of: 2) ? 2.5 : 0.2, at: t) || fired
+        }
+        #expect(fired)
+    }
+
+    @Test func movimientoSuaveNoDispara() {
+        var d = ShakeDetector()
+        var fired = false
+        for i in 0..<100 { fired = d.add(magnitude: 0.6, at: Double(i) * 0.02) || fired }
+        #expect(!fired)
+    }
+
+    @Test func picosSeparadosNoDisparan() {
+        var d = ShakeDetector()
+        var fired = false
+        for t in stride(from: 0.0, to: 6.0, by: 1.0) {
+            fired = d.add(magnitude: 2.5, at: t) || fired
+            fired = d.add(magnitude: 0.1, at: t + 0.05) || fired
+        }
+        #expect(!fired)
+    }
+
+    @Test func esperaEntreAgitados() {
+        var d = ShakeDetector()
+        func burst(_ start: Double) -> Bool {
+            var f = false
+            for k in 0..<4 {
+                f = d.add(magnitude: 2.5, at: start + Double(k) * 0.1) || f
+                f = d.add(magnitude: 0.1, at: start + Double(k) * 0.1 + 0.05) || f
+            }
+            return f
+        }
+        #expect(burst(0))
+        #expect(!burst(0.6))      // dentro de la pausa
+        #expect(burst(3))
+    }
+}
+
+struct TapDetectorTests {
+    private func run(_ samples: [Float?]) -> [Bool] {
+        var d = TapDetector()
+        return samples.map { d.update(distance: $0) }
+    }
+
+    @Test func necesitaDosLecturasCerca() {
+        #expect(run([0.5, 0.05, 0.04]) == [false, false, true])
+    }
+
+    @Test func unaLecturaLejosReinicia() {
+        #expect(run([0.05, 0.3, 0.05, nil, 0.05]) == [false, false, false, false, false])
+    }
+
+    @Test func tapManualSinUWB() {
+        #expect(TapDetector.manualTap(peerConnected: true, confirmed: true))
+        #expect(!TapDetector.manualTap(peerConnected: false, confirmed: true))
+    }
+
+    @Test func flechaYTexto() {
+        #expect(abs(Bearing.arrowAngle(x: 0, y: 0, z: -1)) < 0.001)
+        #expect(Bearing.text(angle: Bearing.arrowAngle(x: 1, y: 0, z: 0)) == "a tu derecha")
+        #expect(Bearing.text(angle: Bearing.arrowAngle(x: -1, y: 0, z: 0)) == "a tu izquierda")
+        #expect(Bearing.text(angle: Bearing.arrowAngle(x: 0, y: 0, z: 1)) == "detrás de ti")
+    }
+}
+
+struct DemoServiceTests {
+    @Test func flujoCompletoSinServidor() async throws {
+        let demo = DemoService()
+        let semana = try await demo.propuestas()
+        #expect(semana.propuestas.count == 3)
+        let p = try await demo.responder(propuesta: "P1", acepta: true)
+        #expect(p.estado == .match)
+        let qid = try #require(p.quedadaId)
+        var q = try await demo.proponer(quedada: qid, localId: "L1", hora: "2026-12-13T09:00:00Z")
+        #expect(q.estado == .confirmada)
+        q = try await demo.llegado(quedada: qid, niToken: nil)
+        #expect(q.otroLlegado)
+        let tap = try await demo.tap(con: "R112")
+        #expect(tap.estado == .conectados)
+        #expect(tap.conexion?.otra.nombre == "Lucía Ferrer")
+        let red = try await demo.red()
+        #expect(red.first?.id == tap.conexion?.id)
+    }
+}

@@ -1,0 +1,254 @@
+import Foundation
+
+/// Servidor falso en memoria: la app entera funciona sin red. Perfiles inventados.
+actor DemoService: KithService {
+    private var usuario = DemoData.usuario
+    private var semana = DemoData.semana
+    private var propuestas = DemoData.propuestas
+    private var quedadas: [Quedada] = []
+    private var conexiones = DemoData.conexiones
+    private var turnos = 0
+    private var tapPendiente: (con: String, en: Date)?
+
+    func salud() async throws -> Salud { Salud(ok: true, demo: true, version: "demo-local") }
+
+    func entrarDemo(personaId: String) async throws -> Sesion {
+        try await pausa()
+        return Sesion(token: "demo-\(personaId)", usuario: usuario)
+    }
+
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?) async throws -> Sesion {
+        try await pausa()
+        if !nombre.isEmpty { usuario.nombre = nombre }
+        return Sesion(token: "demo-\(appleUser)", usuario: usuario)
+    }
+
+    func turno(historial: [TurnoEntrevista]) async throws -> RespuestaTurno {
+        try await pausa(0.6)
+        let respuestas = historial.filter { $0.quien == .yo }.map(\.texto)
+        let preguntas = DemoData.preguntasEntrevista
+        if respuestas.count < preguntas.count {
+            return RespuestaTurno(pregunta: preguntas[respuestas.count], terminado: false, usuario: nil)
+        }
+        if let busca = respuestas.first, !busca.isEmpty { usuario.busca = [busca] }
+        if respuestas.count > 1, !respuestas[1].isEmpty { usuario.ofrece = [respuestas[1]] }
+        if respuestas.count > 2, !respuestas[2].isEmpty { usuario.regla = respuestas[2] }
+        return RespuestaTurno(
+            pregunta: "Listo. Esta semana te busco a tres personas con las que ganéis los dos.",
+            terminado: true, usuario: usuario)
+    }
+
+    func yo() async throws -> Usuario { usuario }
+
+    func repaso(texto: String) async throws -> Usuario {
+        try await pausa()
+        let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !t.isEmpty { usuario.busca = [t] }
+        return usuario
+    }
+
+    func propuestas() async throws -> PropuestasSemana {
+        try await pausa(0.3)
+        let visibles = propuestas.filter { $0.estado != .pasada && $0.estado != .caducada }
+        return PropuestasSemana(semana: semana, propuestas: visibles, nadieEncaja: visibles.isEmpty)
+    }
+
+    func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta {
+        try await pausa(0.4)
+        guard let i = propuestas.firstIndex(where: { $0.id == id }) else { throw KithError.servidor("Esa propuesta ya no existe.") }
+        if !acepta {
+            propuestas[i].estado = .pasada
+            return propuestas[i]
+        }
+        // En la demo, la otra persona ya había aceptado: hay match al momento.
+        let p = propuestas[i]
+        let qid = "Q-\(p.id)"
+        propuestas[i].estado = .match
+        propuestas[i].quedadaId = qid
+        if !quedadas.contains(where: { $0.id == qid }) {
+            quedadas.append(Quedada(
+                id: qid, propuestaId: p.id, otro: p.otro, locales: DemoData.locales,
+                local: nil, hora: nil, propuestaPorMi: nil, estado: .eligiendo,
+                yoLlegado: false, otroLlegado: false, otroNiToken: nil, pregunta: p.pregunta))
+        }
+        return propuestas[i]
+    }
+
+    func quedadas() async throws -> [Quedada] { quedadas }
+
+    func quedada(id: String) async throws -> Quedada {
+        guard let q = quedadas.first(where: { $0.id == id }) else { throw KithError.servidor("No encuentro esa quedada.") }
+        return q
+    }
+
+    func proponer(quedada id: String, localId: String, hora: String) async throws -> Quedada {
+        try await pausa(0.4)
+        let i = try indice(id)
+        quedadas[i].local = quedadas[i].locales.first { $0.id == localId }
+        quedadas[i].hora = hora
+        quedadas[i].propuestaPorMi = true
+        // La otra persona confirma enseguida en la demo.
+        quedadas[i].estado = .confirmada
+        return quedadas[i]
+    }
+
+    func confirmar(quedada id: String) async throws -> Quedada {
+        let i = try indice(id)
+        quedadas[i].estado = .confirmada
+        return quedadas[i]
+    }
+
+    func llegado(quedada id: String, niToken: String?) async throws -> Quedada {
+        try await pausa(0.3)
+        let i = try indice(id)
+        quedadas[i].yoLlegado = true
+        quedadas[i].otroLlegado = true
+        quedadas[i].estado = .llegado
+        return quedadas[i]
+    }
+
+    func tap(con otroId: String) async throws -> RespuestaTap {
+        try await pausa(0.6)
+        // `con` puede ser el id del otro o el de la quedada (contrato v1.1).
+        let persona = DemoData.personas[otroId] ?? DemoData.personaPorDefecto(id: otroId)
+        let quedada = quedadas.first { $0.id == otroId } ?? quedadas.first { $0.estado == .llegado }
+        let conexion = Conexion(
+            id: "C-\(UUID().uuidString.prefix(6))", otra: persona,
+            donde: quedada?.local?.nombre ?? "En persona",
+            cuando: ISO8601DateFormatter().string(from: .now),
+            pregunta: quedada?.pregunta ?? "¿En qué estás trabajando ahora mismo?",
+            servido: nil, origen: quedada == nil ? .encuentro : .quedada)
+        if let quedada, let i = quedadas.firstIndex(where: { $0.id == quedada.id }) {
+            quedadas[i].estado = .conectados
+        }
+        conexiones.insert(conexion, at: 0)
+        return RespuestaTap(estado: .conectados, conexion: conexion)
+    }
+
+    func red() async throws -> [Conexion] { conexiones }
+
+    func valorar(conexion id: String, servido: Bool) async throws -> Conexion {
+        guard let i = conexiones.firstIndex(where: { $0.id == id }) else { throw KithError.servidor("No encuentro esa conexión.") }
+        conexiones[i].servido = servido
+        return conexiones[i]
+    }
+
+    func eventoActual() async throws -> Evento? { DemoData.evento }
+
+    func checkin(evento id: String) async throws { try await pausa(0.3) }
+
+    func sala(evento id: String) async throws -> Sala { Sala(propuestas: DemoData.sala) }
+
+    func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar {
+        try await pausa(0.8)
+        let p = DemoData.sala[0]
+        return RespuestaAgitar(otro: p.otro, propuesta: p)
+    }
+
+    func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo {
+        let p = try await responder(propuesta: "P1", acepta: match)
+        return ParejaDemo(propuestaId: p.id, quedadaId: p.quedadaId)
+    }
+
+    // MARK: - Ayudas
+
+    private func indice(_ id: String) throws -> Int {
+        guard let i = quedadas.firstIndex(where: { $0.id == id }) else { throw KithError.servidor("No encuentro esa quedada.") }
+        return i
+    }
+
+    private func pausa(_ s: Double = 0.4) async throws {
+        try await Task.sleep(for: .seconds(s))
+    }
+}
+
+nonisolated enum DemoData {
+    static let personaDemoId = "R007"
+    static let semana = "2026-W50"
+
+    static let usuario = Usuario(
+        id: "R007", nombre: "Marta Ruiz", puesto: "Product Designer", empresa: "ex-Glovo", ciudad: "Madrid",
+        fotoUrl: nil,
+        busca: ["Pasar a producto en una startup de logística"],
+        ofrece: ["Diseño de producto y research con usuarios"],
+        regla: "Directa y por la mañana", novaImportado: true)
+
+    static let preguntasEntrevista = [
+        "Ya sé de dónde vienes. Ahora dime: ¿qué buscas estos próximos meses?",
+        "Perfecto. ¿Y en qué podrías ayudar tú a otros?",
+        "Última: ¿cómo te gusta que te escriban y cuándo te viene bien quedar?",
+    ]
+
+    static let locales = [
+        Local(id: "L1", nombre: "Café Comercial", barrio: "Glorieta de Bilbao", minutosA: 6, minutosB: 6,
+              patrocinado: true, oferta: "Primera consumición −20 %", fotoUrl: nil, lat: 40.4290, lon: -3.7020),
+        Local(id: "L2", nombre: "La Bicicleta", barrio: "Malasaña", minutosA: 8, minutosB: 9,
+              patrocinado: false, oferta: nil, fotoUrl: nil, lat: 40.4262, lon: -3.7048),
+        Local(id: "L3", nombre: "Federal Café", barrio: "Pl. Comendadoras", minutosA: 11, minutosB: 10,
+              patrocinado: false, oferta: nil, fotoUrl: nil, lat: 40.4275, lon: -3.7090),
+    ]
+
+    static let propuestas = [
+        Propuesta(
+            id: "P1",
+            otro: Ficha(rol: "Product Lead en logística", nivel: "Senior", ciudad: "Madrid", sector: "Logística", distanciaKm: 1.2),
+            porqueParaTi: "Lleva 4 años haciendo producto en una startup de última milla: te cuenta cómo es por dentro.",
+            porqueParaElOtro: "Busca diseñadores para su equipo este trimestre: tú encajas con lo que pide.",
+            pregunta: "¿Qué separa a un buen PM de logística de uno de e-commerce?",
+            citas: [Cita(campo: "experiencia", texto: "Product Lead · 4 años en última milla")],
+            estado: .pendiente, quedadaId: nil, semana: semana),
+        Propuesta(
+            id: "P2",
+            otro: Ficha(rol: "Fundadora · SaaS para restaurantes", nivel: "Fundador/a", ciudad: "Madrid", sector: "SaaS", distanciaKm: 3),
+            porqueParaTi: "Ha pasado de diseño a fundar: sabe qué cuesta dar el salto a producto.",
+            porqueParaElOtro: "Necesita a alguien que le revise el onboarding antes de su próxima ronda.",
+            pregunta: "¿Qué fue lo primero que dejaste de diseñar al fundar?",
+            citas: [Cita(campo: "busca", texto: "Feedback de diseño en el onboarding")],
+            estado: .pendiente, quedadaId: nil, semana: semana),
+        Propuesta(
+            id: "P3",
+            otro: Ficha(rol: "Ingeniero de datos", nivel: "Mid", ciudad: "Madrid", sector: "Movilidad", distanciaKm: 0.8),
+            porqueParaTi: "Trabaja con datos de rutas en tiempo real: te da el lado técnico de la logística.",
+            porqueParaElOtro: "Quiere aprender research con usuarios para sus dashboards internos.",
+            pregunta: "¿Qué dato de una ruta dice más de lo que parece?",
+            citas: [Cita(campo: "ofrece", texto: "Datos de rutas en tiempo real")],
+            estado: .pendiente, quedadaId: nil, semana: semana),
+    ]
+
+    static let personas: [String: PersonaRevelada] = [
+        "R112": PersonaRevelada(id: "R112", nombre: "Lucía Ferrer", fotoUrl: nil, puesto: "Product Lead", empresa: "Paack", ciudad: "Madrid"),
+    ]
+
+    /// En la demo, la persona del otro lado de la quedada.
+    static let otroDeLaQuedada = "R112"
+
+    static func personaPorDefecto(id: String) -> PersonaRevelada {
+        personas[otroDeLaQuedada] ?? PersonaRevelada(id: id, nombre: "Persona de demo", fotoUrl: nil, puesto: "", empresa: "", ciudad: "Madrid")
+    }
+
+    static let conexiones = [
+        Conexion(id: "C1", otra: PersonaRevelada(id: "R045", nombre: "Diego Martín", fotoUrl: nil, puesto: "Engineering Manager", empresa: "Cabify", ciudad: "Madrid"),
+                 donde: "La Bicicleta", cuando: "2026-12-03T09:30:00Z", pregunta: "¿Cómo montas un equipo de cero?", servido: true, origen: .quedada),
+        Conexion(id: "C2", otra: PersonaRevelada(id: "R088", nombre: "Irene Sanz", fotoUrl: nil, puesto: "UX Researcher", empresa: "Idealista", ciudad: "Madrid"),
+                 donde: "South Summit", cuando: "2026-11-20T17:00:00Z", pregunta: nil, servido: nil, origen: .evento),
+    ]
+
+    static let evento = Evento(id: "E1", nombre: "Hackathon Claude × Nova", lugar: "Nova House", asistentes: 38)
+
+    static let sala = [
+        Propuesta(
+            id: "PE1",
+            otro: Ficha(rol: "Diseñadora de producto · Karumi", nivel: "Senior", ciudad: "Madrid", sector: "Marketplaces", distanciaKm: 0.006),
+            porqueParaTi: "Busca a alguien con tu experiencia en marketplaces.",
+            porqueParaElOtro: "Le puedes contar cómo se diseña para repartidores.",
+            pregunta: "¿Qué pantalla de un marketplace rehaces siempre?",
+            citas: [], estado: .pendiente, quedadaId: nil, semana: semana),
+        Propuesta(
+            id: "PE2",
+            otro: Ficha(rol: "Fundador · HR tech", nivel: "Fundador/a", ciudad: "Madrid", sector: "HR tech", distanciaKm: 0.012),
+            porqueParaTi: "Quiere probar su piloto con perfiles como el tuyo.",
+            porqueParaElOtro: "Le das feedback de diseño honesto en diez minutos.",
+            pregunta: "¿Qué te haría cambiar de trabajo mañana?",
+            citas: [], estado: .pendiente, quedadaId: nil, semana: semana),
+    ]
+}
