@@ -22,6 +22,8 @@ final class PeerLink {
     private(set) var connectedPeer: PeerHello?
     private(set) var isConnected = false
     private(set) var isRunning = false
+    /// Multipeer no pudo anunciar ni buscar porque se denegó «Red local» (o falta su configuración).
+    private(set) var redLocalDenegada = false
 
     /// Se llama al recibir los datos del otro iPhone.
     @ObservationIgnored var onHello: ((PeerHello) -> Void)?
@@ -101,7 +103,21 @@ final class PeerLink {
         isRunning = false
     }
 
+    fileprivate func redLocalSinPermiso() {
+        redLocalDenegada = true
+    }
+
+    /// Bonjour sin permiso de red local: `kDNSServiceErr_PolicyDenied` (-65570) o, sin la clave en
+    /// Info.plist, `NSNetServicesMissingRequiredConfigurationError` (-72008).
+    nonisolated static func esPermisoDenegado(_ error: any Error) -> Bool {
+        let e = error as NSError
+        let codigos = [e.code] + ((e.userInfo[NSUnderlyingErrorKey] as? NSError).map { [$0.code] } ?? [])
+            + ((e.userInfo["NSNetServicesErrorCode"] as? Int).map { [$0] } ?? [])
+        return codigos.contains(-65570) || codigos.contains(-72008)
+    }
+
     fileprivate func peerConnected() {
+        redLocalDenegada = false
         isConnected = true
         sendHello()
     }
@@ -155,6 +171,11 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
             visibles.removeAll()
             elegido = nil
         }
+    }
+
+    private nonisolated func avisar(_ error: any Error) {
+        guard PeerLink.esPermisoDenegado(error) else { return }
+        Task { @MainActor [weak self] in self?.owner?.redLocalSinPermiso() }
     }
 
     private nonisolated var contexto: Data? { grupo.map { Data($0.utf8) } }
@@ -225,11 +246,13 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
     }
 
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: any Error) {
+        avisar(error)
         nonisolated(unsafe) let b = browser
         DispatchQueue.global().asyncAfter(deadline: .now() + 2) { b.startBrowsingForPeers() }
     }
 
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: any Error) {
+        avisar(error)
         nonisolated(unsafe) let a = advertiser
         DispatchQueue.global().asyncAfter(deadline: .now() + 2) { a.startAdvertisingPeer() }
     }
