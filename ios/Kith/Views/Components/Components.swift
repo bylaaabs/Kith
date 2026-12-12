@@ -95,24 +95,6 @@ struct SponsoredTag: View {
     }
 }
 
-/// Aviso fijo cuando la app funciona con datos de ejemplo.
-struct DemoBanner: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        if app.demoMode {
-            Label(app.demoAutomatico ? "Sin servidor: modo demo con datos de ejemplo" : "Modo demo",
-                  systemImage: "theatermasks")
-                .font(.footnote)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Theme.surface, in: .rect(cornerRadius: 12))
-        }
-    }
-}
-
 struct EmptyStateView: View {
     let title: String
     let systemImage: String

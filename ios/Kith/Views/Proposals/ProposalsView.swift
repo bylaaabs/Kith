@@ -22,8 +22,8 @@ struct ProposalsView: View {
         (semana?.propuestas ?? []).filter { $0.estado == .pendiente || $0.estado == .aceptada }
     }
 
-    /// "Estoy en el evento" es una simulación de ubicación en la app: si el servidor no tiene evento, usa el de la demo.
-    private var evento: Evento? { eventoServidor ?? (app.simularEnEvento ? DemoData.evento : nil) }
+    /// El evento viene siempre del servidor ("Estoy en el evento" solo simula la ubicación).
+    private var evento: Evento? { eventoServidor }
     private var enEvento: Bool { evento.map(app.estaEnEvento) ?? false }
 
     var body: some View {
@@ -78,17 +78,10 @@ struct ProposalsView: View {
                 .font(.largeTitle.weight(.bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            HStack(spacing: 6) {
-                Label(Tirada.textoCuentaAtras(), systemImage: "clock")
-                if app.demoMode {
-                    Text("·")
-                    Label("Demo", systemImage: "theatermasks")
-                        .accessibilityLabel("Modo demo con datos de ejemplo")
-                }
-            }
-            .font(.subheadline)
-            .foregroundStyle(Theme.textSecondary)
-            .lineLimit(1)
+            Label(Tirada.textoCuentaAtras(), systemImage: "clock")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
         }
     }
 
@@ -193,28 +186,16 @@ struct ProposalsView: View {
         eventoServidor = (await e) ?? nil
         if pagina == nil { pagina = baraja.first?.id }
         if enEvento { avisarEvento() }
-        #if DEBUG
-        switch app.pantallaDebug {
-        case "match": matchCon = baraja.first
-        case "match-propuesta":
-            if let id = baraja.first?.id { matchCon = await app.intentar { try await $0.responder(propuesta: id, acepta: true) } }
-        case "porque": porQue = baraja.first
-        case "evento": avisoEvento = true
-        case "final":
-            for i in (semana?.propuestas ?? []).indices { semana?.propuestas[i].estado = .match }
-        default: break
-        }
-        #endif
     }
 
     private func vigilarUbicacion() {
-        guard let evento, evento.lat != nil, !app.simularEnEvento, app.pantallaDebug == nil else { return }
+        guard let evento, evento.lat != nil, !app.simularEnEvento else { return }
         app.ubicacion.vigilar()
     }
 
     /// La hoja del evento sale una sola vez por evento.
     private func avisarEvento() {
-        guard let evento, app.pantallaDebug == nil else { return }
+        guard let evento else { return }
         let clave = "kith.eventoAvisado.\(evento.id)"
         guard !UserDefaults.standard.bool(forKey: clave) else { return }
         UserDefaults.standard.set(true, forKey: clave)

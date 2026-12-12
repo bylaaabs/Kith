@@ -109,7 +109,7 @@ struct EventView: View {
 
     private func checkin() async {
         let id = evento.id
-        guard await app.intentar(sinFallbackDemo: true, { try await $0.checkin(evento: id) }) != nil else { return }
+        guard await app.intentar({ try await $0.checkin(evento: id) }) != nil else { return }
         withAnimation { checkedIn = true }
         shake.start()
         if let s = await app.intentar({ try await $0.sala(evento: id) }) { sala = s.propuestas }
@@ -122,7 +122,7 @@ struct EventView: View {
         defer { shaking = false }
         let id = evento.id
         let now = Date.now
-        guard let r = await app.intentar(sinFallbackDemo: true, { try await $0.agitar(evento: id, en: now) }) else { return }
+        guard let r = await app.intentar({ try await $0.agitar(evento: id, en: now) }) else { return }
         withAnimation(.snappy) {
             match = r.otro == nil ? nil : r
             noMatch = r.otro == nil
@@ -140,7 +140,7 @@ extension EventView {
         }
         abriendo = true
         defer { abriendo = false }
-        if let q = await app.intentar(sinFallbackDemo: true, { try await $0.quedada(id: qid) }) {
+        if let q = await app.intentar({ try await $0.quedada(id: qid) }) {
             shake.stop()
             quedadaEncuentro = q
         }

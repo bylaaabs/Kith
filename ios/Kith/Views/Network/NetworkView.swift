@@ -11,7 +11,6 @@ struct NetworkView: View {
     var body: some View {
         NavigationStack {
             List {
-                DemoBanner().listRowBackground(Color.clear).listRowInsets(.init())
                 Section {
                     Button {
                         meeting = true

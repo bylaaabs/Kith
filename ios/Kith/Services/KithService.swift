@@ -1,6 +1,6 @@
 import Foundation
 
-/// Todo lo que la app pide al servidor. Lo implementan `APIClient` (red) y `DemoService` (local).
+/// Todo lo que la app pide al servidor. Lo implementa `APIClient`; la app no tiene servicio local con datos de ejemplo.
 nonisolated protocol KithService: Sendable {
     func salud() async throws -> Salud
     func entrarDemo(personaId: String) async throws -> Sesion

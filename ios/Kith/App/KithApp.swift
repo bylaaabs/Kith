@@ -28,6 +28,9 @@ struct RootView: View {
             case .listo: MainTabView().id(app.recargas)
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if app.paso != .listo { AvisoSinServidor() }
+        }
         .background(Theme.background.ignoresSafeArea())
         .animation(.smooth, value: app.paso)
         .task { await app.arrancar() }
@@ -47,7 +50,7 @@ struct RootView: View {
 }
 
 extension RootView {
-    /// Mientras la app esté en demo automático, vuelve a probar el servidor cada 15 s.
+    /// Mientras no haya servidor, lo vuelve a probar cada 15 s para recuperarse sola.
     fileprivate func vigilarServidor() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(15))
@@ -56,19 +59,61 @@ extension RootView {
     }
 }
 
-/// Aviso visible en todas las pestañas mientras la app va con datos de ejemplo por falta de servidor.
+/// Franja de aviso antes de entrar (bienvenida, perfil, entrevista): sin servidor no se puede seguir.
 struct AvisoSinServidor: View {
     @Environment(AppModel.self) private var app
+    @State private var ajustes = false
+    @State private var probando = false
 
     var body: some View {
-        if app.demoAutomatico {
-            Label("Sin servidor: lo que ves son datos de ejemplo", systemImage: "wifi.exclamationmark")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.onAccent)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                .background(Theme.accentAlt)
+        if app.sinServidor {
+            VStack(spacing: 8) {
+                Label("No hay conexión con el servidor", systemImage: "wifi.exclamationmark")
+                    .font(.footnote.weight(.semibold))
+                HStack(spacing: 16) {
+                    Button(probando ? "Probando…" : "Reintentar") {
+                        Task { probando = true; await app.reprobarServidor(recargar: true, forzar: true); probando = false }
+                    }
+                    .disabled(probando)
+                    Button("Servidor") { ajustes = true }
+                }
+                .font(.footnote.weight(.bold))
+            }
+            .foregroundStyle(Theme.onAccent)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(Theme.accentAlt)
+            .sheet(isPresented: $ajustes) {
+                NavigationStack { Form { ServidorSection() }.navigationTitle("Servidor") }
+                    .presentationDetents([.medium, .large])
+            }
         }
+    }
+}
+
+/// Pestañas sin servidor: ninguna persona ni quedada, solo el aviso con Reintentar y acceso a Yo › Servidor.
+struct SinServidorView: View {
+    @Environment(AppModel.self) private var app
+    @State private var probando = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            ContentUnavailableView(
+                "No hay conexión con el servidor", systemImage: "wifi.exclamationmark",
+                description: Text("Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."))
+            Button {
+                Task { probando = true; await app.reprobarServidor(recargar: true, forzar: true); probando = false }
+            } label: {
+                if probando { ProgressView().tint(Theme.onAccent) } else { Text("Reintentar") }
+            }
+            .buttonStyle(.kithPrimary)
+            .disabled(probando)
+            Button("Yo › Servidor") { app.selectedTab = .yo }
+                .buttonStyle(.kithSecondary)
+        }
+        .padding(.horizontal, Theme.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(Theme.textPrimary)
     }
 }
 
@@ -78,19 +123,28 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
-            ProposalsView()
+            ConServidor { ProposalsView() }
                 .tabItem { Label("Propuestas", systemImage: "sparkles") }
                 .tag(AppModel.Tab.propuestas)
-            MeetupsView()
+            ConServidor { MeetupsView() }
                 .tabItem { Label("Quedadas", systemImage: "calendar") }
                 .tag(AppModel.Tab.quedadas)
-            NetworkView()
+            ConServidor { NetworkView() }
                 .tabItem { Label("Mi red", systemImage: "person.2") }
                 .tag(AppModel.Tab.red)
             MeView()
                 .tabItem { Label("Yo", systemImage: "person.crop.circle") }
                 .tag(AppModel.Tab.yo)
         }
-        .safeAreaInset(edge: .top, spacing: 0) { AvisoSinServidor() }
+    }
+}
+
+/// Enseña la pestaña o, si el servidor no responde, el aviso (nunca datos de ejemplo).
+private struct ConServidor<Contenido: View>: View {
+    @Environment(AppModel.self) private var app
+    @ViewBuilder var contenido: () -> Contenido
+
+    var body: some View {
+        if app.sinServidor { SinServidorView() } else { contenido() }
     }
 }

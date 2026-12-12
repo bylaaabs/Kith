@@ -25,7 +25,6 @@ struct WelcomeView: View {
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.top, 12)
             Spacer(minLength: 24)
-            DemoBanner().padding(.bottom, 12)
             SignInWithAppleButton(.continue) { request in
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in
@@ -39,7 +38,7 @@ struct WelcomeView: View {
             Button {
                 Task { await entrarDemo() }
             } label: {
-                if loading { ProgressView() } else { Text("Entrar como persona de demo") }
+                if loading { ProgressView() } else { Text("Entrar con la demo") }
             }
             .buttonStyle(.kithSecondary)
             .padding(.top, 12)
@@ -66,7 +65,7 @@ struct WelcomeView: View {
             Task { await alta(appleUser: user, nombre: nombre, email: email) }
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }
-            app.errorMessage = "No se ha podido entrar con Apple. Prueba con la persona de demo."
+            app.errorMessage = "No se ha podido entrar con Apple. Prueba con la demo."
         }
     }
 
@@ -83,7 +82,7 @@ struct WelcomeView: View {
     private func entrarDemo() async {
         loading = true
         defer { loading = false }
-        if let sesion = await app.intentar({ try await $0.entrarDemo(personaId: DemoData.personaDemoId) }) {
+        if let sesion = await app.intentar({ try await $0.entrarDemo(personaId: AppModel.personaDemoId) }) {
             app.guardarSesion(sesion)
             app.paso = .perfil
         }

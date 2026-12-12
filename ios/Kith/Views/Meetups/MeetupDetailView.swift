@@ -184,7 +184,7 @@ struct MeetupDetailView: View {
     private func act(_ op: @escaping @Sendable (any KithService) async throws -> Quedada) async {
         busy = true
         defer { busy = false }
-        if let q = await app.intentar(sinFallbackDemo: true, op) {
+        if let q = await app.intentar(op) {
             withAnimation(.snappy) { quedada = q }
         }
     }

@@ -20,7 +20,6 @@ struct MeetupsView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Quedadas")
                         .font(.largeTitle.weight(.bold))
-                    DemoBanner()
                     if quedadas == nil {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
                     } else if enCurso.isEmpty && anteriores.isEmpty {
@@ -49,7 +48,6 @@ struct MeetupsView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .defaultScrollAnchor(app.pantallaDebug == "quedadas-abajo" ? .bottom : .top)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
             .refreshable { await cargar() }

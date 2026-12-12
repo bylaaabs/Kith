@@ -227,12 +227,6 @@ struct InterviewView: View {
     // MARK: - Lógica
 
     private func empezar() async {
-        #if DEBUG
-        if let p = app.pantallaDebug, p == "entrevista" || p == "disponibilidad" {
-            sembrarCaptura(p)
-            return
-        }
-        #endif
         micAllowed = await voice.authorize()
         if historial.isEmpty { await siguienteTurno() }
     }
@@ -284,32 +278,6 @@ struct InterviewView: View {
         if let u = await app.intentar({ try await $0.guardarDisponibilidad(lista) }) { app.usuario = u }
         app.paso = .listo
     }
-
-    #if DEBUG
-    private func sembrarCaptura(_ pantalla: String) {
-        vozActiva = false
-        let p = DemoData.preguntasEntrevista
-        historial = [
-            TurnoEntrevista(quien: .agente, texto: p[0]),
-            TurnoEntrevista(quien: .yo, texto: "Quiero pasar a producto en una startup de logística."),
-            TurnoEntrevista(quien: .agente, texto: p[1]),
-            TurnoEntrevista(quien: .yo, texto: "Puedo revisar el onboarding de quien quiera y enseñar a hacer research con usuarios"),
-        ]
-        dictados = [3]
-        if pantalla == "disponibilidad" {
-            historial += [
-                TurnoEntrevista(quien: .agente, texto: p[2]),
-                TurnoEntrevista(quien: .yo, texto: "Directa, y mejor por la mañana."),
-                TurnoEntrevista(quien: .agente, texto: "Una cosa más: ¿cuándo te viene bien quedar? Marca las franjas que quieras y os propondré día y hora."),
-            ]
-            franjas = ["lab-manana", "lab-tarde", "fin-manana"]
-            terminado = true
-        } else {
-            historial.append(TurnoEntrevista(quien: .agente, texto: p[2]))
-            typed = "Directa, y mejor por la mañana"
-        }
-    }
-    #endif
 }
 
 // MARK: - Piezas del chat

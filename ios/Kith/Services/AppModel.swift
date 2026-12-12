@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// Estado global: sesión, servidor, modo demo y paso del alta.
+/// Estado global: sesión, servidor y paso del alta.
 @Observable
 final class AppModel {
     enum Paso: String { case bienvenida, perfil, entrevista, listo }
@@ -17,21 +17,15 @@ final class AppModel {
     var serverURL: String {
         didSet { UserDefaults.standard.set(serverURL, forKey: Keys.server) }
     }
-    /// Modo demo elegido a mano en Yo (se guarda).
-    var demoManual: Bool {
-        didSet { UserDefaults.standard.set(demoManual, forKey: Keys.demo) }
-    }
-    /// El modo demo se activó solo porque el servidor no respondía (no se guarda: se vuelve a probar al abrir).
-    var demoAutomatico = false
-    var demoMode: Bool {
-        get { demoManual || demoAutomatico }
-        set { demoManual = newValue; demoAutomatico = false }
-    }
+    /// El servidor no responde (último intento fallido): la app enseña el aviso con Reintentar, nunca datos de ejemplo.
+    var sinServidor = false
     /// El servidor arrancó en modo demo (`DEMO=1` → `/api/salud` `demo: true`): un solo iPhone, el otro es del kit.
     /// No se activa porque el motor esté degradado (`motor_degradado`).
     var servidorDemo = false
-    /// Modo demo local o del servidor: se puede simular el encuentro y pulsar "Estamos juntos".
-    var encuentroSimulado: Bool { demoMode || servidorDemo }
+    /// Con el servidor en modo demo se puede simular el encuentro y pulsar "Estamos juntos".
+    var encuentroSimulado: Bool { servidorDemo }
+    /// Persona del kit con la que entra "Entrar con la demo" (el servidor solo acepta ids del kit).
+    static let personaDemoId = "R007"
     var paso: Paso {
         didSet { UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso) }
     }
@@ -45,7 +39,7 @@ final class AppModel {
 
     enum Tab: Hashable { case propuestas, quedadas, red, yo }
 
-    /// Yo › Demo › "Estoy en el evento": simula estar dentro de la geocerca (por defecto en el simulador y en demo local).
+    /// Yo › Demo › "Estoy en el evento": simula estar dentro de la geocerca (por defecto en el simulador).
     var simularEnEvento: Bool {
         didSet { UserDefaults.standard.set(simularEnEvento, forKey: Keys.simularEvento) }
     }
@@ -54,9 +48,6 @@ final class AppModel {
     func estaEnEvento(_ evento: Evento) -> Bool {
         simularEnEvento || ubicacion.dentro(de: evento)
     }
-
-    /// Solo en DEBUG: `-kithPantalla tirada|tirada-evento|evento|match|match-propuesta|porque|final|quedadas|quedadas-abajo|quedadas-vacia|quedada-confirmada|quedada-elegir|quedada-kith|entrevista|disponibilidad` abre esa pantalla con datos de demo.
-    let pantallaDebug: String?
 
     static var esSimulador: Bool {
         #if targetEnvironment(simulator)
@@ -67,11 +58,9 @@ final class AppModel {
     }
 
     private(set) var token: String?
-    let demo: DemoService
 
     private enum Keys {
         static let server = "kith.serverURL"
-        static let demo = "kith.demoMode"
         static let paso = "kith.paso"
         static let token = "kith.token"
         static let simularEvento = "kith.simularEnEvento"
@@ -80,94 +69,54 @@ final class AppModel {
     init() {
         let d = UserDefaults.standard
         serverURL = d.string(forKey: Keys.server) ?? Self.defaultServerURL
-        demoManual = d.bool(forKey: Keys.demo)
         paso = Paso(rawValue: d.string(forKey: Keys.paso) ?? "") ?? .bienvenida
         token = Keychain.read(Keys.token)
-        simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? (Self.esSimulador || d.bool(forKey: Keys.demo))
-        #if DEBUG
-        pantallaDebug = d.string(forKey: "kithPantalla")
-        demo = DemoService(pantalla: d.string(forKey: "kithPantalla"))
-        if let pantalla = pantallaDebug {
-            demoAutomatico = true
-            paso = pantalla == "entrevista" || pantalla == "disponibilidad" ? .entrevista : .listo
-            usuario = DemoData.usuario
-            simularEnEvento = pantalla != "tirada" && pantalla != "final"
-            if pantalla.hasPrefix("quedada") {
-                selectedTab = .quedadas
-                quedadaAbierta = ["quedada-confirmada": "Q-P1", "quedada-elegir": "Q-P2", "quedada-kith": "Q-P3"][pantalla]
-            }
-        }
-        #else
-        pantallaDebug = nil
-        demo = DemoService()
-        #endif
+        simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
     }
 
-    /// Se suma cada vez que el servidor vuelve tras un demo automático: las pestañas se recargan.
-    private(set) var recargas = 0
+    /// Se suma cada vez que el servidor vuelve tras un corte: las pestañas se recargan.
+    var recargas = 0
     @ObservationIgnored private var ultimaSonda: Date?
 
-    /// Para lo que pasa entre dos iPhone (tap, Buscar, agitar) y para operar sobre una quedada.
-    /// Con el modo demo (a mano, o automático porque el servidor sigue sin responder: `intentar` lo
-    /// vuelve a probar antes) la quedada es de ejemplo y va al demo. En otro caso, al servidor real.
-    var servicioEncuentro: any KithService {
-        if demoMode || token == nil { return service }
-        guard let url = URL(string: serverURL) else { return service }
-        return APIClient(baseURL: url, token: token)
+    private var baseURL: URL {
+        URL(string: serverURL) ?? URL(string: Self.defaultServerURL) ?? URL(fileURLWithPath: "/")
     }
 
-    var service: any KithService {
-        if demoMode { return demo }
-        guard let url = URL(string: serverURL) else { return demo }
-        return APIClient(baseURL: url, token: token)
-    }
+    /// Siempre el servidor real: no hay datos de ejemplo en la app.
+    var service: any KithService { APIClient(baseURL: baseURL, token: token) }
 
-    /// Comprueba el servidor al arrancar; si no responde, pasa a modo demo.
+    /// Comprueba el servidor al arrancar; si no responde, `sinServidor`.
     func arrancar() async {
-        if !demoMode {
-            do {
-                guard let url = URL(string: serverURL) else { throw KithError.urlInvalida }
-                let salud = try await APIClient(baseURL: url, token: nil, timeout: 3).salud()
-                servidorDemo = salud.demo
-                descartarSesionDemo()
-            } catch {
-                activarDemoAutomatico()
-            }
+        // Un token `demo-…` es de cuando la app tenía servidor falso: no vale en el servidor real.
+        if token?.hasPrefix("demo-") == true { cerrarSesion() }
+        if let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: 3).salud() {
+            servidorDemo = salud.demo
+            sinServidor = false
+        } else {
+            sinServidor = true
         }
-        if paso != .bienvenida, usuario == nil {
+        if paso != .bienvenida, usuario == nil, !sinServidor {
             usuario = await intentar { try await $0.yo() }
         }
     }
 
-    func activarDemoAutomatico() {
-        demoAutomatico = true
-    }
-
-    /// Los tokens falsos `demo-…` solo se guardan en el Llavero con el modo demo elegido a mano.
     func guardarSesion(_ sesion: Sesion) {
         token = sesion.token
-        if demoManual || !Self.esTokenDemo(sesion.token) { Keychain.save(sesion.token, for: Keys.token) }
+        Keychain.save(sesion.token, for: Keys.token)
         usuario = sesion.usuario
+        sinServidor = false
     }
 
-    nonisolated static func esTokenDemo(_ token: String?) -> Bool { token?.hasPrefix("demo-") == true }
-
-    /// El servidor responde y la sesión es de demo (token `demo-…` de cuando no había servidor): no sirve, a bienvenida.
-    func descartarSesionDemo() {
-        if !demoManual, Self.esTokenDemo(token) { cerrarSesion() }
-    }
-
-    /// Estando en demo automático, vuelve a probar el servidor (`/api/salud`). Si responde, sale del demo
-    /// automático y, con `recargar`, recarga las pestañas. Como mucho una prueba cada 4 s.
+    /// Vuelve a probar `/api/salud`. Si responde, quita el aviso y, con `recargar`, recarga las pestañas.
+    /// Con `forzar` (botón Reintentar) no espera entre pruebas; si no, como mucho una cada 4 s.
     @discardableResult
-    func reprobarServidor(recargar: Bool) async -> Bool {
-        guard demoAutomatico, !demoManual, pantallaDebug == nil, let url = URL(string: serverURL) else { return false }
-        if let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
+    func reprobarServidor(recargar: Bool, forzar: Bool = false) async -> Bool {
+        guard sinServidor else { return false }
+        if !forzar, let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
         ultimaSonda = .now
-        guard let salud = try? await APIClient(baseURL: url, token: nil, timeout: 2).salud() else { return false }
+        guard let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: forzar ? 3 : 2).salud() else { return false }
         servidorDemo = salud.demo
-        demoAutomatico = false
-        descartarSesionDemo()
+        sinServidor = false
         if recargar { recargas += 1 }
         return true
     }
@@ -180,34 +129,27 @@ final class AppModel {
         selectedTab = .propuestas
     }
 
-    /// Llama al servicio. Los errores se muestran en una alerta (salvo `silencioso`) y devuelve `nil`.
-    /// - `sinFallbackDemo`: para lo que pasa entre dos iPhone reales (tap, agitar, la quedada en Buscar).
-    ///   Si el servidor no responde reintenta `reintentos` veces y nunca pasa a demo: la demo inventaría
-    ///   a la otra persona.
-    /// - Sin él (pantallas de solo lectura): reintenta una vez y, si sigue sin responder, pasa a modo demo.
+    /// Llama al servidor. Los errores se muestran en una alerta (salvo `silencioso`) y devuelve `nil`.
+    /// Si no responde reintenta `reintentos` veces y marca `sinServidor` (aviso con Reintentar).
     @discardableResult
     func intentar<T: Sendable>(
-        sinFallbackDemo: Bool = false, reintentos: Int = 2, silencioso: Bool = false,
+        reintentos: Int = 1, silencioso: Bool = false,
         _ op: @Sendable (any KithService) async throws -> T
     ) async -> T? {
         var intento = 0
-        if sinFallbackDemo { await reprobarServidor(recargar: false) }
         while true {
             do {
-                return try await op(sinFallbackDemo ? servicioEncuentro : service)
-            } catch KithError.sinRespuesta where sinFallbackDemo || !demoMode {
-                let maximo = sinFallbackDemo ? reintentos : 1
-                if intento < maximo, !Task.isCancelled {
+                let r = try await op(service)
+                if sinServidor { sinServidor = false }
+                return r
+            } catch KithError.sinRespuesta {
+                if intento < reintentos, !Task.isCancelled {
                     intento += 1
                     try? await Task.sleep(for: .milliseconds(600))
                     continue
                 }
-                if sinFallbackDemo {
-                    if !silencioso { errorMessage = "El servidor no responde. Revisa la wifi y Yo › Servidor." }
-                    return nil
-                }
-                activarDemoAutomatico()
-                do { return try await op(demo) } catch { if !silencioso { errorMessage = error.localizedDescription } }
+                sinServidor = true
+                if !silencioso { errorMessage = "No hay conexión con el servidor. Revisa la wifi y Yo › Servidor." }
             } catch is CancellationError {
             } catch {
                 if !silencioso { errorMessage = error.localizedDescription }

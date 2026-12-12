@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// Yo: perfil (busca / ofrece), repaso semanal de 30 s, servidor y modo demo.
+/// Yo: perfil (busca / ofrece), repaso semanal de 30 s, servidor.
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
-    @State private var serverDraft = ""
-    @State private var serverStatus: String?
     @State private var preparacion = PreparacionDemo()
 
     var body: some View {
@@ -28,35 +26,7 @@ struct MeView: View {
                 } footer: {
                     Text("Tu agente te pregunta si sigue valiendo lo que buscas. Nada más: sin chat.")
                 }
-                Section {
-                    LabeledContent("URL") {
-                        TextField(AppModel.defaultServerURL, text: $serverDraft)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .multilineTextAlignment(.trailing)
-                            .onSubmit(guardarServidor)
-                    }
-                    Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
-                    if serverDraft != AppModel.defaultServerURL {
-                        Button("Usar la del build (\(AppModel.defaultServerURL))") {
-                            serverDraft = AppModel.defaultServerURL
-                            guardarServidor()
-                        }
-                        .font(.footnote)
-                    }
-                    if let serverStatus {
-                        Text(serverStatus).font(.footnote).foregroundStyle(Theme.textSecondary)
-                    }
-                    Toggle("Modo demo", isOn: Binding(
-                        get: { app.demoMode },
-                        set: { app.demoMode = $0 }
-                    ))
-                } header: {
-                    Text("Servidor")
-                } footer: {
-                    Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. En modo demo la app usa datos de ejemplo guardados en el iPhone y no necesita red; se activa sola si el servidor no responde al abrir.")
-                }
+                ServidorSection()
                 Section {
                     Button {
                         Task { await preparacion.preparar(ubicacion: app.ubicacion) }
@@ -79,7 +49,6 @@ struct MeView: View {
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("Yo")
-            .onAppear { serverDraft = app.serverURL }
             .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
             .sheet(isPresented: $reviewing) {
                 WeeklyReviewView()
@@ -87,6 +56,42 @@ struct MeView: View {
                     .presentationBackground(Theme.background)
             }
         }
+    }
+}
+
+/// URL del servidor y botón Probar (en Yo y en la hoja del aviso sin conexión).
+struct ServidorSection: View {
+    @Environment(AppModel.self) private var app
+    @State private var serverDraft = ""
+    @State private var serverStatus: String?
+
+    var body: some View {
+        Section {
+            LabeledContent("URL") {
+                TextField(AppModel.defaultServerURL, text: $serverDraft)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.trailing)
+                    .onSubmit(guardarServidor)
+            }
+            Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
+            if serverDraft != AppModel.defaultServerURL {
+                Button("Usar la del build (\(AppModel.defaultServerURL))") {
+                    serverDraft = AppModel.defaultServerURL
+                    guardarServidor()
+                }
+                .font(.footnote)
+            }
+            if let serverStatus {
+                Text(serverStatus).font(.footnote).foregroundStyle(Theme.textSecondary)
+            }
+        } header: {
+            Text("Servidor")
+        } footer: {
+            Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. La app solo usa datos del servidor.")
+        }
+        .onAppear { serverDraft = app.serverURL }
     }
 
     private func guardarServidor() {
@@ -103,8 +108,10 @@ struct MeView: View {
                 app.servidorDemo = salud.demo
                 let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
-                app.demoMode = false
-                app.descartarSesionDemo()
+                if app.sinServidor {
+                    app.sinServidor = false
+                    app.recargas += 1
+                }
             } catch {
                 serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."
             }

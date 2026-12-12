@@ -115,8 +115,8 @@ struct EncounterFlowView: View {
         encounter.onTap = { peerId in tapTask = Task { await tap(peerId: peerId) } }
         // Cada token propio nuevo se sube al servidor, por si Multipeer no llega a conectar.
         encounter.onMyToken = { token in
-            guard let qid, !app.demoMode else { return }
-            Task { _ = try? await app.servicioEncuentro.llegado(quedada: qid, niToken: token) }
+            guard let qid else { return }
+            Task { _ = try? await app.service.llegado(quedada: qid, niToken: token) }
         }
         encounter.start(
             myId: u?.id ?? "yo",
@@ -129,7 +129,7 @@ struct EncounterFlowView: View {
     private func poll() async {
         guard case .quedada(let q) = mode else { return }
         while !Task.isCancelled {
-            if let nueva = await app.intentar(sinFallbackDemo: true, reintentos: 0, silencioso: true, { try await $0.quedada(id: q.id) }) {
+            if let nueva = await app.intentar(reintentos: 0, silencioso: true, { try await $0.quedada(id: q.id) }) {
                 quedada = nueva
                 encounter.serverToken(nueva.otroNiToken)
             }
@@ -141,8 +141,7 @@ struct EncounterFlowView: View {
     /// En una quedada (también la que crea el agitar) se manda siempre el id de la quedada.
     private func tap(peerId: String?) async {
         guard !tapping else { return }
-        // El id de ejemplo solo con demo (manual, automático o servidor en demo): nunca contra un servidor real.
-        let otroId = quedadaId ?? peerId ?? (app.encuentroSimulado ? DemoData.otroDeLaQuedada : nil)
+        let otroId = quedadaId ?? peerId
         guard let otroId else {
             status = "Aún no veo el otro iPhone. Acercaos un poco más."
             encounter.resetTap()
@@ -150,12 +149,10 @@ struct EncounterFlowView: View {
         }
         tapping = true
         defer { tapping = false }
-        // En demo automático, antes de revelar a nadie se comprueba si el servidor ya vuelve a responder.
-        await app.reprobarServidor(recargar: false)
         let deadline = Date.now.addingTimeInterval(30)
         while Date.now < deadline, !Task.isCancelled {
             do {
-                let r = try await app.servicioEncuentro.tap(con: otroId)
+                let r = try await app.service.tap(con: otroId)
                 if r.estado == .conectados, let c = r.conexion {
                     revealCount += 1
                     withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }

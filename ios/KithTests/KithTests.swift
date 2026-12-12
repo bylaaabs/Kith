@@ -31,7 +31,7 @@ struct ContractDecodingTests {
         let json = """
         { "id": "Q1", "propuesta_id": "P1",
           "otro": { "rol": "r", "nivel": "Mid", "ciudad": "Madrid", "sector": "s" },
-          "locales": [{ "id": "L1", "nombre": "Café Comercial", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
+          "locales": [{ "id": "L1", "nombre": "Local A", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
                         "patrocinado": true, "oferta": "-20 %", "lat": 40.4, "lon": -3.7 }],
           "estado": "llegado", "yo_llegado": true, "otro_llegado": true, "otro_ni_token": "QUJD", "pregunta": "¿?" }
         """
@@ -47,19 +47,19 @@ struct ContractDecodingTests {
     @Test func tapYConexion() throws {
         let json = """
         { "estado": "conectados", "conexion": { "id": "C1",
-          "otra": { "id": "R112", "nombre": "Lucía Ferrer", "puesto": "Product Lead", "empresa": "Paack", "ciudad": "Madrid" },
-          "donde": "Café Comercial", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
+          "otra": { "id": "R112", "nombre": "Persona Revelada", "puesto": "Puesto", "empresa": "Empresa", "ciudad": "Madrid" },
+          "donde": "Local A", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
         """
         let r = try decode(RespuestaTap.self, json)
         #expect(r.estado == .conectados)
-        #expect(r.conexion?.otra.nombre == "Lucía Ferrer")
+        #expect(r.conexion?.otra.nombre == "Persona Revelada")
         #expect(r.conexion?.servido == nil)
         #expect(r.conexion?.origen == .quedada)
     }
 
     @Test func sesionYUsuario() throws {
         let json = """
-        { "token": "t", "usuario": { "id": "R007", "nombre": "Marta", "puesto": "PD", "empresa": "X", "ciudad": "Madrid",
+        { "token": "t", "usuario": { "id": "R007", "nombre": "Nombre", "puesto": "Puesto", "empresa": "Empresa", "ciudad": "Madrid",
           "busca": ["a"], "ofrece": ["b"], "regla": "c", "nova_importado": true } }
         """
         let s = try decode(Sesion.self, json)
@@ -255,24 +255,13 @@ struct TapDetectorTests {
     }
 }
 
-struct DemoServiceTests {
-    @Test func flujoCompletoSinServidor() async throws {
-        let demo = DemoService()
-        let semana = try await demo.propuestas()
-        #expect(semana.propuestas.count == 3)
-        let p = try await demo.responder(propuesta: "P1", acepta: true)
-        #expect(p.estado == .match)
-        let qid = try #require(p.quedadaId)
-        var q = try await demo.proponer(quedada: qid, localId: "L1", hora: "2026-12-13T09:00:00Z")
-        #expect(q.estado == .confirmada)
-        q = try await demo.llegado(quedada: qid, niToken: nil)
-        #expect(q.otroLlegado)
-        let tap = try await demo.tap(con: "R112")
-        #expect(tap.estado == .conectados)
-        #expect(tap.conexion?.otra.nombre == "Lucía Ferrer")
-        let red = try await demo.red()
-        #expect(red.first?.id == tap.conexion?.id)
-    }
+/// Quedada genérica para las pruebas: no es un dato de la app.
+private func quedadaDePrueba(estado: EstadoQuedada = .confirmada) -> Quedada {
+    Quedada(id: "Q-T1", propuestaId: "P-T1", otro: Ficha(rol: "Rol", nivel: "Nivel", ciudad: "Ciudad", sector: "Sector", distanciaKm: nil),
+            locales: [], local: Local(id: "L-T1", nombre: "Local A", barrio: "Barrio", minutosA: 5, minutosB: 5, patrocinado: false,
+                                     oferta: nil, fotoUrl: nil, lat: 40.0, lon: -3.0),
+            hora: "2026-12-13T09:00:00Z", propuestaPorMi: true, estado: estado, yoLlegado: false, otroLlegado: false,
+            otroNiToken: nil, pregunta: "¿Pregunta?")
 }
 
 struct QuedadaTests {
@@ -286,7 +275,7 @@ struct QuedadaTests {
     }
 
     @Test func pasoSegunEstado() {
-        var q = DemoData.quedadasDeEjemplo()[0]
+        var q = quedadaDePrueba()
         #expect(PasoQuedada(q) == .confirmada)
         q.estado = .eligiendo
         #expect(PasoQuedada(q) == .sitio)
@@ -295,7 +284,7 @@ struct QuedadaTests {
     }
 
     @Test func eventoDeCalendarioSinNombre() throws {
-        let q = DemoData.quedadasDeEjemplo()[0]
+        let q = quedadaDePrueba()
         let e = try #require(AccionesQuedada.evento(q, en: EKEventStore()))
         #expect(e.title == "Café a ciegas · Kith")
         #expect(e.alarms?.first?.relativeOffset == -1800)
@@ -346,67 +335,55 @@ struct FranjasTests {
         """.utf8))
         #expect(viejo.disponibilidad == nil)
     }
-
-    @Test func demoMatchTraePropuestaDeKith() async throws {
-        let demo = DemoService()
-        let u = try await demo.guardarDisponibilidad(["lab-tarde", "zzz"])
-        #expect(u.disponibilidad == ["lab-tarde"])
-        let p = try await demo.responder(propuesta: "P1", acepta: true)
-        var q = try await demo.quedada(id: try #require(p.quedadaId))
-        #expect(q.estado == .propuesta)
-        #expect(q.propuestaPorKith)
-        #expect(q.local?.patrocinado == true)
-        #expect(q.hora != nil)
-        q = try await demo.confirmar(quedada: q.id)
-        #expect(q.estado == .confirmada)
-        #expect(q.yoAcepto == true)
-    }
 }
 
 @MainActor
-struct DemoAutomaticoTests {
-    /// Estado limpio (UserDefaults y Llavero) antes de cada prueba.
+struct SinServidorTests {
+    /// Estado limpio (UserDefaults y Llavero) antes de cada prueba; puerto cerrado: el servidor nunca responde.
     private func modelo() -> AppModel {
-        UserDefaults.standard.removeObject(forKey: "kith.demoMode")
         Keychain.delete("kith.token")
-        return AppModel()
+        let app = AppModel()
+        app.serverURL = "http://127.0.0.1:9"
+        return app
     }
 
-    @Test func conDemoAutomaticoLasQuedadasVanAlDemo() {
+    /// Quita la URL de prueba de UserDefaults (la app de pruebas comparte los del simulador).
+    private func limpiar() { UserDefaults.standard.removeObject(forKey: "kith.serverURL") }
+
+    @Test func sinServidorAvisaYNoInventaNada() async {
         let app = modelo()
-        app.guardarSesion(Sesion(token: "real-1", usuario: DemoData.usuario))
-        #expect(!(app.servicioEncuentro is DemoService))
-        app.activarDemoAutomatico()
-        #expect(app.servicioEncuentro is DemoService)
-        Keychain.delete("kith.token")
+        defer { limpiar() }
+        let q: Quedada? = await app.intentar(reintentos: 0) { try await $0.quedada(id: "Q-1") }
+        #expect(q == nil)
+        #expect(app.sinServidor)
+        #expect(app.errorMessage?.contains("No hay conexión con el servidor") == true)
     }
 
-    @Test func tokenDemoNoSeGuardaSalvoDemoManual() {
+    @Test func arrancarSinServidorMarcaElAviso() async {
         let app = modelo()
-        app.guardarSesion(Sesion(token: "demo-R007", usuario: DemoData.usuario))
-        #expect(Keychain.read("kith.token") == nil)
-        app.guardarSesion(Sesion(token: "abc", usuario: DemoData.usuario))
-        #expect(Keychain.read("kith.token") == "abc")
-        Keychain.delete("kith.token")
-    }
-
-    @Test func sesionDemoSeDescartaSiHayServidor() {
-        let app = modelo()
-        app.guardarSesion(Sesion(token: "demo-R007", usuario: DemoData.usuario))
-        app.paso = .listo
-        app.descartarSesionDemo()
-        #expect(app.paso == .bienvenida)
+        defer { limpiar() }
+        await app.arrancar()
+        #expect(app.sinServidor)
         #expect(app.usuario == nil)
     }
 
-    @Test func proponerSinServidorAvanzaEnDemo() async throws {
+    @Test func reintentarSigueSinServidor() async {
         let app = modelo()
-        app.activarDemoAutomatico()
-        let q = try #require(await app.intentar(sinFallbackDemo: true, reintentos: 0, silencioso: true) {
-            try await $0.confirmar(quedada: "Q-P2")
-        })
-        #expect(q.id == "Q-P2")
-        #expect(app.errorMessage == nil)
+        defer { limpiar() }
+        app.sinServidor = true
+        let volvio = await app.reprobarServidor(recargar: true, forzar: true)
+        #expect(!volvio)
+        #expect(app.sinServidor)
+        #expect(app.recargas == 0)
+    }
+
+    @Test func guardarSesionVaAlLlavero() {
+        let app = modelo()
+        defer { limpiar() }
+        app.guardarSesion(Sesion(token: "abc", usuario: Usuario(id: "U1", nombre: "A", puesto: "", empresa: "", ciudad: "", fotoUrl: nil,
+                                                              busca: [], ofrece: [], regla: nil, novaImportado: false)))
+        #expect(Keychain.read("kith.token") == "abc")
+        Keychain.delete("kith.token")
     }
 
     @Test func saludoNoLlevaNombre() throws {

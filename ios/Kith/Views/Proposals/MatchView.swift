@@ -100,7 +100,7 @@ struct MatchView: View {
     private func aceptar(_ q: Quedada) async {
         ocupado = true
         defer { ocupado = false }
-        guard let nueva = await app.intentar(sinFallbackDemo: true, { try await $0.confirmar(quedada: q.id) }) else { return }
+        guard let nueva = await app.intentar({ try await $0.confirmar(quedada: q.id) }) else { return }
         quedada = nueva
         // Confirmada (el otro ya había aceptado): a la quedada, donde está "Añadir al Calendario".
         if nueva.estado == .confirmada { onElegir() }
