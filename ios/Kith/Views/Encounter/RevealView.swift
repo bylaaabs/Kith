@@ -307,8 +307,10 @@ struct RatingView: View {
         .foregroundStyle(.white)
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
-        .sheet(isPresented: $verGracias) {
-            GraciasComposer(conexion: conexion) { onDone() }
+        // Al cerrarse la hoja de gracias (enviadas o «Ahora no») se cierra también la valoración,
+        // después y no a la vez: así no se cierran dos hojas apiladas en el mismo instante.
+        .sheet(isPresented: $verGracias, onDismiss: onDone) {
+            GraciasComposer(conexion: conexion) { }
         }
     }
 

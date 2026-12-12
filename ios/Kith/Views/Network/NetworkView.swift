@@ -344,6 +344,7 @@ private struct ConnectionRow: View {
                         .background(Color.white, in: .capsule)
                 }
                 .buttonStyle(.softPlain)
+                .accessibilityLabel("Dar las gracias a \(GraciasTexto.nombreCorto(conexion.otra.nombre))")
             } else if conexion.servido == true {
                 Label("Os sirvió", systemImage: "checkmark.seal.fill")
                     .font(.kithTexto(14, .semibold))

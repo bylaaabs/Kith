@@ -84,7 +84,7 @@ struct GraciasEnviadaFila: View {
 
     var body: some View {
         Label {
-            Text(gracias.alegrado ? "\(nombre): le ha alegrado el día" : "Le diste las gracias por \(RasgoGracias.frase(gracias.rasgos))")
+            Text(gracias.alegrado ? "\(nombre): le ha alegrado el día" : "Le diste las gracias por \(RasgoGracias.frase(gracias.rasgos, voz: .suya))")
                 .font(.kithTexto(14, .semibold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)

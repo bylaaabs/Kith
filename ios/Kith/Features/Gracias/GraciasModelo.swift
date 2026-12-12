@@ -16,20 +16,34 @@ nonisolated enum RasgoGracias: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// Cómo se dice en «Gracias por …».
-    var porTu: String {
-        switch self {
-        case .generosidad: "tu generosidad"
-        case .claridad: "tu claridad"
-        case .franqueza: "tu franqueza"
-        case .paciencia: "tu paciencia"
-        case .meHizoPensar: "hacerle pensar"
-        }
+    /// Quién habla en «… las gracias por …».
+    enum Voz: Sendable {
+        /// Te lo cuentan a ti: «Ana te da las gracias por tu claridad / por hacerle pensar».
+        case aTi
+        /// Lo dice quien las da: «Gracias por tu claridad / por hacerme pensar».
+        case mia
+        /// Lo que diste tú: «Le diste las gracias por su claridad / por hacerte pensar».
+        case suya
     }
 
+    /// Cómo se dice en «Gracias por …», según quién hable.
+    func por(_ voz: Voz) -> String {
+        if self == .meHizoPensar {
+            switch voz {
+            case .aTi: return "hacerle pensar"
+            case .mia: return "hacerme pensar"
+            case .suya: return "hacerte pensar"
+            }
+        }
+        return (voz == .suya ? "su " : "tu ") + etiqueta.lowercased()
+    }
+
+    /// Para la persona que las recibe.
+    var porTu: String { por(.aTi) }
+
     /// «tu claridad» o «tu claridad y tu paciencia».
-    static func frase(_ rasgos: [RasgoGracias]) -> String {
-        let partes = rasgos.map(\.porTu)
+    static func frase(_ rasgos: [RasgoGracias], voz: Voz = .aTi) -> String {
+        let partes = rasgos.map { $0.por(voz) }
         switch partes.count {
         case 0: return ""
         case 1: return partes[0]
@@ -94,7 +108,7 @@ nonisolated enum GraciasTexto {
 
     /// Lo que verá la otra persona: «Gracias por tu claridad».
     static func vista(_ rasgos: [RasgoGracias]) -> String {
-        rasgos.isEmpty ? "Gracias" : "Gracias por \(RasgoGracias.frase(rasgos))"
+        rasgos.isEmpty ? "Gracias" : "Gracias por \(RasgoGracias.frase(rasgos, voz: .mia))"
     }
 
     /// «Ana te da las gracias por tu claridad y tu paciencia».

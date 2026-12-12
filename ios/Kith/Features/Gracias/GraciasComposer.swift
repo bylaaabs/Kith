@@ -36,7 +36,7 @@ struct GraciasComposer: View {
                 Image(systemName: "envelope.fill")
                     .font(.system(size: 64, weight: .semibold))
                     .foregroundStyle(.white)
-                    .shadow(color: Theme.noche.opacity(0.18), radius: 18, y: 8)
+                    .shadow(color: .white.opacity(0.45), radius: 18)
                     .scaleEffect(fase == .volando ? 0.6 : 1)
                     .offset(y: fase == .volando ? -700 : 0)
                     .rotationEffect(.degrees(fase == .volando ? -8 : 0))

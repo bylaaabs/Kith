@@ -46,6 +46,8 @@ struct GraciasTests {
         #expect(RasgoGracias.frase([.generosidad, .meHizoPensar]) == "tu generosidad y hacerle pensar")
         #expect(GraciasTexto.vista([.claridad]) == "Gracias por tu claridad")
         #expect(GraciasTexto.vista([]) == "Gracias")
+        #expect(GraciasTexto.vista([.meHizoPensar]) == "Gracias por hacerme pensar")
+        #expect(RasgoGracias.frase([.claridad, .meHizoPensar], voz: .suya) == "su claridad y hacerte pensar")
     }
 
     @Test func fraseRecibida() throws {
