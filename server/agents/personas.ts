@@ -34,6 +34,7 @@ export type Persona = {
   historial: Etapa[];
   contratando: string;
   mensajesMes: string;
+  comunidades?: string[]; // etiquetas de comunidad; si falta, no se filtra
 };
 
 export type Relacion = { a: string; b: string; tipo: string; cercania: string; confianza: string };

@@ -6,6 +6,7 @@ import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
@@ -73,8 +74,14 @@ export async function crearApp(o: Opciones = {}) {
       empresasObjetivo: [], empresaActual: null, historial: [], contratando: "", mensajesMes: "",
     };
   }
+  // El motor filtra por `comunidades`; aquí se rellenan en cada persona (kit y usuarios reales).
+  const comunidadesPorId = () => new Map((q("SELECT id, comunidades FROM usuarios").all() as Fila[]).map((u) => [u.id as string, json(u.comunidades)]));
   const fuente = {
-    personas: () => [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit = 0").all() as Fila[]).map(personaDeUsuario)],
+    personas: () => {
+      const com = comunidadesPorId();
+      return [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit = 0").all() as Fila[]).map(personaDeUsuario)]
+        .map((p) => ({ ...p, comunidades: com.get(p.id) ?? [] }));
+    },
     relaciones: dataset.relaciones,
   };
   const motor: MotorConEstado = await crearMotor({ demo: cfg.demo, fuente, timeoutMs: o.motorTimeoutMs });
@@ -108,6 +115,7 @@ export async function crearApp(o: Opciones = {}) {
       ...(u.foto_url ? { foto_url: u.foto_url } : {}),
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
       disponibilidad: disponibilidadDe(u.id),
+      comunidades: comunidadesDe(db, u.id).map(nombreComunidad),
     };
   }
   function ficha(otroId: string, yo: string) {
@@ -115,6 +123,7 @@ export async function crearApp(o: Opciones = {}) {
     return {
       rol: u.puesto || "Profesional", nivel: u.nivel || "", ciudad: u.ciudad || "", sector: u.sector || "",
       distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10,
+      ...(comunidadEnComun(db, yo, otroId) ? { comunidad: comunidadEnComun(db, yo, otroId) } : {}),
     };
   }
   function revelada(id: string) {
@@ -143,6 +152,7 @@ export async function crearApp(o: Opciones = {}) {
       id: p.id, otro: ficha(otro, yo),
       porque_para_ti: soyA ? p.porque_a : p.porque_b, porque_para_el_otro: soyA ? p.porque_b : p.porque_a,
       pregunta: p.pregunta, citas: json(p.citas), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
+      comunidad: comunidadEnComun(db, yo, otro) ?? "",
       encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
       ...aportes(misEtiquetas, suyas),
     };
@@ -172,7 +182,9 @@ export async function crearApp(o: Opciones = {}) {
   }
   function verConexion(c: Fila, yo: string) {
     const mio = c.a === yo ? c.servido_a : c.servido_b;
+    const comunidad = comunidadEnComun(db, yo, otroDe(c, yo));
     return {
+      ...(comunidad ? { comunidad } : {}),
       id: c.id, otra: revelada(otroDe(c, yo)), donde: c.donde, cuando: c.cuando,
       ...(c.pregunta ? { pregunta: c.pregunta } : {}), ...(mio === null || mio === undefined ? {} : { servido: !!mio }), origen: c.origen,
     };
@@ -221,7 +233,9 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
     const ya = new Set(actuales.map((p) => otroDe(p, yo)));
-    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
+    // Última barrera: solo gente de tu comunidad, con el motor que sea.
+    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo))
+      .filter((pm) => pm.a === yo && pm.b !== yo && compartenComunidad(db, yo, pm.b));
     let hueco = POR_SEMANA - actuales.length;
     for (const pm of lista) {
       if (hueco <= 0) break;
@@ -362,8 +376,9 @@ export async function crearApp(o: Opciones = {}) {
     q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(evento, yo, ahora());
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
     const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
-    const par = q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(en - ?) <= ? AND recibido >= ?
-                   ORDER BY ABS(en - ?) LIMIT 1`).get(evento, yo, t, cfg.ventanaAgitar, ahora() - 15000, t) as Fila | undefined;
+    const par = (q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(en - ?) <= ? AND recibido >= ?
+                   ORDER BY ABS(en - ?)`).all(evento, yo, t, cfg.ventanaAgitar, ahora() - 15000, t) as Fila[])
+      .find((f) => compartenComunidad(db, yo, f.usuario));
     if (par) await emparejarAgitados(evento, fila, yo, par.usuario, par.id);
     else {
       const fin = Date.now() + cfg.esperaAgitar;
@@ -374,7 +389,7 @@ export async function crearApp(o: Opciones = {}) {
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
       if (!f.con && cfg.kitAgita) {
-        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter(esAuto);
+        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id));
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
@@ -416,19 +431,39 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/alta$/, async ({ body }) => {
       if (!body.apple_user || !body.nombre) falla(400, "Faltan apple_user y nombre.");
+      if (body.comunidad !== undefined && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
       let u = q("SELECT * FROM usuarios WHERE apple_user = ?").get(body.apple_user) as Fila | undefined;
       if (!u) {
         const id = nuevoId("U");
         const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
         const disp = normalizarDisponibilidad(body.disponibilidad);
-        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad, comunidades) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
-            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null);
+            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null,
+            JSON.stringify([body.comunidad ?? COMUNIDAD_POR_DEFECTO]));
         u = usuario(id)!;
       }
       const token = randomUUID();
       q("INSERT INTO tokens VALUES (?, ?, ?)").run(token, u.id, ahora());
       return { token, usuario: verUsuario(u) };
+    }, true],
+
+    // Nombre y correo al final del alta (los queremos todos). Un correo, una fila: si repite, se actualiza.
+    ["POST", /^\/api\/registro$/, ({ yo, body }) => {
+      const nombre = String(body.nombre ?? "").trim(), email = String(body.email ?? "").trim().toLowerCase();
+      if (!nombre) falla(400, "Falta tu nombre.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) falla(400, "Ese correo no parece válido.");
+      if (body.comunidad !== undefined && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
+      const comunidad = (body.comunidad as string | undefined) ?? comunidadPrincipal(db, yo);
+      q(`INSERT INTO registros (email, nombre, comunidad, usuario, en) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (email) DO UPDATE SET nombre = excluded.nombre, comunidad = excluded.comunidad, usuario = excluded.usuario, en = excluded.en`)
+        .run(email, nombre, comunidad, yo, ahora());
+      return { ok: true };
+    }],
+
+    ["GET", /^\/api\/stats$/, () => {
+      const filas = q("SELECT comunidad, COUNT(*) AS n FROM registros GROUP BY comunidad").all() as Fila[];
+      return { altas: { total: filas.reduce((s, f) => s + f.n, 0), por_comunidad: Object.fromEntries(filas.map((f) => [f.comunidad, f.n])) } };
     }, true],
 
     ["POST", /^\/api\/entrevista\/turno$/, async ({ yo, body }) => {
@@ -553,7 +588,9 @@ export async function crearApp(o: Opciones = {}) {
       if (leer().length === 0) {
         const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
         const ya = new Set<string>();
-        for (const pm of ((await motor.proponerSemana(sala)).get(yo) ?? []).map((x) => desde(x, yo)).slice(0, POR_SEMANA)) {
+        // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
+        const validas = ((await motor.proponerSemana(sala)).get(yo) ?? []).map((x) => desde(x, yo)).filter((pm) => compartenComunidad(db, yo, pm.b));
+        for (const pm of validas.slice(0, POR_SEMANA)) {
           if (pm.b === yo || ya.has(pm.b)) continue;
           ya.add(pm.b);
           insertarPropuesta(pm, { evento: ev });

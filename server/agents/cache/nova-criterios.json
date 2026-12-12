@@ -1,0 +1,5579 @@
+{
+ "R001": {
+  "roles": [
+   "Arquitecto",
+   "CURRENT_AND_PAST",
+   "Project Manager",
+   "Arquitecto Técnico",
+   "Director de Proyectos",
+   "Development Manager",
+   "Architectural Project Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "Real Estate",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3917
+ },
+ "R003": {
+  "roles": [
+   "Arquitecta",
+   "CURRENT",
+   "Arquitecto",
+   "Architect",
+   "Senior Architect",
+   "Design Architect",
+   "Freelance",
+   "NICE_TO_HAVE",
+   "Self-employed",
+   "Contract"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3919
+ },
+ "R002": {
+  "roles": [
+   "Responsable de Estudios",
+   "CURRENT_AND_PAST",
+   "Jefe de Estudios",
+   "Técnico de Estudios",
+   "Director de Estudios",
+   "Responsable de Licitaciones",
+   "Jefe de Ofertas y Licitaciones"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Building Construction",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Building Equipment Contractors",
+   "Building Finishing Contractors",
+   "Building Structure and Exterior Contractors",
+   "Civil Engineering",
+   "Highway, Street, and Bridge Construction",
+   "Nonresidential Building Construction",
+   "Residential Building Construction",
+   "Specialty Trade Contractors",
+   "Utility System Construction"
+  ],
+  "empresas": [],
+  "claves": [
+   "Rehabilitación energética",
+   "Eficiencia energética",
+   "Rehabilitación de edificios"
+  ],
+  "fuente": "nova",
+  "searchId": 3918
+ },
+ "R006": {
+  "roles": [
+   "Software Engineer",
+   "CURRENT_AND_PAST",
+   "Senior Software Engineer",
+   "Backend Engineer",
+   "Full Stack Engineer",
+   "Data Engineer",
+   "DevOps Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain",
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [
+   "Artificial Intelligence",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Blockchain",
+   "Business Intelligence Platforms",
+   "Climate Data and Analytics",
+   "Cloud and Infrastructure",
+   "Cybersecurity",
+   "Data Infrastructure and Analytics",
+   "Gaming",
+   "HR Tech",
+   "Internet Marketplace Platforms",
+   "LegalTech, RegTech",
+   "SalesTech",
+   "Social Networking Platforms",
+   "Software Development"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3920
+ },
+ "R004": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3921
+ },
+ "R005": {
+  "roles": [
+   "Software Engineer",
+   "CURRENT",
+   "Software Developer",
+   "Senior Software Engineer",
+   "Backend Engineer",
+   "Full Stack Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "1001-5000 employees",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "5001-10000 employees",
+   "10001+ employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3922
+ },
+ "R007": {
+  "roles": [
+   "Head of Product",
+   "CURRENT",
+   "Chief Product Officer",
+   "CPO",
+   "VP of Product",
+   "Director of Product"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3923
+ },
+ "R008": {
+  "roles": [
+   "Product Manager",
+   "CURRENT_AND_PAST",
+   "Senior Product Manager",
+   "Director of Product",
+   "Head of Product",
+   "VP of Product"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3924
+ },
+ "R009": {
+  "roles": [
+   "Data Scientist",
+   "CURRENT_AND_PAST",
+   "Data Analyst",
+   "Senior Data Scientist",
+   "Senior Data Analyst",
+   "Business Analyst"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Carabobo, Venezuela"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3925
+ },
+ "R012": {
+  "roles": [
+   "Software Engineer",
+   "CURRENT_AND_PAST",
+   "Web Developer",
+   "Frontend Developer",
+   "Full Stack Engineer",
+   "Digital Project Manager",
+   "Account Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Málaga, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Software Development",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "IT Services and IT Consulting"
+  ],
+  "empresas": [],
+  "claves": [
+   "accessibility",
+   "accesibilidad",
+   "WCAG",
+   "EN 301 549"
+  ],
+  "fuente": "nova",
+  "searchId": 3927
+ },
+ "R010": {
+  "roles": [
+   "Scout",
+   "CURRENT_AND_PAST",
+   "Football Scout",
+   "Analista Táctico",
+   "Video Analista",
+   "Performance Analyst",
+   "Analista de Rendimiento",
+   "Sports Analyst"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Spectator Sports",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Scouting",
+   "Football",
+   "Fútbol",
+   "Video análisis",
+   "Análisis táctico"
+  ],
+  "fuente": "nova",
+  "searchId": 3926
+ },
+ "R011": {
+  "roles": [
+   "Product Manager",
+   "CURRENT",
+   "Strategy & Operations Manager",
+   "Business Operations Manager",
+   "Operations Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Management Consulting",
+   "MUST",
+   "PAST",
+   "Software Development",
+   "NICE_TO_HAVE",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3928
+ },
+ "R014": {
+  "roles": [
+   "Platform Engineer",
+   "CURRENT_AND_PAST",
+   "Infrastructure Engineer",
+   "Senior Platform Engineer",
+   "Senior Infrastructure Engineer",
+   "DevOps Engineer",
+   "Site Reliability Engineer",
+   "Principal Engineer",
+   "Systems Architect"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Zaragoza, Aragon, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3929
+ },
+ "R013": {
+  "roles": [
+   "Senior Product Designer",
+   "CURRENT_AND_PAST",
+   "Product Designer",
+   "Senior UX Designer",
+   "UX Designer",
+   "Lead Product Designer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Málaga, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3930
+ },
+ "R015": {
+  "roles": [
+   "Infrastructure Engineer",
+   "CURRENT_AND_PAST",
+   "Engineering Manager",
+   "Technical Lead",
+   "Infrastructure Lead",
+   "Staff Engineer",
+   "DevOps Engineer",
+   "Director of Engineering"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Zaragoza, Aragon, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3931
+ },
+ "R016": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3932
+ },
+ "R018": {
+  "roles": [
+   "Investor",
+   "CURRENT_AND_PAST",
+   "Investment Manager",
+   "Investment Director",
+   "Partnerships Manager",
+   "Director de Alianzas",
+   "Head of Innovation"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Insurance",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Non-profit Organizations"
+  ],
+  "empresas": [],
+  "claves": [
+   "Impact Investment",
+   "Family Office",
+   "Mental Health",
+   "Youth Mental Health",
+   "Salud Mental",
+   "Colegios",
+   "Schools",
+   "Pilots",
+   "Pilotos"
+  ],
+  "fuente": "nova",
+  "searchId": 3934
+ },
+ "R017": {
+  "roles": [
+   "Partner",
+   "CURRENT_AND_PAST",
+   "General Partner",
+   "Managing Partner",
+   "Venture Partner",
+   "Head of Sales",
+   "VP of Sales",
+   "Director of Sales"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Europe"
+  ],
+  "sectores": [],
+  "empresas": [
+   "Series A",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [
+   "Marketing",
+   "Creator Economy"
+  ],
+  "fuente": "nova",
+  "searchId": 3933
+ },
+ "R021": {
+  "roles": [
+   "Senior Software Engineer",
+   "CURRENT_AND_PAST",
+   "Software Engineering Manager",
+   "Tech Lead",
+   "Lead Developer",
+   "Engineering Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3935
+ },
+ "R019": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3937
+ },
+ "R020": {
+  "roles": [
+   "Senior Software Engineer",
+   "CURRENT",
+   "Lead Software Engineer",
+   "Software Engineering Manager",
+   "Head of Engineering",
+   "VP of Engineering",
+   "CTO",
+   "Lead Data Scientist",
+   "Head of Data"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Biotechnology Research",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Pharmaceutical Manufacturing"
+  ],
+  "empresas": [],
+  "claves": [
+   "Software Development",
+   "Python",
+   "Bioinformatics",
+   "Data Science",
+   "Machine Learning",
+   "Biology",
+   "MUST",
+   "Biochemistry",
+   "Biotechnology",
+   "Biomedical Engineering",
+   "Physics",
+   "Chemistry"
+  ],
+  "fuente": "nova",
+  "searchId": 3938
+ },
+ "R024": {
+  "roles": [
+   "Responsable de QA",
+   "CURRENT_AND_PAST",
+   "QA Manager",
+   "Head of QA",
+   "QA Lead",
+   "Engineering Manager",
+   "Responsable de Ingeniería",
+   "Head of Engineering",
+   "Director de Ingeniería",
+   "VP of Engineering"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Basque Country, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3939
+ },
+ "R023": {
+  "roles": [
+   "CTO",
+   "CURRENT_AND_PAST",
+   "Chief Technology Officer",
+   "VP of Engineering",
+   "Senior Machine Learning Engineer",
+   "Lead Machine Learning Engineer",
+   "Head of AI",
+   "Principal Machine Learning Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Banking",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Capital Markets",
+   "Claims Adjusting, Actuarial Services",
+   "FinTech",
+   "Funds and Trusts",
+   "Insurance",
+   "Insurance Agencies and Brokerages",
+   "Insurance and Employee Benefit Funds",
+   "Insurance Carriers",
+   "InsurTech",
+   "International Trade and Development",
+   "Investment Advice",
+   "Investment Banking",
+   "Investment Management",
+   "Lending and Credit",
+   "Pension Funds",
+   "Private Equity",
+   "Securities and Commodity Exchanges",
+   "Venture Capital",
+   "WealthTech",
+   "Alternative Medicine",
+   "BioTech",
+   "Biotechnology Research",
+   "Community Services",
+   "Dentists",
+   "Emergency and Relief Services",
+   "Family Planning Centers",
+   "HealthTech, MedTech",
+   "Home Health Care Services",
+   "Hospitals",
+   "Individual and Family Services",
+   "Medical and Diagnostic Laboratories",
+   "Medical Devices Manufacturing",
+   "Medical Practices",
+   "Mental Health Care",
+   "Nursing Homes and Residential Care Facilities",
+   "Optometrists",
+   "Outpatient Care Centers",
+   "Pharmaceutical Manufacturing",
+   "Physical, Occupational and Speech Therapists",
+   "Services for the Elderly and Disabled",
+   "Vocational Rehabilitation Services"
+  ],
+  "empresas": [],
+  "claves": [
+   "Machine Learning",
+   "Artificial Intelligence",
+   "Deep Learning"
+  ],
+  "fuente": "nova",
+  "searchId": 3940
+ },
+ "R022": {
+  "roles": [
+   "CTO",
+   "CURRENT_AND_PAST",
+   "Chief Technology Officer",
+   "VP of Engineering",
+   "Head of Engineering",
+   "Senior Backend Engineer",
+   "Senior Backend Developer",
+   "Lead Backend Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Startup",
+   "Scale-up",
+   "Scaling",
+   "Growth"
+  ],
+  "fuente": "nova",
+  "searchId": 3941
+ },
+ "R027": {
+  "roles": [
+   "Growth Manager",
+   "CURRENT",
+   "Head of Growth",
+   "Growth Specialist",
+   "VP of Growth",
+   "Growth Lead"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "English",
+   "NICE_TO_HAVE",
+   "PROFESSIONAL_WORKING"
+  ],
+  "fuente": "nova",
+  "searchId": 3942
+ },
+ "R026": {
+  "roles": [
+   "Strategy Manager",
+   "CURRENT_AND_PAST",
+   "Sustainability Manager",
+   "Sustainability Specialist",
+   "Strategy Analyst",
+   "Consultor de Estrategia",
+   "Responsable de Sostenibilidad"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3943
+ },
+ "R025": {
+  "roles": [
+   "QA Engineer",
+   "CURRENT_AND_PAST",
+   "Quality Assurance Engineer",
+   "QA Analyst",
+   "Senior QA Engineer",
+   "Software Test Engineer",
+   "QA Lead"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Basque Country, Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "B2B",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "B2C"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3944
+ },
+ "R029": {
+  "roles": [
+   "Legal Counsel",
+   "CURRENT",
+   "In-House Counsel",
+   "Abogado In-House",
+   "Asesor Jurídico",
+   "Director Jurídico",
+   "Head of Legal"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "CleanTech, Climate Tech",
+   "MUST",
+   "CURRENT",
+   "Electric Power Generation",
+   "Electric Power Transmission, Control, and Distribution",
+   "Energy Tech",
+   "Fossil Fuel Electric Power Generation",
+   "Natural Gas Distribution",
+   "Nuclear Electric Power Generation",
+   "Renewable Energy Power Generation",
+   "Solar Electric Power Generation",
+   "Waste Collection",
+   "Waste Treatment and Disposal",
+   "Water Supply and Irrigation Systems",
+   "Water, Waste, Steam, and Air Conditioning Services",
+   "Wind Electric Power Generation"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3946
+ },
+ "R028": {
+  "roles": [
+   "Consultant",
+   "PAST",
+   "Senior Consultant",
+   "Strategy Consultant",
+   "Management Consultant",
+   "Consulting Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Management Consulting",
+   "MUST",
+   "PAST",
+   "Banking",
+   "CURRENT",
+   "FinTech"
+  ],
+  "empresas": [
+   "B2B",
+   "MUST",
+   "CURRENT",
+   "B2C"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3945
+ },
+ "R030": {
+  "roles": [
+   "Abogado",
+   "PAST",
+   "Lawyer",
+   "Legal Counsel",
+   "Product Manager",
+   "CURRENT",
+   "Product Owner",
+   "Business Development Manager",
+   "Operations Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3947
+ },
+ "R032": {
+  "roles": [
+   "Finance Manager",
+   "CURRENT_AND_PAST",
+   "Financial Controller",
+   "CFO",
+   "Financial Analyst",
+   "Auditor"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [
+   "Design Services",
+   "MUST",
+   "CURRENT",
+   "Accounting",
+   "PAST",
+   "Banking",
+   "Capital Markets",
+   "Claims Adjusting, Actuarial Services",
+   "FinTech",
+   "Funds and Trusts",
+   "Insurance",
+   "Insurance Agencies and Brokerages",
+   "Insurance and Employee Benefit Funds",
+   "Insurance Carriers",
+   "InsurTech",
+   "International Trade and Development",
+   "Investment Advice",
+   "Investment Banking",
+   "Investment Management",
+   "Lending and Credit",
+   "Pension Funds",
+   "Private Equity",
+   "Securities and Commodity Exchanges",
+   "Venture Capital",
+   "WealthTech"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3949
+ },
+ "R033": {
+  "roles": [
+   "Chief Financial Officer",
+   "CURRENT",
+   "CFO",
+   "VP Finance",
+   "Head of Finance",
+   "Finance Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Accounting",
+   "NICE_TO_HAVE",
+   "PAST"
+  ],
+  "empresas": [
+   "11-50 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3950
+ },
+ "R031": {
+  "roles": [
+   "General Counsel",
+   "CURRENT_AND_PAST",
+   "Abogado Senior",
+   "Senior Legal Counsel",
+   "Legal Counsel",
+   "Director Legal",
+   "Head of Legal"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [
+   "Investment Management",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Real Estate",
+   "Banking",
+   "Capital Markets",
+   "Claims Adjusting, Actuarial Services",
+   "FinTech",
+   "Funds and Trusts",
+   "Insurance",
+   "Insurance Agencies and Brokerages",
+   "Insurance and Employee Benefit Funds",
+   "Insurance Carriers",
+   "InsurTech",
+   "International Trade and Development",
+   "Investment Advice",
+   "Investment Banking",
+   "Lending and Credit",
+   "Pension Funds",
+   "Private Equity",
+   "Securities and Commodity Exchanges",
+   "Venture Capital",
+   "WealthTech"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3948
+ },
+ "R034": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3952
+ },
+ "R035": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [
+   "Basque Country, Spain"
+  ],
+  "sectores": [
+   "FinTech",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3953
+ },
+ "R036": {
+  "roles": [
+   "Partner",
+   "CURRENT",
+   "Managing Partner",
+   "General Partner",
+   "Principal",
+   "Founder",
+   "CURRENT_AND_PAST",
+   "Co-Founder"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3951
+ },
+ "R039": {
+  "roles": [
+   "Director Financiero",
+   "CURRENT_AND_PAST",
+   "Chief Financial Officer",
+   "Financial Controller",
+   "Controller Financiero",
+   "Interim CFO",
+   "Interim Manager",
+   "Fractional CFO",
+   "Director Financiero Externo"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "11-50 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3956
+ },
+ "R037": {
+  "roles": [
+   "Partner",
+   "CURRENT_AND_PAST",
+   "Investment Director",
+   "Principal",
+   "Venture Capital Investor",
+   "Private Equity Investor",
+   "Investment Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Investment Management",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Impact Investing",
+   "Impact Investment",
+   "Impact Fund"
+  ],
+  "fuente": "nova",
+  "searchId": 3954
+ },
+ "R038": {
+  "roles": [
+   "Investment Analyst",
+   "CURRENT_AND_PAST",
+   "Investment Associate",
+   "Investment Manager",
+   "VC Investor",
+   "Private Equity Associate"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Investment Management",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Engineering",
+   "NICE_TO_HAVE",
+   "Architecture"
+  ],
+  "fuente": "nova",
+  "searchId": 3955
+ },
+ "R040": {
+  "roles": [
+   "CFO",
+   "CURRENT_AND_PAST",
+   "Chief Financial Officer",
+   "Director Financiero",
+   "Interim CFO",
+   "Interim Financial Director",
+   "Interim Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3958
+ },
+ "R041": {
+  "roles": [
+   "Abogado de Familia",
+   "CURRENT_AND_PAST",
+   "Gestor Administrativo",
+   "Asesor Fiscal",
+   "Asesor Financiero",
+   "Consultor Fiscal"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Legal Services",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Accounting"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3959
+ },
+ "R042": {
+  "roles": [
+   "Abogado",
+   "CURRENT_AND_PAST",
+   "Abogado de Herencias",
+   "Abogado Sucesiones",
+   "Notario",
+   "Oficial de Notaría",
+   "Asesor Fiscal",
+   "Consultor Fiscal",
+   "Abogado Fiscalista"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "Legal Services",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Accounting",
+   "Banking",
+   "Capital Markets",
+   "Claims Adjusting, Actuarial Services",
+   "FinTech",
+   "Funds and Trusts",
+   "Insurance",
+   "Insurance Agencies and Brokerages",
+   "Insurance and Employee Benefit Funds",
+   "Insurance Carriers",
+   "InsurTech",
+   "International Trade and Development",
+   "Investment Advice",
+   "Investment Banking",
+   "Investment Management",
+   "Lending and Credit",
+   "Pension Funds",
+   "Private Equity",
+   "Securities and Commodity Exchanges",
+   "Venture Capital",
+   "WealthTech"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3957
+ },
+ "R044": {
+  "roles": [
+   "Graduado Social",
+   "CURRENT_AND_PAST",
+   "Abogado Laboralista",
+   "Asesor Laboral",
+   "Gestor Administrativo",
+   "Abogado de Derecho Laboral"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3961
+ },
+ "R045": {
+  "roles": [
+   "Asesor Fiscal",
+   "CURRENT_AND_PAST",
+   "Consultor Fiscal",
+   "Asesor Tributario",
+   "Abogado Fiscalista",
+   "Tax Advisor"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Accounting",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Legal Services"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3960
+ },
+ "R043": {
+  "roles": [
+   "Socio",
+   "CURRENT_AND_PAST",
+   "Partner",
+   "Director Financiero",
+   "CFO",
+   "Responsable Financiero",
+   "Head of Finance",
+   "Finance Manager",
+   "Director General"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Murcia, Spain"
+  ],
+  "sectores": [
+   "Accounting",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Legal Services",
+   "Banking",
+   "Capital Markets",
+   "Claims Adjusting, Actuarial Services",
+   "FinTech",
+   "Funds and Trusts",
+   "Insurance",
+   "Insurance Agencies and Brokerages",
+   "Insurance and Employee Benefit Funds",
+   "Insurance Carriers",
+   "InsurTech",
+   "International Trade and Development",
+   "Investment Advice",
+   "Investment Banking",
+   "Investment Management",
+   "Lending and Credit",
+   "Pension Funds",
+   "Private Equity",
+   "Securities and Commodity Exchanges",
+   "Venture Capital",
+   "WealthTech"
+  ],
+  "empresas": [
+   "11-50 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3962
+ },
+ "R048": {
+  "roles": [
+   "Responsable de RRHH",
+   "CURRENT_AND_PAST",
+   "Director de Recursos Humanos",
+   "HR Manager",
+   "Asesor Fiscal",
+   "Asesor Contable",
+   "Abogado Mercantil",
+   "Abogado de Derecho Mercantil"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Zaragoza, Aragon, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3963
+ },
+ "R047": {
+  "roles": [
+   "Head of Legal",
+   "CURRENT_AND_PAST",
+   "Director Legal",
+   "Legal Counsel",
+   "Responsable Legal",
+   "Compliance Officer",
+   "Chief Compliance Officer",
+   "Head of Compliance",
+   "Responsable de Compliance"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [
+   "Artificial Intelligence",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Blockchain",
+   "Business Intelligence Platforms",
+   "Climate Data and Analytics",
+   "Cloud and Infrastructure",
+   "Cybersecurity",
+   "Data Infrastructure and Analytics",
+   "Gaming",
+   "HR Tech",
+   "Internet Marketplace Platforms",
+   "LegalTech, RegTech",
+   "SalesTech",
+   "Social Networking Platforms",
+   "Software Development"
+  ],
+  "empresas": [],
+  "claves": [
+   "IA",
+   "AI",
+   "Artificial Intelligence",
+   "Inteligencia Artificial",
+   "AI Act",
+   "EU AI Act",
+   "Regulación IA",
+   "AI Regulation"
+  ],
+  "fuente": "nova",
+  "searchId": 3965
+ },
+ "R046": {
+  "roles": [
+   "Compliance Officer",
+   "PAST",
+   "Compliance Specialist",
+   "Compliance Manager",
+   "Compliance Analyst",
+   "Regulatory Compliance Specialist",
+   "Head of Compliance"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3964
+ },
+ "R050": {
+  "roles": [
+   "Abogado",
+   "CURRENT_AND_PAST",
+   "Asesor Fiscal",
+   "Abogado Tributarista",
+   "Consultor Fiscal"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Zaragoza, Aragon, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3968
+ },
+ "R051": {
+  "roles": [
+   "Medical Advisor",
+   "CURRENT_AND_PAST",
+   "MSL",
+   "Medical Science Liaison",
+   "Medical Manager",
+   "Medical Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Atención Primaria",
+   "Primary Care",
+   "Médico de Familia",
+   "General Practitioner"
+  ],
+  "fuente": "nova",
+  "searchId": 3966
+ },
+ "R049": {
+  "roles": [
+   "Graduado Social",
+   "CURRENT_AND_PAST",
+   "Asesor Laboral",
+   "Asesor Fiscal",
+   "Gestor Administrativo",
+   "Asesor Jurídico"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Accounting",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Legal Services"
+  ],
+  "empresas": [],
+  "claves": [
+   "Derecho Laboral",
+   "Asesoramiento Laboral",
+   "Gestoría"
+  ],
+  "fuente": "nova",
+  "searchId": 3967
+ },
+ "R054": {
+  "roles": [
+   "Nurse",
+   "CURRENT_AND_PAST",
+   "Enfermera",
+   "Enfermero",
+   "Clinical Informatics Specialist",
+   "Clinical Implementation Specialist",
+   "Healthcare IT Consultant"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Informática Clínica",
+   "Clinical Informatics",
+   "Implantación de sistemas",
+   "Systems Implementation",
+   "EHR",
+   "EMR"
+  ],
+  "fuente": "nova",
+  "searchId": 3969
+ },
+ "R053": {
+  "roles": [
+   "Medical Doctor",
+   "CURRENT_AND_PAST",
+   "Physician",
+   "Clinical Product Manager",
+   "Medical Director",
+   "Chief Medical Officer",
+   "Rehabilitation Specialist"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Wearables",
+   "Rehabilitation",
+   "Clinical"
+  ],
+  "fuente": "nova",
+  "searchId": 3971
+ },
+ "R052": {
+  "roles": [
+   "Director Médico",
+   "CURRENT_AND_PAST",
+   "Medical Advisor",
+   "Medical Affairs Manager",
+   "Gerente de Hospital",
+   "Director de Clínica"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3970
+ },
+ "R055": {
+  "roles": [
+   "Coordinadora FP",
+   "CURRENT_AND_PAST",
+   "Coordinadora Académica",
+   "Profesora FP",
+   "Docente FP Sanitaria",
+   "Profesora Cuidados Auxiliares de Enfermería",
+   "TCAE Docente"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3974
+ },
+ "R056": {
+  "roles": [
+   "Medical Affairs Manager",
+   "CURRENT_AND_PAST",
+   "Head of Medical Affairs",
+   "Medical Advisor",
+   "Medical Science Liaison",
+   "MSL",
+   "Market Access Manager",
+   "Head of Market Access",
+   "Market Access Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Biotechnology Research"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3972
+ },
+ "R057": {
+  "roles": [
+   "Director Médico",
+   "CURRENT_AND_PAST",
+   "Medical Director",
+   "Director de Medical Affairs",
+   "Medical Affairs Director",
+   "Medical Science Liaison",
+   "MSL",
+   "Medical Advisor"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "51-200 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "201-500 employees",
+   "501-1000 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3973
+ },
+ "R060": {
+  "roles": [
+   "Investigador",
+   "CURRENT_AND_PAST",
+   "R&D Specialist",
+   "R&D Manager",
+   "Research Scientist",
+   "R&D Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [
+   "Biotechnology Research",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Farming",
+   "Chemical Manufacturing"
+  ],
+  "empresas": [],
+  "claves": [
+   "semillas",
+   "biocontrol",
+   "fertilizantes",
+   "seeds",
+   "fertilizers",
+   "agrotech",
+   "PhD",
+   "MUST"
+  ],
+  "fuente": "nova",
+  "searchId": 3976
+ },
+ "R059": {
+  "roles": [
+   "Responsable de I+D",
+   "CURRENT_AND_PAST",
+   "Director de I+D",
+   "Jefe de I+D",
+   "R&D Manager",
+   "Head of R&D",
+   "R&D Lead"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [
+   "Food and Beverage Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Biotechnology Research",
+   "NICE_TO_HAVE"
+  ],
+  "empresas": [],
+  "claves": [
+   "postdoc",
+   "postdoctoral",
+   "PhD",
+   "NICE_TO_HAVE"
+  ],
+  "fuente": "nova",
+  "searchId": 3977
+ },
+ "R058": {
+  "roles": [
+   "Computational Scientist",
+   "CURRENT_AND_PAST",
+   "Computational Biologist",
+   "Bioinformatics Scientist",
+   "Bioinformatician",
+   "Research Scientist",
+   "Computational Chemist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain",
+   "Madrid, Madrid, Spain",
+   "Spain"
+  ],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Biotechnology Research"
+  ],
+  "empresas": [],
+  "claves": [
+   "Postdoc",
+   "Postdoctoral"
+  ],
+  "fuente": "nova",
+  "searchId": 3975
+ },
+ "R061": {
+  "roles": [
+   "Diseñador Instruccional",
+   "CURRENT_AND_PAST",
+   "Instructional Designer",
+   "E-learning Developer",
+   "Técnico de Formación",
+   "Formador BIM",
+   "Especialista en Formación y Desarrollo"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3979
+ },
+ "R063": {
+  "roles": [
+   "Responsable de Formación",
+   "CURRENT_AND_PAST",
+   "Director de Recursos Humanos",
+   "Responsable de Recursos Humanos",
+   "HR Manager",
+   "Head of People",
+   "Técnico de Formación"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Building Construction",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Building Equipment Contractors",
+   "Building Finishing Contractors",
+   "Building Structure and Exterior Contractors",
+   "Civil Engineering",
+   "Highway, Street, and Bridge Construction",
+   "Nonresidential Building Construction",
+   "Residential Building Construction",
+   "Specialty Trade Contractors",
+   "Utility System Construction",
+   "Software Development"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3981
+ },
+ "R062": {
+  "roles": [
+   "Técnico de Selección",
+   "CURRENT_AND_PAST",
+   "Recruiter",
+   "Talent Acquisition Specialist",
+   "Encargado de almacén",
+   "Jefe de almacén",
+   "Jefe de cocina"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "volumen",
+   "selección masiva",
+   "high volume recruiting",
+   "enseñanza",
+   "profesor",
+   "docente"
+  ],
+  "fuente": "nova",
+  "searchId": 3980
+ },
+ "R064": {
+  "roles": [
+   "Director Técnico",
+   "CURRENT",
+   "Director de I+D",
+   "Director de I+D+i",
+   "Responsable de I+D",
+   "CTO",
+   "Director de Tecnología"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Castille and León, Spain"
+  ],
+  "sectores": [
+   "Food and Beverage Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Industrial Machinery Manufacturing"
+  ],
+  "empresas": [
+   "11-50 employees",
+   "MUST",
+   "CURRENT",
+   "51-200 employees",
+   "201-500 employees",
+   "B2B",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3983
+ },
+ "R066": {
+  "roles": [
+   "Psiquiatra",
+   "CURRENT_AND_PAST",
+   "Médico de Familia",
+   "Pediatra",
+   "Orientador Escolar",
+   "Orientador Educativo",
+   "Psicólogo Infantil",
+   "Psicólogo"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3982
+ },
+ "R065": {
+  "roles": [
+   "Business Development Manager",
+   "CURRENT_AND_PAST",
+   "Director of Business Development",
+   "Licensing Manager",
+   "Licensing Director",
+   "Technology Transfer Manager",
+   "Founder",
+   "Co-Founder"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Medical Equipment Manufacturing"
+  ],
+  "empresas": [],
+  "claves": [
+   "Diagnostics",
+   "Diagnóstico",
+   "Licensing",
+   "Licencias",
+   "Spin-off",
+   "Spinoff",
+   "Tech Transfer"
+  ],
+  "fuente": "nova",
+  "searchId": 3984
+ },
+ "R069": {
+  "roles": [
+   "Fisioterapeuta",
+   "CURRENT_AND_PAST",
+   "Traumatólogo",
+   "Traumatóloga",
+   "Ginecólogo",
+   "Ginecóloga",
+   "Médico Especialista"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3987
+ },
+ "R067": {
+  "roles": [
+   "Ginecólogo",
+   "CURRENT_AND_PAST",
+   "Ginecóloga",
+   "Urólogo",
+   "Uróloga",
+   "Matrón",
+   "Matrona",
+   "Fisioterapeuta Suelo Pélvico",
+   "Psicóloga",
+   "Psicólogo"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "sexología",
+   "sexología clínica",
+   "salud sexual",
+   "terapia sexual"
+  ],
+  "fuente": "nova",
+  "searchId": 3986
+ },
+ "R068": {
+  "roles": [
+   "Fisioterapeuta",
+   "CURRENT_AND_PAST",
+   "Fisioterapeuta Deportivo",
+   "Director de Clínica de Fisioterapia",
+   "Physiotherapist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "A Coruña, Galicia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3988
+ },
+ "R072": {
+  "roles": [
+   "Consultor Fondos Europeos",
+   "CURRENT_AND_PAST",
+   "Consultor I+D",
+   "Consultor de Subvenciones",
+   "Gestor de Proyectos I+D",
+   "Técnico de I+D",
+   "Gestor de Fondos Europeos"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valladolid, Castille and León, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3991
+ },
+ "R071": {
+  "roles": [
+   "Directora Técnica",
+   "CURRENT_AND_PAST",
+   "Director Técnico",
+   "Technical Director",
+   "Directora de Medio Ambiente",
+   "Director de Medio Ambiente",
+   "Directora de Proyectos"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Castille and León, Spain",
+   "Madrid, Spain"
+  ],
+  "sectores": [
+   "Environmental Services",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Civil Engineering",
+   "NICE_TO_HAVE"
+  ],
+  "empresas": [],
+  "claves": [
+   "Engineering",
+   "NICE_TO_HAVE",
+   "Environmental Engineering",
+   "Civil Engineering"
+  ],
+  "fuente": "nova",
+  "searchId": 3989
+ },
+ "R070": {
+  "roles": [
+   "Controller",
+   "CURRENT_AND_PAST",
+   "Financial Controller",
+   "Responsable Financiero",
+   "Director Financiero",
+   "Responsable de RRHH",
+   "Director de Recursos Humanos",
+   "HR Manager",
+   "Civil Servant",
+   "NICE_TO_HAVE"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valladolid, Castille and León, Spain"
+  ],
+  "sectores": [
+   "Food and Beverage Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [
+   "51-200 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "201-500 employees",
+   "501-1000 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3990
+ },
+ "R073": {
+  "roles": [
+   "Bioinformático",
+   "CURRENT_AND_PAST",
+   "Bioinformatician",
+   "Bioinformatics Specialist",
+   "Data Scientist",
+   "Computational Biologist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Genómica",
+   "Genomics",
+   "Reproducción asistida",
+   "Assisted reproduction",
+   "Diagnóstico",
+   "Diagnostics"
+  ],
+  "fuente": "nova",
+  "searchId": 3994
+ },
+ "R074": {
+  "roles": [
+   "Data Scientist",
+   "CURRENT_AND_PAST",
+   "Bioinformatician",
+   "Bioinformático",
+   "Computational Biologist",
+   "AI Researcher"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [
+   "Alternative Medicine",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "BioTech",
+   "Biotechnology Research",
+   "Community Services",
+   "Dentists",
+   "Emergency and Relief Services",
+   "Family Planning Centers",
+   "HealthTech, MedTech",
+   "Home Health Care Services",
+   "Hospitals",
+   "Individual and Family Services",
+   "Medical and Diagnostic Laboratories",
+   "Medical Devices Manufacturing",
+   "Medical Practices",
+   "Mental Health Care",
+   "Nursing Homes and Residential Care Facilities",
+   "Optometrists",
+   "Outpatient Care Centers",
+   "Pharmaceutical Manufacturing",
+   "Physical, Occupational and Speech Therapists",
+   "Services for the Elderly and Disabled",
+   "Vocational Rehabilitation Services"
+  ],
+  "empresas": [],
+  "claves": [
+   "Artificial Intelligence",
+   "AI",
+   "Machine Learning",
+   "Clinical",
+   "Deep Learning"
+  ],
+  "fuente": "nova",
+  "searchId": 3992
+ },
+ "R075": {
+  "roles": [
+   "Bioinformático",
+   "CURRENT_AND_PAST",
+   "Bioinformatics Scientist",
+   "Data Scientist",
+   "Health Data Scientist",
+   "Biomedical Researcher",
+   "Lead Data Scientist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [
+   "Alternative Medicine",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "BioTech",
+   "Biotechnology Research",
+   "Community Services",
+   "Dentists",
+   "Emergency and Relief Services",
+   "Family Planning Centers",
+   "HealthTech, MedTech",
+   "Home Health Care Services",
+   "Hospitals",
+   "Individual and Family Services",
+   "Medical and Diagnostic Laboratories",
+   "Medical Devices Manufacturing",
+   "Medical Practices",
+   "Mental Health Care",
+   "Nursing Homes and Residential Care Facilities",
+   "Optometrists",
+   "Outpatient Care Centers",
+   "Pharmaceutical Manufacturing",
+   "Physical, Occupational and Speech Therapists",
+   "Services for the Elderly and Disabled",
+   "Vocational Rehabilitation Services"
+  ],
+  "empresas": [],
+  "claves": [
+   "Bioinformatics",
+   "Biomedical",
+   "Health",
+   "Salud"
+  ],
+  "fuente": "nova",
+  "searchId": 3993
+ },
+ "R078": {
+  "roles": [
+   "Director de Producción",
+   "CURRENT_AND_PAST",
+   "Jefe de Producción",
+   "Executive Producer",
+   "Producer",
+   "Event Production Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Media Production",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Events Services"
+  ],
+  "empresas": [],
+  "claves": [
+   "presupuestos",
+   "gestión de equipos",
+   "eventos corporativos",
+   "producción de televisión"
+  ],
+  "fuente": "nova",
+  "searchId": 3996
+ },
+ "R076": {
+  "roles": [
+   "Director de Producción",
+   "CURRENT_AND_PAST",
+   "Jefe de Producción",
+   "Coordinador de Producción",
+   "Production Director",
+   "Production Manager",
+   "Production Coordinator"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Media Production",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Series",
+   "Ficción",
+   "Televisión",
+   "Audiovisual"
+  ],
+  "fuente": "nova",
+  "searchId": 3995
+ },
+ "R077": {
+  "roles": [
+   "Documentary Producer",
+   "CURRENT_AND_PAST",
+   "Film Producer",
+   "Executive Producer",
+   "Productor de Documentales",
+   "Productor Ejecutivo"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Media Production",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Non-profit Organizations"
+  ],
+  "empresas": [],
+  "claves": [
+   "Documentary",
+   "Documental",
+   "Coproducción",
+   "Co-production",
+   "Social Impact",
+   "Tercer Sector"
+  ],
+  "fuente": "nova",
+  "searchId": 3997
+ },
+ "R081": {
+  "roles": [
+   "Director de Comunicación",
+   "CURRENT",
+   "Directora de Comunicación",
+   "Head of Communications",
+   "Chief Communications Officer",
+   "VP of Communications",
+   "Periodista",
+   "PAST",
+   "Journalist",
+   "Redactor",
+   "Redactora"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Non-profit Organizations",
+   "NICE_TO_HAVE",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [
+   "Periodismo",
+   "Journalism",
+   "Periodista",
+   "Journalist",
+   "Fundación",
+   "Foundation",
+   "Empresa",
+   "Corporate Communications"
+  ],
+  "fuente": "nova",
+  "searchId": 3998
+ },
+ "R080": {
+  "roles": [
+   "Productor",
+   "CURRENT_AND_PAST",
+   "Producer",
+   "Realitzador",
+   "Director",
+   "Director of Photography",
+   "Camera Operator"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 3999
+ },
+ "R079": {
+  "roles": [
+   "Productor",
+   "CURRENT_AND_PAST",
+   "Realizador",
+   "Producer",
+   "Director",
+   "Documentary Director",
+   "Productor Ejecutivo",
+   "Profesor de Fotografía"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Documental",
+   "Documentary",
+   "Series",
+   "Fotografía",
+   "Cine"
+  ],
+  "fuente": "nova",
+  "searchId": 4000
+ },
+ "R082": {
+  "roles": [
+   "Responsable de Comunicación",
+   "CURRENT",
+   "Director de Comunicación",
+   "Head of Communications",
+   "Communications Manager",
+   "Corporate Communications Manager",
+   "Jefe de Prensa"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "51-200 employees",
+   "MUST",
+   "CURRENT",
+   "201-500 employees",
+   "501-1000 employees",
+   "1001-5000 employees",
+   "5001-10000 employees",
+   "10001+ employees"
+  ],
+  "claves": [
+   "Periodismo",
+   "Prensa",
+   "Medios de comunicación",
+   "Relaciones públicas"
+  ],
+  "fuente": "nova",
+  "searchId": 4002
+ },
+ "R083": {
+  "roles": [
+   "Director de Comunicación",
+   "CURRENT",
+   "Directora de Comunicación",
+   "Director de Personas",
+   "Directora de Personas",
+   "Head of Communications",
+   "Head of Internal Communications",
+   "Internal Communications Manager",
+   "Director de Recursos Humanos",
+   "Directora de Recursos Humanos",
+   "Executive Search Consultant",
+   "Headhunter"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "51-200 employees",
+   "MUST",
+   "CURRENT",
+   "201-500 employees",
+   "501-1000 employees"
+  ],
+  "claves": [
+   "comunicación interna",
+   "comunicación corporativa",
+   "internal communication",
+   "internal communications",
+   "headhunter",
+   "recruiter",
+   "talent acquisition",
+   "executive search"
+  ],
+  "fuente": "nova",
+  "searchId": 4001
+ },
+ "R084": {
+  "roles": [
+   "Productora de cine",
+   "CURRENT_AND_PAST",
+   "Directora de cine",
+   "Director de cine",
+   "Productor cinematográfico",
+   "Promotor de conciertos",
+   "Organizador de eventos musicales"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4003
+ },
+ "R085": {
+  "roles": [
+   "Programador Cultural",
+   "CURRENT_AND_PAST",
+   "Gestor Cultural",
+   "Director Casa de Cultura",
+   "Técnico de Eventos",
+   "Técnico de Sonido e Iluminación",
+   "Jefe de Producción de Eventos"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Programación cultural",
+   "Gestión cultural",
+   "Técnico de sonido",
+   "Técnico de iluminación",
+   "Técnico de espectáculos",
+   "Eventos corporativos"
+  ],
+  "fuente": "nova",
+  "searchId": 4005
+ },
+ "R087": {
+  "roles": [
+   "Responsable de Marketing",
+   "CURRENT_AND_PAST",
+   "Director de Marketing",
+   "Marketing Manager",
+   "Head of Marketing",
+   "Chief Marketing Officer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Basque Country, Spain"
+  ],
+  "sectores": [
+   "Abrasives and Nonmetallic Minerals Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Agricultural Chemical Manufacturing",
+   "Agriculture, Construction, Mining Machinery Manufacturing",
+   "Animal Feed Manufacturing",
+   "Apparel Manufacturing",
+   "Appliances, Electrical, and Electronics Manufacturing",
+   "Architectural and Structural Metal Manufacturing",
+   "Audio and Video Equipment Manufacturing",
+   "Automation Machinery Manufacturing",
+   "Automotive Manufacturing",
+   "Aviation and Aerospace Component Manufacturing",
+   "Baked Goods Manufacturing",
+   "Beverage Manufacturing",
+   "Boilers, Tanks, and Shipping Container Manufacturing",
+   "Breweries",
+   "Chemical Manufacturing",
+   "Clay and Refractory Products Manufacturing",
+   "Climate Technology Product Manufacturing",
+   "Commercial and Service Industry Machinery Manufacturing",
+   "Communications Equipment Manufacturing",
+   "Computer Hardware Manufacturing",
+   "Computers and Electronics Manufacturing",
+   "Construction Hardware Manufacturing",
+   "Cutlery and Handtool Manufacturing",
+   "Dairy Product Manufacturing",
+   "Defense and Space Manufacturing",
+   "Distilleries",
+   "Electrical Equipment Manufacturing",
+   "Electric Lighting Equipment Manufacturing",
+   "Engines and Power Transmission Equipment Manufacturing",
+   "Fabricated Metal Products",
+   "Fashion Accessories Manufacturing",
+   "Food and Beverage Manufacturing",
+   "Footwear Manufacturing",
+   "Fuel Cell Manufacturing",
+   "Furniture and Home Furnishings Manufacturing",
+   "Glass, Ceramics and Concrete Manufacturing",
+   "Glass Product Manufacturing",
+   "Household Appliance Manufacturing",
+   "HVAC and Refrigeration Equipment Manufacturing",
+   "Industrial Machinery Manufacturing",
+   "Machinery Manufacturing",
+   "Mattress and Blinds Manufacturing",
+   "Measuring and Control Instrument Manufacturing",
+   "Meat Products Manufacturing",
+   "Medical Equipment Manufacturing",
+   "Metal Treatments",
+   "Metal Valve, Ball, and Roller Manufacturing",
+   "Metalworking Machinery Manufacturing",
+   "Motor Vehicle Parts Manufacturing",
+   "Packaging and Containers Manufacturing",
+   "Paint, Coating, and Adhesive Manufacturing",
+   "Paper and Forest Product Manufacturing",
+   "Personal Care Product Manufacturing",
+   "Plastics and Rubber Product Manufacturing",
+   "Plastics Manufacturing",
+   "Primary Metal Manufacturing",
+   "Printing Services",
+   "Railroad Equipment Manufacturing",
+   "Renewable Energy Equipment Manufacturing",
+   "Robot Manufacturing",
+   "Seafood Product Manufacturing",
+   "Semiconductor Manufacturing",
+   "Shipbuilding",
+   "Soap and Cleaning Product Manufacturing",
+   "Space Systems",
+   "Sporting Goods Manufacturing",
+   "Sugar and Confectionery Product Manufacturing",
+   "Textile Manufacturing",
+   "Tobacco Manufacturing",
+   "Transportation Equipment Manufacturing",
+   "Wineries",
+   "Wood Product Manufacturing"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4006
+ },
+ "R086": {
+  "roles": [
+   "Founder",
+   "CURRENT_AND_PAST",
+   "Co-Founder",
+   "CEO",
+   "Owner",
+   "Senior Graphic Designer",
+   "Design Lead",
+   "Design Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Bilbao, Basque Country, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4004
+ },
+ "R088": {
+  "roles": [
+   "Director de Fundación",
+   "CURRENT",
+   "Gestor Cultural",
+   "Técnico de Cultura",
+   "Coordinador de Proyectos Culturales",
+   "Responsable de Comunicación y Cultura"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4008
+ },
+ "R090": {
+  "roles": [
+   "Director Cultural",
+   "CURRENT_AND_PAST",
+   "Director de Exposiciones",
+   "Responsable de Actividades Culturales",
+   "Coordinador de Exposiciones",
+   "Responsable de Programas Educativos",
+   "Jefe de Servicio de Museos",
+   "Técnico de Cultura",
+   "Técnico de Museos",
+   "Asesor Cultural"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4007
+ },
+ "R089": {
+  "roles": [
+   "Gestor Cultural",
+   "CURRENT_AND_PAST",
+   "Comisario de exposiciones",
+   "Curator",
+   "Art Curator",
+   "Coordinador Cultural",
+   "Director Cultural"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4009
+ },
+ "R093": {
+  "roles": [
+   "Fotógrafo",
+   "CURRENT_AND_PAST",
+   "Photographer",
+   "Videógrafo",
+   "Videographer",
+   "Drone Operator",
+   "Operador de Dron"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Palma de Mallorca, Balearic Islands, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4012
+ },
+ "R092": {
+  "roles": [
+   "Responsable de Derechos Internacionales",
+   "CURRENT_AND_PAST",
+   "Foreign Rights Manager",
+   "Export Manager",
+   "Director de Exportación",
+   "Rights Executive",
+   "International Rights Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "501-1000 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "1001-5000 employees",
+   "5001-10000 employees",
+   "10001+ employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4010
+ },
+ "R091": {
+  "roles": [
+   "Responsable de Comunicació",
+   "CURRENT_AND_PAST",
+   "Director de Comunicació",
+   "Head of Communications",
+   "Communications Manager",
+   "Tècnic de Comunicació",
+   "Cap de Comunicació"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Catalonia, Spain"
+  ],
+  "sectores": [
+   "Administration of Justice",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Armed Forces",
+   "Community Development and Urban Planning",
+   "Conservation Programs",
+   "Correctional Institutions",
+   "Economic Programs",
+   "Education Administration Programs",
+   "Environmental Quality Programs",
+   "Executive Offices",
+   "Government Administration",
+   "Gov Tech",
+   "Health and Human Services",
+   "Housing and Community Development",
+   "International Affairs",
+   "Law Enforcement",
+   "Military and International Affairs",
+   "Public Assistance Programs",
+   "Public Health",
+   "Public Policy Offices",
+   "Public Safety",
+   "Space Research and Technology",
+   "Transportation Programs",
+   "Utilities Administration"
+  ],
+  "empresas": [],
+  "claves": [
+   "català",
+   "correcció",
+   "correctora",
+   "lingüística",
+   "assessorament lingüístic",
+   "revisió de textos",
+   "publicacions",
+   "Catalan",
+   "MUST",
+   "NATIVE_OR_BILINGUAL"
+  ],
+  "fuente": "nova",
+  "searchId": 4011
+ },
+ "R094": {
+  "roles": [
+   "Responsable de Marketing",
+   "CURRENT_AND_PAST",
+   "Directora de Marketing",
+   "Marketing Manager",
+   "Director de Arte",
+   "Estilista",
+   "Diseñadora de Moda"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Palma de Mallorca, Balearic Islands, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4013
+ },
+ "R096": {
+  "roles": [
+   "Co-Founder",
+   "CURRENT_AND_PAST",
+   "CMO",
+   "Chief Marketing Officer",
+   "Head of Marketing",
+   "Chief Revenue Officer",
+   "Business Development Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Ayudas públicas",
+   "Subvenciones",
+   "Videojuegos",
+   "Gaming",
+   "Grant application"
+  ],
+  "fuente": "nova",
+  "searchId": 4015
+ },
+ "R095": {
+  "roles": [
+   "Publishing Scout",
+   "CURRENT_AND_PAST",
+   "Scout",
+   "Business Development Manager",
+   "Head of Publishing",
+   "Founder",
+   "Co-Founder",
+   "CEO"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Publishing",
+   "Publisher",
+   "Scout",
+   "Business Development",
+   "Investor",
+   "Venture Capital",
+   "Investment",
+   "AND"
+  ],
+  "fuente": "nova",
+  "searchId": 4014
+ },
+ "R099": {
+  "roles": [
+   "Abogado",
+   "CURRENT_AND_PAST",
+   "Abogada",
+   "Notario",
+   "Notaria",
+   "Traductor Jurado",
+   "Traductora Jurada",
+   "Intérprete"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "extranjería",
+   "derecho de familia",
+   "notaría",
+   "ONG",
+   "traducción jurada",
+   "traductora jurada",
+   "Arabic",
+   "MUST",
+   "FULL_PROFESSIONAL"
+  ],
+  "fuente": "nova",
+  "searchId": 4016
+ },
+ "R097": {
+  "roles": [
+   "Unreal Engine Programmer",
+   "CURRENT_AND_PAST",
+   "Senior Gameplay Programmer",
+   "Senior Unreal Engine Developer",
+   "Senior Game Programmer",
+   "Lead Programmer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Unreal",
+   "Mentorship",
+   "Mentores",
+   "Tech Lead",
+   "Lead Programmer",
+   "Principal Programmer"
+  ],
+  "fuente": "nova",
+  "searchId": 4018
+ },
+ "R098": {
+  "roles": [
+   "Localization Manager",
+   "CURRENT",
+   "Producer",
+   "Video Game Producer",
+   "Game Producer",
+   "Localization Producer",
+   "Head of Localization"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Europe"
+  ],
+  "sectores": [],
+  "empresas": [
+   "11-50 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4017
+ },
+ "R102": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4020
+ },
+ "R101": {
+  "roles": [
+   "Jefe de cocina",
+   "CURRENT_AND_PAST",
+   "Head Chef",
+   "Chef Ejecutivo",
+   "Executive Chef",
+   "Dueño de restaurante",
+   "Propietario de restaurante",
+   "Restaurador"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4019
+ },
+ "R100": {
+  "roles": [
+   "Responsable de Publicaciones",
+   "CURRENT_AND_PAST",
+   "Jefe de Publicaciones",
+   "Director de Publicaciones",
+   "Editor",
+   "Coordinador de Publicaciones",
+   "Gestor Cultural"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Traducción",
+   "Traducción nativa",
+   "Edición",
+   "Publicaciones",
+   "Inteligencia Artificial",
+   "IA",
+   "AI"
+  ],
+  "fuente": "nova",
+  "searchId": 4021
+ },
+ "R105": {
+  "roles": [
+   "Director Comercial",
+   "CURRENT_AND_PAST",
+   "Head of Sales",
+   "Director de Ventas",
+   "Responsable Comercial",
+   "National Account Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "11-50 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [
+   "Ventas",
+   "Horeca",
+   "Distribución",
+   "Canal Horeca",
+   "Desarrollo de negocio"
+  ],
+  "fuente": "nova",
+  "searchId": 4023
+ },
+ "R104": {
+  "roles": [
+   "Export Manager",
+   "CURRENT_AND_PAST",
+   "Responsable de Exportación",
+   "Director de Exportación",
+   "International Sales Manager",
+   "Wine Importer",
+   "Wine Distributor"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "United States",
+   "Sweden",
+   "Denmark",
+   "Norway",
+   "Finland"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4022
+ },
+ "R103": {
+  "roles": [
+   "Cocinero",
+   "CURRENT_AND_PAST",
+   "Jefe de Cocina",
+   "Cocinero de Colectividades",
+   "Ayudante de Cocina"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4024
+ },
+ "R107": {
+  "roles": [
+   "Jefe de Departamento",
+   "CURRENT_AND_PAST",
+   "Jefa de Departamento",
+   "Director de Departamento",
+   "Directora de Departamento",
+   "Responsable de Departamento"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Director de departamento",
+   "Directora de departamento"
+  ],
+  "fuente": "nova",
+  "searchId": 4028
+ },
+ "R108": {
+  "roles": [
+   "Guía Turístico",
+   "CURRENT_AND_PAST",
+   "Tour Guide",
+   "Agente de Viajes",
+   "Travel Agent",
+   "Profesor de Turismo",
+   "Tourism Director",
+   "Técnico de Turismo"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Las Palmas de Gran Canaria, Canary Islands, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "English",
+   "MUST",
+   "FULL_PROFESSIONAL",
+   "Spanish",
+   "German",
+   "PROFESSIONAL_WORKING",
+   "French"
+  ],
+  "fuente": "nova",
+  "searchId": 4026
+ },
+ "R106": {
+  "roles": [
+   "Director Comercial",
+   "CURRENT_AND_PAST",
+   "Commercial Director",
+   "Revenue Manager",
+   "Director de Revenue",
+   "Director of Revenue",
+   "Head of Revenue"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Balearic Islands, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Turoperadores",
+   "Tour Operators",
+   "Yield Management",
+   "Revenue Management"
+  ],
+  "fuente": "nova",
+  "searchId": 4027
+ },
+ "R110": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4031
+ },
+ "R109": {
+  "roles": [
+   "Director de Operaciones",
+   "CURRENT_AND_PAST",
+   "Guía de Montaña",
+   "Fundador",
+   "Coordinador de Grupos",
+   "Gerente de Turismo Activo"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Canary Islands, Spain"
+  ],
+  "sectores": [
+   "Recreational Facilities",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "senderismo",
+   "ciclismo",
+   "deportes acuáticos",
+   "turismo activo",
+   "grupos",
+   "deporte"
+  ],
+  "fuente": "nova",
+  "searchId": 4029
+ },
+ "R111": {
+  "roles": [
+   "Patronista",
+   "CURRENT_AND_PAST",
+   "Diseñador de Moda",
+   "Diseñadora de Moda",
+   "Product Developer",
+   "Technical Designer",
+   "Responsable de Patronaje"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Galicia, Spain",
+   "Portugal"
+  ],
+  "sectores": [],
+  "empresas": [
+   "Inditex",
+   "MUST",
+   "CURRENT",
+   "2-10 employees",
+   "11-50 employees",
+   "51-200 employees",
+   "B2C",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [
+   "patronaje digital",
+   "patronaje",
+   "Lectra",
+   "Investronica",
+   "Gerber",
+   "CLO 3D",
+   "freelance",
+   "consultor",
+   "consultora"
+  ],
+  "fuente": "nova",
+  "searchId": 4030
+ },
+ "R114": {
+  "roles": [
+   "Retail Operations Manager",
+   "CURRENT_AND_PAST",
+   "Retail Operations Specialist",
+   "Expansion Manager",
+   "Retail Expansion Manager",
+   "Visual Merchandiser",
+   "Visual Merchandising Manager",
+   "Head of Visual Merchandising"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4032
+ },
+ "R112": {
+  "roles": [
+   "Director de Producto",
+   "CURRENT_AND_PAST",
+   "Product Director",
+   "Head of Product",
+   "Director de Diseño",
+   "Design Director",
+   "Head of Design"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Galicia, Spain",
+   "Porto, Portugal",
+   "Braga, Portugal"
+  ],
+  "sectores": [],
+  "empresas": [
+   "51-200 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "201-500 employees",
+   "501-1000 employees"
+  ],
+  "claves": [
+   "Fast Fashion",
+   "Retail",
+   "Inditex",
+   "Zara"
+  ],
+  "fuente": "nova",
+  "searchId": 4034
+ },
+ "R113": {
+  "roles": [
+   "Fashion Stylist",
+   "CURRENT_AND_PAST",
+   "Estilista",
+   "Fashion Designer",
+   "Diseñadora de moda",
+   "Creative Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Galicia, Spain",
+   "Spain"
+  ],
+  "sectores": [
+   "Retail Apparel and Fashion",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Design Services"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4033
+ },
+ "R116": {
+  "roles": [
+   "Preparador Físico",
+   "CURRENT_AND_PAST",
+   "Director Deportivo",
+   "Entrenador Personal",
+   "Head of Performance",
+   "Sports Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Valencia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4037
+ },
+ "R117": {
+  "roles": [
+   "Director Deportivo",
+   "CURRENT_AND_PAST",
+   "Directora Deportiva",
+   "Sporting Director",
+   "Head Strength and Conditioning Coach",
+   "Preparador Físico",
+   "Director de Rendimiento"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Spectator Sports",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Baloncesto",
+   "Fútbol",
+   "Basketball",
+   "Soccer",
+   "Football",
+   "Cuerpo técnico"
+  ],
+  "fuente": "nova",
+  "searchId": 4035
+ },
+ "R115": {
+  "roles": [
+   "Retail Operations Manager",
+   "CURRENT",
+   "Category Manager",
+   "Buyer",
+   "Merchandiser",
+   "Product Manager",
+   "Sales Associate",
+   "PAST",
+   "Sales Assistant",
+   "Dependiente",
+   "Vendedor",
+   "Store Assistant"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [
+   "Retail Apparel and Fashion",
+   "MUST",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4036
+ },
+ "R118": {
+  "roles": [
+   "Event Manager",
+   "CURRENT_AND_PAST",
+   "Responsable de Eventos",
+   "Event Planner",
+   "Corporate Event Manager",
+   "Event Specialist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4038
+ },
+ "R120": {
+  "roles": [
+   "Jefe de Cocina",
+   "CURRENT_AND_PAST",
+   "Chef",
+   "Executive Chef",
+   "Restauranteur",
+   "Inversor",
+   "Socio Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Málaga, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Restaurants",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "socio",
+   "inversor",
+   "inversión",
+   "capital",
+   "gastronomía",
+   "restaurante independiente"
+  ],
+  "fuente": "nova",
+  "searchId": 4039
+ },
+ "R119": {
+  "roles": [
+   "Directora de Marketing",
+   "CURRENT_AND_PAST",
+   "Marketing Director",
+   "Directora de Eventos",
+   "Event Director",
+   "Head of Events",
+   "Head of Marketing"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [
+   "51-200 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "201-500 employees",
+   "501-1000 employees"
+  ],
+  "claves": [
+   "Eventos",
+   "Convenciones",
+   "Events",
+   "Conventions"
+  ],
+  "fuente": "nova",
+  "searchId": 4040
+ },
+ "R123": {
+  "roles": [
+   "Ingeniera Agrónoma",
+   "CURRENT_AND_PAST",
+   "Ingeniero Agrónomo",
+   "Investigador",
+   "Investigadora",
+   "Responsable de Innovación"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Almería, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Innovación",
+   "Investigación",
+   "R&D",
+   "I+D"
+  ],
+  "fuente": "nova",
+  "searchId": 4042
+ },
+ "R121": {
+  "roles": [
+   "Propietario",
+   "CURRENT_AND_PAST",
+   "Gerente de Restaurante",
+   "Director de Hostelería",
+   "Director Financiero",
+   "Co-Founder",
+   "Director de Operaciones"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Málaga, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Restaurants",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Hostelería",
+   "Restauración",
+   "Gestión Financiera",
+   "Finanzas",
+   "Apertura de Negocio"
+  ],
+  "fuente": "nova",
+  "searchId": 4043
+ },
+ "R122": {
+  "roles": [
+   "Chief Technology Officer",
+   "CURRENT_AND_PAST",
+   "CTO",
+   "Head of Data",
+   "Chief Data Officer",
+   "VP of Engineering",
+   "Director of Data"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Málaga, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Food and Beverage Services",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4041
+ },
+ "R126": {
+  "roles": [
+   "Ingeniero de Operación y Mantenimiento",
+   "CURRENT_AND_PAST",
+   "Ingeniera de Operación y Mantenimiento",
+   "Ingeniero de Mantenimiento Eólico",
+   "Ingeniera de Mantenimiento Eólico",
+   "Ingeniero Eólico",
+   "Ingeniera Eólica",
+   "Wind O&M Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Galicia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4044
+ },
+ "R125": {
+  "roles": [
+   "Founder",
+   "CURRENT",
+   "Co-Founder",
+   "CEO",
+   "Partner",
+   "Investor",
+   "Venture Capitalist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "Farming",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Biotechnology Research"
+  ],
+  "empresas": [],
+  "claves": [
+   "Plant Breeding",
+   "Mejora Vegetal",
+   "Seeds",
+   "Semillas",
+   "Seed Industry"
+  ],
+  "fuente": "nova",
+  "searchId": 4046
+ },
+ "R124": {
+  "roles": [
+   "Founder",
+   "CURRENT_AND_PAST",
+   "Co-Founder",
+   "CEO",
+   "Investor",
+   "Venture Capitalist",
+   "Investment Associate",
+   "Investment Director",
+   "Partner"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Invernadero",
+   "Almería",
+   "Campo",
+   "Cultivo",
+   "Agrotech",
+   "Agtech"
+  ],
+  "fuente": "nova",
+  "searchId": 4045
+ },
+ "R128": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4047
+ },
+ "R129": {
+  "roles": [
+   "Director de Desarrollo de Negocio",
+   "CURRENT_AND_PAST",
+   "Gerente de Promoción",
+   "Project Manager Inmobiliario",
+   "Ingeniero de Edificación",
+   "Director Técnico",
+   "Responsable de Proyectos"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "B2B",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4049
+ },
+ "R127": {
+  "roles": [
+   "Jefe de Producción",
+   "CURRENT_AND_PAST",
+   "Responsable de Producción",
+   "Director de Producción",
+   "Jefe de Taller",
+   "Production Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Galicia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Eólica marina",
+   "Offshore wind",
+   "Calderería",
+   "Fundición"
+  ],
+  "fuente": "nova",
+  "searchId": 4048
+ },
+ "R131": {
+  "roles": [
+   "Ingeniero de Caminos",
+   "CURRENT_AND_PAST",
+   "Ingeniero Civil",
+   "Civil Engineer",
+   "Ingeniero de Infraestructuras",
+   "Infrastructure Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [
+   "Civil Engineering",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "aeropuertos",
+   "airports",
+   "agua",
+   "water",
+   "infraestructuras",
+   "infrastructure"
+  ],
+  "fuente": "nova",
+  "searchId": 4051
+ },
+ "R130": {
+  "roles": [
+   "Jefe de Proyecto",
+   "CURRENT_AND_PAST",
+   "Jefe de Construcción",
+   "Project Manager",
+   "Construction Manager",
+   "Jefe de Obra",
+   "Director de Proyecto"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Gestión de equipos",
+   "Jefe de obra",
+   "Dirección de obra",
+   "Liderazgo de equipos"
+  ],
+  "fuente": "nova",
+  "searchId": 4052
+ },
+ "R132": {
+  "roles": [
+   "Project Manager",
+   "CURRENT_AND_PAST",
+   "Real Estate Project Manager",
+   "Director de Proyectos",
+   "Jefe de Obra",
+   "PAST",
+   "Project Development Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Building Construction",
+   "MUST",
+   "PAST",
+   "Building Equipment Contractors",
+   "Building Finishing Contractors",
+   "Building Structure and Exterior Contractors",
+   "Civil Engineering",
+   "Highway, Street, and Bridge Construction",
+   "Nonresidential Building Construction",
+   "Residential Building Construction",
+   "Specialty Trade Contractors",
+   "Utility System Construction",
+   "Real Estate",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [
+   "Promotora",
+   "Project Management",
+   "Real Estate",
+   "Fondos de Inversión",
+   "Asset Management"
+  ],
+  "fuente": "nova",
+  "searchId": 4050
+ },
+ "R133": {
+  "roles": [
+   "Técnico de Movilidad",
+   "CURRENT_AND_PAST",
+   "Técnico de Medio Ambiente",
+   "Técnico de Urbanismo",
+   "Ingeniero de Caminos",
+   "Consultor de Movilidad"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Administration of Justice",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Armed Forces",
+   "Community Development and Urban Planning",
+   "Conservation Programs",
+   "Correctional Institutions",
+   "Economic Programs",
+   "Education Administration Programs",
+   "Environmental Quality Programs",
+   "Executive Offices",
+   "Government Administration",
+   "Gov Tech",
+   "Health and Human Services",
+   "Housing and Community Development",
+   "International Affairs",
+   "Law Enforcement",
+   "Military and International Affairs",
+   "Public Assistance Programs",
+   "Public Health",
+   "Public Policy Offices",
+   "Public Safety",
+   "Space Research and Technology",
+   "Transportation Programs",
+   "Utilities Administration",
+   "Airlines and Aviation",
+   "EV Tech",
+   "Freight and Package Transportation",
+   "Ground Passenger Transportation",
+   "Maritime Transportation",
+   "Pipeline Transportation",
+   "Postal Services",
+   "Rail Transportation",
+   "Sightseeing Transportation",
+   "SupplyTech",
+   "Taxi and Limousine Services",
+   "Truck Transportation",
+   "Urban Transit Services",
+   "Warehousing and Storage"
+  ],
+  "empresas": [],
+  "claves": [
+   "carril bici",
+   "infraestructura verde",
+   "movilidad sostenible",
+   "vías ciclistas",
+   "movilidad activa",
+   "ayuntamiento",
+   "consell",
+   "diputació",
+   "diputación"
+  ],
+  "fuente": "nova",
+  "searchId": 4054
+ },
+ "R135": {
+  "roles": [
+   "Director de Supply Chain",
+   "CURRENT_AND_PAST",
+   "Directora de Supply Chain",
+   "Supply Chain Director",
+   "Head of Supply Chain",
+   "Director de Logística",
+   "Directora de Logística"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Valencia, Spain"
+  ],
+  "sectores": [
+   "Food and Beverage Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Freight and Package Transportation"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4055
+ },
+ "R134": {
+  "roles": [
+   "Jefe de logística",
+   "CURRENT",
+   "Responsable de logística",
+   "Director de logística",
+   "Logistics Manager",
+   "Mozo de almacén",
+   "PAST",
+   "Operario de almacén"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4053
+ },
+ "R137": {
+  "roles": [
+   "Técnico de mantenimiento eólico",
+   "CURRENT_AND_PAST",
+   "Técnico de mantenimiento de parques eólicos",
+   "Jefe de mantenimiento eólico",
+   "Jefe de parque eólico",
+   "Responsable de mantenimiento eólico",
+   "Wind Turbine Technician"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Navarre, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4056
+ },
+ "R136": {
+  "roles": [
+   "Técnica de Mantenimiento",
+   "CURRENT_AND_PAST",
+   "Técnico de Mantenimiento",
+   "Técnica de Calidad",
+   "Técnico de Calidad",
+   "Maintenance Technician",
+   "Quality Technician"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Navarre, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4057
+ },
+ "R138": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Drones",
+   "UAV",
+   "Satellites",
+   "Space",
+   "Defensa"
+  ],
+  "fuente": "nova",
+  "searchId": 4058
+ },
+ "R141": {
+  "roles": [
+   "Process Engineer",
+   "CURRENT_AND_PAST",
+   "Ingeniero de Procesos",
+   "Ingeniera de Procesos",
+   "Chemical Process Engineer",
+   "Manufacturing Process Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "MUST",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4059
+ },
+ "R139": {
+  "roles": [
+   "Ingeniero de Calidad",
+   "CURRENT_AND_PAST",
+   "Quality Engineer",
+   "Ingeniero de Aeronavegabilidad",
+   "Airworthiness Engineer",
+   "Responsable de Calidad",
+   "Quality Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "501-1000 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "1001-5000 employees",
+   "5001-10000 employees",
+   "10001+ employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4060
+ },
+ "R140": {
+  "roles": [
+   "Ingeniero Aeronáutico",
+   "CURRENT_AND_PAST",
+   "Aeronautical Engineer",
+   "Flight Test Engineer",
+   "Head of Engineering",
+   "Engineering Manager",
+   "CTO"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Flight Test",
+   "Ensayos en vuelo",
+   "Ensayos",
+   "Testing",
+   "Mantenimiento Aeronáutico"
+  ],
+  "fuente": "nova",
+  "searchId": 4061
+ },
+ "R143": {
+  "roles": [
+   "Promotor Inmobiliario",
+   "CURRENT_AND_PAST",
+   "Real Estate Developer",
+   "Arquitecto",
+   "Architect"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Málaga, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4064
+ },
+ "R142": {
+  "roles": [
+   "Ingeniero de procesos",
+   "CURRENT_AND_PAST",
+   "Process Engineer",
+   "Senior Process Engineer",
+   "Ingeniero de Procesos e Industrialización",
+   "Process Optimization Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Chemical Manufacturing",
+   "Abrasives and Nonmetallic Minerals Manufacturing",
+   "Agricultural Chemical Manufacturing",
+   "Agriculture, Construction, Mining Machinery Manufacturing",
+   "Animal Feed Manufacturing",
+   "Apparel Manufacturing",
+   "Appliances, Electrical, and Electronics Manufacturing",
+   "Architectural and Structural Metal Manufacturing",
+   "Audio and Video Equipment Manufacturing",
+   "Automation Machinery Manufacturing",
+   "Automotive Manufacturing",
+   "Aviation and Aerospace Component Manufacturing",
+   "Baked Goods Manufacturing",
+   "Beverage Manufacturing",
+   "Boilers, Tanks, and Shipping Container Manufacturing",
+   "Breweries",
+   "Clay and Refractory Products Manufacturing",
+   "Climate Technology Product Manufacturing",
+   "Commercial and Service Industry Machinery Manufacturing",
+   "Communications Equipment Manufacturing",
+   "Computer Hardware Manufacturing",
+   "Computers and Electronics Manufacturing",
+   "Construction Hardware Manufacturing",
+   "Cutlery and Handtool Manufacturing",
+   "Dairy Product Manufacturing",
+   "Defense and Space Manufacturing",
+   "Distilleries",
+   "Electrical Equipment Manufacturing",
+   "Electric Lighting Equipment Manufacturing",
+   "Engines and Power Transmission Equipment Manufacturing",
+   "Fabricated Metal Products",
+   "Fashion Accessories Manufacturing",
+   "Food and Beverage Manufacturing",
+   "Footwear Manufacturing",
+   "Fuel Cell Manufacturing",
+   "Furniture and Home Furnishings Manufacturing",
+   "Glass, Ceramics and Concrete Manufacturing",
+   "Glass Product Manufacturing",
+   "Household Appliance Manufacturing",
+   "HVAC and Refrigeration Equipment Manufacturing",
+   "Industrial Machinery Manufacturing",
+   "Machinery Manufacturing",
+   "Mattress and Blinds Manufacturing",
+   "Measuring and Control Instrument Manufacturing",
+   "Meat Products Manufacturing",
+   "Medical Equipment Manufacturing",
+   "Metal Treatments",
+   "Metal Valve, Ball, and Roller Manufacturing",
+   "Metalworking Machinery Manufacturing",
+   "Motor Vehicle Parts Manufacturing",
+   "Packaging and Containers Manufacturing",
+   "Paint, Coating, and Adhesive Manufacturing",
+   "Paper and Forest Product Manufacturing",
+   "Personal Care Product Manufacturing",
+   "Plastics and Rubber Product Manufacturing",
+   "Plastics Manufacturing",
+   "Primary Metal Manufacturing",
+   "Printing Services",
+   "Railroad Equipment Manufacturing",
+   "Renewable Energy Equipment Manufacturing",
+   "Robot Manufacturing",
+   "Seafood Product Manufacturing",
+   "Semiconductor Manufacturing",
+   "Shipbuilding",
+   "Soap and Cleaning Product Manufacturing",
+   "Space Systems",
+   "Sporting Goods Manufacturing",
+   "Sugar and Confectionery Product Manufacturing",
+   "Textile Manufacturing",
+   "Tobacco Manufacturing",
+   "Transportation Equipment Manufacturing",
+   "Wineries",
+   "Wood Product Manufacturing"
+  ],
+  "empresas": [
+   "501-1000 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "1001-5000 employees",
+   "5001-10000 employees",
+   "10010+ employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4062
+ },
+ "R144": {
+  "roles": [
+   "Aparejador",
+   "CURRENT_AND_PAST",
+   "Arquitecto Técnico",
+   "Director de Obra",
+   "Jefe de Obra",
+   "Fundador",
+   "Director General"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "Building Construction",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Building Equipment Contractors",
+   "Building Finishing Contractors",
+   "Building Structure and Exterior Contractors",
+   "Civil Engineering",
+   "Highway, Street, and Bridge Construction",
+   "Nonresidential Building Construction",
+   "Residential Building Construction",
+   "Specialty Trade Contractors",
+   "Utility System Construction"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4063
+ },
+ "R145": {
+  "roles": [
+   "Quality Inspector",
+   "CURRENT_AND_PAST",
+   "Inspector de Calidad",
+   "QA/QC Inspector",
+   "Offshore Engineer",
+   "Project Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Cadiz, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Shipbuilding",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Offshore Wind",
+   "Eólica Marina",
+   "Inspection",
+   "Inspección",
+   "QA/QC",
+   "Quality Control",
+   "Astillero",
+   "Shipyard"
+  ],
+  "fuente": "nova",
+  "searchId": 4066
+ },
+ "R147": {
+  "roles": [
+   "Superintendente de flota",
+   "CURRENT_AND_PAST",
+   "Fleet Superintendent",
+   "Technical Superintendent",
+   "Ingeniero Naval",
+   "Ingeniero de Oficina Técnica",
+   "Responsable de Oficina Técnica"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Cadiz, Andalusia, Spain",
+   "Algeciras, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Maritime Transportation",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Shipbuilding"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4067
+ },
+ "R146": {
+  "roles": [
+   "Responsable de Compras",
+   "CURRENT_AND_PAST",
+   "Procurement Manager",
+   "Head of Procurement",
+   "Responsable de Ingeniería",
+   "Engineering Manager",
+   "Head of Engineering",
+   "Director de Compras",
+   "Director de Ingeniería"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Europe"
+  ],
+  "sectores": [
+   "Shipbuilding",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Offshore Wind",
+   "Eólica Marina",
+   "Shipyard",
+   "Astilleros"
+  ],
+  "fuente": "nova",
+  "searchId": 4065
+ },
+ "R148": {
+  "roles": [
+   "Senior Engineer",
+   "CURRENT_AND_PAST",
+   "Ingeniera Senior",
+   "Ingeniero Senior",
+   "Senior Energy Engineer",
+   "Lead Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "CleanTech, Climate Tech",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Electric Power Generation",
+   "Electric Power Transmission, Control, and Distribution",
+   "Energy Tech",
+   "Fossil Fuel Electric Power Generation",
+   "Natural Gas Distribution",
+   "Nuclear Electric Power Generation",
+   "Renewable Energy Power Generation",
+   "Solar Electric Power Generation",
+   "Waste Collection",
+   "Waste Treatment and Disposal",
+   "Water Supply and Irrigation Systems",
+   "Water, Waste, Steam, and Air Conditioning Services",
+   "Wind Electric Power Generation"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4070
+ },
+ "R149": {
+  "roles": [
+   "Directora Técnica",
+   "CURRENT_AND_PAST",
+   "Director Técnico",
+   "Directora de Ingeniería",
+   "Director de Ingeniería",
+   "Engineering Director",
+   "Technical Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "CleanTech, Climate Tech",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Electric Power Generation",
+   "Electric Power Transmission, Control, and Distribution",
+   "Energy Tech",
+   "Fossil Fuel Electric Power Generation",
+   "Natural Gas Distribution",
+   "Nuclear Electric Power Generation",
+   "Renewable Energy Power Generation",
+   "Solar Electric Power Generation",
+   "Waste Collection",
+   "Waste Treatment and Disposal",
+   "Water Supply and Irrigation Systems",
+   "Water, Waste, Steam, and Air Conditioning Services",
+   "Wind Electric Power Generation"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4068
+ },
+ "R150": {
+  "roles": [
+   "Ingeniera Metalúrgica",
+   "CURRENT_AND_PAST",
+   "Metallurgical Engineer",
+   "Ingeniera de Materiales",
+   "Materials Engineer",
+   "Process Engineer",
+   "Ingeniera Industrial"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Basque Country, Spain"
+  ],
+  "sectores": [
+   "Industrial Machinery Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4069
+ },
+ "R153": {
+  "roles": [
+   "Account Executive",
+   "CURRENT",
+   "Sales Development Representative",
+   "Business Development Representative",
+   "Software Sales Specialist",
+   "Commercial Account Executive"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "Software Development",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4071
+ },
+ "R152": {
+  "roles": [
+   "Head of Sales",
+   "CURRENT_AND_PAST",
+   "VP of Sales",
+   "Sales Director",
+   "Senior Account Executive",
+   "Enterprise Account Executive"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4073
+ },
+ "R151": {
+  "roles": [
+   "Head of Sales",
+   "CURRENT_AND_PAST",
+   "Director Comercial",
+   "Sales Director",
+   "VP of Sales",
+   "Commercial Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [
+   "Software Development",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [
+   "B2B",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [
+   "SaaS",
+   "Account Executive"
+  ],
+  "fuente": "nova",
+  "searchId": 4072
+ },
+ "R154": {
+  "roles": [
+   "Director of Marketing",
+   "CURRENT_AND_PAST",
+   "Marketing Director",
+   "Directora de Marketing",
+   "Brand Director",
+   "Director de Marca",
+   "Head of Marketing",
+   "Head of Brand"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4074
+ },
+ "R156": {
+  "roles": [
+   "Recruiter",
+   "CURRENT_AND_PAST",
+   "Talent Acquisition Specialist",
+   "HR Manager",
+   "People Partner",
+   "People Operations Specialist"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Valencia, Spain"
+  ],
+  "sectores": [
+   "Artificial Intelligence",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Blockchain",
+   "Business Intelligence Platforms",
+   "Climate Data and Analytics",
+   "Cloud and Infrastructure",
+   "Cybersecurity",
+   "Data Infrastructure and Analytics",
+   "Gaming",
+   "HR Tech",
+   "Internet Marketplace Platforms",
+   "LegalTech, RegTech",
+   "SalesTech",
+   "Social Networking Platforms",
+   "Software Development"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4075
+ },
+ "R155": {
+  "roles": [
+   "Head of Growth",
+   "CURRENT_AND_PAST",
+   "CMO",
+   "Chief Marketing Officer",
+   "VP of Growth",
+   "VP of Marketing",
+   "Growth Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "FinTech",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [
+   "1001-5000 employees",
+   "NICE_TO_HAVE",
+   "PAST",
+   "5001-10000 employees",
+   "10001+ employees"
+  ],
+  "claves": [
+   "AI agents",
+   "AI marketing",
+   "Generative AI",
+   "LLM",
+   "Marketing automation"
+  ],
+  "fuente": "nova",
+  "searchId": 4076
+ },
+ "R159": {
+  "roles": [
+   "Real Estate Agent",
+   "CURRENT_AND_PAST",
+   "Agente Inmobiliario",
+   "Real Estate Consultant",
+   "Asesor Inmobiliario",
+   "Real Estate Broker"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Marbella, Andalusia, Spain",
+   "Estepona, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4078
+ },
+ "R158": {
+  "roles": [
+   "Financial Advisor",
+   "CURRENT_AND_PAST",
+   "Wealth Manager",
+   "Tax Advisor",
+   "Tax Specialist",
+   "Relocation Specialist",
+   "Immigration Lawyer",
+   "Lawyer",
+   "Abogado"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Canada",
+   "United States",
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Spain",
+   "Spanish law",
+   "Golden Visa",
+   "Beckham Law",
+   "Expat",
+   "Non-resident tax",
+   "Cross-border",
+   "Relocation"
+  ],
+  "fuente": "nova",
+  "searchId": 4077
+ },
+ "R157": {
+  "roles": [
+   "Head of People",
+   "CURRENT_AND_PAST",
+   "Head of Talent",
+   "VP of People",
+   "VP of Human Resources",
+   "People Director",
+   "Director of People & Culture"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "201-500 employees",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [
+   "hypergrowth",
+   "fast growth",
+   "scale-up",
+   "rapid growth",
+   "escalabilidad"
+  ],
+  "fuente": "nova",
+  "searchId": 4079
+ },
+ "R161": {
+  "roles": [
+   "Responsable de Marketing",
+   "CURRENT_AND_PAST",
+   "Marketing Manager",
+   "Director de Marketing",
+   "Head of Marketing",
+   "Consultor de Marketing",
+   "Full-time",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "Freelance"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [
+   "Restaurants",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Alternative Medicine",
+   "BioTech",
+   "Biotechnology Research",
+   "Community Services",
+   "Dentists",
+   "Emergency and Relief Services",
+   "Family Planning Centers",
+   "HealthTech, MedTech",
+   "Home Health Care Services",
+   "Hospitals",
+   "Individual and Family Services",
+   "Medical and Diagnostic Laboratories",
+   "Medical Devices Manufacturing",
+   "Medical Practices",
+   "Mental Health Care",
+   "Nursing Homes and Residential Care Facilities",
+   "Optometrists",
+   "Outpatient Care Centers",
+   "Pharmaceutical Manufacturing",
+   "Physical, Occupational and Speech Therapists",
+   "Services for the Elderly and Disabled",
+   "Vocational Rehabilitation Services"
+  ],
+  "empresas": [
+   "11-50 employees",
+   "MUST",
+   "CURRENT",
+   "51-200 employees",
+   "B2C",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [
+   "Content Marketing",
+   "Marketing Budget",
+   "E-commerce",
+   "Social Media"
+  ],
+  "fuente": "nova",
+  "searchId": 4082
+ },
+ "R160": {
+  "roles": [
+   "Real Estate Broker",
+   "CURRENT_AND_PAST",
+   "Real Estate Agent",
+   "Estate Agent",
+   "Property Consultant",
+   "Real Estate Advisor"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "United Kingdom",
+   "Netherlands",
+   "Belgium",
+   "Sweden",
+   "Norway",
+   "Denmark"
+  ],
+  "sectores": [
+   "Real Estate",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Costa del Sol",
+   "Marbella",
+   "Spanish Property",
+   "Spain"
+  ],
+  "fuente": "nova",
+  "searchId": 4081
+ },
+ "R162": {
+  "roles": [
+   "Graphic Designer",
+   "CURRENT_AND_PAST",
+   "Diseñador Gráfico",
+   "Social Media Manager",
+   "Designer",
+   "Content Manager",
+   "Creative Director",
+   "Freelance",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "Self-employed",
+   "Contract"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Seville, Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4080
+ },
+ "R163": {
+  "roles": [
+   "Director Comercial",
+   "CURRENT_AND_PAST",
+   "Gerente Comercial",
+   "Responsable de Distribución",
+   "Business Development Manager",
+   "Key Account Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Mexico",
+   "Colombia",
+   "Chile",
+   "Peru"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4083
+ },
+ "R164": {
+  "roles": [
+   "Export Manager",
+   "CURRENT_AND_PAST",
+   "Export Sales Manager",
+   "Area Export Manager",
+   "International Sales Manager",
+   "International Business Development Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Industrial Machinery Manufacturing",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Abrasives and Nonmetallic Minerals Manufacturing",
+   "Agricultural Chemical Manufacturing",
+   "Agriculture, Construction, Mining Machinery Manufacturing",
+   "Animal Feed Manufacturing",
+   "Apparel Manufacturing",
+   "Appliances, Electrical, and Electronics Manufacturing",
+   "Architectural and Structural Metal Manufacturing",
+   "Audio and Video Equipment Manufacturing",
+   "Automation Machinery Manufacturing",
+   "Automotive Manufacturing",
+   "Aviation and Aerospace Component Manufacturing",
+   "Baked Goods Manufacturing",
+   "Beverage Manufacturing",
+   "Boilers, Tanks, and Shipping Container Manufacturing",
+   "Breweries",
+   "Chemical Manufacturing",
+   "Clay and Refractory Products Manufacturing",
+   "Climate Technology Product Manufacturing",
+   "Commercial and Service Industry Machinery Manufacturing",
+   "Communications Equipment Manufacturing",
+   "Computer Hardware Manufacturing",
+   "Computers and Electronics Manufacturing",
+   "Construction Hardware Manufacturing",
+   "Cutlery and Handtool Manufacturing",
+   "Dairy Product Manufacturing",
+   "Defense and Space Manufacturing",
+   "Distilleries",
+   "Electrical Equipment Manufacturing",
+   "Electric Lighting Equipment Manufacturing",
+   "Engines and Power Transmission Equipment Manufacturing",
+   "Fabricated Metal Products",
+   "Fashion Accessories Manufacturing",
+   "Food and Beverage Manufacturing",
+   "Footwear Manufacturing",
+   "Fuel Cell Manufacturing",
+   "Furniture and Home Furnishings Manufacturing",
+   "Glass, Ceramics and Concrete Manufacturing",
+   "Glass Product Manufacturing",
+   "Household Appliance Manufacturing",
+   "HVAC and Refrigeration Equipment Manufacturing",
+   "Machinery Manufacturing",
+   "Mattress and Blinds Manufacturing",
+   "Measuring and Control Instrument Manufacturing",
+   "Meat Products Manufacturing",
+   "Medical Equipment Manufacturing",
+   "Metal Treatments",
+   "Metal Valve, Ball, and Roller Manufacturing",
+   "Metalworking Machinery Manufacturing",
+   "Motor Vehicle Parts Manufacturing",
+   "Packaging and Containers Manufacturing",
+   "Paint, Coating, and Adhesive Manufacturing",
+   "Paper and Forest Product Manufacturing",
+   "Personal Care Product Manufacturing",
+   "Plastics and Rubber Product Manufacturing",
+   "Plastics Manufacturing",
+   "Primary Metal Manufacturing",
+   "Printing Services",
+   "Railroad Equipment Manufacturing",
+   "Renewable Energy Equipment Manufacturing",
+   "Robot Manufacturing",
+   "Seafood Product Manufacturing",
+   "Semiconductor Manufacturing",
+   "Shipbuilding",
+   "Soap and Cleaning Product Manufacturing",
+   "Space Systems",
+   "Sporting Goods Manufacturing",
+   "Sugar and Confectionery Product Manufacturing",
+   "Textile Manufacturing",
+   "Tobacco Manufacturing",
+   "Transportation Equipment Manufacturing",
+   "Wineries",
+   "Wood Product Manufacturing"
+  ],
+  "empresas": [],
+  "claves": [
+   "distributors",
+   "distribución",
+   "distribuidores",
+   "remote sales",
+   "inside sales"
+  ],
+  "fuente": "nova",
+  "searchId": 4085
+ },
+ "R165": {
+  "roles": [
+   "Export Manager",
+   "CURRENT_AND_PAST",
+   "Area Export Manager",
+   "Responsable de Exportación",
+   "Export Sales Manager",
+   "Director de Exportación",
+   "Export Director"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Africa",
+   "Middle East",
+   "MENA",
+   "MEA",
+   "Oriente Medio",
+   "Distribuidores",
+   "Distribución"
+  ],
+  "fuente": "nova",
+  "searchId": 4084
+ },
+ "R166": {
+  "roles": [],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4088
+ },
+ "R168": {
+  "roles": [
+   "Customer Success Manager",
+   "CURRENT",
+   "Customer Success Specialist",
+   "Customer Success Lead",
+   "Head of Customer Success",
+   "Director of Customer Success",
+   "VP of Customer Success"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4086
+ },
+ "R167": {
+  "roles": [
+   "Technical Recruiter",
+   "CURRENT_AND_PAST",
+   "Tech Recruiter",
+   "Technical Sourcer",
+   "IT Recruiter",
+   "Software Engineer",
+   "Software Developer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Murcia, Murcia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4087
+ },
+ "R170": {
+  "roles": [
+   "Director General",
+   "CURRENT",
+   "Gerente General",
+   "CEO",
+   "Managing Director",
+   "Propietario",
+   "Headhunter",
+   "Executive Search Consultant"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "2-10 employees",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "11-50 employees",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4094
+ },
+ "R171": {
+  "roles": [
+   "Director Comercial",
+   "CURRENT_AND_PAST",
+   "Director de Ventas",
+   "Fractional Sales Director",
+   "Interim Commercial Director",
+   "Consultor Comercial",
+   "Freelance",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "Self-employed",
+   "Contract",
+   "Part-time"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "11-50 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "51-200 employees"
+  ],
+  "claves": [
+   "Fractional",
+   "Interim",
+   "Freelance",
+   "Consultoría Comercial",
+   "Dirección Comercial"
+  ],
+  "fuente": "nova",
+  "searchId": 4093
+ },
+ "R169": {
+  "roles": [
+   "Customer Success Manager",
+   "CURRENT",
+   "Technical Account Manager",
+   "Account Manager",
+   "Technical Customer Success Manager",
+   "Tech Recruiter",
+   "IT Recruiter",
+   "Software Engineer",
+   "PAST",
+   "Technical Support Engineer",
+   "Systems Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Customer Success",
+   "Account Management",
+   "Technical Support",
+   "Tech Recruiter"
+  ],
+  "fuente": "nova",
+  "searchId": 4095
+ },
+ "R172": {
+  "roles": [
+   "Comercial de automoción",
+   "CURRENT_AND_PAST",
+   "Vendedor de coches",
+   "Asesor comercial automoción",
+   "Formador de ventas",
+   "Consultor de ventas"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4096
+ },
+ "R173": {
+  "roles": [
+   "Jefe de Proyecto",
+   "CURRENT_AND_PAST",
+   "Gerente de Proyecto",
+   "Project Manager",
+   "Consultor SAP",
+   "SAP Project Manager",
+   "SAP Consultant",
+   "Freelance",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "Self-employed",
+   "Contract"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "S/4HANA",
+   "S4HANA",
+   "SAP",
+   "Migración",
+   "Migration"
+  ],
+  "fuente": "nova",
+  "searchId": 4097
+ },
+ "R174": {
+  "roles": [
+   "Responsable de Formación",
+   "CURRENT_AND_PAST",
+   "Responsable de Mantenimiento",
+   "Training Manager",
+   "Maintenance Manager",
+   "Formador Técnico",
+   "Formador"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "SAP"
+  ],
+  "fuente": "nova",
+  "searchId": 4098
+ },
+ "R177": {
+  "roles": [
+   "Responsable de RSC",
+   "CURRENT_AND_PAST",
+   "Director de RSC",
+   "Responsable de Sostenibilidad",
+   "Director de Fundación",
+   "Manager de Responsabilidad Social Corporativa",
+   "ESG Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "1001-5000 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "5001-10000 employees",
+   "10001+ employees",
+   "B2B",
+   "NICE_TO_HAVE",
+   "B2C"
+  ],
+  "claves": [
+   "subvenciones europeas",
+   "fondos europeos",
+   "Next Generation",
+   "Horizon Europe",
+   "Fundación",
+   "RSC",
+   "ESG",
+   "Sostenibilidad"
+  ],
+  "fuente": "nova",
+  "searchId": 4099
+ },
+ "R175": {
+  "roles": [
+   "Director Financiero",
+   "CURRENT_AND_PAST",
+   "CFO",
+   "Responsable de Finanzas",
+   "Head of Finance",
+   "Director de Sistemas",
+   "CIO",
+   "Responsable de IT",
+   "Head of IT"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "51-200 employees",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "201-500 employees",
+   "501-1000 employees"
+  ],
+  "claves": [
+   "SAP"
+  ],
+  "fuente": "nova",
+  "searchId": 4101
+ },
+ "R176": {
+  "roles": [
+   "Director Financiero",
+   "CURRENT_AND_PAST",
+   "Directora Financiera",
+   "CFO",
+   "Chief Financial Officer",
+   "Finance Director",
+   "Head of Finance"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Individual and Family Services",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [
+   "Social Impact",
+   "Impacto Social",
+   "Care Economy",
+   "Economía de los cuidados",
+   "Impact Investing"
+  ],
+  "fuente": "nova",
+  "searchId": 4100
+ },
+ "R180": {
+  "roles": [
+   "Responsable de Selección",
+   "CURRENT_AND_PAST",
+   "Técnico de Selección",
+   "Recruiter",
+   "Consultor de Selección",
+   "Talent Acquisition Specialist",
+   "Director de Recursos Humanos"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4102
+ },
+ "R179": {
+  "roles": [
+   "Director de Sostenibilidad",
+   "CURRENT",
+   "Responsable de Sostenibilidad",
+   "Responsable de RSC",
+   "Director de Fundación",
+   "Responsable de Impacto Social",
+   "Manager de Sostenibilidad"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "1001-5000 employees",
+   "NICE_TO_HAVE",
+   "CURRENT",
+   "5001-10000 employees",
+   "10001+ employees",
+   "B2B",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "B2C"
+  ],
+  "claves": [
+   "Fundación",
+   "Sostenibilidad Social",
+   "Responsabilidad Social Corporativa",
+   "RSC",
+   "ESG",
+   "Impacto Social"
+  ],
+  "fuente": "nova",
+  "searchId": 4104
+ },
+ "R178": {
+  "roles": [
+   "Founder",
+   "CURRENT_AND_PAST",
+   "Fundadora",
+   "Co-Founder",
+   "Co-fundadora",
+   "Executive Director",
+   "Directora Ejecutiva"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Empresa social",
+   "Social enterprise",
+   "Emprendimiento social",
+   "Social entrepreneurship",
+   "Sostenibilidad financiera",
+   "Modelos de negocio social"
+  ],
+  "fuente": "nova",
+  "searchId": 4103
+ },
+ "R181": {
+  "roles": [
+   "Senior Product Designer",
+   "CURRENT_AND_PAST",
+   "Senior UX Designer",
+   "Senior Designer",
+   "Design Lead",
+   "Senior UI/UX Designer"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Spanish",
+   "MUST",
+   "FULL_PROFESSIONAL",
+   "Catalan",
+   "NICE_TO_HAVE"
+  ],
+  "fuente": "nova",
+  "searchId": 4107
+ },
+ "R183": {
+  "roles": [
+   "Head of Customer Success",
+   "CURRENT_AND_PAST",
+   "VP of Customer Success",
+   "Director of Customer Success",
+   "VP Customer Success",
+   "Head Customer Success",
+   "Customer Success Lead"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Barcelona, Catalonia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4106
+ },
+ "R182": {
+  "roles": [
+   "Co-Founder",
+   "CURRENT_AND_PAST",
+   "Founder",
+   "Head of Operations",
+   "Operations Manager",
+   "Head of Sales",
+   "Sales Director",
+   "Business Development Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [
+   "B2B",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST"
+  ],
+  "claves": [
+   "SMB",
+   "Small Business",
+   "Pyme",
+   "SME"
+  ],
+  "fuente": "nova",
+  "searchId": 4105
+ },
+ "R186": {
+  "roles": [
+   "Senior Recruiter",
+   "CURRENT_AND_PAST",
+   "Lead Recruiter",
+   "Talent Acquisition Manager",
+   "Head of Talent Acquisition",
+   "Recruiting Lead",
+   "Recruitment Consultant"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Canary Islands, Spain",
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "German",
+   "NICE_TO_HAVE",
+   "PROFESSIONAL_WORKING",
+   "Dutch",
+   "Swedish",
+   "Danish",
+   "Norwegian",
+   "Finnish"
+  ],
+  "fuente": "nova",
+  "searchId": 4108
+ },
+ "R185": {
+  "roles": [
+   "Corporate Finance Manager",
+   "CURRENT",
+   "Corporate Finance Director",
+   "Head of Corporate Finance",
+   "PMO Director",
+   "Head of PMO",
+   "PMO Manager",
+   "Director de Finanzas Corporativas",
+   "Director de PMO"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "Investment Banking",
+   "MUST",
+   "PAST",
+   "Banking"
+  ],
+  "empresas": [
+   "1001-5000 employees",
+   "MUST",
+   "CURRENT",
+   "5001-10000 employees",
+   "10001+ employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4110
+ },
+ "R184": {
+  "roles": [
+   "Architect",
+   "CURRENT_AND_PAST",
+   "Arquitecto",
+   "BIM Manager",
+   "Project Manager",
+   "Design Manager",
+   "Development Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Spain",
+   "Spain"
+  ],
+  "sectores": [
+   "Architecture and Planning",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Real Estate",
+   "Building Construction",
+   "Building Equipment Contractors",
+   "Building Finishing Contractors",
+   "Building Structure and Exterior Contractors",
+   "Civil Engineering",
+   "Highway, Street, and Bridge Construction",
+   "Nonresidential Building Construction",
+   "Residential Building Construction",
+   "Specialty Trade Contractors",
+   "Utility System Construction",
+   "Engineering Services"
+  ],
+  "empresas": [
+   "11-50 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [
+   "BIM",
+   "Sustainability",
+   "Sostenibilidad",
+   "LEED",
+   "BREEAM",
+   "International Experience"
+  ],
+  "fuente": "nova",
+  "searchId": 4109
+ },
+ "R187": {
+  "roles": [
+   "Senior Software Engineer",
+   "CURRENT_AND_PAST",
+   "Staff Software Engineer",
+   "Senior Backend Engineer",
+   "Staff Backend Engineer",
+   "Senior Full Stack Engineer",
+   "Staff Engineer",
+   "Full-time",
+   "NICE_TO_HAVE",
+   "CURRENT"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Canary Islands, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4113
+ },
+ "R189": {
+  "roles": [
+   "Quality Assurance Specialist",
+   "CURRENT_AND_PAST",
+   "Regulatory Affairs Specialist",
+   "R&D Scientist",
+   "Quality Control Specialist",
+   "Regulatory Affairs Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "MUST",
+   "CURRENT_AND_PAST"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4112
+ },
+ "R188": {
+  "roles": [
+   "Gestor Cultural",
+   "CURRENT_AND_PAST",
+   "Técnico de Cultura",
+   "Conservador de Museo",
+   "Curador",
+   "Director de Museo",
+   "Coordinador de Turismo Cultural"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Andalusia, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4111
+ },
+ "R192": {
+  "roles": [
+   "Controller Financiero",
+   "CURRENT",
+   "Financial Controller",
+   "Control de Gestión",
+   "FP&A Analyst",
+   "Finance Manager",
+   "FP&A Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "remote",
+   "teletrabajo",
+   "work from home"
+  ],
+  "fuente": "nova",
+  "searchId": 4114
+ },
+ "R191": {
+  "roles": [
+   "Ingeniero",
+   "CURRENT",
+   "Engineer",
+   "Ingeniero Industrial",
+   "Ingeniero de Procesos",
+   "Ingeniero Mecánico"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Pharmaceutical Manufacturing",
+   "MUST",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4116
+ },
+ "R190": {
+  "roles": [
+   "Software Engineer",
+   "CURRENT",
+   "Software Developer",
+   "Full Stack Engineer",
+   "Backend Engineer",
+   "Frontend Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "Software Development",
+   "MUST",
+   "CURRENT"
+  ],
+  "empresas": [],
+  "claves": [
+   "Remote"
+  ],
+  "fuente": "nova",
+  "searchId": 4115
+ },
+ "R193": {
+  "roles": [
+   "Marketing Specialist",
+   "CURRENT_AND_PAST",
+   "Digital Marketing Manager",
+   "Marketing Manager",
+   "Social Media Manager",
+   "Growth Marketing Manager"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4118
+ },
+ "R194": {
+  "roles": [
+   "Gestor de Turismo Rural",
+   "CURRENT_AND_PAST",
+   "Director de Hotel Rural",
+   "Guía de Montaña",
+   "Monitor de Actividades de Aventura",
+   "Gerente de Turismo Activo"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4119
+ },
+ "R195": {
+  "roles": [
+   "Business Angel",
+   "CURRENT_AND_PAST",
+   "Angel Investor",
+   "Investor",
+   "Software Engineer",
+   "Software Developer",
+   "Full Stack Engineer"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "AgriTech, FoodTech",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "Farming",
+   "Fisheries",
+   "Forestry and Logging",
+   "Horticulture",
+   "Ranching"
+  ],
+  "empresas": [],
+  "claves": [
+   "Agtech",
+   "Agriculture",
+   "Ganadería",
+   "Remote",
+   "Remoto"
+  ],
+  "fuente": "nova",
+  "searchId": 4117
+ },
+ "R198": {
+  "roles": [
+   "Gerente de Planta",
+   "CURRENT_AND_PAST",
+   "Director de Planta",
+   "Director de Fábrica",
+   "Jefe de Planta",
+   "Profesor de FP",
+   "Profesor Formación Profesional"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Madrid, Madrid, Spain"
+  ],
+  "sectores": [],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4121
+ },
+ "R196": {
+  "roles": [
+   "Director de Compras",
+   "CURRENT_AND_PAST",
+   "Directora de Compras",
+   "Head of Purchasing",
+   "Director de Producto",
+   "Directora de Producto",
+   "Head of Product",
+   "Executive Search Consultant",
+   "Headhunter"
+  ],
+  "seniority": [],
+  "ubicaciones": [
+   "Spain"
+  ],
+  "sectores": [
+   "E-Commerce",
+   "MUST",
+   "CURRENT_AND_PAST",
+   "Food and Beverage Retail",
+   "Retail",
+   "Retail Apparel and Fashion",
+   "Retail Appliances, Electrical, and Electronic Equipment",
+   "Retail Art Dealers",
+   "Retail Art Supplies",
+   "Retail Books and Printed News",
+   "Retail Building Materials and Garden Equipment",
+   "Retail Florists",
+   "Retail Furniture and Home Furnishings",
+   "Retail Gasoline",
+   "Retail Groceries",
+   "Retail Health and Personal Care Products",
+   "Retail Luxury Goods and Jewelry",
+   "Retail Motor Vehicles",
+   "Retail Musical Instruments",
+   "Retail Office Supplies and Gifts",
+   "Retail Pharmacies",
+   "Retail Recyclable Materials & Used Merchandise",
+   "Retail Tech"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4123
+ },
+ "R197": {
+  "roles": [
+   "Jefe de ventas",
+   "CURRENT",
+   "Sales Manager",
+   "Director de ventas",
+   "Head of Sales",
+   "Responsable de ventas"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [
+   "E-Commerce",
+   "MUST",
+   "PAST",
+   "Food and Beverage Retail",
+   "Retail",
+   "Retail Apparel and Fashion",
+   "Retail Appliances, Electrical, and Electronic Equipment",
+   "Retail Art Dealers",
+   "Retail Art Supplies",
+   "Retail Books and Printed News",
+   "Retail Building Materials and Garden Equipment",
+   "Retail Florists",
+   "Retail Furniture and Home Furnishings",
+   "Retail Gasoline",
+   "Retail Groceries",
+   "Retail Health and Personal Care Products",
+   "Retail Luxury Goods and Jewelry",
+   "Retail Motor Vehicles",
+   "Retail Musical Instruments",
+   "Retail Office Supplies and Gifts",
+   "Retail Pharmacies",
+   "Retail Recyclable Materials & Used Merchandise",
+   "Retail Tech"
+  ],
+  "empresas": [],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4122
+ },
+ "R200": {
+  "roles": [
+   "Director de Marketing",
+   "CURRENT_AND_PAST",
+   "Marketing Director",
+   "Chief Marketing Officer",
+   "Head of Marketing",
+   "Director Creativo",
+   "Creative Director",
+   "Head of Creative"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [
+   "11-50 employees",
+   "NICE_TO_HAVE",
+   "CURRENT_AND_PAST",
+   "51-200 employees",
+   "201-500 employees"
+  ],
+  "claves": [],
+  "fuente": "nova",
+  "searchId": 4125
+ },
+ "R199": {
+  "roles": [
+   "Director de Arte",
+   "CURRENT_AND_PAST",
+   "Art Director",
+   "Product Designer",
+   "Diseñador de Producto",
+   "Ilustrador",
+   "Illustrator"
+  ],
+  "seniority": [],
+  "ubicaciones": [],
+  "sectores": [],
+  "empresas": [],
+  "claves": [
+   "Ilustración",
+   "Illustration",
+   "Freelance",
+   "Hand-drawn"
+  ],
+  "fuente": "nova",
+  "searchId": 4124
+ }
+}

@@ -26,6 +26,28 @@ nonisolated protocol KithService: Sendable {
     func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar
     /// Solo demo: empareja a dos personas (por ejemplo, dos iPhone reales) para probar el flujo.
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo
+    /// v1.3: presentaciones de tu red (según el papel que tengas en cada una).
+    func presentaciones() async throws -> [Presentacion]
+    /// v1.3: solo `recibes` (Ana). `conCafe`: además propone un café directo entre los dos.
+    func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion
+    /// v1.3: solo `presentas` (Carla) acepta o pasa.
+    func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion
+    /// v1.3, solo demo: retrasa 24 h la conexión (la última si es nil) para que salgan las sugerencias.
+    func adelantar(conexion id: String?) async throws
+    /// v1.3: nombre y correo al final del alta de demo.
+    func registro(nombre: String, email: String) async throws
+    /// Solo demo local: con un solo iPhone, elige desde qué papel (Ana, Bruno o Carla) se ve el trío.
+    func verComo(papel: PapelPresentacion) async
+}
+
+/// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
+extension KithService {
+    func presentaciones() async throws -> [Presentacion] { [] }
+    func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
+    func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
+    func adelantar(conexion id: String?) async throws { throw KithError.servidor("Solo disponible en la demo.") }
+    func registro(nombre: String, email: String) async throws { throw KithError.servidor("Registro no disponible.") }
+    func verComo(papel: PapelPresentacion) async {}
 }
 
 nonisolated enum KithError: LocalizedError, Sendable {

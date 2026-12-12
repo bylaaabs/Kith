@@ -38,6 +38,9 @@ CREATE TABLE IF NOT EXISTS locales (
 );
 CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, lugar TEXT NOT NULL, lat REAL, lon REAL, actual INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS checkins (evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (evento, usuario));
+CREATE TABLE IF NOT EXISTS registros (
+  email TEXT PRIMARY KEY, nombre TEXT NOT NULL, comunidad TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS agitados (
   id INTEGER PRIMARY KEY AUTOINCREMENT, evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL,
   recibido INTEGER NOT NULL, con TEXT, propuesta_id TEXT
@@ -60,9 +63,16 @@ export function abrirDB(ruta: string): DB {
     try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c} REAL`); } catch { /* ya existe */ }
   }
   // BD de antes de la disponibilidad y de las quedadas que propone Kith.
-  for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"]]) {
-    try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch { /* ya existe */ }
+  let comunidadesNueva = false;
+  for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"],
+    ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`]]) {
+    try {
+      db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
+      if (c.startsWith("comunidades")) comunidadesNueva = true;
+    } catch { /* ya existe */ }
   }
+  // Los reales que ya estaban dados de alta vinieron por la sala (Claude Community Madrid); el kit es de Nova.
+  if (comunidadesNueva) db.exec(`UPDATE usuarios SET comunidades = '["claude-community-madrid"]' WHERE kit = 0`);
   sembrar(db);
   // Fuera de sembrar(): una BD sembrada antes del modo evento también lo tiene.
   db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', 40.459, -3.7, 1)").run();
@@ -70,6 +80,9 @@ export function abrirDB(ruta: string): DB {
     const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
     for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());
   }
+  // El evento E001 es de Claude Community Madrid: sus asistentes del kit están también en esa comunidad.
+  const enEvento = db.prepare("UPDATE usuarios SET comunidades = ? WHERE id = ? AND kit = 1");
+  for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) enEvento.run(JSON.stringify(["nova", "claude-community-madrid"]), p.id);
   return db;
 }
 
