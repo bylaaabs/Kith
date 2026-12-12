@@ -1,31 +1,36 @@
 // Claude elige el top 3 entre los preseleccionados, con un porqué citado y una primera pregunta.
 // Después, un verificador sin IA comprueba que cada cita existe de verdad en la ficha que dice.
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
 import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
+import { sdk, type Anthropic } from "./sdk.ts";
 import type { Candidato } from "./preseleccion.ts";
 import { identificables, esAnonimo, problemas, rolNeutro, CAMPOS_PRIVADOS } from "./anonimato.ts";
 
 export { MODELO } from "./comun.ts";
 import { MODELO, MODELO_TEXTO, conPresupuesto, clienteClaude } from "./comun.ts";
 
-const Cita = z.object({
-  persona_id: z.string(),
-  campo: z.enum(CAMPOS_CITABLES),
-  texto: z.string(),
-});
-const Recomendacion = z.object({
-  persona_id: z.string(),
-  porque: z.string(),
-  citas: z.array(Cita),
-  primera_pregunta: z.string(),
-  como_respeta_su_regla: z.string(),
-});
-const Respuesta = z.object({ recomendaciones: z.array(Recomendacion) });
+type Cita = { persona_id: string; campo: CampoCitable; texto: string };
+type Recomendacion = { persona_id: string; porque: string; citas: Cita[]; primera_pregunta: string; como_respeta_su_regla: string };
 
-export type CitaVerificada = z.infer<typeof Cita> & { valida: boolean };
-export type Match = Omit<z.infer<typeof Recomendacion>, "citas"> & { citas: CitaVerificada[]; verificada: boolean };
+// zod solo se carga si se llama a Claude: con DEMO=1 el motor arranca sin node_modules.
+async function respuestaZ() {
+  const { z } = await sdk();
+  const Cita = z.object({
+    persona_id: z.string(),
+    campo: z.enum(CAMPOS_CITABLES),
+    texto: z.string(),
+  });
+  const Recomendacion = z.object({
+    persona_id: z.string(),
+    porque: z.string(),
+    citas: z.array(Cita),
+    primera_pregunta: z.string(),
+    como_respeta_su_regla: z.string(),
+  });
+  return z.object({ recomendaciones: z.array(Recomendacion) });
+}
+
+export type CitaVerificada = Cita & { valida: boolean };
+export type Match = Omit<Recomendacion, "citas"> & { citas: CitaVerificada[]; verificada: boolean };
 
 const SISTEMA = `Eres el motor de emparejamiento de un evento de networking profesional.
 Recibes a una persona que busca algo y una lista corta de candidatos. Elige como mucho 3 con los que más le merece la pena hablar hoy.
@@ -47,7 +52,7 @@ function ficha(p: Persona, pistas: string[] = []): string {
 export const normalizar = (s: string) =>
   s.toLowerCase().replace(/[“”«»"']/g, "").replace(/\s+/g, " ").trim().replace(/[.,;:]+$/, "");
 
-export function verificar(recs: z.infer<typeof Recomendacion>[], porId: Map<string, Persona>, idsValidos: Set<string>): Match[] {
+export function verificar(recs: Recomendacion[], porId: Map<string, Persona>, idsValidos: Set<string>): Match[] {
   return recs
     .filter((r) => idsValidos.has(r.persona_id))
     .map((r) => {
@@ -61,8 +66,11 @@ export function verificar(recs: z.infer<typeof Recomendacion>[], porId: Map<stri
     });
 }
 
-export async function emparejar(quien: Persona, candidatos: Candidato[], cliente: Anthropic = clienteClaude()): Promise<Match[]> {
+export async function emparejar(quien: Persona, candidatos: Candidato[], clienteDado?: Anthropic): Promise<Match[]> {
   if (candidatos.length === 0) return [];
+  const cliente = clienteDado ?? await clienteClaude();
+  const { zodOutputFormat } = await sdk();
+  const Respuesta = await respuestaZ();
   const usuario = `QUIEN BUSCA:\n${ficha(quien)}\n\nCANDIDATOS:\n${candidatos.map((c) => ficha(c.persona, c.pistas)).join("\n\n")}`;
 
   const respuesta = await conPresupuesto("emparejar_v0", () => cliente.messages.parse({
@@ -303,15 +311,18 @@ export function propuestaPlantilla(par: Par, A: Perfil, B: Perfil, variante?: nu
 }
 
 // --- Claude reordena: una llamada por pareja y sentido, dos pasadas con A y B cambiados ---------
-const SalidaPar = z.object({
-  puntuacion_a: z.number().int(),
-  puntuacion_b: z.number().int(),
-  // Lo que LEE cada persona: a_lee_sobre_b habla de B en tercera persona y de A en segunda.
-  a_lee_sobre_b: z.string(),
-  b_lee_sobre_a: z.string(),
-  pregunta: z.string(),
-  citas: z.array(z.object({ de: z.enum(["A", "B"]), campo: z.enum(CAMPOS_CITABLES), texto: z.string() })),
-});
+async function salidaPar() {
+  const { z } = await sdk();
+  return z.object({
+    puntuacion_a: z.number().int(),
+    puntuacion_b: z.number().int(),
+    // Lo que LEE cada persona: a_lee_sobre_b habla de B en tercera persona y de A en segunda.
+    a_lee_sobre_b: z.string(),
+    b_lee_sobre_a: z.string(),
+    pregunta: z.string(),
+    citas: z.array(z.object({ de: z.enum(["A", "B"]), campo: z.enum(CAMPOS_CITABLES), texto: z.string() })),
+  });
+}
 
 const SISTEMA_PAR = `Eres el motor de emparejamiento de una comunidad profesional: propone cafés a ciegas solo si ganan los dos.
 Recibes dos perfiles anónimos, A y B. Devuelves:
@@ -338,6 +349,8 @@ function fichaAnonima(p: Persona): string {
 }
 
 async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {
+  const { zodOutputFormat } = await sdk();
+  const SalidaPar = await salidaPar();
   const r = await conPresupuesto("explicar", () => cliente.messages.parse({
     model: MODELO_TEXTO,
     max_tokens: 3000,
@@ -356,7 +369,8 @@ async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) 
 export const UMBRAL_ENCAJE = Number(process.env.KITH_UMBRAL_ENCAJE ?? 3);
 const acotar = (n: number) => Math.min(5, Math.max(1, n));
 
-export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente: Anthropic = clienteClaude()): Promise<PropuestaMotor> {
+export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, clienteDado?: Anthropic): Promise<PropuestaMotor> {
+  const cliente = clienteDado ?? await clienteClaude();
   const pistas = [
     ...par.va.cubiertas.slice(0, 3).map((c) => `A busca ${nombreEtiqueta(c.busca.etiqueta)} y B lo ofrece`),
     ...par.vb.cubiertas.slice(0, 3).map((c) => `B busca ${nombreEtiqueta(c.busca.etiqueta)} y A lo ofrece`),
