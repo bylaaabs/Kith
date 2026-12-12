@@ -81,7 +81,7 @@ struct PresentacionesHoja: View {
     private var carga: PresentacionesView.Carga {
         guard cargada else { return .cargando }
         return .datos(app.presentaciones.map {
-            PresentacionVista($0, quien: nombres[$0.conexionId] ?? "Alguien de tu red")
+            PresentacionVista($0, quien: $0.presenta?.nombre ?? nombres[$0.conexionId] ?? "Alguien de tu red")
         })
     }
 

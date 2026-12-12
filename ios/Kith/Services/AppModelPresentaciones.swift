@@ -42,7 +42,7 @@ extension AppModel {
     /// Guarda la sesión original para `volverAMiPapel`. Con cualquier otro papel equivale a volver.
     func verComo(_ papel: PapelPresentacion) async {
         guard papel == .tePresentan else { await volverAMiPapel(); return }
-        guard servidorDemo else { errorMessage = "Solo disponible en la demo."; return }
+        guard atajosDemo || servidorDemo else { errorMessage = "Solo disponible en la demo."; return }
         guard let sesion = await intentar({ try await $0.verComo(papel: papel) }) else { return }
         if sesionOriginal == nil, let token, let usuario { sesionOriginal = Sesion(token: token, usuario: usuario) }
         guardarSesion(sesion)
@@ -54,7 +54,7 @@ extension AppModel {
     /// Solo demo: entra como una persona del kit (Ana o Bruno) y salta a Tus kith. `true` si ha ido bien.
     @discardableResult
     func entrarComo(persona id: String) async -> Bool {
-        guard servidorDemo else { errorMessage = "Solo disponible en la demo."; return false }
+        guard atajosDemo || servidorDemo else { errorMessage = "Solo disponible en la demo."; return false }
         guard let sesion = await intentar({ try await $0.entrarDemo(persona: id) }) else { return false }
         sesionOriginal = nil
         papelVisto = nil
