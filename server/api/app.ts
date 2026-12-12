@@ -70,7 +70,9 @@ export async function crearApp(o: Opciones = {}) {
         rol_actual: u.puesto, trayectoria: ofrece, p09_reto_profesional: busca, p10_objetivos: busca, p11_conexiones_que_buscas: busca,
         p12_mayor_frustracion: "", p22_puede_ayudar: ofrece, p22_tema_mentoria: ofrece, p25_que_te_hace_contestar: u.regla ?? "",
       },
-      empresasObjetivo: [], empresaActual: null, historial: [], contratando: "", mensajesMes: "",
+      empresasObjetivo: [], historial: [], contratando: "", mensajesMes: "",
+      // La empresa del usuario también es identificable: sin esto el filtro anti-identificación no la protege.
+      empresaActual: u.empresa ? { empresa_id: `E-${u.id}`, empresa: u.empresa, puesto: u.puesto, inicio: "", fin: null, actual: true } : null,
     };
   }
   const fuente = {
