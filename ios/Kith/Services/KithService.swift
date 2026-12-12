@@ -7,6 +7,8 @@ nonisolated protocol KithService: Sendable {
     func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?) async throws -> Sesion
     func turno(historial: [TurnoEntrevista]) async throws -> RespuestaTurno
     func yo() async throws -> Usuario
+    /// v1.2: `PUT /api/yo { disponibilidad }`.
+    func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario
     func repaso(texto: String) async throws -> Usuario
     func propuestas() async throws -> PropuestasSemana
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta

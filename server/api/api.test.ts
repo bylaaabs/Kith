@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { crearApp, type Opciones } from "./app.ts";
+import { disponibilidadPorDefecto, horaParaQuedada, HUECOS } from "./huecos.ts";
 
 async function arrancar(o: Opciones = {}) {
   const app = await crearApp({ demo: true, retrasoKitMs: 20, esperaAgitarMs: 300, kitAgita: false, ...o });
@@ -57,12 +58,16 @@ test("recorrido completo con dos móviles: propuesta → match → quedada → l
     assert.ok(qid);
 
     let qa = (await llamar("GET", `/api/quedadas/${qid}`, ta)).json;
-    assert.equal(qa.estado, "eligiendo");
+    assert.equal(qa.estado, "propuesta", "Kith ya trae sitio y hora");
+    assert.equal(qa.propuesta_por, "kith");
     assert.ok(qa.locales.length > 0 && qa.locales[0].patrocinado);
+    // "Cambiar": A propone otro sitio y hora y manda la lógica de siempre.
     const hora = "2026-12-12T18:00:00.000Z";
     qa = (await llamar("POST", `/api/quedadas/${qid}/proponer`, ta, { local_id: qa.locales[0].id, hora })).json;
     assert.equal(qa.estado, "propuesta");
     assert.equal(qa.propuesta_por_mi, true);
+    assert.equal(qa.propuesta_por, "yo");
+    assert.equal(qa.yo_acepto, undefined);
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/confirmar`, ta)).status, 409);
     const qb = (await llamar("POST", `/api/quedadas/${qid}/confirmar`, tb)).json;
     assert.equal(qb.estado, "confirmada");
@@ -310,6 +315,88 @@ test("/api/salud: demo solo si el servidor arrancó en demo", async () => {
     const s = (await llamar("GET", "/api/salud")).json;
     assert.equal(s.demo, true);
     assert.equal(typeof s.motor_degradado, "boolean");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("disponibilidad: el alta y PUT /api/yo la guardan; el kit tiene una fija por su id", async () => {
+  const { llamar, entrar, app } = await arrancar();
+  try {
+    const alta = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-disp", nombre: "Ana", disponibilidad: ["fin-tarde", "x", "lab-manana"] })).json;
+    assert.deepEqual(alta.usuario.disponibilidad, ["lab-manana", "fin-tarde"], "filtra y ordena las franjas");
+    const yo = (await llamar("PUT", "/api/yo", alta.token, { disponibilidad: ["lab-comida"] })).json;
+    assert.deepEqual(yo.disponibilidad, ["lab-comida"]);
+    assert.deepEqual((await llamar("GET", "/api/yo", alta.token)).json.disponibilidad, ["lab-comida"]);
+    assert.equal((await llamar("PUT", "/api/yo", alta.token, {})).status, 400);
+    const kit = (await llamar("GET", "/api/yo", await entrar("R010"))).json;
+    assert.deepEqual(kit.disponibilidad, disponibilidadPorDefecto("R010"));
+    assert.ok(kit.disponibilidad.length >= 2 && kit.disponibilidad.some((h: string) => h.startsWith("lab-")));
+    assert.ok(app.db);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("franjas: primera común en 7 días (hora de Madrid), si no la de cualquiera, si no mañana a las 18:00", () => {
+  const jueves = Date.parse("2026-12-10T08:00:00Z"); // jueves 10 dic, 9:00 en Madrid
+  assert.deepEqual(horaParaQuedada(["lab-tarde", "fin-manana"], ["fin-manana", "lab-tarde"], jueves), { hora: "2026-12-10T17:00:00.000Z", comun: true });
+  assert.deepEqual(horaParaQuedada(["fin-manana"], ["fin-manana", "lab-comida"], jueves), { hora: "2026-12-12T09:00:00.000Z", comun: true });
+  assert.deepEqual(horaParaQuedada(["lab-comida"], ["fin-tarde"], jueves), { hora: "2026-12-10T12:30:00.000Z", comun: false });
+  assert.deepEqual(horaParaQuedada([], [], jueves), { hora: "2026-12-11T17:00:00.000Z", comun: false });
+  // A menos de una hora no se propone: pasa a la siguiente.
+  assert.equal(horaParaQuedada(["lab-manana"], ["lab-manana"], Date.parse("2026-12-10T08:30:00Z")).hora, "2026-12-11T09:00:00.000Z");
+  // Verano (UTC+2).
+  assert.equal(horaParaQuedada(["lab-tarde"], ["lab-tarde"], Date.parse("2026-07-01T08:00:00Z")).hora, "2026-07-01T16:00:00.000Z");
+  assert.equal(HUECOS.length, 6);
+});
+
+test("match: Kith propone la quedada (franja común + local patrocinado), los dos aceptan y queda confirmada", async () => {
+  const { app, llamar } = await arrancar({ ahora: () => Date.parse("2026-12-10T08:00:00Z") });
+  try {
+    const a = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-a", nombre: "A", disponibilidad: ["lab-manana", "fin-tarde"] })).json;
+    const b = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-b", nombre: "B", disponibilidad: ["fin-tarde"] })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", undefined, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    let qa = (await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.propuesta_por, "kith");
+    assert.equal(qa.propuesta_por_mi, false);
+    assert.equal(qa.hora, "2026-12-12T17:00:00.000Z", "sábado 18:00 en Madrid: la única franja común");
+    assert.ok(qa.local.patrocinado);
+    assert.equal(qa.local.id, qa.locales[0].id, "el mejor local de ordenarLocales");
+    assert.equal(qa.yo_acepto, false);
+
+    qa = (await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, a.token)).json;
+    assert.equal(qa.estado, "propuesta", "falta que acepte el otro");
+    assert.equal(qa.yo_acepto, true);
+    const qb = (await llamar("GET", `/api/quedadas/${par.quedada_id}`, b.token)).json;
+    assert.equal(qb.otro_acepto, true);
+    assert.equal(qb.yo_acepto, false);
+    assert.equal((await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, b.token)).json.estado, "confirmada");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre (confirma el otro)", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const a = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-c", nombre: "C" })).json;
+    const b = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-d", nombre: "D" })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", undefined, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    let qa = (await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json;
+    assert.equal(qa.propuesta_por, "kith");
+    assert.ok(qa.hora, "sin disponibilidad: mañana a las 18:00");
+    await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, a.token);
+    const otro = qa.locales.at(-1).id, hora = "2026-12-20T10:00:00.000Z";
+    qa = (await llamar("POST", `/api/quedadas/${par.quedada_id}/proponer`, b.token, { local_id: otro, hora })).json;
+    assert.equal(qa.propuesta_por, "yo");
+    assert.equal(qa.estado, "propuesta");
+    assert.equal((await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, b.token)).status, 409);
+    const fin = (await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, a.token)).json;
+    assert.equal(fin.estado, "confirmada");
+    assert.equal(fin.local.id, otro);
+    assert.equal(fin.hora, hora);
   } finally {
     await app.cerrar();
   }

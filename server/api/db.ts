@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
   id TEXT PRIMARY KEY, kit INTEGER NOT NULL DEFAULT 0, apple_user TEXT UNIQUE, email TEXT,
   nombre TEXT NOT NULL, puesto TEXT NOT NULL DEFAULT '', empresa TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT '',
   sector TEXT NOT NULL DEFAULT '', nivel TEXT NOT NULL DEFAULT '', foto_url TEXT,
-  busca TEXT NOT NULL DEFAULT '[]', ofrece TEXT NOT NULL DEFAULT '[]', regla TEXT, nova_importado INTEGER NOT NULL DEFAULT 0
+  busca TEXT NOT NULL DEFAULT '[]', ofrece TEXT NOT NULL DEFAULT '[]', regla TEXT, nova_importado INTEGER NOT NULL DEFAULT 0,
+  disponibilidad TEXT
 );
 CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, usuario TEXT NOT NULL, creado INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS propuestas (
@@ -23,7 +24,8 @@ CREATE TABLE IF NOT EXISTS propuestas (
 CREATE TABLE IF NOT EXISTS quedadas (
   id TEXT PRIMARY KEY, propuesta_id TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL,
   estado TEXT NOT NULL DEFAULT 'eligiendo', local TEXT, hora TEXT, propuesta_por TEXT,
-  llegado_a INTEGER NOT NULL DEFAULT 0, llegado_b INTEGER NOT NULL DEFAULT 0, ni_a TEXT, ni_b TEXT, creada INTEGER NOT NULL
+  llegado_a INTEGER NOT NULL DEFAULT 0, llegado_b INTEGER NOT NULL DEFAULT 0, ni_a TEXT, ni_b TEXT, creada INTEGER NOT NULL,
+  acepta_a INTEGER NOT NULL DEFAULT 0, acepta_b INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS conexiones (
   id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, donde TEXT NOT NULL, cuando TEXT NOT NULL,
@@ -56,6 +58,10 @@ export function abrirDB(ruta: string): DB {
   // BD de antes del evento con geocerca.
   for (const c of ["lat", "lon"]) {
     try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c} REAL`); } catch { /* ya existe */ }
+  }
+  // BD de antes de la disponibilidad y de las quedadas que propone Kith.
+  for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"]]) {
+    try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch { /* ya existe */ }
   }
   sembrar(db);
   // Fuera de sembrar(): una BD sembrada antes del modo evento también lo tiene.

@@ -54,7 +54,8 @@ struct ProposalsView: View {
             }
             .sheet(item: $porQue) { PorQueSheet(propuesta: $0) }
             .fullScreenCover(item: $matchCon) { p in
-                MatchView(propuesta: p, onElegir: { matchCon = nil; abrir(p) }, onCerrar: { matchCon = nil })
+                MatchView(propuesta: p, onElegir: { matchCon = nil; abrir(p) },
+                          onCambiar: { matchCon = nil; app.cambiarQuedada = true; abrir(p) }, onCerrar: { matchCon = nil })
             }
             .background {
                 Color.clear.sheet(isPresented: $avisoEvento) {
@@ -195,6 +196,8 @@ struct ProposalsView: View {
         #if DEBUG
         switch app.pantallaDebug {
         case "match": matchCon = baraja.first
+        case "match-propuesta":
+            if let id = baraja.first?.id { matchCon = await app.intentar { try await $0.responder(propuesta: id, acepta: true) } }
         case "porque": porQue = baraja.first
         case "evento": avisoEvento = true
         case "final":

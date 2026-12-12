@@ -8,10 +8,11 @@ import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type E
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
+import { pedirCriterios, personaQueFalta, criteriosDe } from "./nova.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, esDemo, MODELO } from "./comun.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
-export { CONFIG, esDemo };
+export { CONFIG, esDemo, personaQueFalta, criteriosDe };
 
 type Opciones = { extra?: PerfilTexto[]; usarClaude?: boolean; sinCache?: boolean };
 
@@ -45,6 +46,7 @@ function personasDe(extra: PerfilTexto[] = []): Persona[] {
 async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise<Comunidad> {
   const personas = personasDe(extra);
   const perfiles: Perfil[] = [];
+  for (const p of personas) if (!/^R\d+$/.test(p.id)) pedirCriterios(p);
   for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
   return crearComunidad(perfiles, relaciones(), pesos());
 }
@@ -202,21 +204,30 @@ export function registrarSenal(s: Senal, extra: PerfilTexto[] = []): void {
 export type Turno = { quien: "agente" | "yo"; texto: string };
 export type ResultadoTurno = { pregunta?: string; terminado: boolean; perfil?: PerfilTexto };
 
-const GUION = [
-  "¿Qué estás buscando ahora mismo? Piensa en una persona concreta que te ayudaría.",
-  "¿Y en qué podrías echar tú una mano a otra persona? Lo que te sale fácil y a otros les cuesta.",
-  "Última: ¿cómo te gusta que te escriba alguien que no conoces para que le contestes?",
-];
-const PREVIA = "Antes de nada: ¿a qué te dedicas y en qué ciudad estás?";
+// Guion sin IA (modo demo o sin Claude). Personaliza con el perfil de Nova cuando lo hay.
+// Cubre lo que el motor necesita: qué busca (P11), qué ofrece (P22) y su regla para contestar (P25).
+// La disponibilidad no se pregunta aquí: va con chips al final del alta.
+const PREVIA = "Para empezar: ¿a qué te dedicas y desde qué ciudad?";
+function guion(nova?: PerfilTexto | null): string[] {
+  const nombre = nova?.nombre?.split(" ")[0];
+  const rol = nova?.rol ? nova.rol.charAt(0).toLowerCase() + nova.rol.slice(1) : "";
+  return [
+    rol
+      ? `${nombre ? `${nombre}, veo` : "Veo"} que eres ${rol}. Si mañana pudieras tomarte un café con alguien que te desbloquee algo, ¿quién sería y para qué?`
+      : "Si mañana pudieras tomarte un café con alguien que te desbloquee algo, ¿quién sería y para qué?",
+    "Y al revés: ¿en qué te suele pedir consejo la gente? Lo que a ti te sale fácil y a otros les cuesta.",
+    "Última: cuando te escribe alguien que no conoces, ¿qué hace que le contestes?",
+  ];
+}
 
 function trocear(texto: string): string[] {
   return texto.split(/(?<=[.;])\s+|\s+y también\s+/).map((s) => s.trim().replace(/[.;]$/, "")).filter((s) => s.length > 3);
 }
 
 function entrevistaGuion(historial: Turno[], nova?: PerfilTexto | null): ResultadoTurno {
-  const guion = nova ? GUION : [PREVIA, ...GUION];
+  const preguntas = nova ? guion(nova) : [PREVIA, ...guion(nova)];
   const respuestas = historial.filter((t) => t.quien === "yo").map((t) => t.texto.trim());
-  if (respuestas.length < guion.length) return { pregunta: guion[respuestas.length], terminado: false };
+  if (respuestas.length < preguntas.length) return { pregunta: preguntas[respuestas.length], terminado: false };
   const r = nova ? ["", ...respuestas] : respuestas;
   const [rolCiudad, busca, ofrece, regla] = r;
   const ciudad = nova?.ciudad || (rolCiudad.match(/en ([A-ZÁÉÍÓÚ][\p{L} ]+)$/u)?.[1] ?? "");
@@ -239,10 +250,24 @@ const SalidaEntrevista = z.object({
   rol: z.string(),
   ciudad: z.string(),
 });
-const SISTEMA_ENTREVISTA = `Eres el agente de alta de una app que propone cafés a ciegas entre profesionales, solo si ganan los dos.
-Haces una mini entrevista por voz: 3 o 4 preguntas cortas en español, de una en una, para saber (1) qué busca ahora, (2) qué puede ofrecer a otros, (3) cómo le gusta que le escriban desconocidos. Si no tienes su perfil profesional, pregunta también a qué se dedica y en qué ciudad.
-Usa el perfil importado de Nova para no preguntar lo que ya sabes y para concretar ("veo que llevas años en pagos: ¿...?").
-Mientras falte algo: terminado=false y la siguiente pregunta (máximo 25 palabras). Cuando lo tengas o tras 4 respuestas: terminado=true, pregunta vacía, y busca/ofrece como frases cortas con las palabras de la persona, regla como su frase, rol y ciudad.`;
+const SISTEMA_ENTREVISTA = `Eres el agente de alta de Kith, una app que propone cafés a ciegas entre profesionales, solo si ganan los dos.
+Haces una entrevista corta en forma de chat (la persona puede escribir o dictar). Necesitas sacar tres cosas, en este orden:
+1. Qué busca ahora: una persona o situación concreta que le ayudaría y para qué (no "networking" ni "crecer").
+2. Qué puede ofrecer a otros: en qué le suelen pedir consejo, lo que a él o ella le sale fácil y a otros les cuesta.
+3. Su regla para contestar a un desconocido: qué hace que responda a un mensaje de alguien que no conoce.
+Si no tienes su perfil profesional, pregunta antes a qué se dedica y desde qué ciudad.
+
+Cómo preguntas:
+- Una sola pregunta por turno, de 25 palabras como mucho, en español natural, de tú. Nada de listas ni de varias preguntas juntas.
+- Personaliza: usa su rol, su sector o su trayectoria del perfil de Nova, y engancha con lo que acaba de decir, con sus palabras ("Dices que te cuesta vender a hospitales: ¿...?"). No repitas lo que ya sabes ni preguntes lo que dice el perfil.
+- Si una respuesta es vaga ("conocer gente", "aprender"), haz una sola repregunta que la concrete (quién exactamente, para qué decisión). Si ya es concreta, pasa a lo siguiente.
+- Pide ejemplos y situaciones, no adjetivos. Prefiere "¿quién?" y "¿para qué?" a "¿qué te interesa?".
+- No preguntes por horarios ni disponibilidad: eso va aparte. No pidas datos personales ni de contacto.
+- Tono cálido y directo, sin halagos ni exclamaciones, sin "¡Genial!" ni "Perfecto". Como mucho, cuatro palabras de reacción antes de la pregunta.
+- Si es la última pregunta, empieza por "Última:".
+- Las respuestas suelen ir dictadas por voz: puede haber muletillas o errores de transcripción. Entiende la intención y, en busca/ofrece/regla, conserva sus expresiones (es lo que la hace reconocible), sin corregir su estilo.
+
+Mientras falte algo: terminado=false y la siguiente pregunta. Cuando tengas las tres cosas, o tras 5 respuestas: terminado=true, pregunta vacía, y busca/ofrece como frases cortas con las palabras de la persona, regla como su frase, rol y ciudad.`;
 
 export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | Record<string, unknown> | null): Promise<ResultadoTurno> {
   // El servidor puede mandar el perfil con "puesto" en vez de "rol".
@@ -262,7 +287,7 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
     const o = r.parsed_output;
     if (!o) throw new Error(`sin JSON (${r.stop_reason})`);
     const respuestas = historial.filter((t) => t.quien === "yo").length;
-    if (!o.terminado && respuestas < 4 && o.pregunta.trim()) return { pregunta: o.pregunta.trim(), terminado: false };
+    if (!o.terminado && respuestas < 5 && o.pregunta.trim()) return { pregunta: o.pregunta.trim(), terminado: false };
     return {
       terminado: true,
       perfil: {

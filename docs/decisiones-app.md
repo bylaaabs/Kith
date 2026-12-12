@@ -21,6 +21,9 @@ Hay que ponerlas en común con todo el equipo. **Sustituyen** lo que diga `docs/
 | 15 | Conectar | **El tap es la única forma de conectar.** No hay botón de "conectar": en LinkedIn conectas con cualquiera, aquí solo si os habéis visto. Vale para quedadas y para cualquier encuentro en persona |
 | 16 | Nova | Que **Nova lo pueda adoptar** sin depender de nosotros: motor y API separados de la app, tema visual cambiable y un perfil compatible con el de Nova |
 | 17 | Créditos | 300 $ de créditos de la API de Claude para el motor y para pruebas cuando esté montado |
+| 18 | Alta (actualiza la 12) | **Chat con voz y texto**: el agente pregunta en burbujas y cada respuesta se escribe o se dicta. Se descarta el cuestionario de Antonio (BRIEF de marca, sáb 12) porque es menos personal. Al final, la disponibilidad por franjas con chips |
+| 19 | Quedada | **Kith la propone sola** al hacer match (decisión de Antonio): primera franja libre de los dos en 7 días y el mejor local (los patrocinados primero, dentro de la distancia máxima). Cada uno acepta o la cambia, y solo queda confirmada cuando aceptan los dos |
+| 20 | Revelado (**a debatir**) | Antonio propone un botón **"Fin del café"** (mínimo 1 h y solo si fuisteis los dos) que revela todo. Álvaro prefiere dejar solo el tap (decisiones 2 y 15). Hasta decidirlo, la app revela con el tap |
 
 ## Flujo
 Entrar con Apple → importar perfil (Nova) → mini entrevista por voz → tu ficha → **3 propuestas a ciegas** (aceptar o pasar) → match → sitio y hora (locales, con los patrocinados destacados) → quedada (check-in) → **Buscar** (flecha y distancia) → **tap tipo AirDrop** → se revelan nombre y foto, y aparece la primera pregunta → conexión → valoración y seguimiento a las 48 h → **mi red** (solo gente vista en persona).

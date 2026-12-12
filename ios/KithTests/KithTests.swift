@@ -303,3 +303,62 @@ struct QuedadaTests {
         #expect(e.notes?.contains(q.pregunta) == true)
     }
 }
+
+struct FranjasTests {
+    private let iso = ISO8601DateFormatter()
+    /// Jueves 10 dic 2026, 9:00 en Madrid.
+    private var jueves: Date { iso.date(from: "2026-12-10T08:00:00Z")! }
+
+    @Test func normalizaYResume() {
+        #expect(Franjas.todas.count == 6)
+        #expect(Franjas.normalizar(["fin-tarde", "x", "lab-manana", "fin-tarde"]) == ["lab-manana", "fin-tarde"])
+        #expect(Franjas.resumen(["lab-manana", "lab-tarde", "fin-comida"]) == "Entre semana: mañana y tarde · Fin de semana: comida")
+        #expect(Franjas.resumen([]) == "Sin franjas")
+    }
+
+    @Test func horaComoElServidor() {
+        // Mismos casos que server/api/api.test.ts.
+        #expect(iso.string(from: Franjas.horaParaQuedada(["lab-tarde", "fin-manana"], ["fin-manana", "lab-tarde"], desde: jueves)) == "2026-12-10T17:00:00Z")
+        #expect(iso.string(from: Franjas.horaParaQuedada(["fin-manana"], ["fin-manana", "lab-comida"], desde: jueves)) == "2026-12-12T09:00:00Z")
+        #expect(iso.string(from: Franjas.horaParaQuedada(["lab-comida"], ["fin-tarde"], desde: jueves)) == "2026-12-10T12:30:00Z")
+        #expect(iso.string(from: Franjas.horaParaQuedada([], [], desde: jueves)) == "2026-12-11T17:00:00Z")
+        let casiLas10 = iso.date(from: "2026-12-10T08:30:00Z")!
+        #expect(iso.string(from: Franjas.horaParaQuedada(["lab-manana"], ["lab-manana"], desde: casiLas10)) == "2026-12-11T09:00:00Z")
+    }
+
+    @Test func diaYHoraParaLaPropuesta() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        #expect(Formato.diaYHora("2026-12-10T17:00:00Z", ahora: jueves, calendario: cal) == "hoy 18:00")
+        #expect(Formato.diaYHora("2026-12-11T09:00:00Z", ahora: jueves, calendario: cal) == "mañana 10:00")
+        #expect(Formato.diaYHora("2026-12-12T17:00:00Z", ahora: jueves, calendario: cal) == "sábado 18:00")
+        #expect(Formato.diaYHora("2026-12-24T17:00:00Z", ahora: jueves, calendario: cal)?.hasPrefix("jueves, 24 dic") == true)
+    }
+
+    @Test func decodificaLosCamposNuevos() throws {
+        let u = try KithJSON.decoder().decode(Usuario.self, from: Data("""
+        { "id": "U1", "nombre": "A", "puesto": "", "empresa": "", "ciudad": "Madrid", "busca": [], "ofrece": [],
+          "nova_importado": false, "disponibilidad": ["lab-tarde"] }
+        """.utf8))
+        #expect(u.disponibilidad == ["lab-tarde"])
+        let viejo = try KithJSON.decoder().decode(Usuario.self, from: Data("""
+        { "id": "U1", "nombre": "A", "puesto": "", "empresa": "", "ciudad": "Madrid", "busca": [], "ofrece": [], "nova_importado": false }
+        """.utf8))
+        #expect(viejo.disponibilidad == nil)
+    }
+
+    @Test func demoMatchTraePropuestaDeKith() async throws {
+        let demo = DemoService()
+        let u = try await demo.guardarDisponibilidad(["lab-tarde", "zzz"])
+        #expect(u.disponibilidad == ["lab-tarde"])
+        let p = try await demo.responder(propuesta: "P1", acepta: true)
+        var q = try await demo.quedada(id: try #require(p.quedadaId))
+        #expect(q.estado == .propuesta)
+        #expect(q.propuestaPorKith)
+        #expect(q.local?.patrocinado == true)
+        #expect(q.hora != nil)
+        q = try await demo.confirmar(quedada: q.id)
+        #expect(q.estado == .confirmada)
+        #expect(q.yoAcepto == true)
+    }
+}
