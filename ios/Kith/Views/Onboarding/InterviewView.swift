@@ -13,6 +13,8 @@ struct InterviewView: View {
     @State private var terminado = false
     @State private var micAllowed = true
     @State private var vozActiva = true
+    /// Por defecto se responde con la voz (sale más genuino); escribir es la alternativa.
+    @State private var modoTexto = false
     @State private var franjas: Set<String> = []
     @State private var guardando = false
     @FocusState private var typing: Bool
@@ -121,6 +123,34 @@ struct InterviewView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.top, 10)
             .padding(.bottom, 4)
+        } else if micAllowed, !modoTexto, !voice.isListening {
+            // Voz primero: hablando sale más tu forma de ser que redactando.
+            VStack(spacing: 8) {
+                Button { toggleMic() } label: {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 68, height: 68)
+                        .background(Theme.accent, in: .circle)
+                        .contentShape(.circle)
+                }
+                .disabled(thinking)
+                .opacity(thinking ? 0.5 : 1)
+                .accessibilityLabel("Responder con la voz")
+                Text("Mejor con la voz: sale más como eres")
+                    .font(.footnote).foregroundStyle(Theme.textSecondary)
+                Button("Prefiero escribir") {
+                    modoTexto = true
+                    typing = true
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: Theme.minTouch)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12)
+            .padding(.bottom, 2)
+            .background(.bar)
         } else {
             VStack(spacing: 6) {
                 if voice.isListening {
@@ -133,8 +163,11 @@ struct InterviewView: View {
                 }
                 HStack(alignment: .bottom, spacing: 8) {
                     if micAllowed, !voice.isListening {
-                        botonRedondo("mic.fill", fondo: Theme.surface2, color: Theme.textPrimary, etiqueta: "Dictar la respuesta") { toggleMic() }
-                            .disabled(thinking)
+                        botonRedondo("mic.fill", fondo: Theme.surface2, color: Theme.textPrimary, etiqueta: "Volver a responder con la voz") {
+                            modoTexto = false
+                            toggleMic()
+                        }
+                        .disabled(thinking)
                     }
                     campo
                 }
@@ -157,7 +190,7 @@ struct InterviewView: View {
                     .padding(.vertical, 8)
                     .padding(.leading, 14)
             } else {
-                TextField("Escribe o dicta tu respuesta", text: $typed, axis: .vertical)
+                TextField("Escribe tu respuesta", text: $typed, axis: .vertical)
                     .lineLimit(1...5)
                     .focused($typing)
                     .submitLabel(.send)

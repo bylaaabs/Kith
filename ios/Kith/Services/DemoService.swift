@@ -211,9 +211,9 @@ nonisolated enum DemoData {
     }
 
     static let preguntasEntrevista = [
-        "Ya sé de dónde vienes. Ahora dime: ¿qué buscas estos próximos meses?",
-        "Perfecto. ¿Y en qué podrías ayudar tú a otros?",
-        "Última: ¿cómo te gusta que te escriban?",
+        "Ya sé de dónde vienes. Si mañana pudieras tomarte un café con alguien que te desbloquee algo, ¿quién sería y para qué?",
+        "Y al revés: ¿en qué te suele pedir consejo la gente? Lo que a ti te sale fácil y a otros les cuesta.",
+        "Última: cuando te escribe alguien que no conoces, ¿qué hace que le contestes?",
     ]
 
     static let locales = [

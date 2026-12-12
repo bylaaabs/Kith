@@ -24,3 +24,10 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
   - Bench con las reglas: 100 % con los dos lados ≥ τ, Gini 0,04, máximo 3 propuestas recibidas por persona (cobertura del 100 % al 99 %).
   - Tests: motor 24/24, servidor 12/12.
 - Decisiones del brief de Antonio (agente `builder`, Opus, en su worktree, sin llamar a Claude ni a Nova): la entrevista del alta pasa a ser un chat (burbujas, campo de texto y micro; lo dictado se envía al parar y se marca "Dictado"; la voz del agente se puede silenciar) y su último turno pregunta la disponibilidad con chips (entre semana / fin de semana × mañana, comida, tarde). Al hacer match el servidor ya crea la quedada propuesta por Kith (`propuesta_por: "kith"`): primera franja común en 7 días y el mejor local de `ordenarLocales`; Aceptar (`/confirmar`, hacen falta los dos) o Cambiar (el selector de siempre). Contrato v1.2 en `shared/api.md`. La misma lógica de franjas está en `server/api/huecos.ts` y `ios/Kith/Logic/Franjas.swift`, con los mismos casos de prueba en los dos lados. Corrección tras revisar las capturas: en el match el título salía cortado y los chips quedaban fuera de la pantalla en la captura. Tests: servidor 16/16, motor 24/24, iOS 35/35.
+- Preguntas del agente de alta (sesión principal): Antonio vio preguntas fijas y una mal formulada ("cómo te gusta que te escriban y cuándo te viene bien quedar").
+  - Fuera de la entrevista lo que ya va aparte, como la disponibilidad, que ahora va con chips.
+  - Preguntas reescritas con lo que pide el motor: a quién le gustaría conocer y para qué, en qué le piden consejo y qué le hace contestar a un desconocido.
+  - Con perfil de Nova, la primera pregunta usa su nombre y su rol.
+  - Con Claude, el prompt obliga a enganchar con lo que acaba de decir, a repreguntar si la respuesta es vaga y a conservar sus expresiones cuando dicta.
+  - Probado con Claude real: 4 turnos, unos 0,04 $.
+  - Álvaro pidió priorizar la voz ("sale más tu personalidad"): el micro es el botón principal y escribir queda como "Prefiero escribir".
