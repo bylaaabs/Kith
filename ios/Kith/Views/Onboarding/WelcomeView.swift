@@ -1,194 +1,225 @@
 import SwiftUI
 
-/// 01 Bienvenida. El sobre de la marca sale "impreso" por debajo de la Dynamic Island, cae al centro con muelle y se revela.
-/// Al pulsar "Escribir mi carta" la solapa se abre y entra la primera pregunta.
+/// El sello y el papel comparten un único destino, disponible desde el primer fotograma.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var loading = false
-    @State private var aparecido = false
-    @State private var salida = false
-    @State private var hueco: CGRect = .zero
-    @State private var arrancado = false
-
-    // Movimiento del sobre
-    @State private var abre = 0.0
-    @State private var detalle = 0.0
-    @State private var escala: CGFloat = 0.45
-    @State private var desplaza: CGFloat = -400
-    @State private var sobreVisible = false
-    @State private var recorte = true
-    @State private var islaGrande = false
-    @State private var g1 = 0
-    @State private var g2 = 0
-
-    private let ancho: CGFloat = 290
-    private var alto: CGFloat { ancho * 9 / 14 }
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    @Environment(\.scenePhase) private var escena
+    @State private var inicio = Date()
+    @State private var apertura: Date?
+    @State private var pista = false
 
     var body: some View {
-        // Los márgenes seguros se leen fuera; el contenido ocupa toda la pantalla para que el sobre salga de la isla.
-        GeometryReader { fuera in cuerpo(arriba: fuera.safeAreaInsets.top, abajo: fuera.safeAreaInsets.bottom).ignoresSafeArea() }
-            .preferredColorScheme(.light)
-            .transition(.opacity)
-            .sensoryFeedback(Haptics.golpeSuave, trigger: g1)
-            .sensoryFeedback(Haptics.golpeMedio, trigger: g2)
-            .sensoryFeedback(.error, trigger: app.errorMessage) { antes, ahora in antes == nil && ahora != nil }
-    }
-
-    private func cuerpo(arriba: CGFloat, abajo: CGFloat) -> some View {
         GeometryReader { geo in
-            let islaY = max(8, arriba - 48)
-            let islaAbajo = islaY + 37 * 1.3 + 2
+            let ancho = max(1, min(350, geo.size.width * 0.81, geo.size.height * 0.87))
             ZStack {
                 FondoKith(fondo: .bienvenida)
-                contenido
-                    .padding(.horizontal, Theme.margin)
-                    .padding(.top, arriba)
-                    .padding(.bottom, abajo + 8)
-                    .opacity(salida ? 0 : 1)
-                    .animation(.smooth(duration: 0.3), value: salida)
-                capaSobre(islaAbajo: islaAbajo)
-                if !reduceMotion { isla(y: islaY) }
+                Button(action: abrir) {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reducir || escena != .active)) { reloj in
+                        CartaBienvenida(
+                            ancho: ancho,
+                            tiempo: reducir ? 0 : max(0, reloj.date.timeIntervalSince(inicio)),
+                            apertura: apertura.map { max(0, reloj.date.timeIntervalSince($0)) },
+                            pista: pista, reducir: reducir
+                        )
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(apertura != nil)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Abrir la carta de Kith")
+                .accessibilityHint("Empieza la primera pregunta")
+                .accessibilityIdentifier("bienvenida.abrir")
+                .offset(y: -geo.size.height * 0.035)
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .task(id: hueco) { await entrada(islaAbajo: islaAbajo) }
         }
-    }
-
-    // MARK: Piezas
-
-    private var contenido: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            KithWordmark(tinta: Color.white, alto: 40)
-                .padding(.top, 8)
-                .entradaSuave(aparecido, orden: 0)
-            Spacer(minLength: 12)
-            // Reserva el sitio del sobre, que se pinta en otra capa para poder salir de la isla.
-            Color.clear
-                .frame(width: ancho, height: alto)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 36)
-                .background(GeometryReader { g in
-                    Color.clear.onAppear { fijarHueco(g) }.onChange(of: g.frame(in: .global)) { _, _ in fijarHueco(g) }
-                })
-            Spacer(minLength: 20)
-            Text("No sabrás con quién. Sabrás por qué.")
-                .font(.kithDisplay(36, .heavy, relativeTo: .largeTitle))
-                .tracking(-0.9)
-                .foregroundStyle(Color.white)
-                .fixedSize(horizontal: false, vertical: true)
-                .entradaSuave(aparecido, orden: 1)
-            Text("Un café de una hora con alguien que puede ayudarte y a quien tú puedes ayudar.")
-                .font(.kithTexto(17, .regular, relativeTo: .body))
-                .foregroundStyle(Color.white)
-                .padding(.top, 10)
-                .entradaSuave(aparecido, orden: 2)
-            Spacer(minLength: 20)
-            Button {
-                Haptics.confirmarAhora()
-                Task { await abrirYContinuar { app.paso = .alta } }
-            } label: {
-                Text("Escribir mi carta")
+        .safeAreaInset(edge: .top, spacing: 0) { KithWordmark(tinta: .white, alto: 46).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin).padding(.vertical, 8) }
+        .preferredColorScheme(.light)
+        .transition(.opacity)
+        .task(id: escena == .active && apertura == nil) {
+            guard escena == .active, apertura == nil, !pista else { return }
+            #if DEBUG
+            if UserDefaults.standard.string(forKey: "kithAutoDemo") == "1" {
+                try? await Task.sleep(for: .milliseconds(1500))
+                if !Task.isCancelled { abrir() }
+                return
             }
-            .buttonStyle(BotonBlancoKith())
-            .disabled(!aparecido)
-            .entradaSuave(aparecido, orden: 3)
-
-            Text("4 preguntas, un toque cada una.")
-                .font(.kithDato(13, .medium, relativeTo: .footnote))
-                .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 14)
-                .entradaSuave(aparecido, orden: 4)
+            #endif
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, apertura == nil, escena == .active else { return }
+            withAnimation(reducir ? nil : .easeOut(duration: 0.45)) { pista = true }
         }
+        .task(id: apertura) {
+            guard apertura != nil else { return }
+            if !reducir { try? await Task.sleep(for: .milliseconds(1120)) }
+            guard !Task.isCancelled, app.paso == .bienvenida else { return }
+            app.paso = .alta
+        }
+        .sensoryFeedback(Haptics.golpeSuave, trigger: apertura) { _, nuevo in nuevo != nil }
     }
 
-    /// El sobre, en una capa a pantalla completa: recortado por debajo de la isla mientras se imprime.
-    private func capaSobre(islaAbajo: CGFloat) -> some View {
+    private func abrir() {
+        guard apertura == nil else { return }
+        pista = false
+        apertura = Date()
+    }
+}
+
+/// La solapa gira sobre el borde superior. El papel sale solo cuando queda libre.
+private struct CartaBienvenida: View {
+    let ancho: CGFloat
+    let tiempo: Double
+    let apertura: Double?
+    let pista: Bool
+    let reducir: Bool
+
+    private var alto: CGFloat { ancho * 0.645 }
+    private var pulso: Double {
+        guard !reducir, apertura == nil else { return 0 }
+        let fase = (tiempo + 0.65).truncatingRemainder(dividingBy: 3.8)
+        return pow(sin(.pi * min(1, fase / 1.9)), 2)
+    }
+
+    private func avance(_ desde: Double, _ hasta: Double) -> Double {
+        let x = min(1, max(0, ((apertura ?? 0) - desde) / (hasta - desde)))
+        return x * x * (3 - 2 * x)
+    }
+
+    var body: some View {
+        let giro = avance(0.10, 0.76)
+        let salida = avance(0.56, 1.12)
+        let papel = RoundedRectangle(cornerRadius: ancho * 0.058, style: .continuous)
         ZStack {
-            SobreView(ancho: ancho, abre: abre, detalle: detalle)
-            .scaleEffect(escala, anchor: .top)
-            .position(x: hueco.midX, y: hueco.minY + alto / 2 + desplaza)
-            .opacity(sobreVisible ? 1 : 0)
+            papel.fill(Theme.cielo)
+            if giro > 0.5 {
+                solapa(giro, interior: true)
+            }
+            if giro > 0 {
+                RoundedRectangle(cornerRadius: 13)
+                    .fill(.white)
+                    .overlay(alignment: .top) {
+                        KithWordmark(tinta: Theme.noche, alto: ancho * 0.094)
+                            .padding(.top, ancho * 0.105)
+                    }
+                    .frame(width: ancho * 0.88, height: alto * 0.86)
+                    .compositingGroup()
+                    .shadow(color: Theme.noche.opacity(0.12), radius: 5)
+                    .offset(y: -ancho * 0.49 * salida)
+            }
+            Bolsillo()
+                .fill(LinearGradient(colors: [.white, Theme.hielo], startPoint: .leading, endPoint: .trailing))
+                .overlay {
+                    PliegueInferior()
+                        .fill(LinearGradient(colors: [Theme.hielo, .white], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: Theme.noche.opacity(0.13), radius: 3, y: -1)
+                }
+                .clipShape(papel)
+            if giro <= 0.5 {
+                solapa(giro, interior: false)
+            }
+            sello
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .mask(alignment: .top) {
-            Rectangle().padding(.top, recorte && !reduceMotion ? islaAbajo : 0)
+        .frame(width: ancho, height: alto)
+        .compositingGroup()
+        .shadow(color: Theme.noche.opacity(0.16), radius: 19, y: 17)
+        .shadow(color: Theme.noche.opacity(0.07), radius: 3, y: 4)
+        .rotationEffect(.degrees(reducir ? 0 : -2 * (1 - giro)))
+        .offset(y: (reducir ? 0 : 2 * sin(tiempo * .pi / 3.8)) + ancho * 0.18 * giro)
+        .opacity(1 - avance(0.91, 1.12))
+        .overlay(alignment: .top) {
+            if pista {
+                VStack(spacing: 7) {
+                    Image(systemName: "chevron.up").font(.system(size: 14, weight: .semibold))
+                    Text("Toca el sello para abrir").font(.kithTexto(17, .semibold))
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(Color.white)
+                .shadow(color: Theme.azul700, radius: 3, y: 1)
+                .fixedSize(horizontal: false, vertical: true)
+                .offset(y: alto + 32)
+                .transition(.opacity)
+                .allowsHitTesting(false)
+            }
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
-    /// Cápsula negra exacta sobre la Dynamic Island (126×37): se agranda con muelle y vuelve a su tamaño.
-    private func isla(y: CGFloat) -> some View {
-        Capsule().fill(Color.black)
-            .frame(width: 126, height: 37)
-            .scaleEffect(islaGrande ? 1.3 : 1, anchor: .top)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.top, y)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    private func solapa(_ giro: Double, interior: Bool) -> some View {
+        let tono = interior ? Theme.cielo : Color.white
+        return Tapa()
+            .fill(LinearGradient(colors: [tono, interior ? Theme.azul700 : Theme.niebla],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay { Tapa().stroke(Color.white.opacity(0.85), lineWidth: 1.2) }
+            .frame(width: ancho, height: alto)
+            .scaleEffect(x: 1 + 0.035 * sin(.pi * giro), y: cos(.pi * giro), anchor: .top)
+            .shadow(color: Theme.noche.opacity(interior ? 0 : 0.20), radius: 5, y: 4)
     }
 
-    private func fijarHueco(_ g: GeometryProxy) {
-        let f = g.frame(in: .global)
-        if abs(f.minY - hueco.minY) > 0.5 || abs(f.midX - hueco.midX) > 0.5 { hueco = f }
-    }
-
-    // MARK: Secuencia de entrada
-
-    private func entrada(islaAbajo: CGFloat) async {
-        guard hueco != .zero, !arrancado else { return }
-        arrancado = true
-        let islaDesplaza = islaAbajo - hueco.minY - alto * 0.45 - 4
-        if reduceMotion {
-            escala = 1; desplaza = 0; detalle = 1; recorte = false
-            withAnimation(.easeOut(duration: 0.4)) { sobreVisible = true; aparecido = true }
-            return
+    private var sello: some View {
+        let d = ancho * 0.29
+        let toque = avance(0, 0.09)
+        let suelta = avance(0.09, 0.30)
+        return ZStack {
+            Circle().stroke(Theme.azul.opacity(0.30 * pulso), lineWidth: 1.5)
+                .scaleEffect(1.09 + 0.16 * pulso)
+            Circle().fill(LinearGradient(colors: [.white, Theme.cielo, Theme.azul700, .white],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+            Circle().fill(RadialGradient(colors: [Theme.azul, Theme.azul700, Theme.noche],
+                                         center: UnitPoint(x: 0.4, y: 0.26), startRadius: 1, endRadius: d * 0.93))
+                .padding(2.5)
+            Circle().strokeBorder(.white.opacity(0.42), lineWidth: 1).padding(6)
+            Circle().trim(from: 0.57, to: 0.80)
+                .stroke(.white.opacity(0.82), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                .padding(4).rotationEffect(.degrees(14 * pulso))
+            KithWordmark(tinta: .white, alto: d * 0.265)
         }
-        desplaza = islaDesplaza
-        try? await Task.sleep(for: .milliseconds(250))
-        // 1. La isla se agranda.
-        withAnimation(.easeInOut(duration: 0.65)) { islaGrande = true }
-        g1 += 1
-        try? await Task.sleep(for: .milliseconds(380))
-        // 2. El sobre se imprime hacia abajo.
-        sobreVisible = true
-        PatronAnillos.shared.imprimir(duracion: 1.1)
-        withAnimation(.easeInOut(duration: 1.1)) { desplaza = islaDesplaza + alto * 0.45 + 24 }
-        try? await Task.sleep(for: .milliseconds(1200))
-        // 3. El sobre se posa suavemente en el centro.
-        recorte = false
-        withAnimation(.easeInOut(duration: 1.65)) { desplaza = 0; escala = 1 }
-        try? await Task.sleep(for: .milliseconds(820))
-        g2 += 1
-        withAnimation(.easeInOut(duration: 0.7)) { islaGrande = false }
-        try? await Task.sleep(for: .milliseconds(500))
-        // 4. Se revela: de lavado a nítido, y entran titular y botones.
-        withAnimation(.easeOut(duration: 0.8)) { detalle = 1 }
-        try? await Task.sleep(for: .milliseconds(450))
-        aparecido = true
-        #if DEBUG
-        // Solo para capturas: `-kithAutoDemo 1` pulsa "Escribir mi carta" a los 1,5 s.
-        if UserDefaults.standard.string(forKey: "kithAutoDemo") == "1" {
-            try? await Task.sleep(for: .milliseconds(1500))
-            await abrirYContinuar { app.paso = .alta }
-        }
-        #endif
+        .frame(width: d, height: d)
+        .compositingGroup()
+        .shadow(color: Theme.noche.opacity(0.24), radius: 5, y: 4)
+        .scaleEffect(1 + 0.05 * pulso - 0.08 * toque + 0.2 * suelta)
+        .rotationEffect(.degrees(1.35 * pulso * sin(tiempo * 15)))
+        .opacity(1 - suelta)
     }
+}
 
-    /// La solapa se abre del todo (forro noche y pliegues, pegada al cuerpo) y el sobre se va; entra la primera pregunta.
-    private func abrirYContinuar(_ ir: @escaping () -> Void) async {
-        guard !salida else { return }
-        salida = true
-        g1 += 1
-        if reduceMotion { ir(); return }
-        withAnimation(.spring(duration: 0.55, bounce: 0.25)) { abre = 0.5 }
-        try? await Task.sleep(for: .milliseconds(450))
-        g2 += 1
-        withAnimation(.easeIn(duration: 0.3)) { desplaza = -40; sobreVisible = false }
-        try? await Task.sleep(for: .milliseconds(320))
-        ir()
+private nonisolated struct Tapa: Shape {
+    func path(in r: CGRect) -> Path {
+        let radio = r.width * 0.058
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: radio))
+        p.addQuadCurve(to: CGPoint(x: radio, y: 0), control: .zero)
+        p.addLine(to: CGPoint(x: r.width - radio, y: 0))
+        p.addQuadCurve(to: CGPoint(x: r.width, y: radio), control: CGPoint(x: r.width, y: 0))
+        p.addLine(to: CGPoint(x: r.midX + 13, y: r.midY + 9))
+        p.addQuadCurve(to: CGPoint(x: r.midX - 13, y: r.midY + 9),
+                       control: CGPoint(x: r.midX, y: r.midY + 18))
+        p.closeSubpath()
+        return p
+    }
+}
+
+private nonisolated struct Bolsillo: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: .zero)
+        p.addLine(to: CGPoint(x: r.midX, y: r.midY))
+        p.addLine(to: CGPoint(x: r.width, y: 0))
+        p.addLine(to: CGPoint(x: r.width, y: r.height))
+        p.addLine(to: CGPoint(x: 0, y: r.height))
+        p.closeSubpath()
+        return p
+    }
+}
+
+private nonisolated struct PliegueInferior: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: -10, y: r.height))
+        p.addLine(to: CGPoint(x: r.midX, y: r.midY - 5))
+        p.addLine(to: CGPoint(x: r.maxX + 10, y: r.height))
+        p.closeSubpath()
+        return p
     }
 }
 
