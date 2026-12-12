@@ -57,7 +57,7 @@ Nota: la IA existe (Claude hace los cruces), pero no se presume de ella en la in
 
 Extra para el momento de revelar (el único en que Kith se permite un guiño):
 
-- ES: "Café terminado. Era [nombre], [empresa y cargo]." En la guía sale alguien del jurado del hackathon (de Karumi, Nova o Claude Community Madrid), y solo al terminar el café.
+- ES: "Café terminado. Era [nombre], [empresa y papel]." En la guía y en la landing sale alguien del jurado del hackathon (de Karumi, Nova o Claude Community Madrid), con sus datos públicos, y solo después de pulsar "Fin del café". Antes, el nombre no está en la página: ni en el texto ni para lectores de pantalla.
 - EN: "Coffee's done. It was [name], [company and role]."
 - Teléfono y correo nunca se publican: "Teléfono y correo: en la app, solo si esa persona los ha querido compartir."
 
@@ -72,7 +72,11 @@ Una frase por escena como mucho, en letra grande. El resto lo cuentan los objeto
 | El camino | Vas a Nova House, Calle Aranjuez 2. | Heading to Nova House, Calle Aranjuez 2. |
 | El bar | Está en este bar. Sigue la flecha. Al llegar: Estáis en la misma mesa. | They're in this bar. Follow the arrow. On arrival: You're at the same table. |
 | El café | Una hora de café, como mínimo. | At least an hour of coffee. |
-| La ficha | Café terminado. Era [nombre], [empresa y cargo]. | Coffee's done. It was [name], [company and role]. |
+| La ficha | Café terminado. Era [nombre], [empresa y papel]. | Coffee's done. It was [name], [company and role]. |
+
+Nota para la landing: hoy la escena del camino dice "De camino.", que es una frase de dos palabras como recurso. La frase de esta tabla es la buena.
+
+La guía de marca (`marca.html`) enseña estas mismas frases en la miniatura del recorrido y en su tabla de escenas.
 
 El color no habla: sobre el azul de Nova el texto va siempre en noche, nunca en blanco (3.16:1). Las cifras y los metros van en Martian Mono.
 

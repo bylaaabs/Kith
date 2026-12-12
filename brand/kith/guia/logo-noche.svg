@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 6 198 94" width="198" height="94" role="img" aria-labelledby="t">
+  <title id="t">Kith</title>
+  <!-- Wordmark de Kith para fondos noche (#03192E): letras y aro en blanco, fondo de la taza en noche y café en azul Nova #1193FF.
+       Mismo trazado que ../logo.svg (afinado del 12 dic). Fondo transparente: va sobre noche, nunca sobre azul. -->
+  <path fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
+    d="M8 28V92M46 28 15 59 50 92M75 52V92M112 34V75C112 86 118 92 130 92M100 52H130M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" d="M88 22H90.5"/>
+  <circle cx="75" cy="22" r="9" fill="#03192E"/>
+  <circle cx="75" cy="22" r="6.5" fill="#1193FF"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="5" d="M86.5 22A11.5 11.5 0 1 1 63.5 22A11.5 11.5 0 1 1 86.5 22Z"/>
+</svg>

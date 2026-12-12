@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <!-- Favicon de Kith: la taza de Poso en su tamaño mediano (sin plato) sobre el azul Nova #1193FF. Esquina 22.5 % como icono de app.
-       Trazo y café en noche #03192E. Taza en cx 28.25 para que el conjunto con el asa quede centrado en 32. -->
+       Trazo y café en noche #03192E. Aro de 4 y asa de 8: el asa es el doble del aro, la misma regla que Poso y que la i del logo.
+       Taza en cx 28.25 y asa hasta x 54.75 para que el conjunto quede centrado en 32. -->
   <rect width="64" height="64" rx="14.4" fill="#1193FF"/>
-  <path d="M45.25 32H51.25" fill="none" stroke="#03192E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M45.25 32H50.75" fill="none" stroke="#03192E" stroke-width="8" stroke-linecap="round"/>
   <circle cx="28.25" cy="32" r="17" fill="#FFFFFF" stroke="#03192E" stroke-width="4"/>
   <circle cx="28.25" cy="32" r="11" fill="#03192E"/>
 </svg>

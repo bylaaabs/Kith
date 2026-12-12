@@ -4,12 +4,13 @@
        Construcción (afinado 12 dic): altura de mayúscula 80, altura de x 56, la t a 74 para que no se lea como una cruz,
        travesaño asimétrico (12 a la izquierda del asta, 18 a la derecha). Aire entre letras 9, 9 y 10.
        El punto de la i es una taza vista desde arriba: Poso en su tamaño pequeño. Diámetro 28, aro de 5, fondo blanco
-       (se lee igual sobre azul, blanco y noche), café de radio 6.5 y asa de 5. 8 de aire entre la taza y la i.
-       Área de respeto: una taza (28 unidades) por cada lado. Ancho mínimo en pantalla: 64 px. -->
+       (se lee igual sobre azul, blanco y noche), café de radio 6.5 y asa de 10: el doble del aro, la misma regla que Poso.
+       El asa va debajo de la taza para que su remate no entre en el blanco; llega a x 95.5 y deja 12 de aire con la t.
+       8 de aire entre la taza y la i. Área de respeto: una taza (28 unidades) por cada lado. Ancho mínimo en pantalla: 64 px. -->
   <path fill="none" stroke="#03192E" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"
     d="M8 28V92M46 28 15 59 50 92M75 52V92M112 34V75C112 86 118 92 130 92M100 52H130M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/>
+  <path fill="none" stroke="#03192E" stroke-width="10" stroke-linecap="round" d="M88 22H90.5"/>
   <circle cx="75" cy="22" r="9" fill="#FFFFFF"/>
   <circle cx="75" cy="22" r="6.5" fill="#03192E"/>
-  <path fill="none" stroke="#03192E" stroke-width="5" stroke-linecap="round"
-    d="M86.5 22A11.5 11.5 0 1 1 63.5 22A11.5 11.5 0 1 1 86.5 22ZM88 22H93"/>
+  <path fill="none" stroke="#03192E" stroke-width="5" d="M86.5 22A11.5 11.5 0 1 1 63.5 22A11.5 11.5 0 1 1 86.5 22Z"/>
 </svg>

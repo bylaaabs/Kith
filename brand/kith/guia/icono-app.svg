@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Icono de la app de Kith, 1024 × 1024, cuadrado: iOS pone la esquina. La taza del favicon (aro 4, asa 8, café 11 sobre 17)
+       en un lienzo de 100 a escala 10.24; el cuerpo va en x 48.5, un 1.5 % a la izquierda, porque el asa pesa a la derecha. -->
+  <rect width="1024" height="1024" fill="#1193FF"/>
+  <g transform="scale(10.24)">
+    <path d="M73.55 50H81.65" fill="none" stroke="#03192E" stroke-width="11.8" stroke-linecap="round"/>
+    <circle cx="48.5" cy="50" r="25.05" fill="#FFFFFF" stroke="#03192E" stroke-width="5.9"/>
+    <circle cx="48.5" cy="50" r="16.2" fill="#03192E"/>
+  </g>
+</svg>
