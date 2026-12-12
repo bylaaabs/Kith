@@ -17,6 +17,10 @@ nonisolated protocol KithService: Sendable {
     func eliminarCuenta() async throws
     func propuestas() async throws -> PropuestasSemana
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta
+    /// Una sola propuesta, sin motor ni tope: para esperar el sí de la otra persona.
+    func propuesta(id: String) async throws -> Propuesta
+    /// Deshace un «Pasar»: la propuesta vuelve a pendiente.
+    func deshacerPasar(propuesta id: String) async throws -> Propuesta
     func quedadas() async throws -> [Quedada]
     func quedada(id: String) async throws -> Quedada
     func proponer(quedada id: String, localId: String, hora: String) async throws -> Quedada

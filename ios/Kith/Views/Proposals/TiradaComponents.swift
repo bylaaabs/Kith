@@ -62,7 +62,7 @@ struct LiveDot: View {
     }
 }
 
-/// Tarjeta del sitio donde estás: noche sobre el azul de Hoy, texto blanco (17,76:1) y botón azul con tinta noche.
+/// Tarjeta del sitio donde estás: cristal sobre el azul de Hoy, texto blanco y botón blanco con tinta noche.
 struct EventHeroCard: View {
     let evento: Evento
     let onEntrar: () -> Void
@@ -78,22 +78,16 @@ struct EventHeroCard: View {
                 Spacer(minLength: 4)
                 Text("\(evento.asistentes) aquí")
                     .font(.kithDato(13, .medium, relativeTo: .footnote))
-                    .foregroundStyle(Theme.cielo)
+                    .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
                     .fixedSize()
             }
-            Button(action: onEntrar) {
-                Text("Ver quién hay")
-                    .font(.kith(.headline))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(Theme.onAccent)
-                    .background(Theme.azul, in: .capsule)
-            }
-            .buttonStyle(.plain)
+            Button("Ver quién hay") { onEntrar() }
+                .buttonStyle(BotonBlancoKith())
         }
         .foregroundStyle(.white)
         .padding(14)
-        .background(Theme.noche, in: .rect(cornerRadius: Theme.cardRadius))
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Estás en \(evento.nombre), \(evento.asistentes) personas aquí")
     }

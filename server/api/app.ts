@@ -255,7 +255,8 @@ export async function crearApp(o: Opciones = {}) {
     identificables(...ids.flatMap((id) => { const k = kitPorId.get(id); const u = usuario(id); return k ? [k] : u ? [personaDeUsuario(u)] : []; }));
   // Solo sale lo que pasa el filtro; si no, vacío (la ciudad o el sector de un usuario real son texto libre de Nova).
   const seguro = (t: string, prohibidos: string[]) => (t && esAnonimo(t, prohibidos) ? t : "");
-  const ciudadNorm = (c: unknown) => String(c ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+  // "Madrid, España" y "madrid (centro)" son la misma ciudad.
+  const ciudadNorm = (t: unknown) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[,(]/)[0].trim();
   const mismaCiudad = (x: string, y: string) => {
     const cx = ciudadNorm(usuario(x)?.ciudad), cy = ciudadNorm(usuario(y)?.ciudad);
     return !!cx && cx === cy;
@@ -939,12 +940,26 @@ export async function crearApp(o: Opciones = {}) {
       return { semana, propuestas: filas.map((p) => verPropuesta(p, yo)), nadie_encaja: filas.length === 0 };
     }],
 
+    // Una sola propuesta, sin llamar al motor: la app lo mira mientras espera a que la otra persona diga que sí.
+    ["GET", /^\/api\/propuestas\/([^/]+)$/, ({ yo, params }) => verPropuesta(propuestaDe(params[0], yo), yo)],
+
     ["POST", /^\/api\/propuestas\/([^/]+)\/responder$/, ({ yo, body, params }) => {
       const p = propuestaDe(params[0], yo);
       if (typeof body.acepta !== "boolean") falla(400, "Falta acepta: true o false.");
       if (p.quedada_id) return verPropuesta(p, yo);
       if (verPropuesta(p, yo).estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
       responder(p, yo, body.acepta);
+      return verPropuesta(propuestaDe(p.id, yo), yo);
+    }],
+
+    // Deshacer "Pasar": la propuesta vuelve a pendiente (solo la tuya, de esta semana y sin quedada).
+    ["POST", /^\/api\/propuestas\/([^/]+)\/deshacer$/, ({ yo, params }) => {
+      const p = propuestaDe(params[0], yo);
+      const v = verPropuesta(p, yo);
+      // "pasada" gana a "caducada" en verPropuesta: la semana se mira aparte para no revivir una de otra semana.
+      if (p.semana !== semanaISO(ahora()) || v.estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
+      if (v.estado !== "pasada") falla(409, "Solo se puede deshacer un «Pasar».");
+      q(`UPDATE propuestas SET ${p.a === yo ? "resp_a" : "resp_b"} = NULL WHERE id = ?`).run(p.id);
       return verPropuesta(propuestaDe(p.id, yo), yo);
     }],
 
@@ -1088,6 +1103,7 @@ export async function crearApp(o: Opciones = {}) {
     throw new ErrorHttp(429, `Has llegado al máximo de ${que} por ahora. Puedes volver a intentarlo en ${textoEspera(v.esperaMs)}.`, s);
   }
   // Tope por ruta y usuario; los de IP (altas, demo) se miran antes de leer el cuerpo.
+  // GET /api/propuestas solo cuenta si va a llamar al motor (semana sin llenar): con la semana llena es una lectura de la base.
   function limitarRuta(metodo: string, ruta: string, yo: string, body: Fila) {
     if (!limites) return;
     const c = limites.cfg;
@@ -1095,7 +1111,7 @@ export async function crearApp(o: Opciones = {}) {
     else if (metodo === "POST" && ruta === "/api/entrevista/turno") {
       pasa(limites.hora(`turnos:${yo}`, c.turnosHora), "turnos de entrevista");
       if (!Array.isArray(body.historial) || body.historial.length === 0) pasa(limites.hora(`entrevista:${yo}`, c.entrevistaHora), "entrevistas");
-    } else if (metodo === "GET" && (ruta === "/api/propuestas" || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
+    } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
     else if (metodo === "POST" && /^\/api\/eventos\/[^/]+\/agitar$/.test(ruta)) pasa(limites.hora(`agitar:${yo}`, c.agitarHora), "agitados");
     else if (metodo === "POST" && ruta === "/api/demo/pareja") pasa(limites.hora(`pareja:${yo}`, c.parejaHora), "emparejamientos de prueba");
   }

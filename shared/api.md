@@ -108,7 +108,9 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/salir` | | `{ ok: true }`. Cerrar sesión: el token deja de valer |
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). El agente (Claude; sin Claude o en `DEMO=1`, un guion) decide si **sigue** ("sí, sigue valiendo": no cambia nada), **añade** algo nuevo a `busca` o lo **sustituye** ("ya no busco…"). Sin duplicados, máximo 3. Se guarda sin URL, email, teléfono, edad, nombre ni empresa; si no queda nada que entender, 400. Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen | `Usuario & { repaso: { accion: "sigue"\|"anade"\|"sustituye" } }` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
+| `GET /api/propuestas/:id` | | `Propuesta`. Sin motor y sin el tope de propuestas: la app lo consulta mientras espera el sí de la otra persona. **404** si no es tuya |
 | `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
+| `POST /api/propuestas/:id/deshacer` | | `Propuesta` en `pendiente`: deshace un «Pasar» de esta semana. **409** si no está `pasada` (o ya hay quedada, o caducó); **404** si no es tuya |
 | `GET /api/quedadas` | | `Quedada[]` |
 | `GET /api/quedadas/:id` | | `Quedada` (la app la consulta cada 2 s en Buscar) |
 | `POST /api/quedadas/:id/proponer` | `{ local_id, hora }` | `Quedada` ("Cambiar": también sobre la propuesta de Kith; pasa a `propuesta_por: "yo"` y la confirma el otro). `local_id` tiene que ser uno de `GET /api/locales?quedada=:id`; `hora`, ISO 8601 futura (máximo 30 días) dentro de 9-12, 13-16 o 17-20 hora de Madrid. Si no, `400` |
@@ -162,7 +164,7 @@ Notas:
   | `POST /api/perfil`, por usuario | 6 / hora | `PERFIL_HORA` |
   | Entrevistas nuevas (`historial` vacío), por usuario | 6 / hora | `ENTREVISTA_HORA` |
   | Turnos de entrevista, por usuario | 80 / hora | `TURNOS_HORA` |
-  | `GET /api/propuestas` y `/eventos/:id/sala`, por usuario | 60 / hora | `PROPUESTAS_HORA` |
+  | `GET /api/propuestas` (solo si la semana no está llena y llama al motor) y `/eventos/:id/sala`, por usuario | 60 / hora | `PROPUESTAS_HORA` |
   | `POST /api/eventos/:id/agitar`, por usuario | 30 / hora | `AGITAR_HORA` |
   | `POST /api/demo/pareja`, por usuario | 20 / hora | `PAREJA_HORA` |
   | Cualquier ruta, por usuario | 240 / minuto | `USUARIO_MIN` |

@@ -109,6 +109,13 @@ nonisolated struct APIClient: KithService {
         return largo
     }
 
+    func propuesta(id: String) async throws -> Propuesta { try await get("/api/propuestas/\(esc(id))") }
+
+    func deshacerPasar(propuesta id: String) async throws -> Propuesta {
+        struct In: Encodable {}
+        return try await post("/api/propuestas/\(esc(id))/deshacer", In())
+    }
+
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta {
         struct In: Encodable { let acepta: Bool }
         return try await post("/api/propuestas/\(esc(id))/responder", In(acepta: acepta))
