@@ -27,12 +27,16 @@ async function cargarReal(): Promise<{ motor?: Motor; motivo: string }> {
 export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number }): Promise<MotorConEstado> {
   const stub = crearMotorStub(opts.fuente);
   const { motor: real, motivo: m0 } = opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
+  // El motor real conoce así a los usuarios reales (U…), que viven en SQLite.
+  (real as { configurarFuente?: (f: Fuente) => void } | undefined)?.configurarFuente?.(opts.fuente);
   let degradado = !real;
+  let caidoEn = 0;
   let motivo = m0;
   const timeout = opts.timeoutMs ?? Number(process.env.MOTOR_TIMEOUT_MS ?? 45000);
 
   async function llamar<K extends Exclude<(typeof FUNCIONES)[number], "registrarSenal">>(f: K, args: Parameters<Motor[K]>): Promise<Awaited<ReturnType<Motor[K]>>> {
     const usarStub = () => (stub[f] as (...a: unknown[]) => Promise<Awaited<ReturnType<Motor[K]>>>)(...args);
+    if (degradado && real && Date.now() - caidoEn > 60_000) { degradado = false; motivo = "motor real (reintento)"; }
     if (!real || degradado) return usarStub();
     try {
       let t: NodeJS.Timeout | undefined;
@@ -42,6 +46,7 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
       } finally { clearTimeout(t); }
     } catch (e) {
       degradado = true;
+      caidoEn = Date.now();
       motivo = `motor real falló (${(e as Error).message}); sigo con el stub`;
       console.warn(`[motor] ${motivo}`);
       return usarStub();
