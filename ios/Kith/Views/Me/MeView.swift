@@ -7,51 +7,132 @@ struct MeView: View {
     @State private var reviewing = false
     @State private var ajustes = false
     @State private var preparacion = PreparacionDemo()
+    @State private var conexiones: [Conexion] = []
+    /// Los números de "Lo que has construido" suben desde 0 cuando llegan los datos.
+    @State private var cifrasListas = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    HStack {
-                        KithWordmark()
-                            .contentShape(.rect)
-                            .onLongPressGesture(minimumDuration: 0.8) { ajustes = true }
-                            .accessibilityAction(named: "Ajustes") { ajustes = true }
-                        Spacer(minLength: 0)
-                    }
-                    Text("Yo").font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
-                    if let u = app.usuario { ProfileCard(usuario: u) }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Button { reviewing = true } label: {
-                            Text("Repaso semanal (30 s)")
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 18)
-                                .frame(minHeight: Theme.buttonHeight)
-                                .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            KithWordmark(tinta: .white)
+                                .contentShape(.rect)
+                                .onLongPressGesture(minimumDuration: 0.8) { ajustes = true }
+                                .accessibilityAction(named: "Ajustes") { ajustes = true }
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.plain)
-                        .font(.kith(.headline))
-                        Text("Tu agente te pregunta si sigue valiendo lo que buscas. Sin chat.")
-                            .font(.kithTexto(14)).foregroundStyle(Theme.textSecondary)
+                        Text("Hola, \(nombrePila)")
+                            .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                            .accessibilityAddTraits(.isHeader)
                     }
-                    Button("Cerrar sesión") { app.cerrarSesion() }
-                        .font(.kith(.headline))
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                    if let u = app.usuario {
+                        ProfileCard(usuario: u).entradaKith(0.05)
+                    }
+                    construido.entradaKith(0.12)
+                    Button { reviewing = true } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Repaso semanal").font(.kith(.headline))
+                                Text("30 s. ¿Sigue valiendo lo que buscas?")
+                                    .font(.kithTexto(15, .semibold))
+                                    .foregroundStyle(Theme.blancoSuave)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.kith(.subheadline, .semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .kithFila(padding: 16)
+                        .contentShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
+                    }
+                    .buttonStyle(.softPlain)
+                    .entradaKith(0.18)
+                    Button { app.cerrarSesion() } label: {
+                        Text("Cerrar sesión")
+                            .font(.kith(.headline))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 20)
+                            .frame(minHeight: Theme.minTouch)
+                            .kithGlass(in: Capsule())
+                    }
+                    .buttonStyle(.softPlain)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
                 }
+                .foregroundStyle(.white)
                 .padding(.horizontal, Theme.margin)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .kithFondo(.datos)
             .toolbar(.hidden, for: .navigationBar)
             .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
+            .task { await cargarCifras() }
+            .sensoryFeedback(Haptics.golpeSuave, trigger: cifrasListas) { _, listas in listas }
             .sheet(isPresented: $reviewing) {
                 WeeklyReviewView()
                     .presentationDetents([.medium, .large])
-                    .presentationBackground(Theme.background)
+                    .presentationBackground { FondoKith(fondo: .faro) }
+                    .presentationCornerRadius(Theme.cardRadius)
             }
             .sheet(isPresented: $ajustes) { ajustesDemo }
         }
+    }
+
+    private var nombrePila: String {
+        let nombre = app.usuario?.nombre ?? ""
+        return nombre.split(separator: " ").first.map(String.init) ?? "de nuevo"
+    }
+
+    // MARK: Lo que has construido
+
+    private var cuantosKith: Int { conexiones.count }
+    private var cafesUtiles: Int { conexiones.filter { $0.servido == true }.count }
+    private var presentados: Int {
+        app.presentaciones.filter { $0.papel == .presentas && $0.estado != .sugerida }.count
+    }
+
+    @ViewBuilder private var construido: some View {
+        let a = cifrasListas ? cuantosKith : 0
+        let b = cifrasListas ? cafesUtiles : 0
+        let c = cifrasListas ? presentados : 0
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Lo que has construido")
+                .font(.kith(.headline))
+            HStack(alignment: .top, spacing: 8) {
+                cifra(a, "kith")
+                cifra(b, b == 1 ? "café útil" : "cafés útiles")
+                cifra(c, c == 1 ? "presentado" : "presentados")
+            }
+            if cifrasListas, cuantosKith + cafesUtiles + presentados == 0 {
+                Text("Tu primer café empieza aquí.")
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+            }
+        }
+        .kithFila(padding: 16)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Lo que has construido: \(cuantosKith) kith, \(cafesUtiles) cafés útiles, \(presentados) presentados")
+    }
+
+    private func cifra(_ valor: Int, _ etiqueta: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(valor)")
+                .font(.kithDato(28, .heavy, relativeTo: .title))
+                .contentTransition(.numericText(value: Double(valor)))
+            Text(etiqueta)
+                .font(.kithTexto(13, .semibold, relativeTo: .caption))
+                .foregroundStyle(Theme.blancoSuave)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func cargarCifras() async {
+        if let c = await app.intentar(silencioso: true, { try await $0.red() }) { conexiones = c }
+        await app.cargarPresentaciones()
+        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { cifrasListas = true }
     }
 
     private var ajustesDemo: some View {
@@ -77,11 +158,12 @@ struct MeView: View {
                 DemoPairSection()
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .background { FondoKith(fondo: .datos) }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.large])
+        .presentationCornerRadius(Theme.cardRadius)
     }
 }
 
@@ -110,7 +192,7 @@ struct ServidorSection: View {
                 .font(.kith(.footnote))
             }
             if let serverStatus {
-                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
+                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(.secondary)
             }
         } header: {
             Text("Servidor")
@@ -156,14 +238,20 @@ struct WeeklyReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("¿Sigue valiendo lo que buscas?").font(.kith(.title2, .bold)).padding(.top, 24)
+            Text("¿Sigue valiendo lo que buscas?")
+                .font(.kithDisplay(28, .heavy, relativeTo: .title))
+                .padding(.top, 28)
+                .accessibilityAddTraits(.isHeader)
             if let busca = app.usuario?.busca.first {
-                Text("Ahora mismo: «\(busca)»").font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
+                Text("Ahora mismo: «\(busca)»")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
             }
             TextField("Cuéntaselo a tu agente", text: $text, axis: .vertical)
+                .font(.kithTexto(17, .semibold))
                 .lineLimit(3...6)
-                .padding(14)
-                .background(Theme.surface, in: .rect(cornerRadius: 16))
+                .tint(.white)
+                .kithFila(padding: 14)
             HStack(spacing: 12) {
                 Button {
                     if voice.isListening {
@@ -174,18 +262,24 @@ struct WeeklyReviewView: View {
                     }
                 } label: {
                     Label(voice.isListening ? "Parar (\(seconds) s)" : "Hablar", systemImage: voice.isListening ? "stop.fill" : "mic.fill")
+                        .font(.kith(.headline))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                        .kithGlass(in: Capsule())
+                        .contentShape(.capsule)
                 }
-                .buttonStyle(.kithSecondary)
+                .buttonStyle(.softPlain)
                 Button {
                     Task { await enviar() }
                 } label: {
-                    if sending { ProgressView().tint(Theme.onAccent) } else { Text("Enviar") }
+                    if sending { ProgressView().tint(.white) } else { Text("Enviar") }
                 }
-                .buttonStyle(.kithPrimary)
+                .buttonStyle(.kithPrimarySobreClaro)
                 .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || sending)
             }
             Spacer()
         }
+        .foregroundStyle(.white)
         .padding(.horizontal, Theme.margin)
         .onChange(of: voice.transcript) { text = voice.transcript }
         .task {
@@ -209,6 +303,8 @@ struct WeeklyReviewView: View {
         let t = text
         if let u = await app.intentar({ try await $0.repaso(texto: t) }) {
             app.usuario = u
+            // La hoja se va antes de que vibre una `sensoryFeedback`: vibración imperativa.
+            Haptics.confirmarAhora()
             dismiss()
         }
     }
@@ -230,7 +326,7 @@ struct DemoPairSection: View {
             Button("Emparejarnos") { Task { await pair() } }
                 .disabled(otherId.trimmingCharacters(in: .whitespaces).isEmpty || app.usuario == nil)
             if let result {
-                Text(result).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
+                Text(result).font(.kith(.footnote)).foregroundStyle(.secondary)
             }
         } header: {
             Text("Demo")

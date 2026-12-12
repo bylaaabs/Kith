@@ -1,26 +1,28 @@
 import SwiftUI
 
-/// La red comparte los colores del resto de pantallas claras.
+/// La red vive sobre el azul de Kith: listas en cristal con texto blanco y "documentos" en tarjeta blanca.
 enum Red {
-    static let fondo = Theme.cielo
-    static let tarjeta = Color.white.opacity(0.95)
+    /// Nada en cielo plano: el fondo es el azul (y encima, `FondoKith`).
+    static let fondo = Theme.azul
+    static let tarjeta = Color.white.opacity(0.94)
     static let capa = Theme.hielo
-    static let linea = Theme.cielo
+    /// Visible sobre blanco.
+    static let linea = Theme.bruma
     static let accion = Theme.accent
     static let sobreAccion = Theme.noche
     static let texto = Theme.noche
-    static let textoSecundario = Theme.noche
-    static let textoTerciario = Theme.pizarra
-    static let accentSoft = Theme.hielo
-    static let sobreAccentSoft = Theme.noche
+    static let textoSecundario = Theme.pizarra
+    static let textoTerciario = Theme.lineaFuerte
+    static let accentSoft = Theme.cieloSuave
+    static let sobreAccentSoft = Theme.azul700
     static let otro = Theme.noche
     static let otroSoft = Theme.hielo
 
-    static let cardRadius: CGFloat = 20
+    static let cardRadius: CGFloat = Theme.cardRadius
     static let margin: CGFloat = 20
     static let minTouch: CGFloat = 44
 
-    // Tipografía con estilos de texto (escala con Dynamic Type). Cuando entre Allo se cambia solo aquí.
+    // Tipografía Allo vía Font.kith, con estilos de texto (escala con Dynamic Type).
     static let titular = Font.kith(.title2)
     static let titularPantalla = Font.kith(.title)
     static let cuerpo = Font.kith(.body)
@@ -56,33 +58,51 @@ extension View {
     func aparicion(_ indice: Int) -> some View { modifier(AparicionEscalonada(indice: indice)) }
 }
 
-/// Botón principal de la pantalla (50 pt, cápsula azul con texto oscuro).
-struct BotonPrincipal: ButtonStyle {
-    @Environment(\.isEnabled) private var activo
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.kith(.headline))
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(Red.sobreAccion)
-            .background(Red.accion.opacity(activo ? 1 : 0.4), in: .capsule)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .contentShape(.capsule)
-    }
-}
-
-/// Botón secundario: cápsula de capa, sin borde.
+/// Botón secundario: cápsula de capa, sin borde, con el mismo hundido y vibración que el principal.
 struct BotonSecundario: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.kith(.headline))
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Red.texto)
             .background(Red.capa, in: .capsule)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, pulsado in pulsado }
             .contentShape(.capsule)
     }
 }
 
-extension ButtonStyle where Self == BotonPrincipal { static var redPrincipal: BotonPrincipal { BotonPrincipal() } }
+/// Un solo botón principal en toda la app: noche con texto blanco, muelle y vibración.
+extension ButtonStyle where Self == PrimaryButtonStyle { static var redPrincipal: PrimaryButtonStyle { PrimaryButtonStyle(sobreClaro: true) } }
 extension ButtonStyle where Self == BotonSecundario { static var redSecundario: BotonSecundario { BotonSecundario() } }
+
+/// Brillo de carga: una pasada de luz cada 1,4 s sobre las filas fantasma. Quieto con Reducir movimiento.
+struct BrilloCarga: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @State private var fase: CGFloat = -1
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if !reducirMovimiento {
+                    GeometryReader { geo in
+                        LinearGradient(colors: [.clear, Color.white.opacity(0.25), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: geo.size.width)
+                            .offset(x: fase * geo.size.width)
+                    }
+                    .allowsHitTesting(false)
+                    .onAppear {
+                        withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { fase = 1 }
+                    }
+                }
+            }
+            .clipShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+}
+
+extension View {
+    func brilloCarga() -> some View { modifier(BrilloCarga()) }
+}

@@ -62,17 +62,18 @@ enum PresentacionEjemplos {
 #Preview("Carla, propuesta") { ejemplo(PresentacionEjemplos.carla(.propuesta)) }
 #Preview("Carla, aceptada") { ejemplo(PresentacionEjemplos.carla(.aceptada)) }
 #Preview("Carla, pasó") { ejemplo(PresentacionEjemplos.carla(.rechazada)) }
-#Preview("Pantalla, cargando") { PresentacionesView(carga: .cargando).preferredColorScheme(.dark) }
-#Preview("Pantalla, error") { PresentacionesView(carga: .error).preferredColorScheme(.dark) }
-#Preview("Pantalla, vacía") { PresentacionesView(carga: .datos([])).preferredColorScheme(.dark) }
+#Preview("Pantalla, cargando") { PresentacionesView(carga: .cargando).background { FondoKith(fondo: .red) }.preferredColorScheme(.dark) }
+#Preview("Pantalla, error") { PresentacionesView(carga: .error).background { FondoKith(fondo: .red) }.preferredColorScheme(.dark) }
+#Preview("Pantalla, vacía") { PresentacionesView(carga: .datos([])).background { FondoKith(fondo: .red) }.preferredColorScheme(.dark) }
 #Preview("Pantalla, con datos") {
     PresentacionesView(carga: .datos([PresentacionEjemplos.ana(.sugerida), PresentacionEjemplos.carla(.propuesta)]))
+        .background { FondoKith(fondo: .red) }
         .preferredColorScheme(.dark)
 }
 
 private func ejemplo(_ vista: PresentacionVista) -> some View {
     ScrollView { PresentacionCard(vista: vista).padding(Red.margin) }
-        .background(Red.fondo)
+        .background { FondoKith(fondo: .match) }
         .preferredColorScheme(.dark)
 }
 #endif

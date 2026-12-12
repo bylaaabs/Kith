@@ -26,12 +26,12 @@ struct PresentacionesCaptura: View {
             default: ficha
             }
         }
-        .kithFondo(.red)
+        .background { FondoKith(fondo: caso.hasPrefix("detalle") ? .match : .red) }
         .preferredColorScheme(.dark)
     }
 
     private func detalle(_ vista: PresentacionVista) -> some View {
-        Red.fondo.ignoresSafeArea().sheet(isPresented: .constant(true)) { PresentacionDetalle(vista: vista) }
+        FondoKith(fondo: .match).sheet(isPresented: .constant(true)) { PresentacionDetalle(vista: vista) }
     }
 
     private var ficha: some View {
