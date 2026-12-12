@@ -178,6 +178,11 @@ extension Formato {
     static func esHoy(_ iso: String?) -> Bool {
         fecha(iso).map(Calendar.current.isDateInToday) ?? false
     }
+
+    /// La hora todavía no ha llegado (sin hora, false).
+    static func aunNoHaPasado(_ iso: String?, ahora: Date = .now) -> Bool {
+        fecha(iso).map { $0 > ahora } ?? false
+    }
 }
 
 // MARK: - Apple Maps y Calendario
@@ -356,22 +361,13 @@ struct QuedadaHero: View {
                 }
                 .buttonStyle(.kithPrimarySobreClaro)
                 .disabled(ocupado)
+                // Hoy también, mientras no haya pasado la hora (decisión de Ángel: que el jurado lo vea).
+                if !quedada.yoLlegado && Formato.aunNoHaPasado(quedada.hora) { botonCalendario(principal: false) }
                 comoLlegar
             }
         case .confirmada:
             VStack(spacing: 10) {
-                if enCalendario {
-                    Text("En tu calendario")
-                        .font(.kith(.headline))
-                        .foregroundStyle(Theme.azul700)
-                        .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                        .background(Theme.hielo, in: .capsule)
-                } else {
-                    Button { calendario = true } label: {
-                        Label("Añadir al Calendario", systemImage: "calendar.badge.plus").lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .buttonStyle(.kithPrimarySobreClaro)
-                }
+                botonCalendario(principal: true)
                 comoLlegar
             }
         case .llegado:
@@ -379,6 +375,27 @@ struct QuedadaHero: View {
                 .buttonStyle(.kithPrimarySobreClaro)
         case .conectados, .cancelada:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func botonCalendario(principal: Bool) -> some View {
+        if enCalendario {
+            Text("En tu calendario")
+                .font(.kith(.headline))
+                .foregroundStyle(Theme.azul700)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .background(Theme.hielo, in: .capsule)
+        } else if principal {
+            Button { calendario = true } label: {
+                Label("Añadir al Calendario", systemImage: "calendar.badge.plus").lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .buttonStyle(.kithPrimarySobreClaro)
+        } else {
+            Button { calendario = true } label: {
+                Label("Añadir al Calendario", systemImage: "calendar.badge.plus").lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .buttonStyle(.kithSecundarioClaro)
         }
     }
 
