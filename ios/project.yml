@@ -22,6 +22,9 @@ targets:
     platform: iOS
     sources:
       - path: Kith
+    dependencies:
+      - target: KithIsla
+        embed: true
     entitlements:
       path: Kith/Kith.entitlements
       properties:
@@ -51,6 +54,10 @@ targets:
         NSMotionUsageDescription: "Kith detecta cuando agitas el móvil para descubrir a gente en un evento."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: kith
+            CFBundleURLSchemes: [kith]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(KITH_BUNDLE_ID)
@@ -66,6 +73,37 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER: "kith appstore"
+  KithIsla:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: KithIsla
+      - path: Kith/Features/CafeEnVivo/CafeAtributos.swift
+      - path: Kith/Theme/KithArtwork.swift
+      - path: Kith/Fonts
+        buildPhase: resources
+    info:
+      path: KithIsla/Info.plist
+      properties:
+        CFBundleDisplayName: Kith
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [Allo-Regular.ttf, Allo-Medium.ttf, Allo-SemiBold.ttf, Allo-Bold.ttf, Allo-ExtraBold.ttf, Allo-Black.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        PRODUCT_BUNDLE_IDENTIFIER: $(KITH_BUNDLE_ID).isla
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          CODE_SIGN_STYLE: Automatic
   KithTests:
     type: bundle.unit-test
     platform: iOS

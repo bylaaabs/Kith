@@ -695,6 +695,7 @@ struct DemoPairSection: View {
                 Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
                     .sensoryFeedback(Haptics.elegir, trigger: app.simularEnEvento)
             }
+            ToggleIslaDemo()
             HStack {
                 TextField("Id de la otra persona (U… o R…)", text: $otherId)
                     .textInputAutocapitalization(.never)
@@ -722,8 +723,8 @@ struct DemoPairSection: View {
             Text("Demo")
         } footer: {
             Text(app.puedeSimularEvento
-                 ? "«Estoy en el sitio» simula que estás en el evento (sin GPS). Emparejarnos crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone."
-                 : "Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
+                 ? "«Estoy en el sitio» simula que estás en el evento (sin GPS). Emparejarnos crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min."
+                 : "Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min.")
         }
         .sensoryFeedback(trigger: exito) { _, ahora in
             guard let ahora else { return nil }

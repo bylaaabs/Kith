@@ -96,6 +96,8 @@ final class Recordatorios {
     func sincronizar(_ q: Quedada, pedirPermiso: Bool = false) async { await sincronizar([q], completa: false, pedirPermiso: pedirPermiso) }
 
     private func sincronizar(_ quedadas: [Quedada], completa: Bool, pedirPermiso: Bool) async {
+        // La isla primero: va aunque los avisos estén denegados (el return de abajo no la salta).
+        if self === Self.shared { await CafeEnVivo.shared.sincronizar(quedadas, completa: completa) }
         let t = ahora()
         var quitar: [String] = []
         var programar: [(AvisoQuedada, String)] = []
