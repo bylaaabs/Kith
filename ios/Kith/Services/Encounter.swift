@@ -35,7 +35,7 @@ final class Encounter {
     var hasPreciseRanging: Bool { finder.running && finder.distance != nil }
 
     /// - Parameter grupo: id de la quedada; con él Multipeer solo conecta con el iPhone de esa quedada.
-    func start(myId: String, nombre: String, grupo: String?, peerTokenFromServer: String?, simulate: Bool) {
+    func start(myId: String, grupo: String?, peerTokenFromServer: String?, simulate: Bool) {
         simulation?.cancel()
         link.stop()
         tapped = false
@@ -44,7 +44,7 @@ final class Encounter {
         finder.onLost = { [weak self] in self?.lost() }
         finder.onMyTokenChanged = { [weak self] token in self?.myTokenChanged(token) }
         finder.prepare()
-        let hello = PeerHello(id: myId, nombre: nombre, niToken: finder.myTokenBase64)
+        let hello = PeerHello(id: myId, niToken: finder.myTokenBase64)
         self.hello = hello
         link.onHello = { [weak self] peer in
             guard let self, let token = peer.niToken else { return }

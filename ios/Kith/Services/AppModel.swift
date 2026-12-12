@@ -103,10 +103,15 @@ final class AppModel {
         #endif
     }
 
-    /// Para lo que pasa entre dos iPhone (tap, Buscar, agitar): el servidor real aunque otra pantalla
-    /// haya caído en demo automático. Solo el modo demo elegido a mano usa los datos de ejemplo.
+    /// Se suma cada vez que el servidor vuelve tras un demo automático: las pestañas se recargan.
+    private(set) var recargas = 0
+    @ObservationIgnored private var ultimaSonda: Date?
+
+    /// Para lo que pasa entre dos iPhone (tap, Buscar, agitar) y para operar sobre una quedada.
+    /// Con el modo demo (a mano, o automático porque el servidor sigue sin responder: `intentar` lo
+    /// vuelve a probar antes) la quedada es de ejemplo y va al demo. En otro caso, al servidor real.
     var servicioEncuentro: any KithService {
-        if demoManual || token == nil { return service }
+        if demoMode || token == nil { return service }
         guard let url = URL(string: serverURL) else { return service }
         return APIClient(baseURL: url, token: token)
     }
@@ -124,6 +129,7 @@ final class AppModel {
                 guard let url = URL(string: serverURL) else { throw KithError.urlInvalida }
                 let salud = try await APIClient(baseURL: url, token: nil, timeout: 3).salud()
                 servidorDemo = salud.demo
+                descartarSesionDemo()
             } catch {
                 activarDemoAutomatico()
             }
@@ -137,10 +143,33 @@ final class AppModel {
         demoAutomatico = true
     }
 
+    /// Los tokens falsos `demo-…` solo se guardan en el Llavero con el modo demo elegido a mano.
     func guardarSesion(_ sesion: Sesion) {
         token = sesion.token
-        Keychain.save(sesion.token, for: Keys.token)
+        if demoManual || !Self.esTokenDemo(sesion.token) { Keychain.save(sesion.token, for: Keys.token) }
         usuario = sesion.usuario
+    }
+
+    nonisolated static func esTokenDemo(_ token: String?) -> Bool { token?.hasPrefix("demo-") == true }
+
+    /// El servidor responde y la sesión es de demo (token `demo-…` de cuando no había servidor): no sirve, a bienvenida.
+    func descartarSesionDemo() {
+        if !demoManual, Self.esTokenDemo(token) { cerrarSesion() }
+    }
+
+    /// Estando en demo automático, vuelve a probar el servidor (`/api/salud`). Si responde, sale del demo
+    /// automático y, con `recargar`, recarga las pestañas. Como mucho una prueba cada 4 s.
+    @discardableResult
+    func reprobarServidor(recargar: Bool) async -> Bool {
+        guard demoAutomatico, !demoManual, pantallaDebug == nil, let url = URL(string: serverURL) else { return false }
+        if let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
+        ultimaSonda = .now
+        guard let salud = try? await APIClient(baseURL: url, token: nil, timeout: 2).salud() else { return false }
+        servidorDemo = salud.demo
+        demoAutomatico = false
+        descartarSesionDemo()
+        if recargar { recargas += 1 }
+        return true
     }
 
     func cerrarSesion() {
@@ -162,6 +191,7 @@ final class AppModel {
         _ op: @Sendable (any KithService) async throws -> T
     ) async -> T? {
         var intento = 0
+        if sinFallbackDemo { await reprobarServidor(recargar: false) }
         while true {
             do {
                 return try await op(sinFallbackDemo ? servicioEncuentro : service)

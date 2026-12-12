@@ -24,6 +24,7 @@ struct EncounterFlowView: View {
     @State private var status: String?
     @State private var tapping = false
     @State private var revealCount = 0
+    @State private var tapTask: Task<Void, Never>?
 
     init(mode: Mode, encounter: Encounter) {
         self.mode = mode
@@ -75,6 +76,7 @@ struct EncounterFlowView: View {
         }
         .onDisappear {
             app.mantenerPantalla(false)
+            tapTask?.cancel()
             encounter.stop()
         }
         .onChange(of: scenePhase) { _, fase in
@@ -110,7 +112,7 @@ struct EncounterFlowView: View {
     private func start() {
         let u = app.usuario
         let qid = quedadaId
-        encounter.onTap = { peerId in Task { await tap(peerId: peerId) } }
+        encounter.onTap = { peerId in tapTask = Task { await tap(peerId: peerId) } }
         // Cada token propio nuevo se sube al servidor, por si Multipeer no llega a conectar.
         encounter.onMyToken = { token in
             guard let qid, !app.demoMode else { return }
@@ -118,7 +120,6 @@ struct EncounterFlowView: View {
         }
         encounter.start(
             myId: u?.id ?? "yo",
-            nombre: u?.nombre ?? "Kith",
             grupo: qid,
             peerTokenFromServer: quedada?.otroNiToken,
             simulate: app.encuentroSimulado)
@@ -140,6 +141,7 @@ struct EncounterFlowView: View {
     /// En una quedada (también la que crea el agitar) se manda siempre el id de la quedada.
     private func tap(peerId: String?) async {
         guard !tapping else { return }
+        // El id de ejemplo solo con demo (manual, automático o servidor en demo): nunca contra un servidor real.
         let otroId = quedadaId ?? peerId ?? (app.encuentroSimulado ? DemoData.otroDeLaQuedada : nil)
         guard let otroId else {
             status = "Aún no veo el otro iPhone. Acercaos un poco más."
@@ -148,6 +150,8 @@ struct EncounterFlowView: View {
         }
         tapping = true
         defer { tapping = false }
+        // En demo automático, antes de revelar a nadie se comprueba si el servidor ya vuelve a responder.
+        await app.reprobarServidor(recargar: false)
         let deadline = Date.now.addingTimeInterval(30)
         while Date.now < deadline, !Task.isCancelled {
             do {
@@ -232,6 +236,9 @@ private struct FindView: View {
     }
 
     private var detail: String {
+        if encounter.finder.permisoDenegado {
+            return "Kith no tiene permiso de «Dispositivos cercanos». Actívalo en Ajustes › Kith, vuelve a abrir Buscar y, mientras, pulsad «Ya nos vemos»."
+        }
         if let a = encounter.angle, encounter.distance != nil { return Bearing.text(angle: a) }
         if encounter.distance != nil, !encounter.simulated {
             if encounter.finder.usesCameraAssistance || encounter.finder.needsMovement {

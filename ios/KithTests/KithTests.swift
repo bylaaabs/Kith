@@ -362,3 +362,55 @@ struct FranjasTests {
         #expect(q.yoAcepto == true)
     }
 }
+
+@MainActor
+struct DemoAutomaticoTests {
+    /// Estado limpio (UserDefaults y Llavero) antes de cada prueba.
+    private func modelo() -> AppModel {
+        UserDefaults.standard.removeObject(forKey: "kith.demoMode")
+        Keychain.delete("kith.token")
+        return AppModel()
+    }
+
+    @Test func conDemoAutomaticoLasQuedadasVanAlDemo() {
+        let app = modelo()
+        app.guardarSesion(Sesion(token: "real-1", usuario: DemoData.usuario))
+        #expect(!(app.servicioEncuentro is DemoService))
+        app.activarDemoAutomatico()
+        #expect(app.servicioEncuentro is DemoService)
+        Keychain.delete("kith.token")
+    }
+
+    @Test func tokenDemoNoSeGuardaSalvoDemoManual() {
+        let app = modelo()
+        app.guardarSesion(Sesion(token: "demo-R007", usuario: DemoData.usuario))
+        #expect(Keychain.read("kith.token") == nil)
+        app.guardarSesion(Sesion(token: "abc", usuario: DemoData.usuario))
+        #expect(Keychain.read("kith.token") == "abc")
+        Keychain.delete("kith.token")
+    }
+
+    @Test func sesionDemoSeDescartaSiHayServidor() {
+        let app = modelo()
+        app.guardarSesion(Sesion(token: "demo-R007", usuario: DemoData.usuario))
+        app.paso = .listo
+        app.descartarSesionDemo()
+        #expect(app.paso == .bienvenida)
+        #expect(app.usuario == nil)
+    }
+
+    @Test func proponerSinServidorAvanzaEnDemo() async throws {
+        let app = modelo()
+        app.activarDemoAutomatico()
+        let q = try #require(await app.intentar(sinFallbackDemo: true, reintentos: 0, silencioso: true) {
+            try await $0.confirmar(quedada: "Q-P2")
+        })
+        #expect(q.id == "Q-P2")
+        #expect(app.errorMessage == nil)
+    }
+
+    @Test func saludoNoLlevaNombre() throws {
+        let json = String(decoding: try JSONEncoder().encode(PeerHello(id: "R1", niToken: "x")), as: UTF8.self)
+        #expect(!json.contains("nombre"))
+    }
+}
