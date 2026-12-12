@@ -54,7 +54,7 @@ extension AppModel {
     /// Solo demo: entra como una persona del kit (Ana o Bruno) y salta a Tus kith. `true` si ha ido bien.
     @discardableResult
     func entrarComo(persona id: String) async -> Bool {
-        guard servidorDemo else { errorMessage = "Solo disponible en la demo."; return false }
+        guard atajosDemo || servidorDemo else { errorMessage = "Solo disponible en la demo."; return false }
         guard let sesion = await intentar({ try await $0.entrarDemo(persona: id) }) else { return false }
         sesionOriginal = nil
         papelVisto = nil
