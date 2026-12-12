@@ -10,6 +10,19 @@ actor DemoService: KithService {
     private var turnos = 0
     private var tapPendiente: (con: String, en: Date)?
 
+    /// `pantalla` (solo DEBUG, `-kithPantalla`): "quedadas…" siembra quedadas de ejemplo; "quedadas-vacia" lo deja todo vacío.
+    init(pantalla: String? = nil) {
+        guard let pantalla, pantalla.hasPrefix("quedada") else { return }
+        guard pantalla != "quedadas-vacia" else { conexiones = []; return }
+        quedadas = DemoData.quedadasDeEjemplo()
+        for q in quedadas {
+            if let i = propuestas.firstIndex(where: { $0.id == q.propuestaId }) {
+                propuestas[i].estado = .match
+                propuestas[i].quedadaId = q.id
+            }
+        }
+    }
+
     func salud() async throws -> Salud { Salud(ok: true, demo: true, version: "demo-local") }
 
     func entrarDemo(personaId: String) async throws -> Sesion {
@@ -239,7 +252,26 @@ nonisolated enum DemoData {
                  donde: "South Summit", cuando: "2026-11-20T17:00:00Z", pregunta: nil, servido: nil, origen: .evento),
     ]
 
-    static let evento = Evento(id: "E1", nombre: "Hackathon Claude × Nova", lugar: "Nova House", asistentes: 38,
+    /// Solo para `-kithPantalla quedadas…`: una confirmada para mañana, una eligiendo sitio y otra propuesta.
+    static func quedadasDeEjemplo(now: Date = .now) -> [Quedada] {
+        let cal = Calendar.current
+        let iso = ISO8601DateFormatter()
+        func en(_ dias: Int, _ h: Int, _ m: Int) -> String {
+            let dia = cal.date(byAdding: .day, value: dias, to: now) ?? now
+            return iso.string(from: cal.date(bySettingHour: h, minute: m, second: 0, of: dia) ?? dia)
+        }
+        func quedada(_ p: Propuesta, _ estado: EstadoQuedada, local: Local?, hora: String?, porMi: Bool?) -> Quedada {
+            Quedada(id: "Q-\(p.id)", propuestaId: p.id, otro: p.otro, locales: locales, local: local, hora: hora,
+                    propuestaPorMi: porMi, estado: estado, yoLlegado: false, otroLlegado: false, otroNiToken: nil, pregunta: p.pregunta)
+        }
+        return [
+            quedada(propuestas[0], .confirmada, local: locales[0], hora: en(1, 9, 0), porMi: true),
+            quedada(propuestas[1], .eligiendo, local: nil, hora: nil, porMi: nil),
+            quedada(propuestas[2], .propuesta, local: locales[1], hora: en(2, 18, 30), porMi: false),
+        ]
+    }
+
+    static let evento = Evento(id: "E001", nombre: "Hackathon Claude × Nova", lugar: "Nova House", asistentes: 38,
                               lat: 40.459, lon: -3.7, radioM: 250)
 
     static let sala = [

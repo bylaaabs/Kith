@@ -59,8 +59,20 @@ function cruce(de: Etiquetado, para: Etiquetado, max = 3): string[] {
   return [...new Set(lista.filter((e) => CORTA[e]).map((e) => CORTA[e]))].slice(0, max);
 }
 
+// Nunca vacío: si no hay etiquetas que cruzar, lo que aporta cualquier conversación con alguien de fuera.
+const RELLENO = "Mirada fresca";
 export function aportes(yo: Etiquetado, otro: Etiquetado) {
-  return { te_aporta: cruce(yo, otro), le_aportas: cruce(otro, yo) };
+  const lleno = (xs: string[]) => (xs.length ? xs : [RELLENO]);
+  return { te_aporta: lleno(cruce(yo, otro)), le_aportas: lleno(cruce(otro, yo)) };
+}
+
+// Encaje de un lado (0-100) cuando el motor no lo dio (propuestas antiguas, pares de evento, textos en caché sin
+// puntuación por lado): lo que `de` busca y `para` ofrece, mezclado con la puntuación del par si la hay.
+export function encajeEstimado(de: Etiquetado, para: Etiquetado, par?: number): number {
+  const ofrece = new Set(para.ofrece.map((i) => i.etiqueta));
+  const comunes = de.busca.filter((i) => ofrece.has(i.etiqueta)).length;
+  const porEtiquetas = Math.min(92, 46 + 14 * Math.min(comunes, 3) + 2 * Math.min(para.ofrece.length, 4));
+  return Math.round(par === undefined ? porEtiquetas : 0.6 * par + 0.4 * porEtiquetas);
 }
 
 // Puntuación de un lado del motor -> 0-100. Escalas: stub, puntos de la preselección (0-~15); plantilla [0,1]; Claude 1-5.

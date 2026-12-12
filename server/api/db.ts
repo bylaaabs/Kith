@@ -53,7 +53,17 @@ export function abrirDB(ruta: string): DB {
   for (const c of ["encaje_a", "encaje_b"]) {
     try { db.exec(`ALTER TABLE propuestas ADD COLUMN ${c} INTEGER`); } catch { /* ya existe */ }
   }
+  // BD de antes del evento con geocerca.
+  for (const c of ["lat", "lon"]) {
+    try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c} REAL`); } catch { /* ya existe */ }
+  }
   sembrar(db);
+  // Fuera de sembrar(): una BD sembrada antes del modo evento también lo tiene.
+  db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', 40.459, -3.7, 1)").run();
+  if (!db.prepare("SELECT 1 FROM checkins WHERE evento = 'E001' LIMIT 1").get()) {
+    const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
+    for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());
+  }
   return db;
 }
 
@@ -71,8 +81,5 @@ function sembrar(db: DB) {
   }
   const insL = db.prepare("INSERT OR IGNORE INTO locales VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
   for (const l of LOCALES) insL.run(l.id, l.nombre, l.barrio, l.lat, l.lon, l.patrocinado ? 1 : 0, l.puja, l.oferta ?? null, l.foto_url ?? null);
-  db.prepare("INSERT OR IGNORE INTO eventos VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', 40.459, -3.7, 1)").run();
-  const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
-  for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());
   db.exec("COMMIT");
 }

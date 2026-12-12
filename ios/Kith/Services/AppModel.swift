@@ -46,7 +46,7 @@ final class AppModel {
         simularEnEvento || ubicacion.dentro(de: evento)
     }
 
-    /// Solo en DEBUG: `-kithPantalla tirada|tirada-evento|evento|match|porque|final` abre esa pantalla con datos de demo.
+    /// Solo en DEBUG: `-kithPantalla tirada|tirada-evento|evento|match|porque|final|quedadas|quedadas-abajo|quedadas-vacia|quedada-confirmada|quedada-elegir` abre esa pantalla con datos de demo.
     let pantallaDebug: String?
 
     static var esSimulador: Bool {
@@ -58,7 +58,7 @@ final class AppModel {
     }
 
     private(set) var token: String?
-    let demo = DemoService()
+    let demo: DemoService
 
     private enum Keys {
         static let server = "kith.serverURL"
@@ -77,14 +77,20 @@ final class AppModel {
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? (Self.esSimulador || d.bool(forKey: Keys.demo))
         #if DEBUG
         pantallaDebug = d.string(forKey: "kithPantalla")
+        demo = DemoService(pantalla: d.string(forKey: "kithPantalla"))
         if let pantalla = pantallaDebug {
             demoAutomatico = true
             paso = .listo
             usuario = DemoData.usuario
             simularEnEvento = pantalla != "tirada" && pantalla != "final"
+            if pantalla.hasPrefix("quedada") {
+                selectedTab = .quedadas
+                quedadaAbierta = ["quedada-confirmada": "Q-P1", "quedada-elegir": "Q-P2"][pantalla]
+            }
         }
         #else
         pantallaDebug = nil
+        demo = DemoService()
         #endif
     }
 

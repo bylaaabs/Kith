@@ -222,3 +222,20 @@ test("aportes: cruza lo que busca uno con lo que ofrece el otro y escala el enca
   assert.equal(aPorcentaje(3, "claude"), 50);
   assert.ok(aPorcentaje(0, "stub") === 0 && aPorcentaje(10, "stub")! > 80);
 });
+
+test("propuestas: el encaje y los chips salen siempre, aunque la fila no tenga encaje guardado", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R007");
+    await llamar("GET", "/api/propuestas", t);
+    app.db.prepare("UPDATE propuestas SET encaje_a = NULL, encaje_b = NULL").run();
+    const { json } = await llamar("GET", "/api/propuestas", t);
+    assert.ok(json.propuestas.length > 0);
+    for (const x of json.propuestas) {
+      for (const n of [x.encaje_para_ti, x.encaje_para_el_otro]) assert.ok(Number.isInteger(n) && n > 0 && n <= 100, `encaje ${n}`);
+      assert.ok(x.te_aporta.length >= 1 && x.le_aportas.length >= 1);
+    }
+    const ev = await llamar("GET", "/api/eventos/actual", t);
+    assert.equal(ev.json.id, "E001");
+  } finally { await app.cerrar(); }
+});

@@ -1,3 +1,4 @@
+import EventKit
 import Foundation
 import Testing
 @testable import Kith
@@ -209,5 +210,34 @@ struct DemoServiceTests {
         #expect(tap.conexion?.otra.nombre == "Lucía Ferrer")
         let red = try await demo.red()
         #expect(red.first?.id == tap.conexion?.id)
+    }
+}
+
+struct QuedadaTests {
+    @Test func cuentaAtrasHumana() {
+        let ahora = Date(timeIntervalSince1970: 1_800_000_000)
+        let iso = { (s: Double) in ISO8601DateFormatter().string(from: ahora.addingTimeInterval(s)) }
+        #expect(Formato.cuentaAtras(iso(25 * 60), desde: ahora) == "en 25 min")
+        #expect(Formato.cuentaAtras(iso(7 * 3600), desde: ahora) == "en 7 h")
+        #expect(Formato.cuentaAtras(iso(30 * 3600), desde: ahora) == "en 1 día")
+        #expect(Formato.cuentaAtras(iso(-60), desde: ahora) == "ahora")
+    }
+
+    @Test func pasoSegunEstado() {
+        var q = DemoData.quedadasDeEjemplo()[0]
+        #expect(PasoQuedada(q) == .confirmada)
+        q.estado = .eligiendo
+        #expect(PasoQuedada(q) == .sitio)
+        q.estado = .conectados
+        #expect(PasoQuedada(q) == .conectados)
+    }
+
+    @Test func eventoDeCalendarioSinNombre() throws {
+        let q = DemoData.quedadasDeEjemplo()[0]
+        let e = try #require(AccionesQuedada.evento(q, en: EKEventStore()))
+        #expect(e.title == "Café a ciegas · Kith")
+        #expect(e.alarms?.first?.relativeOffset == -1800)
+        #expect(e.structuredLocation?.geoLocation != nil)
+        #expect(e.notes?.contains(q.pregunta) == true)
     }
 }

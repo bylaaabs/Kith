@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { abrirDB, type DB } from "./db.ts";
 import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
-import { aportes, aPorcentaje, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
+import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
 
 export type Opciones = {
@@ -120,16 +120,18 @@ export async function crearApp(o: Opciones = {}) {
   function verPropuesta(p: Fila, yo: string) {
     const soyA = p.a === yo;
     const otro = otroDe(p, yo);
-    const paraTi = soyA ? p.encaje_a : p.encaje_b, paraOtro = soyA ? p.encaje_b : p.encaje_a;
+    const misEtiquetas = etiquetasDe(yo), suyas = etiquetasDe(otro);
+    const par = p.puntuacion > 0 && p.puntuacion <= 1 ? aPorcentaje(p.puntuacion) : undefined; // solo la escala [0,1] es comparable
+    const paraTi = (soyA ? p.encaje_a : p.encaje_b) ?? encajeEstimado(misEtiquetas, suyas, par);
+    const paraOtro = (soyA ? p.encaje_b : p.encaje_a) ?? encajeEstimado(suyas, misEtiquetas, par);
     const mia = soyA ? p.resp_a : p.resp_b;
     const estado = p.quedada_id ? "match" : mia === 0 ? "pasada" : p.semana !== semanaISO(ahora()) ? "caducada" : mia === 1 ? "aceptada" : "pendiente";
     return {
       id: p.id, otro: ficha(otro, yo),
       porque_para_ti: soyA ? p.porque_a : p.porque_b, porque_para_el_otro: soyA ? p.porque_b : p.porque_a,
       pregunta: p.pregunta, citas: json(p.citas), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
-      ...(paraTi !== null && paraTi !== undefined ? { encaje_para_ti: paraTi } : {}),
-      ...(paraOtro !== null && paraOtro !== undefined ? { encaje_para_el_otro: paraOtro } : {}),
-      ...aportes(etiquetasDe(yo), etiquetasDe(otro)),
+      encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
+      ...aportes(misEtiquetas, suyas),
     };
   }
 
@@ -176,7 +178,7 @@ export async function crearApp(o: Opciones = {}) {
   // ---------- Propuestas ----------
   function insertarPropuesta(pm: PropuestaMotor, extra: { evento?: string; resp?: number } = {}) {
     const id = nuevoId("P");
-    // Sin puntuaciones (par improvisado en un evento): no inventamos encaje.
+    // Sin puntuaciones (par improvisado en un evento): verPropuesta lo estima con las etiquetas.
     const enc = (x: number) => (pm.puntuacion_a || pm.puntuacion_b ? aPorcentaje(x, pm.fuente) ?? null : null);
     q(`INSERT INTO propuestas (id, a, b, semana, evento, puntuacion, porque_a, porque_b, pregunta, citas, verificada, resp_a, resp_b, creada, encaje_a, encaje_b)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
