@@ -5,6 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { CAMPOS_CITABLES, type CampoCitable, type Persona } from "./personas.ts";
+import { perfilConceptos, conceptosBusca, reBusca, DOMINIO_DE, FUNCION_DE, type Concepto } from "./objetivo.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, MODELO } from "./comun.ts";
 
 type Def = {
@@ -18,41 +19,41 @@ type Def = {
 
 // ~40 etiquetas: 20 funcionales + 20 de dominio. Revisadas con los perfiles del kit.
 export const TAXONOMIA = {
-  mentoria: { nombre: "Mentoría", busca: /mentor|orient|consejo|guia|aprender de alguien|que me (diga|cuente|explique)/, ofrece: /mentoria/ },
+  mentoria: { nombre: "Mentoría", busca: /mentor|orient|consejo|guia|aprender de alguien|que me (diga|cuente|explique)/, ofrece: /mentori|aconsej|consejo|orient|ensen|explic|guiar|ayudo a|acompan/ },
   empleo: { nombre: "Trabajo o encargos", busca: /cambiar de trabajo|volver al mercado|primer (trabajo|empleo)|encontrar (algo|trabajo|empleo)|puesto|empresas? que contraten|oportunidad/, ofrece: /dar trabajo o encargos/ },
   talento: { nombre: "Contratar talento", busca: /contratar|fichar|incorporar|perfiles (de|con)|candidat|que quieran moverse|que se este pensando moverse/ },
   entrevistas: { nombre: "Preparar entrevistas", busca: /entrevista/, ofrece: /preparar entrevistas/ },
   revisar_cv: { nombre: "Revisar CV o portfolio", busca: /revis|\bcv\b|curriculum|portfolio|si estoy listo/, ofrece: /revisar cv/ },
   presentaciones: { nombre: "Presentar a gente", busca: /presentar|contactos|abrir (puertas|la puerta)|intro|que me conecte|red de/, ofrece: /presentar a gente/ },
-  inversion: { nombre: "Inversión", busca: /levantar inversion|inversor|business angel|financiacion|ronda|capital/, ofrece: /invertir o asesorar/ },
-  asesoria_startup: { nombre: "Asesorar una startup", busca: /startup|emprend|montar (mi|una|un)|lanzar|mi proyecto|fundador/, ofrece: /invertir o asesorar|fundador|cofundador|\bceo\b|emprendedor/ },
+  inversion: { nombre: "Inversión", busca: /levantar inversion|inversor|business angel|financiacion|ronda|capital/, ofrece: /invertir o asesorar|venture|\bvc\b|investor|private equity|business angel|inversor/ },
+  asesoria_startup: { nombre: "Asesorar una startup", busca: /startup|emprend|montar (mi|una|un)|lanzar|mi proyecto|fundador/, ofrece: /invertir o asesorar|fundador|cofundador|co-?founder|founder|\bceo\b|emprendedor/ },
   clientes: { nombre: "Clientes", busca: /conseguir clientes|clientes|vender a|compradores/, ofrece: /director|head of|responsable de compras|gerente|\bceo\b|\bcto\b|\bcoo\b/ },
   partners: { nombre: "Proveedores o partners", busca: /proveedor|partner|alianza|colaborador/ },
-  cofundador: { nombre: "Cofundador/a", busca: /cofundador|\bsoci[oa]s?\b/, simetrica: true },
+  cofundador: { nombre: "Cofundador/a", busca: /cofundador|co-?founder|\bsoci[oa]s?\b/, simetrica: true },
   cambio_sector: { nombre: "Cambiar de sector", busca: /cambiar de sector|reconvert|transicion|dar el salto|pasar de .* a /, ofrece: /paso a|se paso|cambio a|dio el salto|se reconvirtio|pasar de .* a / },
   mudanza: { nombre: "Mudarse de ciudad o país", busca: /mudarme|mudar|irme a|trasladar|vivir en/, ofrece: /se traslado|se mudo|se fue a|vive en .* desde|volvio a|llego a/ },
   internacional: { nombre: "Experiencia internacional", busca: /internacional|extranjero|fuera de espana|europe|idioma|ingles|mercado europeo/, ofrece: /extranjer|londres|berlin|paris|internacional|su pais|ee ?uu|alemania|reino unido|holanda|remoto para/ },
   conocer_ciudad: { nombre: "Conocer gente en la ciudad", busca: /conocer gente en mi ciudad|gente de (aqui|mi ciudad)|en mi ciudad/, simetrica: true },
   aprender_sector: { nombre: "Aprender del sector", busca: /aprender de gente de mi sector|aprender|que esperan|como funciona/ },
-  liderazgo: { nombre: "Liderar equipos", busca: /liderar|gestionar (un )?equipo|primer equipo|manager|ser cto|escalar|de \d+ a \d+/, ofrece: /head of|director|lider|jefe|manager|\bcto\b|\bcpo\b|\bceo\b/ },
+  liderazgo: { nombre: "Liderar equipos", busca: /liderar|gestionar (un )?equipo|primer equipo|manager|ser cto|escalar|de \d+ a \d+/, ofrece: /head of|director|lider|jefe|manager|\bcto\b|\bcpo\b|\bceo\b|chief|\bvp\b/ },
   pares: { nombre: "Pares en su misma situación", busca: /pares|gente como yo|en mi (misma )?situacion|mismo punto|igual que yo|con quienes? hablar en confianza/, simetrica: true, blanda: true },
   mirada_fresca: { nombre: "Mirada fresca", busca: /mirada|perspectiva|feedback de usuarios|gente joven|nuevas generaciones|probar (el|mi) producto/, blanda: true },
   visibilidad: { nombre: "Visibilidad", busca: /visibilidad|charla|ponente|marca personal|que me conozcan|darme a conocer/, ofrece: /comunidad|organiza|evento|podcast|periodis|medios/ },
   // Dominio: "busca" = quiere contactos o experiencia en el área; "ofrece" = trabaja o ha trabajado en ella.
-  dom_tecnologia: { nombre: "Tecnología", dominio: true, busca: /desarroll|ingenier|backend|frontend|\bcto\b|software|program|devops|\bqa\b/, ofrece: /desarroll|ingenier|backend|frontend|\bcto\b|software|program|devops|\bqa\b|tecnolog/ },
+  dom_tecnologia: { nombre: "Tecnología", dominio: true, busca: /desarroll|ingenier\w* (de )?(software|informatic|sistemas|telecom)|backend|frontend|\bcto\b|software|program|devops|\bqa\b|\bsre\b|platform engineer/, ofrece: /desarroll|ingenier\w* (de )?(software|informatic|sistemas|telecom)|backend|frontend|\bcto\b|software|program|devops|\bqa\b|\bsre\b|platform engineer|tecnolog/ },
   dom_datos_ia: { nombre: "Datos e IA", dominio: true, busca: /datos|\bdata\b|machine learning|\bml\b|\bia\b|inteligencia artificial|analitic/, ofrece: /datos|\bdata\b|machine learning|\bml\b|\bia\b|inteligencia artificial|analitic/ },
   dom_producto: { nombre: "Producto", dominio: true, busca: /\bproducto\b|\bproduct\b|\bpms?\b|\bcpo\b/, ofrece: /\bproducto\b|\bproduct\b|\bpms?\b|\bcpo\b/ },
   dom_diseno: { nombre: "Diseño y UX", dominio: true, busca: /disen|\bux\b|\bui\b|creativ/, ofrece: /disen|\bux\b|\bui\b|creativ/ },
   dom_marketing: { nombre: "Marketing y comunicación", dominio: true, busca: /marketing|growth|marca|comunicacion|contenido/, ofrece: /marketing|growth|marca|comunicacion|contenido/ },
   dom_ventas: { nombre: "Ventas", dominio: true, busca: /ventas|comercial|\bb2b\b|key account/, ofrece: /ventas|comercial|\bb2b\b|key account/ },
   dom_finanzas: { nombre: "Finanzas y seguros", dominio: true, busca: /finanz|banca|banco|fintech|contab|seguros|pagos/, ofrece: /finanz|banca|banco|fintech|contab|seguros|pagos/ },
-  dom_legal: { nombre: "Derecho y consultoría", dominio: true, busca: /abogad|legal|juridic|derecho|consultor/, ofrece: /abogad|legal|juridic|derecho|consultor/ },
+  dom_legal: { nombre: "Derecho y consultoría", dominio: true, busca: /abogad|legal|juridic|derecho|despacho/, ofrece: /abogad|legal|juridic|derecho|despacho|consultor\w* de (estrategia|negocio|gestion|management|riesgos)/ },
   dom_rrhh: { nombre: "Personas y RR. HH.", dominio: true, busca: /rrhh|recursos humanos|people|recruit|seleccion/, ofrece: /rrhh|recursos humanos|people|recruit|seleccion|talento/ },
   dom_salud: { nombre: "Salud", dominio: true, busca: /salud|sanitar|hospital|medic|farma|clinic/, ofrece: /salud|sanitar|hospital|medic|farma|clinic|enfermer/ },
   dom_educacion: { nombre: "Educación", dominio: true, busca: /educa|docen|profesor|colegio|universidad/, ofrece: /educa|docen|profesor|colegio|universidad/ },
   dom_industria: { nombre: "Industria y energía", dominio: true, busca: /industri|energ|fabric|renovabl|sostenib/, ofrece: /industri|energ|fabric|renovabl|sostenib/ },
   dom_logistica: { nombre: "Logística y operaciones", dominio: true, busca: /logistic|suministro|transporte|operaciones/, ofrece: /logistic|suministro|transporte|operaciones/ },
-  dom_turismo: { nombre: "Hostelería y turismo", dominio: true, busca: /hosteler|turism|restaura|hotel|ocio/, ofrece: /hosteler|turism|restaura|hotel|ocio/ },
+  dom_turismo: { nombre: "Hostelería y turismo", dominio: true, busca: /hosteler|turism|restaura|hotel|\bocio\b/, ofrece: /hosteler|turism|restaura|hotel|\bocio\b/ },
   dom_cultura: { nombre: "Cultura y medios", dominio: true, busca: /cultur|medios|periodis|audiovisual|editorial/, ofrece: /cultur|medios|periodis|audiovisual|editorial/ },
   dom_inmobiliaria: { nombre: "Construcción e inmobiliaria", dominio: true, busca: /inmobiliar|construcc|arquitect/, ofrece: /inmobiliar|construcc|arquitect/ },
   dom_agro: { nombre: "Agroalimentación", dominio: true, busca: /agro|alimenta|vino|bodega/, ofrece: /agro|alimenta|vino|bodega/ },
@@ -155,12 +156,34 @@ export function reglasEstructuradas(p: Persona, et: { busca: Item[]; ofrece: Ite
 const CAMPOS_BUSCA: [CampoCitable, 1 | 2 | 3][] = [["p11_conexiones_que_buscas", 3], ["p09_reto_profesional", 2]];
 const CAMPOS_OFRECE: [CampoCitable, 1 | 2 | 3][] = [["p22_puede_ayudar", 3], ["p22_tema_mentoria", 3], ["rol_actual", 3], ["trayectoria", 2]];
 
+// Dominios que quiere (por lo que busca, no por de dónde viene): "pasar de consultoría a producto en una fintech" -> producto y finanzas.
+function dominiosDeDestino(p: Persona, et: { busca: Item[]; ofrece: Item[] }) {
+  for (const [campo, prio] of CAMPOS_BUSCA) {
+    const texto = p.campos[campo];
+    if (!texto) continue;
+    for (const c of conceptosBusca(texto)) {
+      const e = DOMINIO_DE[c] as Etiqueta | undefined;
+      if (e) poner(et.busca, { etiqueta: e, prioridad: Math.min(prio, 2) as 1 | 2, cita: citaDe(p, campo, reBusca(c)) });
+    }
+  }
+}
+
+// Lo que puede ofrecer por su experiencia: rol actual, puestos pasados, sector y tema de mentoría (aunque no lo diga en P22).
+export function experienciaOfrece(p: Persona, ofrece: Item[]): Item[] {
+  const out = ofrece.map((i) => ({ ...i }));
+  for (const [c, fuerza] of perfilConceptos(p) as Map<Concepto, number>) {
+    const e = (DOMINIO_DE[c] ?? FUNCION_DE[c]) as Etiqueta | undefined;
+    if (e) poner(out, { etiqueta: e, prioridad: fuerza >= 0.9 ? 3 : fuerza >= 0.5 ? 2 : 1 });
+  }
+  return out;
+}
+
 // Etiquetador sin IA (respaldo y modo demo sin clave).
 export function etiquetarReglas(p: Persona): Etiquetas {
   const et = { busca: [] as Item[], ofrece: [] as Item[] };
   for (const e of ETIQUETAS) {
     const d = def(e);
-    if (d.busca) for (const [campo, prio] of CAMPOS_BUSCA) {
+    if (d.busca && !d.dominio) for (const [campo, prio] of CAMPOS_BUSCA) {
       const cita = citaDe(p, campo, d.busca);
       if (cita) poner(et.busca, { etiqueta: e, prioridad: d.dominio ? Math.min(prio, 2) as 1 | 2 : prio, cita });
     }
@@ -171,7 +194,11 @@ export function etiquetarReglas(p: Persona): Etiquetas {
       if (cita) poner(et.ofrece, { etiqueta: e, prioridad: prio, cita });
     }
   }
+  dominiosDeDestino(p, et);
+  // La entrevista pregunta "¿en qué te suele pedir consejo la gente?": lo que cuenta en P22 es consejo que puede dar.
+  if (!/^(R\d+|NV-.*)$/.test(p.id) && p.campos.p22_puede_ayudar.trim()) poner(et.ofrece, { etiqueta: "mentoria", prioridad: 3, cita: citaDe(p, "p22_puede_ayudar", /./) });
   reglasEstructuradas(p, et);
+  et.ofrece = experienciaOfrece(p, et.ofrece);
   et.busca = et.busca.sort((a, b) => b.prioridad - a.prioridad).slice(0, 8);
   return { id: p.id, hash: hashPerfil(p), fuente: "reglas", ...et };
 }
@@ -242,10 +269,21 @@ export async function etiquetar(p: Persona, { usarClaude = hayClaude(), guardar 
   if (guardar) {
     const ruta = rutaDe(p.id);
     tabla(ruta)[p.id] = et;
+    rapidas.delete(p.id);
     escribirJSON(ruta, tabla(ruta));
   }
   return et;
 }
 
 // Síncrono para el camino rápido: caché o reglas.
-export const etiquetasRapidas = (p: Persona): Etiquetas => etiquetasEnCache(p) ?? etiquetarReglas(p);
+// Las de Claude se respetan (más la experiencia, que no depende de la IA); las de reglas se recalculan con las reglas actuales.
+const rapidas = new Map<string, Etiquetas>();
+export function etiquetasRapidas(p: Persona): Etiquetas {
+  const h = hashPerfil(p);
+  const ya = rapidas.get(p.id);
+  if (ya && ya.hash === h) return ya;
+  const c = etiquetasEnCache(p);
+  const et = c?.fuente === "claude" ? { ...c, ofrece: experienciaOfrece(p, c.ofrece) } : etiquetarReglas(p);
+  rapidas.set(p.id, et);
+  return et;
+}

@@ -13,6 +13,7 @@
 // anonimizar: van a estado/ (sin versionar); cache/nova-fuera-demo.json son inventados.
 import type { Persona } from "./personas.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado } from "./comun.ts";
+import { destino } from "./objetivo.ts";
 import { haySesionNova } from "../nova/sesion.ts";
 
 export type CriteriosNova = {
@@ -86,7 +87,7 @@ const ROLES: [RegExp, string][] = [
 ];
 
 export function criteriosReglas(p: Persona): CriteriosNova {
-  const t = p.campos.p11_conexiones_que_buscas ?? "";
+  const t = destino(p.campos.p11_conexiones_que_buscas ?? "");
   const roles = ROLES.filter(([re]) => re.test(t)).map(([, r]) => r);
   const seniority = NIVELES.filter(([re]) => re.test(t)).map(([, n]) => n);
   const ubicaciones = CIUDADES.filter((c) => new RegExp(`\\b${c}\\b`, "i").test(t));
@@ -138,6 +139,9 @@ const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 const palabras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
 // Raíz de 6 letras: "arquitecta"/"arquitecto", "developer"/"developers".
 const raiz = (w: string) => w.slice(0, 6);
+// Palabras de cargo que no dicen de qué es: "product manager" no encaja con "store manager".
+const GENERICAS = new Set(["manager", "mánager", "director", "directora", "senior", "junior", "head", "lead", "jefe", "jefa", "responsable", "gerente", "engineer", "officer", "chief", "specialist"]);
+const distintivas = (s: string) => { const ps = palabras(s); const d = ps.filter((w) => !GENERICAS.has(w)); return d.length ? d : ps; };
 
 function nivelPersona(s: string): string {
   if (/junior|estudiante/i.test(s)) return "junior";
@@ -167,7 +171,7 @@ export function encajeNova(c: CriteriosNova, B: Persona): Encaje {
 
   if (c.roles.length) {
     // Un rol encaja si comparte alguna palabra significativa con lo que es o ha sido B.
-    const hit = c.roles.find((r) => palabras(r).some((w) => raicesB.has(raiz(w))));
+    const hit = c.roles.find((r) => distintivas(r).some((w) => raicesB.has(raiz(w))));
     dim(0.5, hit ? 1 : 0, hit ? `rol: ${hit}` : undefined);
   }
   if (c.sectores.length) {
