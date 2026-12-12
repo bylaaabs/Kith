@@ -40,7 +40,7 @@ struct MatchView: View {
                     .multilineTextAlignment(.center)
             }
             .opacity(texto ? 1 : 0)
-            .offset(y: texto || reduceMotion ? 0 : 16)
+            .offset(y: texto || reduceMotion ? 0 : 7)
             Spacer()
             VStack(spacing: 12) {
                 if let q = propuestaKith {
@@ -63,7 +63,7 @@ struct MatchView: View {
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.azul.ignoresSafeArea())
+        .kithFondo(.match)
         .sensoryFeedback(.success, trigger: juntos)
         .animation(.smooth, value: quedada)
         .task {
@@ -75,8 +75,8 @@ struct MatchView: View {
                 juntos = true
                 withAnimation(.easeIn(duration: 0.3)) { texto = true }
             } else {
-                withAnimation(.spring(duration: 0.8, bounce: 0.45).delay(0.2)) { juntos = true }
-                withAnimation(.smooth(duration: 0.5).delay(0.75)) { texto = true }
+                withAnimation(.easeInOut(duration: 1.7).delay(0.2)) { juntos = true }
+                withAnimation(.easeInOut(duration: 0.95).delay(0.75)) { texto = true }
             }
         }
     }

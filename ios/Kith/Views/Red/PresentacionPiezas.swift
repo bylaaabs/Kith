@@ -214,14 +214,14 @@ struct PuntosEnEspera: View {
     var body: some View {
         HStack(spacing: 28) {
             Circle().fill(Red.accion).frame(width: 12, height: 12)
-                .offset(y: deriva ? -3 : 3)
+                .offset(y: deriva ? -1.5 : 1.5)
             Circle().fill(Red.otro).frame(width: 12, height: 12)
-                .offset(y: deriva ? 3 : -3)
+                .offset(y: deriva ? 1.5 : -1.5)
         }
         .frame(height: 24)
         .onAppear {
             guard !reducirMovimiento else { return }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { deriva = true }
+            withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: true)) { deriva = true }
         }
         .accessibilityHidden(true)
     }

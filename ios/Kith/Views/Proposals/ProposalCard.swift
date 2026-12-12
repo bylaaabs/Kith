@@ -163,13 +163,13 @@ struct SobreCarta<Carta: View>: View {
             .background(Color.white, in: .rect(cornerRadius: 14))
             .padding(.horizontal, 12)
             .padding(.top, solapa + 8)
-            .offset(y: dentro || reduceMotion ? 0 : 40)
+            .offset(y: dentro || reduceMotion ? 0 : 9)
             .clipShape(Rectangle())
             frente
         }
         .onAppear {
             guard !dentro else { return }
-            withAnimation(.spring(duration: 0.6, bounce: 0.2).delay(0.1)) { dentro = true }
+            withAnimation(.easeInOut(duration: 1.15).delay(0.1)) { dentro = true }
         }
     }
 

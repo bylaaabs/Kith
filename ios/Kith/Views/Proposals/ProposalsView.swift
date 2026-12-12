@@ -44,11 +44,12 @@ struct ProposalsView: View {
                     }
                 }
                 contenido
+                    .entradaKith(0.12)
             }
             .padding(.top, 8)
             .padding(.bottom, 12)
             .foregroundStyle(Theme.noche)
-            .background(Theme.azul.ignoresSafeArea())
+            .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $abrirEvento) {

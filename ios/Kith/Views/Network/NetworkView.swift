@@ -24,9 +24,9 @@ struct NetworkView: View {
                         } else {
                             Text("\(conexiones.count) \(conexiones.count == 1 ? "persona" : "personas")")
                                 .font(.kithDato(13, .medium, relativeTo: .footnote))
-                                .foregroundStyle(Theme.textSecondary)
+                                .foregroundStyle(Theme.noche)
                             ForEach(conexiones) { c in
-                                ConnectionRow(conexion: c) { rating = c }
+                                ConnectionRow(conexion: c) { rating = c }.entradaKith()
                             }
                         }
                     } else {
@@ -37,6 +37,8 @@ struct NetworkView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .foregroundStyle(Theme.noche)
+            .kithFondo(.red)
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) {
                 Button { meeting = true } label: {
@@ -44,7 +46,7 @@ struct NetworkView: View {
                         .font(.kith(.headline, .semibold))
                         .foregroundStyle(Theme.noche)
                         .frame(width: Theme.minTouch, height: Theme.minTouch)
-                        .background(Theme.azul, in: .circle)
+                        .background(Color.white, in: .circle)
                 }
                 .accessibilityLabel("He conocido a alguien")
                 .padding(.trailing, Theme.margin)
@@ -63,22 +65,24 @@ struct NetworkView: View {
             .sheet(item: $rating, onDismiss: { Task { await cargar() } }) { c in
                 RatingView(conexion: c) { rating = nil }
                     .presentationDetents([.medium])
-                    .presentationBackground(Theme.background)
+                    .presentationBackground { FondoKith(fondo: .red) }
             }
         }
     }
 
     private var vacio: some View {
         VStack(spacing: 18) {
-            DosTazas(size: 88)
+            DosTazas(size: 88).entradaKith(0.23)
             Text("Aún no tienes kith. Tu primer café lo cambia.")
                 .font(.kithDisplay(22, .bold, relativeTo: .title3))
                 .multilineTextAlignment(.center)
             Button("Ver mi café de esta semana") { app.selectedTab = .propuestas }
-                .buttonStyle(.kithPrimary)
+                .buttonStyle(.kithPrimarySobreClaro)
                 .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
+        .padding(18).background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cardRadius))
+        .entradaKith(0.08)
         .padding(.top, 60)
     }
 
@@ -104,10 +108,10 @@ private struct FilaFantasma: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: Theme.cardRadius)
-            .fill(Theme.surface)
+            .fill(Color.white.opacity(0.84))
             .frame(height: 84)
-            .opacity(tenue ? 0.5 : 1)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: tenue)
+            .opacity(tenue ? 0.8 : 1)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 3.5).repeatForever(autoreverses: true), value: tenue)
             .onAppear { tenue = true }
             .accessibilityHidden(true)
     }

@@ -51,12 +51,12 @@ struct LiveDot: View {
             .frame(width: 8, height: 8)
             .background {
                 Circle().fill(.white.opacity(0.5))
-                    .scaleEffect(pulso ? 2.6 : 1)
-                    .opacity(pulso ? 0 : 0.8)
+                    .scaleEffect(pulso ? 1.65 : 1)
+                    .opacity(pulso ? 0 : 0.45)
             }
             .onAppear {
                 guard !reduceMotion else { return }
-                withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulso = true }
+                withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) { pulso = true }
             }
             .accessibilityHidden(true)
     }

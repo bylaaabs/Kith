@@ -46,7 +46,11 @@ struct EncounterFlowView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Theme.background.ignoresSafeArea()
+            if phase == .buscar || phase == .caraACara {
+                FondoKith(fondo: .faro)
+            } else {
+                FondoKith(fondo: .match)
+            }
             Group {
                 switch phase {
                 case .buscar:
@@ -61,6 +65,7 @@ struct EncounterFlowView: View {
                     RatingView(conexion: c) { dismiss() }
                 }
             }
+            .foregroundStyle(Theme.noche)
             .transition(.opacity)
 
             if !isFinal {
@@ -68,7 +73,7 @@ struct EncounterFlowView: View {
                     Image(systemName: "xmark")
                         .font(.kith(.headline))
                         .frame(width: Theme.minTouch, height: Theme.minTouch)
-                        .background(Theme.surface, in: .circle)
+                        .foregroundStyle(Theme.noche).background(Color.white, in: .circle)
                 }
                 .accessibilityLabel("Cerrar")
                 .padding(.leading, Theme.margin)
@@ -242,7 +247,7 @@ private struct FindView: View {
         VStack(spacing: 8) {
             Text(header)
                 .font(.kithTexto(15, .medium))
-                .foregroundStyle(Theme.cielo)
+                .foregroundStyle(Theme.noche)
                 .multilineTextAlignment(.center)
             Text(quedada?.otro.rol ?? "Buscando")
                 .font(.kithDisplay(22, .bold, relativeTo: .title3))
@@ -254,16 +259,16 @@ private struct FindView: View {
             cifra
             Text(detail)
                 .font(.kithTexto(16))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.noche)
                 .multilineTextAlignment(.center)
                 .frame(minHeight: 44, alignment: .top)
             Spacer()
             Button("Ya nos vemos", action: onClose)
-                .buttonStyle(.kithSecondary)
+                .buttonStyle(.kithPrimarySobreClaro)
                 .disabled(aqui)
             Text("Cuando estéis cara a cara, juntad los iPhone")
                 .font(.kithTexto(13))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.noche)
         }
         .padding(.horizontal, Theme.margin)
         .padding(.top, 56)
@@ -339,15 +344,15 @@ private struct Brujula: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Theme.surface)
+            Circle().fill(Color.white.opacity(0.86)).entradaKith()
             ForEach(0..<36, id: \.self) { i in
                 Capsule()
-                    .fill(Theme.cielo.opacity(0.35))
+                    .fill(Theme.azul700.opacity(0.6))
                     .frame(width: 2, height: 10)
                     .offset(y: -128)
                     .rotationEffect(.degrees(Double(i) * 10))
             }
-            Circle().strokeBorder(Theme.hielo.opacity(0.2), lineWidth: 2).padding(44)
+            Circle().strokeBorder(Theme.azul.opacity(0.55), lineWidth: 2).padding(44)
             LatidoOnda(latido: latido, fuerza: fuerza, reduceMotion: reduceMotion)
             Circle()
                 .fill(Theme.azul)
@@ -357,8 +362,8 @@ private struct Brujula: View {
                 ZStack {
                     Circle().fill(aqui ? Theme.noche : .white).frame(width: 12, height: 12).offset(y: -100)
                     Aguja()
-                        .fill(aqui ? Theme.noche : Theme.azul)
-                        .overlay(Aguja().stroke(aqui ? Theme.noche : Theme.azul, style: StrokeStyle(lineWidth: 6, lineJoin: .round)))
+                        .fill(aqui ? Theme.noche : Theme.azul700)
+                        .overlay(Aguja().stroke(aqui ? Theme.noche : Theme.azul700, style: StrokeStyle(lineWidth: 6, lineJoin: .round)))
                         .frame(width: 112, height: 112)
                 }
                 .rotationEffect(.radians(angle))
@@ -374,9 +379,9 @@ private struct Brujula: View {
                 Circle()
                     .fill(Theme.azul.opacity(0.25))
                     .frame(width: 60, height: 60)
-                    .scaleEffect(pulse ? 1.6 : 0.8)
-                    .opacity(pulse ? 0 : 1)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 1.4).repeatForever(autoreverses: false), value: pulse)
+                    .scaleEffect(pulse ? 1.2 : 0.94)
+                    .opacity(pulse ? 0.2 : 0.65)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 4.5).repeatForever(autoreverses: true), value: pulse)
                     .onAppear { pulse = true }
                     .accessibilityLabel("Buscando")
             }
@@ -454,7 +459,7 @@ private struct FaceToFaceView: View {
                 .padding(.top, 56)
             Spacer()
             DosTazas(size: 116, juntas: float || reduceMotion)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(), value: float)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 1.9), value: float)
                 .keyframeAnimator(initialValue: 1.0, trigger: latido) { tazas, escala in
                     tazas.scaleEffect(escala)
                 } keyframes: { _ in
@@ -465,20 +470,20 @@ private struct FaceToFaceView: View {
             Spacer()
             peerStatus
             if let status {
-                Text(status).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
+                Text(status).font(.kith(.footnote)).foregroundStyle(Theme.noche).multilineTextAlignment(.center)
             }
             if hasQuedada || encounter.link.isConnected || encounter.simulated {
                 Button {
                     encounter.confirmTogether(allowed: hasQuedada)
                 } label: {
-                    if tapping { ProgressView().tint(Theme.onAccent) } else { Text("Estamos juntos") }
+                    if tapping { ProgressView().tint(.white) } else { Text("Estamos juntos") }
                 }
-                .buttonStyle(.kithPrimary)
+                .buttonStyle(.kithPrimarySobreClaro)
                 .disabled(tapping)
             }
             Text("Juntad la parte de arriba de los dos iPhone.")
                 .font(.kithTexto(14))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(Theme.noche)
                 .multilineTextAlignment(.center)
         }
         .padding(.horizontal, Theme.margin)
@@ -488,11 +493,11 @@ private struct FaceToFaceView: View {
     @ViewBuilder
     private var peerStatus: some View {
         if let d = encounter.distance, encounter.hasPreciseRanging {
-            Text(Bearing.distanceText(meters: d)).font(.kithDato(14, .medium)).foregroundStyle(Theme.cielo)
+            Text(Bearing.distanceText(meters: d)).font(.kithDato(14, .medium)).foregroundStyle(Theme.noche)
         } else if encounter.link.isConnected {
-            Text("Conectado con el otro iPhone").font(.kithTexto(14, .medium)).foregroundStyle(Theme.cielo)
+            Text("Conectado con el otro iPhone").font(.kithTexto(14, .medium)).foregroundStyle(Theme.noche)
         } else if !demo {
-            Text("Buscando el otro iPhone…").font(.kithTexto(14)).foregroundStyle(Theme.textSecondary)
+            Text("Buscando el otro iPhone…").font(.kithTexto(14)).foregroundStyle(Theme.noche)
         }
     }
 }

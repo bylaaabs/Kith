@@ -29,6 +29,7 @@ struct PresentacionesView: View {
             .padding(.horizontal, Red.margin)
             .padding(.vertical, 24)
         }
+        .entradaKith(0.12)
         .kithFondo(.red)
         .scrollBounceBehavior(.basedOnSize)
         .sheet(item: Binding(get: { vistaAbierta }, set: { abierta = $0?.id })) { vista in
@@ -49,6 +50,7 @@ struct PresentacionesView: View {
                 Text("Preparando tu café").font(Red.secundario).foregroundStyle(Red.textoSecundario)
             }
             .frame(maxWidth: .infinity, minHeight: 240)
+            .padding(18).background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cardRadius))
             .accessibilityElement(children: .combine)
         case .error:
             VStack(spacing: 16) {
@@ -60,6 +62,7 @@ struct PresentacionesView: View {
                     .buttonStyle(.redPrincipal)
             }
             .frame(maxWidth: .infinity, minHeight: 240)
+            .padding(18).background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cardRadius))
             .sensoryFeedback(.selection, trigger: intento)
         case .datos(let todas):
             let visibles = todas.filter { $0.seMuestraEnLista() }
@@ -76,6 +79,7 @@ struct PresentacionesView: View {
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity, minHeight: 280)
+                .padding(18).background(Color.white.opacity(0.94), in: .rect(cornerRadius: Theme.cardRadius))
                 .accessibilityElement(children: .combine)
             } else {
                 // Las caducadas se retiran con un fundido.
@@ -89,7 +93,9 @@ struct PresentacionesView: View {
                 .animation(.smooth(duration: 0.4), value: visibles.map(\.id))
                 Text("Eso es todo esta semana")
                     .font(Red.secundario)
-                    .foregroundStyle(Red.textoTerciario)
+                    .foregroundStyle(Theme.noche)
+                    .padding(10)
+                    .background(Color.white.opacity(0.95), in: Capsule())
                     .frame(maxWidth: .infinity)
             }
         }
@@ -109,6 +115,8 @@ struct PresentacionDetalle: View {
         ScrollView {
             PresentacionContenido(vista: vista, pedido: pedido, revelarAlAparecer: false, accion: accion)
                 .padding(20)
+                .background(Color.white.opacity(0.95), in: .rect(cornerRadius: Theme.cardRadius))
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollBounceBehavior(.basedOnSize)
