@@ -1,4 +1,4 @@
-// Servidor HTTP de Kith: contrato v1 de shared/api.md.
+// Servidor HTTP de Kith: contrato v1.2 de shared/api.md.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { abrirDB, type DB } from "./db.ts";
@@ -6,6 +6,7 @@ import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
   db?: string;               // ruta del SQLite (":memory:" en los tests)
@@ -28,7 +29,7 @@ class ErrorHttp extends Error {
 }
 const falla = (codigo: number, mensaje: string): never => { throw new ErrorHttp(codigo, mensaje); };
 
-export const VERSION = "1";
+export const VERSION = "1.2";
 const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 
@@ -94,11 +95,19 @@ export async function crearApp(o: Opciones = {}) {
   // Persona del kit que nadie maneja desde un móvil: contesta sola.
   const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
 
+  // Guardada si la hay; las personas del kit tienen una fija por su id.
+  function disponibilidadDe(id: string): string[] {
+    const u = usuario(id);
+    const guardada = normalizarDisponibilidad(json(u?.disponibilidad, null));
+    return guardada.length || !u?.kit ? guardada : disponibilidadPorDefecto(id);
+  }
+
   function verUsuario(u: Fila) {
     return {
       id: u.id, nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad,
       ...(u.foto_url ? { foto_url: u.foto_url } : {}),
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
+      disponibilidad: disponibilidadDe(u.id),
     };
   }
   function ficha(otroId: string, yo: string) {
@@ -154,7 +163,8 @@ export async function crearApp(o: Opciones = {}) {
       locales: sugeridos(yo, otro),
       ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
-      ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo } : {}),
+      ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo, propuesta_por: x.propuesta_por === "kith" ? "kith" : x.propuesta_por === yo ? "yo" : "otro" } : {}),
+      ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
       pregunta: prop?.pregunta ?? "",
@@ -228,9 +238,27 @@ export async function crearApp(o: Opciones = {}) {
     q("INSERT INTO quedadas (id, propuesta_id, a, b, estado, local, creada) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(id, p.id, p.a, p.b, extra.estado ?? "eligiendo", extra.local ?? null, ahora());
     q("UPDATE propuestas SET quedada_id = ? WHERE id = ?").run(id, p.id);
+    if (!extra.estado) kithPropone(id);
     const auto = [p.a, p.b].find(esAuto);
     if (auto && !extra.estado) programar(() => kitPropone(id, auto));
     return id;
+  }
+
+  // Al hacer match, Kith ya trae sitio y hora: la primera franja común de los dos y el mejor local
+  // (patrocinados primero, dentro de la distancia máxima). Los dos tienen que aceptar.
+  function kithPropone(quedadaId: string) {
+    const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
+    const l = sugeridos(x.a, x.b)[0];
+    if (!l) return;
+    const { hora } = horaParaQuedada(disponibilidadDe(x.a), disponibilidadDe(x.b), ahora());
+    q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = 'kith', estado = 'propuesta', acepta_a = 0, acepta_b = 0 WHERE id = ?")
+      .run(l.id, hora, quedadaId);
+  }
+  function aceptarKith(quedadaId: string, quien: string) {
+    const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila | undefined;
+    if (!x || x.estado !== "propuesta" || x.propuesta_por !== "kith") return;
+    q(`UPDATE quedadas SET acepta_${x.a === quien ? "a" : "b"} = 1 WHERE id = ?`).run(x.id);
+    q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ? AND acepta_a = 1 AND acepta_b = 1").run(x.id);
   }
 
   // Hora que propone el kit: dentro de ~2 h, en punto o y media.
@@ -239,8 +267,10 @@ export async function crearApp(o: Opciones = {}) {
     d.setUTCMinutes(d.getUTCMinutes() < 30 ? 30 : 60, 0, 0);
     return d.toISOString();
   }
+  // La persona del kit acepta lo que propone Kith o, si no hay propuesta, propone ella.
   function kitPropone(quedadaId: string, kit: string) {
     const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
+    if (x?.estado === "propuesta" && x.propuesta_por === "kith") return aceptarKith(quedadaId, kit);
     if (!x || x.estado !== "eligiendo") return;
     const l = sugeridos(otroDe(x, kit), kit)[0];
     if (!l) return;
@@ -390,9 +420,10 @@ export async function crearApp(o: Opciones = {}) {
       if (!u) {
         const id = nuevoId("U");
         const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
-        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        const disp = normalizarDisponibilidad(body.disponibilidad);
+        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
-            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0);
+            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null);
         u = usuario(id)!;
       }
       const token = randomUUID();
@@ -411,6 +442,13 @@ export async function crearApp(o: Opciones = {}) {
     }],
 
     ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
+
+    // Por ahora solo cambia la disponibilidad (franjas de HUECOS en huecos.ts).
+    ["PUT", /^\/api\/yo$/, ({ yo, body }) => {
+      if (!Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
+      q("UPDATE usuarios SET disponibilidad = ? WHERE id = ?").run(JSON.stringify(normalizarDisponibilidad(body.disponibilidad)), yo);
+      return verUsuario(usuario(yo)!);
+    }],
 
     ["POST", /^\/api\/repaso$/, ({ yo, body }) => {
       const texto = String(body.texto ?? "").trim();
@@ -459,6 +497,10 @@ export async function crearApp(o: Opciones = {}) {
       const x = quedadaDe(params[0], yo);
       if (x.estado === "confirmada") return verQuedada(x, yo);
       if (x.estado !== "propuesta") falla(409, "Aún no hay sitio y hora que confirmar.");
+      if (x.propuesta_por === "kith") {
+        aceptarKith(x.id, yo);
+        return verQuedada(quedadaDe(x.id, yo), yo);
+      }
       if (x.propuesta_por === yo) falla(409, "La tiene que confirmar la otra persona.");
       q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
       return verQuedada(quedadaDe(x.id, yo), yo);
@@ -544,7 +586,7 @@ export async function crearApp(o: Opciones = {}) {
     };
     try {
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST" });
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT" });
         return res.end();
       }
       const url = new URL(req.url ?? "/", "http://kith");
@@ -561,7 +603,7 @@ export async function crearApp(o: Opciones = {}) {
           if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
           yo = fila.usuario;
         }
-        const body = req.method === "POST" ? await leerCuerpo(req) : {};
+        const body = req.method === "POST" || req.method === "PUT" ? await leerCuerpo(req) : {};
         return enviar(200, await fn({ yo, body, params: m.slice(1).map(decodeURIComponent), query: url.searchParams }));
       }
       enviar(encontrada ? 405 : 404, { error: encontrada ? "Método no permitido." : "Ruta no encontrada." });
