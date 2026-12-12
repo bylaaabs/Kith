@@ -192,6 +192,9 @@ export async function criteriosDesdeNova(texto: string): Promise<CriteriosNova> 
     let r: R;
     try { r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }); }
     catch { r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }); }
+    // Respuesta en bruto (sale de texto anonimizado) para revisar el normalizador si Nova cambia la forma.
+    const ruta = rutaEstado("nova-crudo.json");
+    escribirJSON(ruta, [{ texto, criteria: r.criteria }, ...leerJSON<unknown[]>(ruta, [])].slice(0, 10));
     return normalizarCriterios(r.criteria, r.searchId);
   } finally {
     await cliente.close().catch(() => {});
