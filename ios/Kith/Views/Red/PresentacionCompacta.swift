@@ -60,9 +60,9 @@ struct PresentacionCompacta: View {
     }
 
     @ViewBuilder private var avatar: some View {
-        if vista.papel == .recibes, let otra = vista.otra {
+        if vista.papel == .presentas, let otra = vista.otra {
             AvatarPresentacion(persona: otra, size: 48)
-        } else if vista.papel == .presentas {
+        } else if vista.papel == .tePresentan {
             AvatarPresentacion(persona: vista.quien, size: 48)
         } else if vista.estaRevelada, let otra = vista.otra {
             AvatarPresentacion(persona: otra, size: 48)

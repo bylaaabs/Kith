@@ -3,7 +3,7 @@ import Foundation
 /// Todo lo que la app pide al servidor. Lo implementa `APIClient`; la app no tiene servicio local con datos de ejemplo.
 nonisolated protocol KithService: Sendable {
     func salud() async throws -> Salud
-    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?, comunidad: String?) async throws -> Sesion
     /// Alta sin chat: lo que busca, lo que ofrece, rol, ciudad y su regla para contestar a un desconocido.
     func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil
     func yo() async throws -> Usuario
@@ -26,18 +26,20 @@ nonisolated protocol KithService: Sendable {
     func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar
     /// Solo demo: empareja a dos personas (por ejemplo, dos iPhone reales) para probar el flujo.
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo
-    /// v1.3: presentaciones de tu red (según el papel que tengas en cada una).
+    /// v1.4: presentaciones de tu red (según el papel que tengas en cada una).
     func presentaciones() async throws -> [Presentacion]
-    /// v1.3: solo `recibes` (Ana). `conCafe`: además propone un café directo entre los dos.
+    /// v1.3: solo `presentas` (Ana). `conCafe`: además propone un café directo entre los dos.
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion
-    /// v1.3: solo `presentas` (Carla) acepta o pasa.
+    /// v1.3: solo `tePresentan` (Carla) acepta o pasa.
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion
+    /// v1.4: solo `recibes` (Bruno), mientras sea `sugerida`: avisa a Ana de que quiere esa presentación.
+    func pedir(presentacion id: String) async throws -> Presentacion
     /// v1.3, solo demo: retrasa 24 h la conexión (la última si es nil) para que salgan las sugerencias.
     func adelantar(conexion id: String?) async throws
-    /// v1.3: nombre y correo al final del alta de demo.
-    func registro(nombre: String, email: String) async throws
-    /// Solo demo local: con un solo iPhone, elige desde qué papel (Ana, Bruno o Carla) se ve el trío.
-    func verComo(papel: PapelPresentacion) async
+    /// v1.3: nombre y correo al final del alta de demo. `comunidad`: "nova" o "claude-community-madrid" (nil: la del alta).
+    func registro(nombre: String, email: String, comunidad: String?) async throws
+    /// Solo demo: entra como la persona del kit que hace ese papel (Carla = R032) y devuelve su sesión.
+    func verComo(papel: PapelPresentacion) async throws -> Sesion
 }
 
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
@@ -45,9 +47,16 @@ extension KithService {
     func presentaciones() async throws -> [Presentacion] { [] }
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
+    func pedir(presentacion id: String) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func adelantar(conexion id: String?) async throws { throw KithError.servidor("Solo disponible en la demo.") }
-    func registro(nombre: String, email: String) async throws { throw KithError.servidor("Registro no disponible.") }
-    func verComo(papel: PapelPresentacion) async {}
+    func registro(nombre: String, email: String, comunidad: String?) async throws { throw KithError.servidor("Registro no disponible.") }
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion {
+        try await alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil, identityToken: identityToken, comunidad: nil)
+    }
+    func registro(nombre: String, email: String) async throws {
+        try await registro(nombre: nombre, email: email, comunidad: nil)
+    }
+    func verComo(papel: PapelPresentacion) async throws -> Sesion { throw KithError.servidor("Solo disponible en la demo.") }
 }
 
 nonisolated enum KithError: LocalizedError, Sendable {
