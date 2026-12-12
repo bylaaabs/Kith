@@ -113,6 +113,17 @@ button { font: inherit; color: inherit; }
 .cabecera.clara :focus-visible { outline-color: var(--k-cielo); }
 .cabecera__logo, .cabecera, .cabecera__cta { transition: color var(--k-dur-rapida) var(--k-ease-out), background-color var(--k-dur-rapida) var(--k-ease-out), border-color var(--k-dur-rapida) var(--k-ease-out); }
 .vivo .cabecera__logo { opacity: var(--logo, 0); transform: translateY(calc((1 - var(--logo, 0)) * 12px)); }
+/* Arriba del todo el logo no se ve, pero si llega el foco con Tab se enseña */
+.vivo .cabecera__logo:focus-visible { opacity: 1; transform: none; }
+/* Acabado el recorrido, la cabecera transparente se va hacia arriba para no montarse sobre la lista */
+.vivo .cabecera {
+  transition: color var(--k-dur-rapida) var(--k-ease-out), transform var(--k-dur-base) var(--k-ease-out), visibility 0s linear 0s;
+}
+.vivo .cabecera.fuera {
+  transform: translateY(-100%); visibility: hidden; pointer-events: none;
+  transition: color var(--k-dur-rapida) var(--k-ease-out), transform var(--k-dur-base) var(--k-ease-out), visibility 0s linear var(--k-dur-base);
+}
+.vivo .cabecera.fuera > * { pointer-events: none; }
 @media (max-width: 699px) {
   .cabecera { height: 64px; padding: 0 16px; }
   .cabecera__logo { width: 64px; }
@@ -136,21 +147,20 @@ button { font: inherit; color: inherit; }
   --disco: 340px;
   --mesa: 420px;
   --taza: 140px;
-  --E6: min(560px, calc(100vw - 24px));
-  --ficha-w: min(520px, calc(100vw - 40px));
-  --crece-max: 0.08;
+  --E6: min(660px, calc(100vw - 24px));
+  --ficha-w: min(600px, calc(100vw - 40px));
   position: relative;
 }
 @media (max-width: 699px) {
   .escenario {
     --f-top: 76px;
-    --f-lineas: 3;
+    --f-lineas: 2;
     --obj-top: calc(var(--f-top) + var(--f-alto) + 16px);
     --metros-bloque: 60px;
     --disco: 260px;
     --mesa: 280px;
     --taza: 96px;
-    --crece-max: 0;
+    --bajar-extra: 16px;
   }
 }
 
@@ -202,7 +212,6 @@ button { font: inherit; color: inherit; }
 }
 .vivo .escena.ve { opacity: 1; }
 .vivo .escena.ve :is(a, button) { pointer-events: auto; }
-.vivo .escena:not(.ve) :is(a, button) { visibility: hidden !important; }
 .vivo .frase { position: absolute; left: 20px; right: 20px; top: var(--f-top); }
 .vivo .escena__obj { position: absolute; left: 0; right: 0; top: var(--obj-top); bottom: var(--obj-bot); }
 /* Frase de escena: entra subiendo 16 px y sale subiendo 16 px. --fe y --fs los escribe app.js */
@@ -245,7 +254,7 @@ button { font: inherit; color: inherit; }
   position: absolute; left: 0; right: 0; top: 0;
   height: calc(var(--S) * 0.36);
   border-radius: 20px 20px 0 0;
-  background: var(--k-noche);
+  background: var(--k-hielo);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: 50% 0;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -268,7 +277,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ── Escena 1: llegada ────────────────────────────────────── */
-.pista { font: 500 15px/1.2 var(--k-font-texto); text-align: center; }
+.pista { font: 500 17px/1.2 var(--k-font-texto); text-align: center; }
 .escena--llegada .pista { display: none; }
 .vivo .escena--llegada .pista {
   display: block; position: absolute; left: 0; right: 0; bottom: 32px;
@@ -282,8 +291,9 @@ button { font: inherit; color: inherit; }
 }
 .vivo #s1sobre {
   transform:
+    translateY(var(--s1y, 0px))
     rotate(calc((1 - var(--rec, 0)) * -2deg))
-    scale(calc(var(--s1, 1) * (1 + var(--crece-max) * var(--rec, 0))));
+    scale(var(--s1, 1));
 }
 .vivo #s1sobre .sobre__solapa { transform: perspective(1200px) rotateX(calc(var(--asoma, 0) * -1deg)); }
 .sobre-cae-entrada { transform-origin: 50% 100%; }
@@ -322,23 +332,21 @@ button { font: inherit; color: inherit; }
   border-bottom: 2px solid var(--k-hielo);
 }
 .carta__filas > div:last-child { border-bottom: 0; }
-.carta__filas dt { font: 500 clamp(12px, 3.5cqw, 14px)/1.2 var(--k-font-texto); color: var(--k-pizarra); }
-.carta__filas dd { font: 500 clamp(13px, 3.9cqw, 16px)/1.25 var(--k-font-texto); }
+.carta__filas dt { font: 500 clamp(12px, 3.6cqw, 15px)/1.2 var(--k-font-texto); color: var(--k-pizarra); }
+.carta__filas dd { font: 600 clamp(15px, 4.8cqw, 20px)/1.25 var(--k-font-texto); }
+.carta__filas .dato { font-size: clamp(16px, 5.4cqw, 22px); }
 .tapado { display: inline-block; vertical-align: middle; height: 14px; border-radius: 7px; background: var(--k-noche); }
 .tapado--62 { width: 62%; }
 .tapado--44 { width: 44%; }
 .carta__con dd { display: flex; align-items: center; }
 .carta__con .tapado { transform-origin: 0 50%; }
-.escena--sobre .sobre__sello-pos .sobre__sello { transform: translate(calc(var(--E) * 0.6), calc(var(--E) * 0.14)) rotate(14deg); }
-@media (max-width: 699px) {
-  .escena--sobre .sobre__sello-pos .sobre__sello { transform: translate(calc(var(--E) * 0.38), calc(var(--E) * 0.24)) rotate(14deg); }
-}
+.escena--sobre .sobre__sello-pos .sobre__sello { transform: translate(calc(var(--E) * 0.38), calc(var(--E) * 0.24)) rotate(14deg); }
 
 /* Vivo: cada pieza lee su progreso */
 .vivo .sobre-grupo {
   transform:
-    translateY(calc(var(--E) * 0.2357 * var(--g2, 0)))
-    scale(calc(var(--s1, 1) * (1 + var(--crece-max)) * (1 - var(--zoom, 0)) + var(--zoom, 0)));
+    translateY(calc(var(--E) * 0.2357 * var(--g2, 0) + var(--s1y, 0px) * (1 - var(--g2, 0))))
+    scale(calc(var(--s1, 1) * (1 - var(--zoom, 0)) + var(--zoom, 0)));
 }
 .vivo .sobre--abre .sobre__solapa { transform: perspective(1200px) rotateX(calc(var(--solapa, 0) * -180deg)); }
 .vivo .sobre--abre .sobre__forro { transform: perspective(1200px) rotateX(calc(var(--solapa, 0) * -180deg)) rotateY(180deg); }
@@ -348,24 +356,22 @@ button { font: inherit; color: inherit; }
   transform-origin: 50% 0;
 }
 .vivo .sobre--abre .sobre__cuerpo {
-  transform: translateY(calc(var(--E) * 0.1157 * var(--bajar, 0) + var(--cae, 0) * 110vh)) rotate(calc(var(--cae, 0) * 6deg));
+  transform: translateY(calc((var(--E) * 0.1157 + var(--bajar-extra, 0px)) * var(--bajar, 0) + var(--cae, 0) * 110vh)) rotate(calc(var(--cae, 0) * 6deg));
 }
 .vivo .sobre--abre .sobre__forro {
   transform:
-    translateY(calc(var(--E) * 0.1157 * var(--bajar, 0) + var(--cae, 0) * 110vh)) rotate(calc(var(--cae, 0) * 6deg))
+    translateY(calc((var(--E) * 0.1157 + var(--bajar-extra, 0px)) * var(--bajar, 0) + var(--cae, 0) * 110vh)) rotate(calc(var(--cae, 0) * 6deg))
     perspective(1200px) rotateX(calc(var(--solapa, 0) * -180deg)) rotateY(180deg);
 }
 .vivo .sobre--abre .sobre__marca { display: block; }
 
 .vivo #s2carta {
   opacity: var(--carta-ve, 1);
-  transform: translateY(calc(var(--E) * (-0.637 * var(--sube, 0) + 0.1828 * var(--centro, 0))));
+  transform: translateY(calc(var(--E) * (-0.637 * var(--sube, 0) + 0.1828 * var(--centro, 0)))) scale(calc(1 + 0.22 * var(--centro, 0)));
 }
+.vivo #s2carta .carta__filas > div { opacity: var(--c, 0); transform: translateY(calc((1 - var(--c, 0)) * 10px)); }
 .vivo .escena--sobre .sobre__sello-pos .sobre__sello { transform: none; }
-.vivo .escena--sobre.sello-fuera .sobre__sello-pos .sobre__sello { transform: translate(calc(var(--E) * 0.6), calc(var(--E) * 0.14)) rotate(14deg); }
-@media (max-width: 699px) {
-  .vivo .escena--sobre.sello-fuera .sobre__sello-pos .sobre__sello { transform: translate(calc(var(--E) * 0.38), calc(var(--E) * 0.24)) rotate(14deg); }
-}
+.vivo .escena--sobre.sello-fuera .sobre__sello-pos .sobre__sello { transform: translate(calc(var(--E) * 0.38), calc(var(--E) * 0.24)) rotate(14deg); }
 
 /* ── Escena 3: el camino ──────────────────────────────────── */
 .tarjeta-hueco { position: relative; width: var(--C3); height: calc(var(--C3) * 7 / 6); flex: none; }
@@ -385,7 +391,7 @@ button { font: inherit; color: inherit; }
 .mapa { width: 100%; height: 100%; }
 .mapa__calle { fill: var(--k-blanco); }
 .mapa__manzanas rect { fill: var(--k-hielo); }
-.mapa__rotulo { font: 500 22px var(--k-font-texto); fill: var(--k-pizarra); }
+.mapa__rotulo { font: 500 26px var(--k-font-texto); fill: var(--k-pizarra); }
 .mapa__destino { font: 700 34px var(--k-font-display); fill: var(--k-noche); letter-spacing: -0.01em; }
 .mapa__capa { position: absolute; inset: 0; }
 /* Pisadas y punto en capas HTML (no SVG): mover un elemento SVG obliga a recalcular el layout en Chrome */
@@ -425,7 +431,8 @@ button { font: inherit; color: inherit; }
 }
 .vivo .tarjeta-entra { transform: scale(calc(1 + 2 * var(--entra, 0))); }
 .vivo .tarjeta { transform: perspective(1400px) rotateY(calc(var(--giro, 0) * 180deg)); }
-.vivo .metros { opacity: calc(var(--crece, 0) - 12 * var(--entra, 0)); transform: translateY(calc((1 - var(--crece, 0)) * 16px)); }
+.vivo .tarjeta-hueco { z-index: 1; }
+.vivo .metros { opacity: calc(var(--crece, 0) - 25 * var(--entra, 0)); transform: translateY(calc((1 - var(--crece, 0)) * 16px)); }
 .vivo .disco-noche {
   display: block; position: absolute; z-index: 5;
   left: calc(var(--pin-x, 50vw) - 100vmax); top: calc(var(--pin-y, 50vh) - 100vmax);
@@ -451,7 +458,6 @@ button { font: inherit; color: inherit; }
 .frase--doble > span { grid-area: 1 / 1; }
 /* Estático: ya habéis llegado */
 .frase__a { opacity: 0; visibility: hidden; }
-.bar__raton { display: none; }
 .brujula-hueco { position: relative; width: var(--disco); height: var(--disco); flex: none; }
 .brujula-pos, .brujula { position: absolute; inset: 0; }
 .brujula__fondo, .brujula__lleno, .brujula__pieza, .brujula__capa { position: absolute; inset: 0; }
@@ -473,7 +479,16 @@ button { font: inherit; color: inherit; }
   font: 500 64px/1 var(--k-font-dato); letter-spacing: 0.02em; color: var(--k-blanco);
 }
 .cifra__u { font-size: 24px; font-weight: 400; }
-.otra-vez { display: none; }
+.bar__botones { display: grid; justify-items: center; }
+.bar__botones > * { grid-area: 1 / 1; }
+.otra-vez, .acercarse { display: none; }
+.vivo .acercarse { display: inline-flex; opacity: calc(var(--fe, 0) - var(--fs, 0)); }
+.vivo .escena--bar.llegado .acercarse { visibility: hidden; opacity: 0; }
+/* «Otra vez»: solo cuando se ha llegado jugando (ratón, dedo o teclado) */
+.vivo .otra-vez { display: inline-flex; visibility: hidden; opacity: 0; }
+.vivo .otra-vez.ve { visibility: visible; opacity: calc(1 - var(--fs, 0)); }
+/* Mientras se juega con el ratón, el indicador hace de cursor */
+.vivo .escenario.jugando { cursor: none; }
 @media (max-width: 699px) {
   .brujula__aqui { font-size: 44px; }
   .cifra { font-size: 44px; }
@@ -484,17 +499,6 @@ button { font: inherit; color: inherit; }
 .vivo .escena--bar:not(.llegado) .frase__b { opacity: 0; visibility: hidden; }
 .vivo .escena--bar:not(.llegado) .brujula__lleno { transform: scale(0); }
 .vivo .escena--bar:not(.llegado) .brujula__aqui { opacity: 0; }
-@media (hover: hover) and (pointer: fine) {
-  .vivo .bar__raton {
-    display: block; position: absolute; left: 20px; right: 20px;
-    top: calc(var(--f-top) + var(--f-alto) + 6px);
-    font: 500 16px/1.3 var(--k-font-texto); color: var(--k-bruma); text-align: center;
-    opacity: calc(var(--fe, 0) - var(--fs, 0));
-  }
-  .vivo .escena--bar .escena__obj { top: calc(var(--obj-top) + 24px); }
-  .vivo .otra-vez { display: inline-flex; visibility: hidden; opacity: 0; }
-  .vivo .otra-vez.ve { visibility: visible; opacity: 1; }
-}
 .vivo .brujula-pos {
   opacity: var(--disco-ve, 1);
   transform:
@@ -581,9 +585,10 @@ button { font: inherit; color: inherit; }
   opacity: calc(var(--reloj, 0) - var(--sale5, 0));
   transform: translateY(calc((1 - var(--reloj, 0)) * 16px + var(--sale5, 0) * 40px));
 }
-.vivo .fin-cafe { visibility: hidden; opacity: 0; transform: translateY(12px); }
+/* «Fin del café» no se ve hasta acabar las tazas, pero el teclado y el lector lo alcanzan siempre */
+.vivo .fin-cafe { opacity: 0; transform: translateY(12px); pointer-events: none !important; }
 .vivo .escena--cafe.fin .fin-cafe {
-  visibility: visible; opacity: calc(1 - var(--sale5, 0)); transform: none;
+  opacity: calc(1 - var(--sale5, 0)); transform: none; pointer-events: auto !important;
   transition: transform var(--k-dur-rebote) var(--k-ease-muelle);
 }
 
@@ -604,9 +609,13 @@ button { font: inherit; color: inherit; }
 .ficha__nombre {
   min-height: 1.04em;
   margin-top: 4px;
-  font: 800 clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem)/1.04 var(--k-font-display);
+  font: 800 clamp(2.5rem, 1.4rem + 3.4vw, 4.75rem)/1.04 var(--k-font-display);
   letter-spacing: -0.03em;
   transform-origin: 50% 100%;
+}
+.ficha__nombre:empty::before {
+  content: ""; display: block; width: 62%; height: 0.62em; margin-top: 0.22em;
+  border-radius: 0.31em; background: var(--k-noche);
 }
 .ficha__quien { margin-top: 8px; font: 500 17px/1.4 var(--k-font-texto); }
 .ficha__porque { margin-top: 8px; font: 400 16px/1.5 var(--k-font-texto); color: var(--k-pizarra); text-wrap: pretty; }
@@ -644,7 +653,7 @@ button { font: inherit; color: inherit; }
   transform: translateY(calc(var(--cae6, 0) * 110vh)) perspective(1200px) rotateX(calc(var(--solapa6, 0) * -180deg)) rotateY(180deg);
 }
 .vivo .sobre--ficha .sobre__cuerpo { transform: translateY(calc(var(--cae6, 0) * 110vh)); }
-.vivo .sobre--ficha .sobre__sello-pos { opacity: calc(1 - 2.5 * var(--solapa6)); }
+.vivo .sobre--ficha .sobre__sello-pos { transform: scale(max(0, calc(1 - 2.5 * var(--solapa6, 0)))); }
 .vivo .campo-f { opacity: var(--c, 0); transform: translateY(calc((1 - var(--c, 0)) * 10px)); }
 .vivo .escena--ficha:not(.revelado) .otro-cafe { visibility: hidden; opacity: 0; }
 .vivo .disco-azul {
@@ -670,6 +679,8 @@ button { font: inherit; color: inherit; }
 @media (max-width: 699px) { .lista { padding: 96px 20px 72px; } }
 .lista__h { font: 800 clamp(2.25rem, 1.4rem + 3.2vw, 4rem)/1.02 var(--k-font-display); letter-spacing: -0.03em; text-wrap: balance; }
 .espera { width: 100%; max-width: 480px; margin-top: 12px; }
+html:not(.js) .espera, html:not(.js) .lista__bares .enlace { display: none; }
+.espera__sinjs { max-width: 40ch; font: 500 17px/1.45 var(--k-font-texto); }
 .espera__fila {
   display: flex; align-items: center; gap: 8px;
   height: 60px; padding: 6px;

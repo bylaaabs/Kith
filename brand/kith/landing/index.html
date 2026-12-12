@@ -21,6 +21,7 @@
 <meta name="twitter:image" content="og.png">
 <script>
   /* Modo vivo (recorrido animado) solo con JS y sin movimiento reducido. Sin esta clase, la página es la versión apilada. */
+  document.documentElement.classList.add("js");
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("vivo");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,7 +120,7 @@
 
       <!-- 3. Hacia la cafetería: la carta se da la vuelta y es el mapa -->
       <section class="escena escena--camino" data-escena="camino" aria-labelledby="f3">
-        <h2 class="frase" id="f3" data-i="f3">Vas a Nova House, Calle Aranjuez 2.</h2>
+        <h2 class="frase" id="f3" data-i="f3">De camino.</h2>
         <div class="escena__obj">
           <div class="tarjeta-hueco" id="s3hueco">
             <div class="tarjeta-pos" id="s3pos">
@@ -140,7 +141,7 @@
                     <svg class="mapa" viewBox="0 0 600 700" role="img" data-i-attr="aria-label:mapa" aria-label="Mapa: de tu sitio a Nova House, en Calle Aranjuez 2" focusable="false">
                       <rect class="mapa__calle" width="600" height="700"/>
                       <g class="mapa__manzanas"><rect x="108" y="-40" width="174" height="97" rx="18"/><rect x="448" y="93" width="192" height="59" rx="18"/><rect x="108" y="268" width="69" height="184" rx="18"/><rect x="448" y="378" width="192" height="74" rx="18"/><rect x="213" y="488" width="199" height="54" rx="18"/><rect x="448" y="578" width="192" height="44" rx="18"/><rect x="318" y="578" width="94" height="162" rx="18"/><rect x="-40" y="-40" width="112" height="97" rx="18"/><rect x="-40" y="93" width="112" height="59" rx="18"/><rect x="-40" y="188" width="112" height="44" rx="18"/><rect x="-40" y="268" width="112" height="74" rx="18"/><rect x="-40" y="378" width="112" height="74" rx="18"/><rect x="-40" y="488" width="112" height="54" rx="18"/><rect x="-40" y="578" width="112" height="44" rx="18"/><rect x="-40" y="658" width="112" height="82" rx="18"/><rect x="108" y="93" width="69" height="59" rx="18"/><rect x="108" y="188" width="69" height="44" rx="18"/><rect x="108" y="488" width="69" height="54" rx="18"/><rect x="108" y="578" width="69" height="44" rx="18"/><rect x="108" y="658" width="69" height="82" rx="18"/><rect x="213" y="93" width="69" height="59" rx="18"/><rect x="213" y="188" width="69" height="44" rx="18"/><rect x="213" y="268" width="69" height="74" rx="18"/><rect x="213" y="378" width="69" height="74" rx="18"/><rect x="213" y="578" width="69" height="44" rx="18"/><rect x="213" y="658" width="69" height="82" rx="18"/><rect x="318" y="-40" width="94" height="97" rx="18"/><rect x="318" y="93" width="94" height="59" rx="18"/><rect x="318" y="188" width="94" height="44" rx="18"/><rect x="318" y="268" width="94" height="74" rx="18"/><rect x="318" y="378" width="94" height="74" rx="18"/><rect x="448" y="-40" width="79" height="97" rx="18"/><rect x="448" y="188" width="79" height="44" rx="18"/><rect x="448" y="268" width="79" height="74" rx="18"/><rect x="448" y="488" width="79" height="54" rx="18"/><rect x="448" y="658" width="79" height="82" rx="18"/><rect x="563" y="-40" width="77" height="97" rx="18"/><rect x="563" y="188" width="77" height="44" rx="18"/><rect x="563" y="268" width="77" height="74" rx="18"/><rect x="563" y="488" width="77" height="54" rx="18"/><rect x="563" y="658" width="77" height="82" rx="18"/></g>
-                      <text class="mapa__rotulo" x="470" y="368" text-anchor="middle">Calle Aranjuez</text>
+                      <text class="mapa__rotulo" transform="translate(437 360) rotate(-90)" text-anchor="middle">Calle Aranjuez</text>
                       <text class="mapa__destino" x="388" y="182" text-anchor="end">Nova House</text>
                     </svg>
                     <div class="mapa__capa" aria-hidden="true">
@@ -176,7 +177,6 @@
       <!-- 4. En el bar: la brújula -->
       <section class="escena escena--bar llegado" data-escena="bar" aria-labelledby="f4">
         <h2 class="frase frase--doble" id="f4"><span class="frase__a" data-i="f4a">Está en este bar. Sigue la flecha.</span><span class="frase__b" data-i="f4b">Estáis en la misma mesa.</span></h2>
-        <p class="bar__raton" data-i="f4raton">Mueve el ratón: la flecha te lleva.</p>
         <div class="escena__obj">
           <div class="brujula-hueco" id="s4hueco">
             <div class="brujula-pos" id="s4pos">
@@ -199,7 +199,10 @@
             </div>
           </div>
           <p class="cifra" id="s4cifra" aria-hidden="true"><span class="odo"><span class="odo__d" data-oculto="1"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="odo__d"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><span class="cifra__u">m</span></p>
-          <button type="button" class="k-btn k-btn--claro otra-vez" id="otraVez" data-i="otra_vez">Otra vez</button>
+          <div class="bar__botones">
+            <button type="button" class="k-btn k-btn--claro acercarse" id="acercarse" data-i="acercarse">Acercarse</button>
+            <button type="button" class="k-btn k-btn--claro otra-vez" id="otraVez" data-i="otra_vez">Otra vez</button>
+          </div>
         </div>
         <p class="sr-only" id="s4vivo" role="status" aria-live="polite"></p>
       </section>
@@ -271,6 +274,7 @@
               <div class="sobre__cuerpo">
                 <div class="sobre__delantal"></div>
                 <div class="sobre__bolsillo"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 100 38 52M100 100 62 52"/></svg></div>
+                <svg class="sobre__marca" viewBox="0 6 198 94" focusable="false"><use href="#k-logo"/></svg>
                 <div class="sobre__solapa"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 0 50 100 100 0"/></svg></div>
                 <div class="sobre__sello-pos"><svg class="sobre__sello" viewBox="0 0 120 120" focusable="false"><use href="#k-poso"/></svg></div>
               </div>
@@ -290,6 +294,7 @@
 <!-- Lista de espera -->
 <section class="lista" id="lista" aria-labelledby="listaH">
   <h2 class="lista__h" id="listaH" data-i="lista_h">Reserva tu primer café.</h2>
+  <noscript><p class="espera__sinjs">Para apuntarte, activa JavaScript: el correo se guarda en este navegador.</p></noscript>
   <form class="espera" id="espera" novalidate>
     <input type="hidden" name="rol" id="rol" value="persona">
     <label class="sr-only" for="correo" data-i="correo_label">Correo electrónico</label>

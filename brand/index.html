@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kith · 5 brand kits</title>
+<title>Kith, marca y landing</title>
 <meta name="description" content="Cinco direcciones de marca para Kith, con tres landings cada una. Hackathon Claude Community × Nova, Madrid.">
 <meta name="robots" content="noindex">
 <style>
@@ -25,6 +25,12 @@
   .enlaces a:focus-visible { outline:2px solid var(--tinta); outline-offset:2px; }
   .enlaces b { display:block; font-size:16px; }
   .enlaces small { color:var(--gris); font-size:14px; }
+  .final { background:#1193FF; color:#03192E; border-radius:20px; padding:40px; margin:0 0 72px; }
+  .final p { font-size:22px; margin:0 0 16px; font-weight:600; }
+  .final .enlaces a { background:#fff; border-color:#fff; color:#03192E; }
+  .final .enlaces a:hover { border-color:#03192E; }
+  .final .enlaces small { color:#4A5F75; }
+  .previas { font-size:28px; letter-spacing:-.02em; margin:0 0 8px; }
   footer { margin-top:48px; color:var(--gris); font-size:14px; }
   @media (max-width:760px) { .kit { grid-template-columns:1fr; gap:20px; } .enlaces { grid-template-columns:1fr; } }
   @media (prefers-reduced-motion:reduce) { .enlaces a { transition:none; } }
@@ -33,7 +39,16 @@
 <body>
 <main>
   <h1>Kith</h1>
-  <p class="intro">Cinco direcciones de marca para la app de cafés profesionales a ciegas. Cada una trae su guía de marca y tres landings: producto, manifiesto y hub del hackathon. Para elegir en equipo.</p>
+  <section class="final">
+    <p>La marca elegida, en el azul de Nova.</p>
+    <div class="muestras"><span style="background:#1193FF"></span><span style="background:#03192E"></span><span style="background:#066ABD"></span><span style="background:#E4F0FB"></span><span style="background:#FFFFFF"></span></div>
+    <div class="enlaces">
+      <a href="kith/marca.html"><b>Guía de marca</b><small>logo, Poso, color, tipografía, movimiento y voz</small></a>
+      <a href="kith/landing/"><b>Landing</b><small>el recorrido del café, de arriba abajo</small></a>
+    </div>
+  </section>
+  <h2 class="previas">Versiones anteriores</h2>
+  <p class="intro">Las cinco direcciones que exploramos antes de elegir. Ya no son la marca.</p>
 
   <section class="kit">
     <div>

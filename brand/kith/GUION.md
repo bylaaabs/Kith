@@ -193,7 +193,7 @@ Frase: «Está en este bar. Sigue la flecha.» / «They're in this bar. Follow t
 - Metros: `40 * distancia / distanciaMáxima`, redondeado, en el odómetro. El aro del disco late (`scale` 1 a 1.04 y vuelta, 280 muelle) cada `180 + distancia * 2` ms, solo mientras se juega.
 - Si sales del escenario, la aguja vuelve al ángulo que marca el scroll con 420 muelle.
 - **Llegada** (a menos de 32 px, o por scroll en el 69 %): un círculo azul dentro del disco crece de 0 a 1 (420 muelle) y en él aparece «Aquí» en noche Gabarito 800 al tamaño de la cifra; el disco tiembla `translateX` 0, -4, 4, -2, 0 px en 280 aplastar; con ratón, en el punto caliente sale una onda única (aro azul de 3 px, `scale` 0.6 a 1.4, opacity 0.8 a 0, 480 out). Con ratón aparece «Otra vez» (`k-btn--claro`, 44 px) bajo el disco: elige otro punto y reinicia el juego sin mover el scroll.
-- Lectores: `aria-live="polite"` solo con cambios de 5 m y la llegada. Táctil: no hay arrastre (pelearía con el scroll); manda el scroll. Teclado: el scroll con teclas hace lo mismo.
+- Lectores: `aria-live="polite"` solo con cambios de 5 m y la llegada. Táctil: no hay arrastre (pelearía con el scroll); manda el scroll. Para dedo y teclado hay un botón «Acercarse» (44 px, misma casilla que «Otra vez»): empieza a 20 m y cada pulsación acerca 5 m, con aviso por aria-live; en 0, la llegada. Se esconde al llegar y se reinicia al salir de la escena.
 
 ### Escena 5. El café (72-86 %), fondo noche
 

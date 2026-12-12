@@ -63,10 +63,10 @@
     h1a: "You won't know who.", h1b: "You'll know why.", pista: "Scroll to open it",
     f2: "You've got a coffee.", dia: "Day", jueves: "Thursday", hora: "Time", sitio: "Place", con: "With",
     con_sr: "You'll know once the coffee's done",
-    f3: "Heading to Nova House, Calle Aranjuez 2.",
+    f3: "On your way.",
     mapa: "Map: from where you are to Nova House, on Calle Aranjuez 2",
     f4a: "They're in this bar. Follow the arrow.", f4b: "You're at the same table.",
-    f4raton: "Move your mouse: the arrow leads the way.", aqui: "Here", otra_vez: "Again",
+    aqui: "Here", otra_vez: "Again", acercarse: "Get closer",
     f5: "At least an hour of coffee.", fin: "Coffee's done",
     era: "Coffee's done. It was", buscar_li: "Search on LinkedIn", web: "Web", tel: "Phone", correo: "Email",
     tapado: "Hidden", nota: "Phone and email: in the app, only if this person chose to share them.",
@@ -217,6 +217,14 @@
   /* ── Lista de espera (funciona en los dos modos) ─────────── */
   var form = $("#espera"), campo = $("#correo"), msg = $("#esperaMsg"), ok = $("#esperaOk"), fila = $(".espera__fila");
   var btnEspera = $("#esperaBtn"), rol = $("#rol");
+  var clave = function () { return rol.value === "bar" ? "kith.espera.bar" : "kith.espera"; };
+  function ponerRol(r) {
+    rol.value = r;
+    btnEspera.dataset.i = r === "bar" ? "apuntar_bar" : "apuntarme";
+    btnEspera.textContent = t(btnEspera.dataset.i);
+    var hay = !!leer(clave());
+    form.hidden = hay; ok.hidden = !hay;
+  }
   function error(k) {
     msg.dataset.k = k; msg.textContent = d(k);
     campo.setAttribute("aria-invalid", "true"); fila.setAttribute("data-error", "1");
@@ -241,26 +249,26 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return error("malo");
     msg.textContent = ""; delete msg.dataset.k;
     campo.removeAttribute("aria-invalid"); fila.removeAttribute("data-error");
-    guardar("kith.espera", JSON.stringify({ correo: v, rol: rol.value, fecha: new Date().toISOString() }));
+    guardar(clave(), JSON.stringify({ correo: v, rol: rol.value, fecha: new Date().toISOString() }));
     mostrarOk(true);
   });
   campo.addEventListener("input", function () {
     if (msg.dataset.k) { msg.textContent = ""; delete msg.dataset.k; campo.removeAttribute("aria-invalid"); fila.removeAttribute("data-error"); }
   });
-  function volverAlFormulario() {
-    borrar("kith.espera");
+  $("#otroCorreo").addEventListener("click", function () {
+    borrar(clave());
     ok.hidden = true; form.hidden = false; campo.value = "";
-  }
-  $("#otroCorreo").addEventListener("click", function () { volverAlFormulario(); campo.focus(); });
+    campo.focus();
+  });
+  /* El bar se apunta aparte: cambiar de papel no borra el alta de la persona */
   $("#apuntarBar").addEventListener("click", function (e) {
     e.preventDefault();
-    if (!ok.hidden) volverAlFormulario();
-    rol.value = "bar";
-    btnEspera.dataset.i = "apuntar_bar";
-    btnEspera.textContent = t("apuntar_bar");
+    ponerRol("bar");
+    form.hidden = false; ok.hidden = true;
     form.scrollIntoView({ block: "center", behavior: reducido ? "auto" : "smooth" });
     campo.focus({ preventScroll: true });
   });
+  $(".cabecera__cta").addEventListener("click", function () { ponerRol("persona"); });
   if (leer("kith.espera")) mostrarOk(false);
 
   /* Botones: aplastar con teclado igual que con el dedo */
@@ -308,8 +316,10 @@
 
   /* Ventanas en las que cada escena se ve (se solapan en los relevos) */
   var VENTANAS = [
-    [s1, 0, 0.06], [s2, 0.06, 0.345], [s3, 0.335, 0.585], [s4, 0.575, 0.745], [s5, 0.715, 0.895], [s6, 0.855, 1.01]
+    [s1, 0, 0.06], [s2, 0.06, 0.315], [s3, 0.305, 0.58], [s4, 0.575, 0.745], [s5, 0.715, 0.895], [s6, 0.855, 1.01]
   ];
+  /* Al recibir el foco un control de una escena que no se ve, el scroll lleva a ese punto del recorrido */
+  var FOCO = { bar: 0.60, cafe: 0.85, ficha: 0.97 };
 
   /* Escena 1 (cada propiedad se escribe en los elementos que la usan: no se heredan) */
   pista($(".cabecera__logo"), "--logo", [[3, 6, 0, 1, ML]]);
@@ -321,39 +331,43 @@
   var f2 = $(".frase", s2), solapa2 = $(".sobre__solapa", s2), forro2 = $(".sobre__forro", s2), cuerpo2 = $(".sobre__cuerpo", s2);
   var carta2 = $("#s2carta"), grupo2 = $("#s2grupo");
   pista(f2, "--fe", [[10, 13, 0, 1, ML]]);
-  pista(f2, "--fs", [[30, 33, 0, 1, OU]]);
+  pista(f2, "--fs", [[28, 31, 0, 1, OU]]);
   pista([solapa2, forro2], "--solapa", [[9, 16, 0, 1, BI]]);
   pista(carta2, "--sube", [[14, 24, 0, 1, ML]]);
   pista(grupo2, "--zoom", [[11, 19, 0, 1, OU]]);
   pista(grupo2, "--g2", [[14, 24, 0, 1, ML]]);
   pista([cuerpo2, forro2], "--bajar", [[16, 24, 0, 1, SO]]);
-  pista([cuerpo2, forro2], "--cae", [[30, 34, 0, 1, CA]]);
-  pista(carta2, "--centro", [[30, 34, 0, 1, ML]]);
-  pista(carta2, "--carta-ve", [[34, 34, 1, 0]]);
+  /* Lo que te ha tocado entra fila a fila mientras la carta sube */
+  $$(".carta__filas > div", carta2).forEach(function (el, i) { pista(el, "--c", [[18 + i * 2, 20 + i * 2, 0, 1, ML]]); });
+  pista([cuerpo2, forro2], "--cae", [[26, 29, 0, 1, CA]]);
+  pista(carta2, "--centro", [[26, 29, 0, 1, ML]]);
+  pista(carta2, "--carta-ve", [[31, 31, 1, 0]]);
 
   /* Escena 3 */
   var pos3 = $("#s3pos");
-  pista(pos3, "--tarjeta-ve", [[34, 34, 0, 1]]);
-  pista($(".tarjeta", s3), "--giro", [[34, 38, 0, 1, BI]]);
-  pista([pos3, $("#s3metros")], "--crece", [[36, 40, 0, 1, ML]]);
-  pista($(".frase", s3), "--fe", [[37, 40, 0, 1, ML]]);
+  pista(pos3, "--tarjeta-ve", [[31, 31, 0, 1]]);
+  pista($(".tarjeta", s3), "--giro", [[31, 35, 0, 1, BI]]);
+  pista([pos3, $("#s3metros")], "--crece", [[33, 37, 0, 1, ML]]);
+  pista($(".frase", s3), "--fe", [[34, 37, 0, 1, ML]]);
+  pista($(".frase", s3), "--fs", [[53, 55, 0, 1, OU]]);
   pista([$(".tarjeta-entra", s3), $("#s3metros")], "--entra", [[54, 58, 0, 1, CA]]);
   pista($("#s3noche"), "--noche", [[54, 54, 0, 0.02], [54, 58, 0.02, 1, CA]]);
-  pista($(".fondo__noche"), "--fondo-noche", [[58, 58, 0, 1], [89, 89, 1, 0]]);
+  pista($(".fondo__noche"), "--fondo-noche", [[57.9, 57.9, 0, 1], [89, 89, 1, 0]]);
 
   /* Escena 4 */
-  var pos4 = $("#s4pos"), frases4 = [$(".frase", s4), $(".bar__raton", s4)];
-  pista(pos4, "--llega", [[58, 61, 0, 1, ML]]);
+  var pos4 = $("#s4pos"), frases4 = [$(".frase", s4), $("#acercarse"), $("#otraVez")];
+  pista(pos4, "--llega", [[57.8, 60.8, 0, 1, ML]]);
   pista(frases4, "--fe", [[58, 61, 0, 1, ML]]);
   pista(frases4, "--fs", [[72, 74, 0, 1, OU]]);
   var pistaAguja = pista(aguja, "--ag", [[60, 69, 150, 0, ML]], function () { return !jugando; });
-  pista([$(".brujula__pieza", s4), $(".brujula__aqui", s4), $(".brujula__lleno", s4), $("#s4cifra")], "--sale4", [[72, 74, 0, 1, CA]]);
+  pista([$(".brujula__pieza", s4), $(".brujula__aqui", s4), $(".brujula__lleno", s4)], "--sale4", [[71, 73, 0, 1, CA]]);
+  pista($("#s4cifra"), "--sale4", [[70.5, 72, 0, 1, CA]]);
   pista([pos4, $("#s5mesa")], "--g45", [[72, 75, 0, 1, ML]]);
   pista(pos4, "--disco-ve", [[74, 74, 1, 0]]);
 
   /* Escena 5 */
   pista($("#s5mesa"), "--mesa-ve", [[74, 74, 0, 1]]);
-  pista($(".frase", s5), "--fe", [[73, 76, 0, 1, ML]]);
+  pista($(".frase", s5), "--fe", [[74, 76, 0, 1, ML]]);
   pista($(".frase", s5), "--fs", [[86, 88, 0, 1, OU]]);
   pista($("#s5reloj"), "--reloj", [[74, 76, 0, 1, ML]]);
   pista($(".reloj__mano", s5), "--mano", [[75, 84, 0, 1, LI]]);
@@ -363,7 +377,7 @@
 
   /* Escena 6 */
   var solapa6 = $(".sobre--delante .sobre__solapa", s6), forro6 = $(".sobre--atras .sobre__forro", s6), cuerpo6 = $(".sobre--delante .sobre__cuerpo", s6);
-  pista($("#s6azul"), "--azul", [[86, 86, 0, 0.02], [86, 89, 0.02, 1, SO]]);
+  var pistaAzul = pista($("#s6azul"), "--azul", [[86, 86, 0, 0.02], [86, 89, 0.02, 1, SO]]);
   pista([solapa6, forro6, $(".sobre--delante .sobre__sello-pos", s6)], "--solapa6", [[90, 94, 0, 1, BI]]);
   pista($("#s6col"), "--sube6", [[91, 96, 0, 1, ML]]);
   pista([forro6, cuerpo6], "--cae6", [[93, 96, 0, 1, CA]]);
@@ -390,12 +404,12 @@
   var pisadas = $$(".pisada", s3).map(function (el) { return { el: el, u: parseFloat(el.dataset.u), ult: null }; });
   var ultTu = null;
   function pintarRuta(p) {
-    var u = limitar((p - 0.40) / 0.12, 0, 1);
+    var u = limitar((p - 0.38) / 0.14, 0, 1);
     var pt = puntoRuta(u * largoRuta);
     var clave = Math.round(pt[0] * 10) + "," + Math.round(pt[1] * 10);
     if (clave !== ultTu) { ultTu = clave; tu.style.setProperty("--tx", pt[0].toFixed(1)); tu.style.setProperty("--ty", pt[1].toFixed(1)); }
     pisadas.forEach(function (f) {
-      var nace = 0.40 + 0.12 * f.u;
+      var nace = 0.38 + 0.14 * f.u;
       var h = Math.round(ML(limitar((p - nace) / 0.006, 0, 1)) * 1000) / 1000;
       if (h !== f.ult) { f.ult = h; f.el.style.setProperty("--h", h); }
     });
@@ -408,7 +422,7 @@
   golpe(8, function (anim) {
     s2.classList.add("sello-fuera");
     if (!anim) return;
-    var dx = E * (movil ? 0.38 : 0.6), dy = E * (movil ? 0.24 : 0.14);
+    var dx = E * 0.38, dy = E * 0.24;
     animar(selloS2, [
       { transform: "none", easing: ease("aplastar") },
       { transform: "scale(1.06, 0.9)", offset: 0.12, easing: ease("out") },
@@ -430,9 +444,11 @@
   /* Brújula: llegada por scroll o con el ratón */
   var llegado = false, jugando = false;
   var s4vivo = $("#s4vivo");
-  function llegar(porRaton, anim) {
+  function llegar(porRaton, anim, conBoton) {
     if (llegado) return;
     llegado = true;
+    ultCifra = 0; odoCifra.poner(0);
+    var conFoco = document.activeElement === acercarse;
     s4.classList.add("llegado");
     $(".frase__a", s4).setAttribute("aria-hidden", "true");
     $(".frase__b", s4).removeAttribute("aria-hidden");
@@ -443,13 +459,14 @@
       animar($("#brujula"), [{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }], dur("rebote-corto"), ease("aplastar"));
       animar($(".frase__b", s4), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], dur("rebote"), ease("muelle"));
     }
-    if (porRaton) {
-      animar($("#caliente"), [{ opacity: 0.8, transform: "translate(" + hot.x + "px, " + hot.y + "px) scale(0.6)" }, { opacity: 0, transform: "translate(" + hot.x + "px, " + hot.y + "px) scale(1.4)" }], dur("onda"), ease("out"));
-      otraVez.classList.add("ve");
-    }
+    if (porRaton) animar($("#caliente"), [{ opacity: 0.8, transform: "translate(" + hot.x + "px, " + hot.y + "px) scale(0.6)" }, { opacity: 0, transform: "translate(" + hot.x + "px, " + hot.y + "px) scale(1.4)" }], dur("onda"), ease("out"));
+    /* «Otra vez» sale al llegar jugando (ratón, dedo o teclado); si el foco estaba en «Acercarse», pasa a «Otra vez» */
+    if (porRaton || conBoton || conFoco) otraVez.classList.add("ve");
+    if (conFoco) otraVez.focus({ preventScroll: true });
   }
   function quitarLlegada() {
     llegado = false;
+    pasos = null; avisoUlt = null;
     s4.classList.remove("llegado");
     $(".frase__a", s4).removeAttribute("aria-hidden");
     $(".frase__b", s4).setAttribute("aria-hidden", "true");
@@ -473,11 +490,10 @@
   golpe(74.4, function (anim) { s5.classList.add("taza-b"); caerTaza($("#tazaB"), anim); }, function () { s5.classList.remove("taza-b"); cancelar($("#tazaB")); });
   golpe(84, function (anim) {
     s5.classList.add("caras", "fin");
-    finCafe.inert = false;
     if (anim) $$(".poso__cara", s5).forEach(function (c, i) {
       animar(c, [{ opacity: 0, transform: (i ? "" : "rotate(180deg) ") + "scale(0.55)" }, { opacity: 1, transform: i ? "none" : "rotate(180deg)" }], dur("rebote"), ease("muelle"), { delay: i * 120, fill: "backwards" });
     });
-  }, function () { s5.classList.remove("caras", "fin"); finCafe.inert = true; $$(".poso__cara", s5).forEach(cancelar); });
+  }, function () { s5.classList.remove("caras", "fin"); $$(".poso__cara", s5).forEach(cancelar); });
   golpe(84.6, function (anim) {
     if (!anim) return;
     var m = movil ? 6 : 8.5;
@@ -494,7 +510,7 @@
 
   /* Ficha */
   var s6vivo = $("#s6vivo");
-  golpe(89, function (anim) {
+  golpe(87.5, function (anim) {
     s6.classList.add("sobre6");
     if (!anim) return;
     animar($("#s6caja"), [
@@ -509,6 +525,7 @@
 
   function ocultarIdentidad() {
     nombreVisible = false;
+    s6vivo.textContent = "";
     $("#fNombre").textContent = "";
     ficha.inert = true;
     ficha.setAttribute("aria-hidden", "true");
@@ -591,32 +608,41 @@
     aguja.style.setProperty("--ag", ang.toFixed(1));
     $("svg", raton).style.setProperty("--ra", ang.toFixed(1) + "deg");
     var dist = Math.hypot(hot.x - mx, hot.y - my);
-    var m = llegado ? 0 : Math.round(40 * dist / dmax);
-    odoCifra.poner(m);
-    var cubo = Math.floor(m / 5);
-    if (!llegado && cubo !== avisoUlt) { avisoUlt = cubo; s4vivo.textContent = d("metros", { n: cubo * 5 }); }
     if (dist < 32 && !llegado) llegar(true, true);
+    var m = llegado ? 0 : Math.max(1, Math.round(40 * dist / dmax));
+    ultCifra = m; odoCifra.poner(m);
+    avisarMetros(m);
+  }
+  /* Aviso para lectores: solo en tramos de 5 m (redondeando hacia arriba) y nunca «0 m»: la llegada dice «Aquí.» */
+  function avisarMetros(m) {
+    var cubo = Math.ceil(m / 5);
+    if (llegado || !cubo || cubo === avisoUlt) return;
+    avisoUlt = cubo; s4vivo.textContent = d("metros", { n: cubo * 5 });
   }
   function empezarJuego() {
     jugando = true;
+    pasos = null;
     if (!hot) elegirHot();
     raton.classList.add("ve");
+    escenario.classList.add("jugando");
     pulso();
   }
-  function dejarJuego() {
+  function dejarJuego(desdePintar) {
     if (!jugando) return;
     jugando = false;
     clearTimeout(pulsoT);
     raton.classList.remove("ve");
+    escenario.classList.remove("jugando");
     aguja.classList.add("vuelve");
     pistaAguja.ult = null;
     ultCifra = null;
-    pintar(pv);
+    if (!desdePintar) pintar(pv);
     setTimeout(function () { aguja.classList.remove("vuelve"); }, dur("rebote") + 40);
   }
   if (conRaton) {
     escenario.addEventListener("pointermove", function (e) {
       if (e.pointerType && e.pointerType !== "mouse") return;
+      if (e.target === acercarse) return;
       if (pv < 0.58 || pv > 0.72) { dejarJuego(); return; }
       mx = e.clientX; my = e.clientY;
       if (!jugando) empezarJuego();
@@ -624,15 +650,30 @@
     });
     escenario.addEventListener("pointerleave", dejarJuego);
   }
+  /* Acercarse: para dedo y teclado. Parte de los metros que se ven y acerca 5 m por pulsación; en 0, llegada */
+  var acercarse = $("#acercarse"), pasos = null;
+  acercarse.addEventListener("click", function () {
+    if (llegado) return;
+    dejarJuego();
+    pasos = Math.max(0, Math.ceil((ultCifra || 0) / 5) * 5 - 5);
+    ultCifra = pasos; odoCifra.poner(pasos);
+    animar($("#s4aro"), [{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], dur("rebote-corto"), ease("muelle"));
+    if (pasos === 0) llegar(false, true, true);
+    else avisarMetros(pasos);
+  });
   otraVez.addEventListener("click", function () {
+    var conFoco = document.activeElement === otraVez;
     quitarLlegada();
+    if (conFoco) acercarse.focus({ preventScroll: true });
     elegirHot();
     avisoUlt = null;
+    s4vivo.textContent = "";
     if (jugando) { pulso(); moverRaton(); }
+    else { pistaAguja.ult = null; pintar(pv); }
   });
 
   /* ── Medir: solo al cargar, al cambiar de tamaño y con las fuentes ── */
-  var inicio = 0, largo = 1, pieTop = Infinity;
+  var inicio = 0, largo = 1, pieTop = Infinity, umbralAzul = 0.6;
   function rel(el, er) { var r = el.getBoundingClientRect(); return { x: r.left - er.left, y: r.top - er.top, w: r.width, h: r.height }; }
   function medir() {
     var rr = recorrido.getBoundingClientRect();
@@ -647,12 +688,18 @@
     var objH = sobre1.parentElement.clientHeight;
     var s1v = Math.max(1, Math.min(600, W - 48, objH * 0.9 / 0.643) / E);
     escenario.style.setProperty("--s1", s1v.toFixed(4));
+    /* El sobre cerrado va al centro de la pantalla, sin subir por encima del titular */
+    var obj1 = sobre1.parentElement, h1 = $(".frase", s1);
+    var alto1 = E * 0.643 * s1v, centro1 = obj1.offsetTop + obj1.offsetHeight / 2;
+    var s1y = Math.min(0, Math.max(window.innerHeight / 2 - centro1, h1.offsetTop + h1.offsetHeight + 16 + alto1 / 2 - centro1));
+    escenario.style.setProperty("--s1y", s1y.toFixed(1) + "px");
 
     /* Escena 3: la tarjeta empieza donde acaba la carta del sobre (centro del hueco), al tamaño de la carta */
     var hueco3 = rel($("#s3hueco"), er), obj3 = rel($("#s3hueco").parentElement, er);
     var C = $("#s2carta").offsetWidth, C3 = $("#s3hueco").offsetWidth;
     escenario.style.setProperty("--d3", ((obj3.y + obj3.h / 2) - (hueco3.y + hueco3.h / 2)).toFixed(1) + "px");
-    escenario.style.setProperty("--s3a", (C / C3).toFixed(4));
+    /* La carta acaba la escena 2 un 22 % más grande: la tarjeta arranca a ese tamaño */
+    escenario.style.setProperty("--s3a", (C * 1.22 / C3).toFixed(4));
     escenario.style.setProperty("--s3b", (C3 / C).toFixed(4));
     $("#s3noche").style.setProperty("--pin-x", (hueco3.x + hueco3.w * 0.71667).toFixed(1) + "px");
     $("#s3noche").style.setProperty("--pin-y", (hueco3.y + hueco3.h * 0.24286).toFixed(1) + "px");
@@ -663,7 +710,9 @@
     escenario.style.setProperty("--d45y", ((h5.y + h5.h / 2) - (h4.y + h4.h / 2)).toFixed(1) + "px");
     escenario.style.setProperty("--r45", (h5.w / h4.w).toFixed(4));
     centroDisco = { x: h4.x + h4.w / 2, y: h4.y + h4.h / 2 };
-    zonas = [rel($(".frase", s4), er), rel($("#s4cifra"), er), rel($(".bar__raton", s4), er), rel(otraVez, er), { x: 0, y: 0, w: W, h: 90 }];
+    /* El disco azul (radio 100vmax por su escala) tapa las esquinas de la cabecera a partir de esta escala */
+    umbralAzul = Math.hypot(W / 2, window.innerHeight / 2 - 8) / Math.max(W, window.innerHeight);
+    zonas = [rel($(".frase", s4), er), rel($("#s4cifra"), er), rel(otraVez, er), rel($("#acercarse"), er), { x: 0, y: 0, w: W, h: 90 }];
 
     /* Escena 6: la ficha empieza dentro del sobre, con su borde de arriba un 5 % por debajo del borde del sobre */
     var caja = $("#s6caja"), col = $("#s6col");
@@ -677,14 +726,19 @@
   }
 
   /* ── Bucle ───────────────────────────────────────────────── */
-  var pObjetivo = 0, pv = 0, tPrev = 0, corriendo = false, primera = true, ultCifra = null, ultMin = null, clara = null;
+  var pObjetivo = 0, pv = 0, tPrev = 0, corriendo = false, primera = true, ultCifra = null, ultMin = null, clara = null, fuera = null;
   function leerP() { return limitar((window.scrollY - inicio) / largo, 0, 1); }
   function pintarCabecera(p) {
-    var c = (p >= 0.57 && p < 0.88) || window.scrollY + 36 >= pieTop;
+    /* Texto claro solo sobre noche: desde que el fondo noche está entero hasta que el disco azul tapa la cabecera */
+    var c = (p >= 0.58 && (p < 0.86 || (pistaAzul.ult || 0) < umbralAzul)) || window.scrollY + 36 >= pieTop;
     if (c !== clara) { clara = c; cabecera.classList.toggle("clara", c); }
+    var f = window.scrollY > inicio + largo + 40;
+    if (f !== fuera) { fuera = f; cabecera.classList.toggle("fuera", f); }
   }
   function pintar(p, forzar) {
     var i, s;
+    if (p < 0.58 || p > 0.72) { if (jugando) dejarJuego(true); if (pasos != null) { pasos = null; avisoUlt = null; } }
+    if (p < 0.575 && llegado) quitarLlegada();
     for (i = 0; i < pistas.length; i++) {
       s = pistas[i];
       if (s.cond && !s.cond()) continue;
@@ -696,16 +750,19 @@
       if (w[3] !== ve) { w[3] = ve; w[0].classList.toggle("ve", ve); }
     }
     pintarRuta(p);
-    if (!jugando) {
-      var c = Math.max(0, Math.round(12 * (1 - ML(limitar((p - 0.60) / 0.09, 0, 1)))));
-      if (c !== ultCifra) { ultCifra = c; odoCifra.poner(c); }
-    }
     var m = Math.round(60 * limitar((p - 0.75) / 0.09, 0, 1));
     if (m !== ultMin) { ultMin = m; odoMin.poner(m); }
     for (i = 0; i < golpes.length; i++) {
       var g = golpes[i], lado = p >= g.u;
       if (g.lado === null) { g.lado = lado; if (lado) g.abajo(false); continue; }
       if (lado !== g.lado) { g.lado = lado; if (lado) g.abajo(!primera); else g.arriba(); }
+    }
+    /* Después de los golpes, para que la cifra ya sepa si se ha llegado en este mismo frame */
+    if (!jugando) {
+      /* Baja sin pasarse hasta 1 m; el 0 solo sale con la llegada, a la vez que «Aquí» */
+      var c = llegado ? 0 : Math.max(1, Math.ceil(12 * (1 - SO(limitar((p - 0.60) / 0.09, 0, 1)))));
+      if (pasos != null) c = Math.min(c, pasos);
+      if (c !== ultCifra) { ultCifra = c; odoCifra.poner(c); }
     }
     pintarCabecera(p);
   }
@@ -728,7 +785,6 @@
   }
 
   /* ── Arranque ────────────────────────────────────────────── */
-  finCafe.inert = true;
   ocultarIdentidad();
   $(".frase__b", s4).setAttribute("aria-hidden", "true");
   s4.classList.remove("llegado");
@@ -743,6 +799,15 @@
   window.addEventListener("resize", function () { clearTimeout(tMedir); tMedir = setTimeout(medir, 150); });
   window.addEventListener("load", medir);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(medir);
+
+  /* Teclado y lector: los controles del recorrido siempre se pueden alcanzar; al enfocarlos, el scroll va a su escena */
+  escenario.addEventListener("focusin", function (e) {
+    var sc = e.target.closest && e.target.closest(".escena");
+    if (!sc || sc.classList.contains("ve") || FOCO[sc.dataset.escena] == null) return;
+    window.scrollTo({ top: inicio + FOCO[sc.dataset.escena] * largo + 2, behavior: "auto" });
+    /* Corte directo, sin repasar las escenas de en medio: el foco no se queda sobre algo invisible */
+    pObjetivo = leerP(); pv = pObjetivo; pintar(pv);
+  });
 
   finCafe.addEventListener("click", function (e) {
     e.preventDefault();
@@ -767,7 +832,7 @@
         { transform: "perspective(1200px) rotateX(-12deg)", offset: 0.54, easing: ease("caida") },
         { transform: "perspective(1200px) rotateX(0deg)" }
       ], dur("rebote") + dur("caida"));
-    }, 2400);
+    }, 1600);
   }
 
   window.kithEstado = function () { return { pv: pv, p: pObjetivo, inicio: inicio, largo: largo, llegado: llegado, jugando: jugando, hot: hot, actual: actual }; };

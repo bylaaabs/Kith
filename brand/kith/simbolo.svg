@@ -1,17 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" class="k-poso" data-estado="lleno" role="img" aria-labelledby="t d">
   <title id="t">Poso, el símbolo de Kith</title>
   <desc id="d">Una taza de café vista desde arriba. La cara de quien te espera está en el fondo y solo se ve cuando se acaba el café.</desc>
-  <!-- Grupos con id para animar (ver tokens.css, bloque "Poso animado"):
+  <!-- Construcción (afinado 12 dic): plato r 55 con trazo 5, taza r 36 con aro de 6, café r 27, asa de 96 a 102 con trazo 12.
+       Regla de grosores: aro y plato del mismo orden (6 y 5); el asa es el doble del aro. El asa acaba en x 108 y deja 4.5 de aire
+       con el plato, para que en pequeño no se funda con él. Sin brillo: el café es un disco noche liso.
+       Grupos con id para animar (ver tokens.css, bloque "Poso animado"):
        plato y taza no se mueven; cafe se escala desde el centro (60 60) en tres sorbos;
        cara asoma con muelle cuando el café llega a 0; ojos parpadean (scaleY). -->
   <style>
     #cafe, #cara, #ojos { transform-box: fill-box; transform-origin: center; }
   </style>
   <g id="plato">
-    <circle cx="60" cy="60" r="53" fill="none" stroke="#03192E" stroke-width="4"/>
+    <circle cx="60" cy="60" r="55" fill="none" stroke="#03192E" stroke-width="5"/>
   </g>
   <g id="taza">
-    <path d="M95 60H105" fill="none" stroke="#03192E" stroke-width="11" stroke-linecap="round"/>
+    <path d="M96 60H102" fill="none" stroke="#03192E" stroke-width="12" stroke-linecap="round"/>
     <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#03192E" stroke-width="6"/>
   </g>
   <!-- Cara en el fondo (tapada por el café en reposo) -->
@@ -19,9 +22,8 @@
     <g id="ojos" class="k-poso__ojos"><path d="M51 53v4"/><path d="M69 53v4"/></g>
     <path id="boca" d="M51 65c5 5 13 5 18 0"/>
   </g>
-  <!-- Café y brillo de la crema: un solo grupo, se escala entero -->
+  <!-- Café: un disco, se escala entero -->
   <g id="cafe" class="k-poso__cafe">
     <circle cx="60" cy="60" r="27" fill="#03192E"/>
-    <path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
   </g>
 </svg>
