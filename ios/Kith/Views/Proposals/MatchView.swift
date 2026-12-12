@@ -1,14 +1,25 @@
 import SwiftUI
 
-/// Pantalla completa de match: los dos círculos del logo se juntan. Lleva directo a elegir sitio y hora.
+/// Pantalla completa de match: los dos círculos del logo se juntan. Kith ya trae sitio y hora:
+/// Aceptar los confirma por tu parte y Cambiar abre el selector de siempre.
 struct MatchView: View {
     let propuesta: Propuesta
+    /// Abre la quedada (después de aceptar, o si aún no hay propuesta de Kith).
     let onElegir: () -> Void
+    var onCambiar: (() -> Void)?
     let onCerrar: () -> Void
 
+    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var juntos = false
     @State private var texto = false
+    @State private var quedada: Quedada?
+    @State private var ocupado = false
+
+    private var propuestaKith: Quedada? {
+        guard let q = quedada, q.estado == .propuesta, q.propuestaPorKith else { return nil }
+        return q
+    }
 
     var body: some View {
         VStack(spacing: 28) {
@@ -24,14 +35,19 @@ struct MatchView: View {
                     .offset(x: juntos ? 38 : 170)
                     .blendMode(.screen)
             }
-            .frame(height: 150)
+            .scaleEffect(propuestaKith == nil ? 1 : 0.6)
+            .frame(height: propuestaKith == nil ? 150 : 90)
             .accessibilityHidden(true)
 
             VStack(spacing: 10) {
                 Text("¡Os queréis conocer los dos!")
-                    .font(.largeTitle.weight(.bold))
+                    .font(propuestaKith == nil ? .largeTitle.weight(.bold) : .title.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
-                Text("\(propuesta.otro.rol) también ha dicho que sí. Os veis en persona y, al juntar los iPhone, sabréis quiénes sois.")
+                Text(propuestaKith == nil
+                     ? "\(propuesta.otro.rol) también ha dicho que sí. Os veis en persona y, al juntar los iPhone, sabréis quiénes sois."
+                     : "\(propuesta.otro.rol) también ha dicho que sí. Al juntar los iPhone sabréis quiénes sois.")
+                    .fixedSize(horizontal: false, vertical: true)
                     .font(.body)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
@@ -40,8 +56,16 @@ struct MatchView: View {
             .offset(y: texto || reduceMotion ? 0 : 16)
             Spacer()
             VStack(spacing: 12) {
-                Button("Elegir sitio y hora", systemImage: "mappin.and.ellipse", action: onElegir)
-                    .buttonStyle(.kithPrimary)
+                if let q = propuestaKith {
+                    PropuestaKithCard(quedada: q, ocupado: ocupado, alturaMapa: 96, onAceptar: { Task { await aceptar(q) } },
+                                      onCambiar: onCambiar ?? onElegir)
+                    if q.yoAcepto == true {
+                        Button("Ver la quedada", action: onElegir).buttonStyle(.kithPrimary)
+                    }
+                } else {
+                    Button("Elegir sitio y hora", systemImage: "mappin.and.ellipse", action: onElegir)
+                        .buttonStyle(.kithPrimary)
+                }
                 Button("Luego", action: onCerrar)
                     .font(.headline)
                     .foregroundStyle(Theme.textSecondary)
@@ -57,6 +81,11 @@ struct MatchView: View {
                 .ignoresSafeArea()
         }
         .sensoryFeedback(.success, trigger: juntos)
+        .animation(.smooth, value: quedada)
+        .task {
+            guard let id = propuesta.quedadaId else { return }
+            quedada = await app.intentar(silencioso: true) { try await $0.quedada(id: id) }
+        }
         .onAppear {
             if reduceMotion {
                 juntos = true
@@ -66,6 +95,15 @@ struct MatchView: View {
                 withAnimation(.smooth(duration: 0.5).delay(0.75)) { texto = true }
             }
         }
+    }
+
+    private func aceptar(_ q: Quedada) async {
+        ocupado = true
+        defer { ocupado = false }
+        guard let nueva = await app.intentar(sinFallbackDemo: true, { try await $0.confirmar(quedada: q.id) }) else { return }
+        quedada = nueva
+        // Confirmada (el otro ya había aceptado): a la quedada, donde está "Añadir al Calendario".
+        if nueva.estado == .confirmada { onElegir() }
     }
 }
 

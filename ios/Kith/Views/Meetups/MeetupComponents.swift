@@ -337,12 +337,15 @@ struct QuedadaHero: View {
         case .eligiendo:
             Button("Elegir sitio y hora", systemImage: "mappin.and.ellipse", action: onAbrir)
                 .buttonStyle(.kithPrimary)
-        case .propuesta where quedada.propuestaPorMi == true:
+        case .propuesta where quedada.propuestaPorMi == true || quedada.yoAcepto == true:
             Label("Esperando a que confirme", systemImage: "hourglass")
                 .font(.headline)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                 .background(Theme.surface2, in: .capsule)
+        case .propuesta where quedada.propuestaPorKith:
+            Button("Kith os propone sitio y hora", systemImage: "sparkles", action: onAbrir)
+                .buttonStyle(.kithPrimary)
         case .propuesta:
             Button("Te propone sitio y hora: revisar", systemImage: "hand.point.right", action: onAbrir)
                 .buttonStyle(.kithPrimary)
@@ -426,6 +429,9 @@ struct QuedadaFila: View {
     private var detalle: String {
         switch quedada.estado {
         case .eligiendo: "Elegid sitio y hora"
+        case .propuesta where quedada.propuestaPorKith:
+            quedada.yoAcepto == true ? "Has aceptado · falta la otra persona"
+                : "Kith os propone " + ([Formato.diaYHora(quedada.hora), quedada.local.map { "en \($0.nombre)" }].compactMap { $0 }.joined(separator: " "))
         case .propuesta: quedada.propuestaPorMi == true ? "Esperando a que confirme" : "Te ha propuesto sitio y hora"
         case .confirmada, .llegado:
             [quedada.local?.nombre, Formato.cuando(quedada.hora)].compactMap { $0 }.joined(separator: " · ")
