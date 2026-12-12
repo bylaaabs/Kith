@@ -313,6 +313,12 @@ export async function crearApp(o: Opciones = {}) {
   // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
   const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
 
+  // El otro ya pulsó "Estamos juntos" (o su iPhone notó el tap) y espera el tuyo dentro de la ventana.
+  const otroTapReciente = (otro: string, yo: string) => {
+    const f = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
+    return !!f && ahora() - f.en < cfg.ventanaTap;
+  };
+
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
     const yoLlego = !!(soyA ? x.llegado_a : x.llegado_b), otroLlego = !!(soyA ? x.llegado_b : x.llegado_a);
@@ -328,6 +334,7 @@ export async function crearApp(o: Opciones = {}) {
       ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
+      ...(otroTapReciente(otro, yo) ? { otro_tap: true } : {}),
       a_ciegas: !esDirecta(x),
       pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
     };
@@ -522,9 +529,34 @@ export async function crearApp(o: Opciones = {}) {
   const juntosEnEvento = (yo: string, otro: string) => !!q(`SELECT 1 FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
     JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro);
 
+  // Demo con un solo iPhone en un evento (DEMO=1 o KIT_AGITA=1): sin el otro iPhone, el tap de "alguien cerca"
+  // conecta con una persona del kit que también está dentro, como el agitar. En modo real no existe.
+  function tapCerca(yo: string) {
+    if (!cfg.kitAgita) falla(400, "Aún no veo el otro iPhone. Acercaos un poco más.");
+    const ev = q(`SELECT e.id FROM eventos e JOIN checkins c ON c.evento = e.id AND c.usuario = ? WHERE e.actual = 1`).get(yo) as Fila | undefined;
+    if (!ev) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
+    const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(ev!.id, yo) as Fila[])
+      .map((r) => r.usuario as string)
+      .filter((id) => esAuto(id) && compartenComunidad(db, yo, id)
+        && !q("SELECT 1 FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(yo, id, id, yo));
+    const kit = kits[Math.floor(Math.random() * kits.length)];
+    if (!kit) falla(404, "Ya conoces a todo el que está en el evento.");
+    return { estado: "conectados", conexion: verConexion(conectar(yo, kit), yo) };
+  }
+
   function tap(yo: string, con: string) {
+    if (con === "cerca") return tapCerca(yo);
     let otro = con;
-    if (con?.startsWith("Q")) otro = otroDe(quedadaDe(con, yo), yo); // sin Multipeer (persona del kit): el id de la quedada
+    if (con?.startsWith("Q")) { // sin Multipeer (persona del kit) o en cualquier quedada: el id de la quedada
+      const x = quedadaDe(con, yo);
+      otro = otroDe(x, yo);
+      if (x.estado === "cancelada") falla(409, "Esta quedada se ha cancelado.");
+      // Ya conectados (el otro iPhone lo confirmó o se reabre la pantalla): se devuelve la conexión de siempre.
+      const hecha = x.estado === "conectados"
+        ? q("SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?) LIMIT 1").get(yo, otro, otro, yo) as Fila | undefined
+        : undefined;
+      if (hecha) return { estado: "conectados", conexion: verConexion(hecha, yo) };
+    }
     if (!otro || otro === yo || !usuario(otro)) falla(400, "No sé con quién has hecho tap.");
     const t = ahora();
     const mem = conectadosEn.get(clavePar(yo, otro));
@@ -836,11 +868,12 @@ export async function crearApp(o: Opciones = {}) {
       return verConexion(q("SELECT * FROM conexiones WHERE id = ?").get(c!.id) as Fila, yo);
     }],
 
-    ["GET", /^\/api\/eventos\/actual$/, () => {
+    ["GET", /^\/api\/eventos\/actual$/, ({ yo }) => {
       const e = q("SELECT * FROM eventos WHERE actual = 1 LIMIT 1").get() as Fila | undefined;
       if (!e) return null;
       const n = (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(e.id) as Fila).n;
-      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n, lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M };
+      const dentro = !!q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(e.id, yo);
+      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n, dentro, lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M };
     }],
 
     ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, params }) => {

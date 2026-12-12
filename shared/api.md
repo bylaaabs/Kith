@@ -55,6 +55,7 @@ type Quedada = {
   estado: "eligiendo" | "propuesta" | "confirmada" | "llegado" | "conectados" | "cancelada"
   yo_llegado: boolean, otro_llegado: boolean
   otro_ni_token?: string              // base64 del NIDiscoveryToken del otro, solo cuando los dos han llegado
+  otro_tap?: true                     // el otro ya ha hecho tap ("Estamos juntos") y espera el tuyo (ventana de 30 s)
   a_ciegas: boolean                   // v1.4: por defecto true; false en las quedadas directas de una presentación (la otra persona ya se ve)
   pregunta: string
 }
@@ -111,10 +112,10 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/quedadas/:id/confirmar` | | `Quedada`. Si `propuesta_por = "kith"`, marca `yo_acepto` y pasa a `confirmada` cuando han aceptado los dos. Si la propuso una persona, la confirma la otra (409 si la confirma quien la propuso) |
 | `POST /api/quedadas/:id/llegado` | `{ ni_token?: string }` | `Quedada` |
 | `POST /api/quedadas/:id/cancelar` | | `Quedada` con `estado: "cancelada"`. La puede cancelar cualquiera de los dos mientras no estén `conectados` (409 si ya lo están). Los dos ven solo "cancelada": no se dice quién, y se borran llegadas y tokens de NearbyInteraction. Cancelar otra vez es inocuo. La propuesta sigue en `match`, pero el par puede volver a quedar con otro match |
-| `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada |
+| `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada. Con el id de una quedada `cancelada` responde 409; con una ya `conectados` devuelve `conectados` con la conexión del par (al reabrir la pantalla). `con: "cerca"` (encuentro sin el otro iPhone): solo con `DEMO=1` o `KIT_AGITA=1` y con check-in en el evento actual, conecta con una persona del kit que está dentro (sin demo, 400) |
 | `GET /api/red` | | `Conexion[]` |
 | `POST /api/conexiones/:id/valoracion` | `{ servido: boolean }` | `Conexion` |
-| `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes, lat, lon, radio_m }` o `null` (geocerca del evento: centro y radio en metros) |
+| `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes, dentro, lat, lon, radio_m }` (`dentro`: has hecho check-in) o `null` (geocerca del evento: centro y radio en metros) |
 | `POST /api/eventos/:id/checkin` | | `{ ok }` |
 | `GET /api/eventos/:id/sala` | | `{ propuestas: Propuesta[] }` (quién te conviene en la sala, a ciegas) |
 | `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s (la propuesta trae `quedada_id`: el tap va en modo quedada). El servidor espera hasta 6 s a que llegue el otro y otros 6 s a la propuesta (timeout del cliente: 16 s). Si nadie llega devuelve `{}` y cierra el agitado: uno que llegue después no se empareja con él. Solo con `DEMO=1` (o `KIT_AGITA=1`) empareja con alguien del kit si no agita nadie más |
