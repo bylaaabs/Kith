@@ -142,8 +142,8 @@ struct MeetupDetailView: View {
     }
 
     private func proposeTitle(_ q: Quedada) -> String {
-        guard let local = q.locales.first(where: { $0.id == localId }), let hora else { return "Proponer sitio y hora" }
-        return "Proponer \(local.nombre) · \(Formato.cuando(hora) ?? Formato.hora(hora))"
+        guard q.locales.contains(where: { $0.id == localId }), let hora else { return "Proponer sitio y hora" }
+        return "Proponer · \(Formato.cuando(hora) ?? Formato.hora(hora))"
     }
 
     // MARK: - Confirmada y en el sitio
