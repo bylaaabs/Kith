@@ -95,8 +95,8 @@ export function abrirDB(ruta: string): DB {
   db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', ?, ?, 1)").run(NOVA_HOUSE.lat, NOVA_HOUSE.lon);
   // BD sembrada con las coordenadas aproximadas: el evento y los locales pasan a las comprobadas (la ruta lleva a la puerta).
   db.prepare("UPDATE eventos SET lat = ?, lon = ? WHERE id = 'E001' AND lat = 40.459 AND lon = -3.7").run(NOVA_HOUSE.lat, NOVA_HOUSE.lon);
-  const fijaL = db.prepare("UPDATE locales SET nombre = ?, barrio = ?, lat = ?, lon = ? WHERE id = ?");
-  for (const l of LOCALES) fijaL.run(l.nombre, l.barrio, l.lat, l.lon, l.id);
+  const fijaL = db.prepare("UPDATE locales SET nombre = ?, barrio = ?, lat = ?, lon = ?, oferta = ? WHERE id = ?");
+  for (const l of LOCALES) fijaL.run(l.nombre, l.barrio, l.lat, l.lon, l.oferta ?? null, l.id);
   if (!db.prepare("SELECT 1 FROM checkins WHERE evento = 'E001' LIMIT 1").get()) {
     const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
     for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());

@@ -390,7 +390,7 @@ struct QuedadaHero: View {
                         Text(local.barrio).font(.kithTexto(13, .medium)).foregroundStyle(Theme.pizarra).lineLimit(1)
                     }
                 }
-                if let oferta = local.oferta, !oferta.isEmpty, quedada.estado != .conectados, quedada.estado != .cancelada {
+                if let oferta = local.ventajaKith, quedada.estado != .conectados, quedada.estado != .cancelada {
                     ChipVentaja(oferta: oferta).padding(.vertical, 6)
                 }
             }
