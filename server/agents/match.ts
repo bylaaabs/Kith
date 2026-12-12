@@ -7,7 +7,7 @@ import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
 import type { Candidato } from "./preseleccion.ts";
 
 export { MODELO } from "./comun.ts";
-import { MODELO } from "./comun.ts";
+import { MODELO, conPresupuesto } from "./comun.ts";
 
 const Cita = z.object({
   persona_id: z.string(),
@@ -63,13 +63,13 @@ export async function emparejar(quien: Persona, candidatos: Candidato[], cliente
   if (candidatos.length === 0) return [];
   const usuario = `QUIEN BUSCA:\n${ficha(quien)}\n\nCANDIDATOS:\n${candidatos.map((c) => ficha(c.persona, c.pistas)).join("\n\n")}`;
 
-  const respuesta = await cliente.messages.parse({
+  const respuesta = await conPresupuesto("emparejar_v0", () => cliente.messages.parse({
     model: MODELO,
     max_tokens: 16000,
     output_config: { effort: "medium", format: zodOutputFormat(Respuesta) },
     system: SISTEMA,
     messages: [{ role: "user", content: usuario }],
-  });
+  }));
 
   if (respuesta.stop_reason === "refusal") throw new Error(`Claude rechazó la petición (${respuesta.stop_details?.category ?? "sin categoría"})`);
   if (!respuesta.parsed_output) throw new Error(`Respuesta sin JSON válido (stop_reason: ${respuesta.stop_reason})`);
@@ -224,6 +224,7 @@ Recibes dos perfiles anónimos, A y B. Evalúa en cada sentido:
 - pregunta: lo primero que A puede preguntarle a B al sentarse, específica de los dos y que cumpla lo que B pide para contestar (p25_que_te_hace_contestar).
 - citas: LITERALES, copiadas carácter a carácter (4-20 palabras): al menos una de A y una de B, con el campo exacto.
 Prohibido antes del encuentro: nombres de personas y nombres de empresas, en cualquier texto. Sé honesto: si a un lado no le aporta, pon 1-2.
+Los porqués y la pregunta los lee la persona en la app: nunca escribas "A" ni "B"; habla de tú y llama al otro "esta persona" o por su rol ("una PM senior de pagos"). Empieza por lo que sí aporta; si no es exactamente lo que busca, dilo al final y en pocas palabras.
 Escribe en español neutro, sin adjetivos vacíos.`;
 
 function fichaAnonima(p: Persona): string {
@@ -233,13 +234,13 @@ function fichaAnonima(p: Persona): string {
 }
 
 async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) {
-  const r = await cliente.messages.parse({
+  const r = await conPresupuesto("explicar", () => cliente.messages.parse({
     model: MODELO,
     max_tokens: 3000,
     output_config: { effort: "low", format: zodOutputFormat(SalidaPar) },
     system: SISTEMA_PAR,
     messages: [{ role: "user", content: `PERSONA A:\n${fichaAnonima(A.persona)}\n\nPERSONA B:\n${fichaAnonima(B.persona)}\n\nCoincidencias que ve el motor: ${pistas}` }],
-  });
+  }));
   if (!r.parsed_output) throw new Error(`Sin JSON (stop_reason: ${r.stop_reason})`);
   const o = r.parsed_output;
   const citas = o.citas.map((c) => ({ persona_id: c.de === "A" ? A.persona.id : B.persona.id, campo: c.campo, texto: c.texto }));

@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { CAMPOS_CITABLES, type CampoCitable, type Persona } from "./personas.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, MODELO } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, MODELO } from "./comun.ts";
 
 type Def = {
   nombre: string;
@@ -197,13 +197,13 @@ const LISTA = ETIQUETAS.map((e) => `- ${e}: ${nombreEtiqueta(e)}`).join("\n");
 
 export async function etiquetarClaude(p: Persona, cliente = new Anthropic()): Promise<Etiquetas> {
   const ficha = CAMPOS_CITABLES.filter((c) => p.campos[c]).map((c) => `${c}: ${p.campos[c]}`).join("\n");
-  const r = await cliente.messages.parse({
+  const r = await conPresupuesto("etiquetar", () => cliente.messages.parse({
     model: MODELO,
     max_tokens: 4000,
     output_config: { effort: "low", format: zodOutputFormat(SalidaZ) },
     system: `${SISTEMA}\n\nTAXONOMÍA:\n${LISTA}`,
     messages: [{ role: "user", content: `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector}\n${ficha}` }],
-  });
+  }));
   if (!r.parsed_output) throw new Error(`Etiquetado sin JSON (stop_reason: ${r.stop_reason})`);
   const convertir = (xs: z.infer<typeof ItemZ>[]): Item[] => xs.map((x) => {
     const literal = normalizarTexto(p.campos[x.campo] ?? "").includes(normalizarTexto(x.texto.trim()).replace(/[.,;:]+$/, ""));

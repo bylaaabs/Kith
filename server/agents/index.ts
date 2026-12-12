@@ -8,7 +8,7 @@ import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type E
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, esDemo, MODELO } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, esDemo, MODELO } from "./comun.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
 export { CONFIG, esDemo };
@@ -250,13 +250,13 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
   try {
     const contexto = perfilNova ? `Perfil importado de Nova: ${JSON.stringify({ rol: perfilNova.rol, nivel: perfilNova.nivel, ciudad: perfilNova.ciudad, sector: perfilNova.sector, trayectoria: perfilNova.trayectoria })}` : "Sin perfil de Nova.";
     const conversacion = historial.map((t) => `${t.quien === "agente" ? "AGENTE" : "PERSONA"}: ${t.texto}`).join("\n") || "(todavía no ha empezado)";
-    const r = await new Anthropic().messages.parse({
+    const r = await conPresupuesto("entrevista", () => new Anthropic().messages.parse({
       model: MODELO,
       max_tokens: 2000,
       output_config: { effort: "low", format: zodOutputFormat(SalidaEntrevista) },
       system: SISTEMA_ENTREVISTA,
       messages: [{ role: "user", content: `${contexto}\n\n${conversacion}` }],
-    });
+    }));
     const o = r.parsed_output;
     if (!o) throw new Error(`sin JSON (${r.stop_reason})`);
     const respuestas = historial.filter((t) => t.quien === "yo").length;
