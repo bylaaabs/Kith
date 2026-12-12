@@ -5,55 +5,74 @@ enum PresentacionAccion: Sendable {
     case presentar, proponerCafe, pedirleAAna, aceptar, pasar, verCafe, bloquear
 }
 
-/// Persona a ciegas: silueta lisa, sin ojo tachado ni degradados.
+/// Persona a ciegas: el mismo avatar a ciegas que en el resto de la app.
 struct SiluetaCiega: View {
     var size: CGFloat = 64
     var etiqueta = "Persona a ciegas"
 
     var body: some View {
-        Image(systemName: "person.fill")
-            .font(.system(size: size * 0.42, weight: .medium))
-            .foregroundStyle(Red.textoSecundario)
-            .frame(width: size, height: size)
-            .background(Red.otroSoft, in: .circle)
+        BlindAvatar(size: size)
             .accessibilityElement()
             .accessibilityLabel(etiqueta)
     }
 }
 
-/// Foto o iniciales en color liso (nada de .gradient).
+/// Foto o iniciales: el mismo avatar que en Tus kith, para que cada persona tenga un solo color en toda la app.
 struct AvatarPresentacion: View {
     let persona: PresentacionVista.Persona
     var size: CGFloat = 64
 
-    private var iniciales: String {
-        persona.nombre.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
-    }
-
     var body: some View {
-        Group {
-            if let foto = persona.fotoUrl, let url = URL(string: foto) {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { letras }
-            } else {
-                letras
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(.circle)
-        .accessibilityElement()
-        .accessibilityLabel("Foto de \(persona.nombre)")
-    }
-
-    private var letras: some View {
-        Text(iniciales)
-            .font(.kith(size: size * 0.36, weight: .bold))
-            .foregroundStyle(Red.sobreAccion)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Red.accion)
+        PersonAvatar(nombre: persona.nombre, fotoUrl: persona.fotoUrl, size: size)
+            .accessibilityElement()
+            .accessibilityLabel("Foto de \(persona.nombre)")
     }
 }
 
-/// Cabecera de trío: dos personas unidas por una línea. Azul = tú, blanco = la otra persona.
+/// Ráfaga de ocho burbujas que suben y se funden (la unión de una presentación). Sin confeti: burbujas de la marca.
+struct RafagaBurbujas: View {
+    /// Cada vez que cambia, sale una ráfaga.
+    let disparo: Int
+    @State private var avance: CGFloat = 0
+
+    private struct Burbuja {
+        let tamano: CGFloat, deriva: CGFloat, subida: CGFloat, opacidad: Double, azul: Bool
+    }
+
+    private static let burbujas: [Burbuja] = [
+        .init(tamano: 10, deriva: -28, subida: 96, opacidad: 0.9, azul: true),
+        .init(tamano: 6, deriva: -14, subida: 70, opacidad: 0.7, azul: false),
+        .init(tamano: 14, deriva: 6, subida: 118, opacidad: 0.8, azul: true),
+        .init(tamano: 8, deriva: 22, subida: 84, opacidad: 0.75, azul: false),
+        .init(tamano: 12, deriva: 30, subida: 104, opacidad: 0.65, azul: true),
+        .init(tamano: 7, deriva: -22, subida: 112, opacidad: 0.8, azul: false),
+        .init(tamano: 9, deriva: 14, subida: 62, opacidad: 0.6, azul: true),
+        .init(tamano: 11, deriva: -6, subida: 90, opacidad: 0.85, azul: false),
+    ]
+
+    var body: some View {
+        ZStack {
+            ForEach(Self.burbujas.indices, id: \.self) { i in
+                let b = Self.burbujas[i]
+                Circle()
+                    .fill(b.azul ? Theme.accent : Theme.cielo)
+                    .frame(width: b.tamano, height: b.tamano)
+                    .offset(x: b.deriva * avance, y: -b.subida * avance)
+                    .opacity(disparo > 0 ? b.opacidad * Double(1 - avance) : 0)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: disparo) {
+            withTransaction(Transaction(animation: nil)) { avance = 0 }
+            withAnimation(.easeOut(duration: 0.8)) { avance = 1 }
+        }
+    }
+}
+
+/// Cabecera de trío: dos personas unidas por una línea. Azul = tú, noche = la otra persona.
+/// En la unión (`unir`), el punto viaja hasta la persona de la derecha, la línea se llena de azul y,
+/// al contacto (`contacto`), el avatar late una vez y salen burbujas.
 /// - Ana: Carla y Bruno, con un punto azul (ella) como puente en la línea.
 /// - Bruno: Ana y una silueta que se convierte en Carla cuando acepta (el avatar crece al revelarse).
 /// - Carla: Ana y la silueta de Bruno (a ciegas hasta el café).
@@ -61,6 +80,10 @@ struct CabeceraTrio: View {
     let vista: PresentacionVista
     /// Solo cambia para Bruno: false = silueta, true = Carla nítida.
     let revelada: Bool
+    /// La presentación se acaba de confirmar: el punto viaja y la línea se llena.
+    var unir = false
+    /// El punto ha llegado: late el avatar de la derecha y sale la ráfaga.
+    var contacto = false
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     private var animacion: Animation {
@@ -72,6 +95,17 @@ struct CabeceraTrio: View {
             nodo(izquierda, etiqueta: izquierdaEtiqueta)
             conector
             derecha
+                .keyframeAnimator(initialValue: 1.0, trigger: contacto && !reducirMovimiento) { vista, escala in
+                    vista.scaleEffect(escala)
+                } keyframes: { _ in
+                    SpringKeyframe(1.08, duration: 0.15, spring: .init(duration: 0.3, bounce: 0.3))
+                    SpringKeyframe(1, duration: 0.15, spring: .init(duration: 0.3, bounce: 0.3))
+                }
+                .overlay(alignment: .top) {
+                    if !reducirMovimiento {
+                        RafagaBurbujas(disparo: contacto ? 1 : 0).offset(y: 28)
+                    }
+                }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(etiquetaAccesible)
@@ -130,16 +164,29 @@ struct CabeceraTrio: View {
     }
 
     private var conector: some View {
-        let unidos = vista.estadoVisible == .aceptada
-        return ZStack {
-            Capsule().fill(unidos ? Red.accion : Red.linea).frame(height: 2)
-            if vista.papel == .presentas {
-                Circle().fill(Red.accion).frame(width: 12, height: 12)
+        let unidos = vista.estadoVisible == .aceptada || unir
+        let conPunto = vista.papel == .presentas || unir
+        // El punto sale del centro (tú, entre los dos) o de la izquierda si no había punto, y llega a la derecha.
+        let salida: CGFloat = vista.papel == .presentas ? 0.5 : 0
+        return GeometryReader { geo in
+            let ancho = geo.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Red.linea).frame(height: 2)
+                Capsule().fill(Red.accion).frame(height: 2)
+                    .scaleEffect(x: reducirMovimiento ? 1 : (unidos ? 1 : 0), anchor: .leading)
+                    .opacity(reducirMovimiento ? (unidos ? 1 : 0) : 1)
+                if conPunto {
+                    let x = (unir && !reducirMovimiento ? 1 : salida) * ancho
+                    Circle().fill(Red.accion).frame(width: 12, height: 12)
+                        .offset(x: min(max(x - 6, 0), ancho - 12))
+                }
             }
+            .frame(width: ancho, height: geo.size.height)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 56)
-        .animation(Red.encaje, value: unidos)
+        .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : (unir ? .spring(duration: 0.55, bounce: 0.15) : Red.encaje), value: unidos)
+        .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.15), value: unir)
         .accessibilityHidden(true)
     }
 

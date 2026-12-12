@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tarjeta del perfil (Nova) con busca / ofrece.
+/// Tu carta: documento blanco sobre el azul, con lo que buscas y ofreces en chips.
 struct ProfileCard: View {
     let usuario: Usuario
     /// Cuántos bloques se ven (cabecera, busca, ofrece, cómo escribirte). Por defecto, todos.
@@ -17,10 +17,11 @@ struct ProfileCard: View {
         let iRegla = iOfrece + (usuario.ofrece.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                PersonAvatar(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 52)
+                PersonAvatar(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 64)
+                    .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 3))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(usuario.nombre)
-                        .font(.kithDisplay(22, .heavy, relativeTo: .title2))
+                        .font(.kithDisplay(26, .heavy, relativeTo: .title2))
                         .foregroundStyle(Theme.noche)
                     Text([usuario.puesto, usuario.empresa, usuario.ciudad].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.kithTexto(15))
@@ -45,11 +46,11 @@ struct ProfileCard: View {
             .padding(.bottom, 14)
             .modifier(bloque(0))
             if !usuario.busca.isEmpty {
-                fila("Busca", usuario.busca.joined(separator: " · "))
+                filaChips("Buscas", usuario.busca, fondo: Theme.hielo)
                     .modifier(bloque(iBusca))
             }
             if !usuario.ofrece.isEmpty {
-                fila("Ofrece", usuario.ofrece.joined(separator: " · "))
+                filaChips("Ofreces", usuario.ofrece, fondo: Theme.cieloSuave)
                     .modifier(bloque(iOfrece))
             }
             if let regla = usuario.regla, !regla.isEmpty {
@@ -57,19 +58,50 @@ struct ProfileCard: View {
                     .modifier(bloque(iRegla))
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: .rect(cornerRadius: Theme.cardRadius))
+        .kithTarjeta(padding: 18)
+    }
+
+    private func rotulo(_ texto: String) -> some View {
+        Text(texto)
+            .font(.kithTexto(13, .semibold, relativeTo: .caption))
+            .foregroundStyle(Theme.azul700)
+            .textCase(.uppercase)
+            .tracking(0.6)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func fila(_ etiqueta: String, _ texto: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(etiqueta).font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
+        VStack(alignment: .leading, spacing: 6) {
+            rotulo(etiqueta)
             Text(texto).font(.kithTexto(16)).foregroundStyle(Theme.noche)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 12)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.hielo).frame(height: 2) }
+        .overlay(alignment: .top) { separador }
+    }
+
+    private func filaChips(_ etiqueta: String, _ textos: [String], fondo: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            rotulo(etiqueta)
+            FlujoChips(espacio: 8) {
+                ForEach(Array(textos.enumerated()), id: \.offset) { _, texto in
+                    Text(texto)
+                        .font(.kithTexto(15, .medium))
+                        .foregroundStyle(Theme.noche)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(fondo, in: .capsule)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { separador }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var separador: some View {
+        Rectangle().fill(Theme.lineaClara).frame(height: 1)
     }
 
     /// Oculto sin cambiar el alto de la tarjeta, para que la cascada no la haga saltar.
