@@ -9,7 +9,12 @@ nonisolated protocol KithService: Sendable {
     func yo() async throws -> Usuario
     /// v1.2: `PUT /api/yo { disponibilidad }`.
     func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario
-    func repaso(texto: String) async throws -> Usuario
+    /// El agente decide si sigue valiendo, si añade algo o si lo sustituye (`accion`).
+    func repaso(texto: String) async throws -> RespuestaRepaso
+    /// Cerrar sesión: el token deja de valer en el servidor.
+    func salir() async throws
+    /// Elimina la cuenta y todo lo suyo (`DELETE /api/yo`).
+    func eliminarCuenta() async throws
     func propuestas() async throws -> PropuestasSemana
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta
     func quedadas() async throws -> [Quedada]
@@ -48,6 +53,8 @@ nonisolated protocol KithService: Sendable {
 
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
 extension KithService {
+    func salir() async throws {}
+    func eliminarCuenta() async throws { throw KithError.servidor("Eliminar la cuenta no está disponible.") }
     func presentaciones() async throws -> [Presentacion] { [] }
     func cancelar(quedada id: String) async throws -> Quedada { throw KithError.servidor("No se ha podido cancelar.") }
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
@@ -74,6 +81,7 @@ nonisolated enum KithError: LocalizedError, Sendable {
 
     var errorDescription: String? {
         switch self {
+        case .sesionCaducada: "Tu sesión ha caducado. Vuelve a entrar."
         case .servidor(let texto): texto
         case .sinRespuesta: "El servidor no responde."
         case .urlInvalida: "La URL del servidor no es válida."

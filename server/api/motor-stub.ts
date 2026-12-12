@@ -3,6 +3,7 @@
 import { preseleccionar } from "../agents/preseleccion.ts";
 import { CAMPOS_PRIVADOS, esAnonimo, identificables, rolNeutro } from "../agents/anonimato.ts";
 import type { Persona, Relacion } from "../agents/personas.ts";
+import { repasoGuion, type ResultadoRepaso } from "../agents/repaso.ts";
 
 export type Cita = { campo: string; texto: string; persona_id?: string; valida?: boolean };
 export type PropuestaMotor = {
@@ -25,6 +26,8 @@ export interface Motor {
   // Personas de Nova Recruiter como candidatos (id NV-…): sin sesión de Nova o en demo, ninguna.
   novaCandidatos?(consulta: string): Promise<PerfilNova[]>;
   novaPool?(): PerfilNova[];
+  // Repaso semanal: confirma, añade o sustituye lo que busca (null si no se entiende nada).
+  interpretarRepaso?(texto: string, actual: string[]): Promise<ResultadoRepaso | null>;
   registrarSenal(s: Senal): void;
 }
 
@@ -135,6 +138,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
       return { terminado: true, perfil: { busca: lista(resp[0]), ofrece: lista(resp[1]), regla: resp[2] } };
     },
     async importarNova() { return null; },
+    async interpretarRepaso(texto, actual) { return repasoGuion(texto, actual); },
     registrarSenal(s) {
       senales.push(s);
       if (s.tipo === "pasa") pasados.add(`${s.de}>${s.a}`);

@@ -84,9 +84,20 @@ nonisolated struct APIClient: KithService {
         return try await request("PUT", "/api/yo", body: In(disponibilidad: franjas), as: Usuario.self)
     }
 
-    func repaso(texto: String) async throws -> Usuario {
+    func repaso(texto: String) async throws -> RespuestaRepaso {
         struct In: Encodable { let texto: String }
-        return try await post("/api/repaso", In(texto: texto))
+        // Claude interpreta el repaso: más margen que el resto de llamadas.
+        var largo = self
+        largo.timeout = max(timeout, 20)
+        return try await largo.post("/api/repaso", In(texto: texto))
+    }
+
+    func salir() async throws {
+        _ = try await post("/api/salir", Empty(), as: OK.self)
+    }
+
+    func eliminarCuenta() async throws {
+        _ = try await request("DELETE", "/api/yo", body: Optional<Empty>.none, as: OK.self)
     }
 
     func propuestas() async throws -> PropuestasSemana { try await conMotor.get("/api/propuestas") }

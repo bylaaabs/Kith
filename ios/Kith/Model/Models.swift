@@ -269,6 +269,27 @@ nonisolated struct Sesion: Codable, Sendable {
     var usuario: Usuario
 }
 
+/// `POST /api/repaso`: el usuario y qué ha decidido el agente con lo que has dicho.
+nonisolated struct RespuestaRepaso: Decodable, Sendable {
+    enum Accion: String, Decodable, Sendable { case sigue, anade, sustituye }
+    var usuario: Usuario
+    var accion: Accion
+
+    private struct Repaso: Decodable { var accion: Accion }
+    private enum Claves: String, CodingKey { case repaso }
+
+    init(usuario: Usuario, accion: Accion) {
+        self.usuario = usuario
+        self.accion = accion
+    }
+
+    init(from decoder: Decoder) throws {
+        usuario = try Usuario(from: decoder)
+        // Un servidor anterior devuelve solo el Usuario: se trata como "añade".
+        accion = (try? decoder.container(keyedBy: Claves.self).decodeIfPresent(Repaso.self, forKey: .repaso))??.accion ?? .anade
+    }
+}
+
 nonisolated struct RespuestaPerfil: Codable, Sendable {
     var usuario: Usuario
     /// Personas del dataset y de Nova entre las que se busca.

@@ -9,7 +9,8 @@ import { propuestaPlantilla, explicarConClaude, verificarPar, arranque, VARIANTE
 import { parsearPrevia } from "./previa.ts";
 import { candidatosNova, poolNova, perfilDeCandidato, esNova, type CandidatoNova } from "./nova-pool.ts";
 import { pedirCriterios, personaQueFalta, criteriosDe, hayNova } from "./nova.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, esDemo, MODELO } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, esDemo, MODELO, MODELO_TEXTO } from "./comun.ts";
+import { aplicar, esAfirmacion, repasoGuion, type ResultadoRepaso } from "./repaso.ts";
 import { compartenComunidad } from "./preseleccion.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
@@ -448,6 +449,39 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
   } catch (e) {
     console.error(`[entrevista] Claude falló, sigo con el guion: ${(e as Error).message}`);
     return entrevistaGuion(historial, perfilNova);
+  }
+}
+
+// --- Repaso semanal ---------------------------------------------------------------------------
+// "¿Sigue valiendo lo que buscas?": Claude decide si confirma, añade o sustituye. Sin Claude, el guion de repaso.ts.
+const SalidaRepaso = z.object({
+  accion: z.enum(["sigue", "anade", "sustituye"]),
+  nuevos: z.array(z.string()),
+});
+const SISTEMA_REPASO = `Eres el agente de Kith en el repaso semanal. Has preguntado a la persona "¿Sigue valiendo lo que buscas?" y te contesta (a menudo dictado por voz, con muletillas).
+Decide qué hacer con su lista de lo que busca:
+- "sigue": confirma lo que ya busca ("sí", "todo igual", "sigue valiendo") o no dice nada concreto. nuevos vacío.
+- "anade": cuenta algo nuevo que busca además de lo de antes. nuevos = lo nuevo.
+- "sustituye": lo de antes ya no vale ("ya no busco…", "ahora lo que necesito es…" dejando claro que cambia). nuevos = la lista nueva completa.
+En nuevos: frases cortas (máximo 12 palabras) con las palabras de la persona, sin muletillas, sin nombres propios, empresas, enlaces, correos, teléfonos ni edad. Nunca metas una afirmación como "sí, sigue valiendo" como algo que busca.`;
+
+export async function interpretarRepaso(texto: string, actual: string[]): Promise<ResultadoRepaso | null> {
+  if (esAfirmacion(texto) || !hayClaude()) return repasoGuion(texto, actual);
+  try {
+    const r = await conPresupuesto("repaso", () => clienteClaude().messages.parse({
+      model: MODELO_TEXTO,
+      max_tokens: 1000,
+      ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
+      output_config: { effort: "low", format: zodOutputFormat(SalidaRepaso) },
+      system: SISTEMA_REPASO,
+      messages: [{ role: "user", content: `Lo que busca ahora:\n${actual.map((b) => `- ${b}`).join("\n") || "(nada)"}\n\nSu respuesta: ${texto}` }],
+    }), MODELO_TEXTO);
+    const o = r.parsed_output;
+    if (!o) throw new Error(`sin JSON (${r.stop_reason})`);
+    return aplicar(o.accion, o.nuevos, actual);
+  } catch (e) {
+    console.error(`[repaso] Claude falló, sigo con el guion: ${(e as Error).message}`);
+    return repasoGuion(texto, actual);
   }
 }
 

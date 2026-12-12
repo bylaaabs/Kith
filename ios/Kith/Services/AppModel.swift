@@ -35,6 +35,8 @@ final class AppModel {
     }
     var usuario: Usuario?
     var errorMessage: String?
+    /// El texto del último fallo de `intentar`, también en silencio: las hojas lo enseñan en línea (la alerta no sale sobre una hoja).
+    var ultimoError: String?
     /// v1.4: presentaciones de tu red según tu papel en cada una (ver `AppModelPresentaciones`).
     var presentaciones: [Presentacion] = []
     /// Papel con el que se enseña el trío cuando se usa "Ver como" (en Yo, botón oculto).
@@ -55,8 +57,11 @@ final class AppModel {
     }
     let ubicacion = UbicacionEvento()
 
+    /// Simular solo vale con un servidor de demo (o en el simulador): en el servidor real manda la ubicación.
+    var puedeSimularEvento: Bool { servidorDemo || atajosDemo || Self.esSimulador }
+
     func estaEnEvento(_ evento: Evento) -> Bool {
-        simularEnEvento || ubicacion.dentro(de: evento)
+        (simularEnEvento && puedeSimularEvento) || ubicacion.dentro(de: evento)
     }
 
     static var esSimulador: Bool {
@@ -102,7 +107,7 @@ final class AppModel {
     /// Comprueba el servidor al arrancar; si no responde, `sinServidor`.
     func arrancar() async {
         // Un token `demo-…` es de cuando la app tenía servidor falso: no vale en el servidor real.
-        if token?.hasPrefix("demo-") == true { cerrarSesion() }
+        if token?.hasPrefix("demo-") == true { cerrarSesion(enServidor: false) }
         if let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: 3).salud() {
             servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
             sinServidor = false
@@ -150,7 +155,13 @@ final class AppModel {
         return true
     }
 
-    func cerrarSesion() {
+    /// Cierra la sesión: el token deja de valer en el servidor (si responde), se quitan los recordatorios
+    /// de las quedadas de esta cuenta y no queda nada abierto para quien entre después en este iPhone.
+    func cerrarSesion(enServidor: Bool = true) {
+        if enServidor, token != nil {
+            let servicio = service
+            Task { try? await servicio.salir() }
+        }
         Task { await Recordatorios.shared.olvidarTodo() }
         token = nil
         Keychain.delete(Keys.token)
@@ -158,8 +169,18 @@ final class AppModel {
         presentaciones = []
         papelVisto = nil
         sesionOriginal = nil
+        quedadaAbierta = nil
+        cambiarQuedada = false
+        errorMessage = nil
         paso = .bienvenida
         selectedTab = .propuestas
+    }
+
+    /// Elimina la cuenta en el servidor y, si sale bien, cierra la sesión aquí.
+    func eliminarCuenta() async -> Bool {
+        guard await intentar({ try await $0.eliminarCuenta() }) != nil else { return false }
+        cerrarSesion(enServidor: false)
+        return true
     }
 
     /// Llama al servidor. Los errores se muestran en una alerta (salvo `silencioso`) y devuelve `nil`.
@@ -170,6 +191,7 @@ final class AppModel {
         _ op: @Sendable (any KithService) async throws -> T
     ) async -> T? {
         var intento = 0
+        ultimoError = nil
         while true {
             do {
                 let r = try await op(service)
@@ -185,18 +207,20 @@ final class AppModel {
                 }
                 // Un sondeo silencioso (cada 2 s en Buscar, el refresco de Quedadas) no tumba la pantalla:
                 // la siguiente vuelta reintenta. El aviso es solo para lo que la persona ha pedido.
+                ultimoError = "No hay conexión con el servidor. Revisa la wifi y Yo › Ajustes › Servidor."
                 if !silencioso {
                     sinServidor = true
-                    errorMessage = "No hay conexión con el servidor. Revisa la wifi y Yo › Servidor."
+                    errorMessage = ultimoError
                 }
             } catch KithError.sesionCaducada {
-                // El servidor ya no conoce el token (se reinició o se borró): fuera la sesión y a entrar otra vez.
+                // Una sola vez: la primera llamada que lo ve cierra la sesión y avisa; las demás callan.
                 guard token != nil else { return nil }
-                cerrarSesion()
-                errorMessage = KithError.sesionCaducada.localizedDescription
+                cerrarSesion(enServidor: false)
+                errorMessage = KithError.sesionCaducada.errorDescription
             } catch is CancellationError {
             } catch {
-                if !silencioso, !Task.isCancelled { errorMessage = error.localizedDescription }
+                ultimoError = error.localizedDescription
+                if !silencioso, !Task.isCancelled { errorMessage = ultimoError }
             }
             return nil
         }

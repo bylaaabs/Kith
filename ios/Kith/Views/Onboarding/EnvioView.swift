@@ -219,6 +219,10 @@ struct EnvioView: View {
                 errorEnvio = texto
             }
             return
+        } catch KithError.sesionCaducada {
+            app.cerrarSesion(enServidor: false)
+            app.errorMessage = KithError.sesionCaducada.errorDescription
+            return
         } catch {
             app.sinServidor = true
             errorEnvio = "No hay conexión con el servidor. Revisa la wifi y vuelve a intentarlo."

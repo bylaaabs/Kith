@@ -4,8 +4,8 @@ import Foundation
 extension AppModel {
     /// `true` si ha llegado la lista (la hoja usa el `false` para enseñar "Probar otra vez").
     @discardableResult
-    func cargarPresentaciones() async -> Bool {
-        guard let lista = await intentar({ try await $0.presentaciones() }) else { return false }
+    func cargarPresentaciones(silencioso: Bool = false) async -> Bool {
+        guard let lista = await intentar(silencioso: silencioso, { try await $0.presentaciones() }) else { return false }
         presentaciones = lista
         return true
     }

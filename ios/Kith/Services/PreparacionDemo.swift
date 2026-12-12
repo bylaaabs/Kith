@@ -13,6 +13,8 @@ final class PreparacionDemo {
         let id: String
         let nombre: String
         var estado: String
+        /// Permiso denegado: la fila ofrece "Abrir Ajustes" (la única salida de la app que se permite).
+        var denegado: Bool { estado.hasPrefix("Denegad") }
     }
 
     private(set) var pasos: [Paso] = []
@@ -65,7 +67,7 @@ final class PreparacionDemo {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: camara = "Permitida."
         case .notDetermined: camara = await AVCaptureDevice.requestAccess(for: .video) ? "Permitida." : "Denegada: la flecha no se orientará en iPhone 14+."
-        default: camara = "Denegada: actívala en Ajustes › Kith › Cámara."
+        default: camara = "Denegada: actívala en Ajustes, en Cámara."
         }
         marcar("cam", "Cámara (orientar la flecha)", camara)
 
@@ -73,8 +75,8 @@ final class PreparacionDemo {
         let microfono: String
         switch AVAudioApplication.shared.recordPermission {
         case .granted: microfono = "Permitido."
-        case .undetermined: microfono = await AVAudioApplication.requestRecordPermission() ? "Permitido." : "Denegado: actívalo en Ajustes › Kith › Micrófono."
-        default: microfono = "Denegado: actívalo en Ajustes › Kith › Micrófono."
+        case .undetermined: microfono = await AVAudioApplication.requestRecordPermission() ? "Permitido." : "Denegado: actívalo en Ajustes, en Micrófono."
+        default: microfono = "Denegado: actívalo en Ajustes, en Micrófono."
         }
         marcar("mic", "Micrófono (hablar con tu agente)", microfono)
         let voz: String
@@ -82,15 +84,15 @@ final class PreparacionDemo {
         case .authorized: voz = "Permitido."
         case .notDetermined:
             let ok = await VoiceBridge.requestSpeechAuthorization()
-            voz = ok ? "Permitido." : "Denegado: actívalo en Ajustes › Kith › Reconocimiento de voz."
-        default: voz = "Denegado: actívalo en Ajustes › Kith › Reconocimiento de voz."
+            voz = ok ? "Permitido." : "Denegado: actívalo en Ajustes, en Reconocimiento de voz."
+        default: voz = "Denegado: actívalo en Ajustes, en Reconocimiento de voz."
         }
         marcar("voz", "Reconocimiento de voz", voz)
 
         // 5. Ubicación: para saber si estás en el sitio del evento.
         ubicacion.vigilar()
         try? await Task.sleep(for: .seconds(1))
-        marcar("loc", "Ubicación (estás en el evento)", ubicacion.denegada ? "Denegada: usa Yo › Demo › «Estoy en el evento»." : "Pedida.")
+        marcar("loc", "Ubicación (estás en el evento)", ubicacion.denegada ? "Denegada: activa «Estoy en el sitio» en Demo, más abajo." : "Pedida.")
 
         // 6. Notificaciones: el recordatorio 1 h antes de la quedada. Si no, se pediría al confirmar la primera.
         let centro = UNUserNotificationCenter.current()
@@ -99,8 +101,8 @@ final class PreparacionDemo {
         case .authorized, .provisional, .ephemeral: avisos = "Permitidas."
         case .notDetermined:
             let ok = (try? await centro.requestAuthorization(options: [.alert, .sound])) ?? false
-            avisos = ok ? "Permitidas." : "Denegadas: actívalas en Ajustes › Kith › Notificaciones."
-        default: avisos = "Denegadas: actívalas en Ajustes › Kith › Notificaciones."
+            avisos = ok ? "Permitidas." : "Denegadas: actívalas en Ajustes, en Notificaciones."
+        default: avisos = "Denegadas: actívalas en Ajustes, en Notificaciones."
         }
         marcar("avisos", "Notificaciones (recordatorio de la quedada)", avisos)
     }
