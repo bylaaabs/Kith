@@ -1,0 +1,51 @@
+// Demo de dos personas (demo:dos, ATAJOS_DEMO=1): «Antonio 1» y «Álvaro 1» hacen el recorrido entero
+// con dos iPhone: carta común, match, quedada de Kith, He llegado, tap con revelado, check-in y agitar en el evento.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+test("Antonio 1 y Álvaro 1: de la carta al revelado y al evento", async () => {
+  delete process.env.DEMO; process.env.ATAJOS_DEMO = "1"; process.env.KITH_MOTOR = "stub";
+  const { crearApp } = await import("./app.ts");
+  const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: false });
+  await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
+  const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+  const L = async (m: string, ruta: string, t?: string, body?: unknown) => {
+    const r = await fetch(base + ruta, { method: m, headers: { "content-type": "application/json", ...(t ? { authorization: `Bearer ${t}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { s: r.status, j: await r.json() as any };
+  };
+  const persona = async (nombre: string) => {
+    const alta = (await L("POST", "/api/alta", undefined, { apple_user: `demo-${nombre}`, nombre, email: `${nombre.split(" ")[0].toLowerCase()}@example.com`, disponibilidad: ["lab-tarde", "fin-manana"] })).j;
+    await L("POST", "/api/perfil", alta.token, { busca: ["socios para mi startup"], ofrece: ["producto y ventas"] });
+    return { id: alta.usuario.id as string, t: alta.token as string };
+  };
+  try {
+    const an = await persona("Antonio 1");
+    const al = await persona("Álvaro 1");
+    const p = (await L("GET", "/api/propuestas", al.t)).j.propuestas[0];
+    assert.ok(p?.porque_para_ti, "la primera carta de Álvaro es Antonio, con su porqué");
+    assert.equal((await L("GET", "/api/propuestas", an.t)).j.propuestas[0].id, p.id, "y la de Antonio es Álvaro");
+    assert.ok(!JSON.stringify(p.otro).includes("Antonio"), "a ciegas: sin el nombre");
+    await L("POST", `/api/propuestas/${p.id}/responder`, al.t, { acepta: true });
+    const m = (await L("POST", `/api/propuestas/${p.id}/responder`, an.t, { acepta: true })).j;
+    const qid = m.quedada_id; assert.ok(qid);
+    await L("POST", `/api/quedadas/${qid}/confirmar`, al.t);
+    const qc = (await L("POST", `/api/quedadas/${qid}/confirmar`, an.t)).j; assert.equal(qc.estado, "confirmada");
+    await L("POST", `/api/quedadas/${qid}/llegado`, al.t, {});
+    const ql = (await L("POST", `/api/quedadas/${qid}/llegado`, an.t, {})).j;
+    assert.ok(ql.otro_llegado && ql.yo_llegado, "los dos han llegado");
+    assert.equal((await L("GET", "/api/tap/puedo", al.t)).j.puede, true);
+    assert.equal((await L("POST", "/api/tap", al.t, { con: an.id })).j.estado, "esperando");
+    const t2 = (await L("POST", "/api/tap", an.t, { con: al.id })).j;
+    assert.equal(t2.estado, "conectados");
+    assert.equal(t2.conexion.otra.nombre, "Álvaro 1", "revelado con el tap");
+    assert.ok((await L("GET", "/api/red", al.t)).j.some((c: any) => c.otra.nombre === "Antonio 1"), "Antonio en Tus kith de Álvaro");
+    const ev = (await L("GET", "/api/eventos/actual", al.t)).j; assert.ok(ev?.id, "hay evento");
+    // Con los atajos, el check-in no mira dónde estás: el evento funciona en cualquier sitio de la demo.
+    assert.equal((await L("POST", `/api/eventos/${ev.id}/checkin`, al.t, { lat: 40.4, lon: -3.6, precision: 10 })).s, 200);
+    assert.equal((await L("POST", `/api/eventos/${ev.id}/checkin`, an.t, { lat: 40.4, lon: -3.6, precision: 10 })).s, 200);
+    assert.equal((await L("GET", `/api/eventos/${ev.id}/sala`, al.t)).s, 200);
+    const en = new Date().toISOString();
+    const [g1, g2] = await Promise.all([L("POST", `/api/eventos/${ev.id}/agitar`, al.t, { en }), L("POST", `/api/eventos/${ev.id}/agitar`, an.t, { en })]);
+    assert.ok(g1.j.otro && g2.j.otro, "agitando a la vez se encuentran");
+  } finally { await app.cerrar(); }
+});

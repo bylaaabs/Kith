@@ -140,6 +140,13 @@ final class AppModel {
         escucharSesionCaducada()
     }
 
+    /// Con un servidor de demo, «Estoy en el sitio» viene activado la primera vez: el evento funciona en los dos
+    /// iPhone sin pasar por Yo. Si alguien lo ha tocado ya, se respeta lo que eligió.
+    private func activarEventoDeDemo() {
+        guard atajosDemo, UserDefaults.standard.object(forKey: Keys.simularEvento) == nil else { return }
+        simularEnEvento = true
+    }
+
     /// Cualquier 401 con sesión, venga de donde venga (no todas las llamadas pasan por `intentar`).
     private func escucharSesionCaducada() {
         NotificationCenter.default.addObserver(forName: .kithSesionCaducada, object: nil, queue: .main) { [weak self] aviso in
@@ -187,7 +194,7 @@ final class AppModel {
         // Sin token no hay pestañas que enseñar.
         if token == nil, paso == .listo { paso = .bienvenida }
         if let salud = try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: 3).salud() {
-            servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
+            servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo; activarEventoDeDemo()
             servidorRespondio()
         } else {
             sinServidor = true
@@ -229,7 +236,7 @@ final class AppModel {
         if !forzar, let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
         ultimaSonda = .now
         guard let salud = try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: forzar ? 3 : 2).salud() else { return false }
-        servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
+        servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo; activarEventoDeDemo()
         servidorRespondio(recargar: recargar)
         await restaurarSesion()
         return true

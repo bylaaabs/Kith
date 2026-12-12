@@ -10,6 +10,10 @@
 #
 # El número de build es el número de commits de HEAD, así cada subida desde un commit nuevo es única;
 # BUILD_NUMBER=<n> lo cambia para volver a subir el mismo commit. SKIP_TESTS=1 se salta los tests.
+#
+# SERVER_URL=https://… cambia el servidor de esta build sin tocar ningún archivo (por defecto, el de Release
+# en Config/Kith.xcconfig). Antes de archivar se comprueba que ese servidor responde en /api/salud:
+#   SERVER_URL=https://kith.antonioriveroto.com ios/scripts/testflight.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -75,13 +79,21 @@ if [[ "${SKIP_TESTS:-}" != 1 ]]; then
   fi
 fi
 
+# Servidor de esta build: SERVER_URL o el de Release. Una build que no llega a su servidor no se sube.
+SERVER_URL="${SERVER_URL:-$(sed -n 's/^ *KITH_SERVER_URL = //p' <<<"$SETTINGS" | head -1)}"
+SERVER_ARG=()
+[[ -n "${SERVER_URL:-}" ]] && SERVER_ARG=("KITH_SERVER_URL=$SERVER_URL")
+step "servidor: $SERVER_URL"
+SALUD=$(curl -fsS -m 10 "$SERVER_URL/api/salud" 2>/dev/null) || fail "que $SERVER_URL/api/salud responda (o pon SERVER_URL=…)"
+echo "$SALUD"
+
 step "archivar $(git rev-parse --short HEAD) como build $BUILD_NUMBER"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 xcodebuild -project ios/Kith.xcodeproj -scheme Kith -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$OUT/Kith.xcarchive" \
   -derivedDataPath ios/build/TestFlightDerivedData CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-  ${ARCHIVE_SIGNING[@]+"${ARCHIVE_SIGNING[@]}"} archive > "$OUT/archive.log" 2>&1 || { grep -E "error:" "$OUT/archive.log" | head -20 >&2; echo "falló el archivado: $OUT/archive.log" >&2; exit 1; }
+  ${SERVER_ARG[@]+"${SERVER_ARG[@]}"} ${ARCHIVE_SIGNING[@]+"${ARCHIVE_SIGNING[@]}"} archive > "$OUT/archive.log" 2>&1 || { grep -E "error:" "$OUT/archive.log" | head -20 >&2; echo "falló el archivado: $OUT/archive.log" >&2; exit 1; }
 
 step "$DESTINATION"
 if [[ "$SIGNING" == manual ]]; then

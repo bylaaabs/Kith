@@ -10,6 +10,15 @@ iPhone del equipo: 13 en adelante. El 13 tiene flecha con UWB directo; del 14 en
 4. Aceptáis los dos: match y quedada con el sitio y la hora que propone Kith. El primero que acepta va solo a Quedadas cuando acepta el segundo.
 5. Los dos aceptáis la propuesta de Kith (o uno la cambia y el otro la confirma). Después, «He llegado» en los dos y los pasos 3 a 10 de abajo: juntar los iPhone, revelado y agitar en el evento.
 
+## Demo de Antonio y Álvaro por TestFlight (sin Mac)
+
+1. **Servidor con HTTPS** en modo `demo:dos`: `npm run reset` y `npm run demo:dos` (`ATAJOS_DEMO=1`, sin `DEMO`), con `ANTHROPIC_API_KEY` en el `.env` para que el porqué lo escriba Claude. `/api/salud` debe dar `demo: false` y `atajos: true`. Mientras laaabs-2 no responda, sirve el de Antonio (`https://kith.antonioriveroto.com`) actualizado a esta rama.
+2. **Build:** `SERVER_URL=https://kith.antonioriveroto.com ios/scripts/testflight.sh`. El script comprueba antes que ese servidor responde y lo graba en la build, sin tocar ningún archivo.
+3. **En los iPhone:** «Entrar con la demo» con **el mismo número al final**: «Antonio 1» y «Álvaro 1». Para repetir sin borrar la base, «… 2». La primera carta de cada uno es el otro, a ciegas y con su porqué.
+4. **Aceptáis los dos** y luego la quedada que propone Kith. **He llegado** no tiene ventana de hora con los atajos. Buscar, juntar los iPhone, revelado y Tus kith.
+5. **Evento:** con un servidor de demo, «Estoy en el sitio» viene activado la primera vez (Yo › Demo). El check-in no mira dónde estáis. Agitad a la vez (± 3 s) y os encontráis.
+6. Recorrido cubierto por `server/api/demo-pareja-recorrido.test.ts`.
+
 ## Prueba completa
 
 1. **Preparación**
