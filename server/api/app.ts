@@ -607,7 +607,10 @@ export async function crearApp(o: Opciones = {}) {
   const rutas: Ruta[] = [
     ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
 
+    // Entrar como cualquier persona del kit solo con DEMO=1 o ATAJOS_DEMO=1: en el servidor público
+    // (modo real) dejaría suplantarlas. La app no usa esta ruta (el alta de demo va por /api/alta con demo-…).
     ["POST", /^\/api\/demo\/entrar$/, ({ body }) => {
+      if (!cfg.atajosDemo) falla(404, "Ruta no encontrada.");
       const u = usuario(String(body.persona_id ?? ""));
       if (!u || !u.kit) falla(404, "No existe esa persona.");
       const token = randomUUID();
@@ -619,6 +622,8 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/demo\/pareja$/, async ({ yo, body }) => {
       const a = String(body.a ?? ""), b = String(body.b ?? "");
       if (!usuario(a) || !usuario(b) || a === b) falla(400, "Necesito dos personas distintas: { a, b }.");
+      // Con dos iPhone reales sigue funcionando; las personas del kit solo en demo.
+      if (!cfg.atajosDemo && (usuario(a)!.kit || usuario(b)!.kit)) falla(403, "Solo en el modo demo.");
       if (yo !== a && yo !== b) falla(403, "Solo puedes emparejarte tú.");
       const id = insertarPropuesta(await contenidoPar(a, b), body.match ? { resp: 1 } : {});
       const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila;
