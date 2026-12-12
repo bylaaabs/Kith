@@ -38,22 +38,19 @@ Abre `PORT` en el firewall. Con http, la app de iOS solo llega si se desactiva A
 
 **B. Túnel de Cloudflare (https, sin abrir puertos)**
 1. En Cloudflare Zero Trust > Networks > Tunnels, crea un túnel (tipo Cloudflared) y copia el token.
-2. En la pestaña "Public hostname" del túnel: subdominio, por ejemplo `api.kithbynova.com` (el dominio tiene que estar en Cloudflare) o un subdominio de `laaabs.com`. Servicio: `HTTP` → `kith:8787`.
+2. En la pestaña "Public hostname" del túnel: `api.kithbynova.com` (el dominio tiene que estar en Cloudflare). Servicio: `HTTP` → `kith:8787`.
 3. En el `.env`: `TUNNEL_TOKEN=...`, `BIND=127.0.0.1` y `KITH_PROXY_RED_PRIVADA=1`.
 4. Arranca:
 ```bash
 docker compose --profile tunel up -d --build
 curl https://api.kithbynova.com/api/salud
 ```
+El token del túnel lo crea Ángel y va solo en el `.env` de laaabs-2, nunca en el repo.
 
 Por qué el túnel y no el proxy de Cloudflare delante del puerto: con el proxy, todas las peticiones llegan desde IPs de Cloudflare y los límites de ritmo (10 altas por hora y por IP) se reparten entre todos los usuarios. Con el túnel, el servidor lee la IP real de cada persona de `CF-Connecting-IP`.
 
 ## 3. Apuntar la app (build de TestFlight)
-En `ios/Config/Kith.xcconfig` (en xcconfig, `//` empieza un comentario):
-```
-KITH_SERVER_URL = https:/$()/api.kithbynova.com
-```
-Con https no hace falta ninguna excepción de ATS. Las direcciones IP no se pueden poner como excepción de ATS: por eso hace falta un dominio.
+Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, comprueba que `curl https://api.kithbynova.com/api/salud` responde.
 
 ## 4. Actualizar
 ```bash
