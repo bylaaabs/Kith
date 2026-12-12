@@ -101,3 +101,35 @@ test("demo: la persona del kit sigue llegando sola y la quedada dice otro_sin_mo
     await app.cerrar();
   }
 });
+
+test("servidor real: un tap tardío sobre una quedada ya conectada devuelve la misma conexión", async () => {
+  let desfase = 0;
+  const { app, llamar } = await arrancar(false, () => Date.now() + desfase);
+  try {
+    const { t, qid } = await quedadaConKit(llamar);
+    app.db.prepare("UPDATE quedadas SET hora = ? WHERE id = ?").run(new Date().toISOString(), qid);
+    await llamar("POST", `/api/quedadas/${qid}/llegado`, t, {});
+    const primero = (await llamar("POST", "/api/tap", t, { con: qid })).json;
+    assert.equal(primero.estado, "conectados");
+    desfase = 5 * 60_000; // fuera de la ventana de 30 s
+    const tarde = (await llamar("POST", "/api/tap", t, { con: qid })).json;
+    assert.equal(tarde.estado, "conectados");
+    assert.equal(tarde.conexion.id, primero.conexion.id);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("servidor real: en la quedada del agitar (evento) el check-in cuenta como llegada", async () => {
+  const { app, llamar } = await arrancar(false);
+  try {
+    const { t, qid } = await quedadaConKit(llamar);
+    app.db.prepare("UPDATE quedadas SET local = ? WHERE id = ?").run("L000", qid);
+    const local = app.db.prepare("SELECT local FROM quedadas WHERE id = ?").get(qid) as { local: string };
+    assert.equal(local.local, "L000");
+    const r = await llamar("POST", "/api/tap", t, { con: qid });
+    assert.equal(r.json.estado, "conectados");
+  } finally {
+    await app.cerrar();
+  }
+});

@@ -545,16 +545,22 @@ export async function crearApp(o: Opciones = {}) {
     const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
+    const xq = con.startsWith("Q") ? quedadaDe(con, yo) : undefined;
+    // La quedada ya terminó en conexión (la app se enteró tarde, p. ej. por el sondeo): se devuelve esa conexión.
+    if (xq?.estado === "conectados") {
+      const hecha = q(`SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`).get(otro, yo, yo, otro) as Fila | undefined;
+      if (hecha) return { estado: "conectados", conexion: verConexion(hecha, yo) };
+    }
     const enQuedada = quedadaValida(yo, otro);
     if (!enQuedada && !juntosEnEvento(yo, otro)) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
     const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
     // En un café directo de una presentación la otra persona es del kit y toca sola, aunque alguien la vea desde un móvil.
-    const xq = con.startsWith("Q") ? quedadaDe(con, yo) : undefined;
     const kitEnDirecta = !!xq && !!usuario(otro)?.kit && esDirecta(xq);
     // Sin su iPhone, el tap lo confirma quien está allí: fuera de la demo, solo tras marcar «He llegado».
-    const yoLlegue = !!xq && !!(xq.a === yo ? xq.llegado_a : xq.llegado_b);
+    // En la quedada del agitar (en el evento) el check-in ya cuenta como llegada.
+    const yoLlegue = !!xq && (!!(xq.a === yo ? xq.llegado_a : xq.llegado_b) || xq.local === LOCAL_EVENTO.id);
     const sinSuMovil = (enQuedada && esAuto(otro)) || kitEnDirecta;
-    if (sinSuMovil && !kitSeMueveSolo() && !yoLlegue && xq?.estado !== "conectados") falla(409, "Marca «He llegado» antes de conectar.");
+    if (sinSuMovil && !kitSeMueveSolo() && !yoLlegue) falla(409, "Marca «He llegado» antes de conectar.");
     if (sinSuMovil || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
     q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
     return { estado: "esperando" };
