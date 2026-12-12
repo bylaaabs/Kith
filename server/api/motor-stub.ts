@@ -83,14 +83,14 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   const senales: Senal[] = [];
   const pasados = new Set<string>();
 
-  function propuestas(id: string, sala?: Set<string>): PropuestaMotor[] {
+  function propuestas(id: string, sala?: Set<string>, excluir = new Set<string>()): PropuestaMotor[] {
     const todas = fuente.personas();
     const quien = todas.find((p) => p.id === id);
     if (!quien) return [];
     const mias = (quien as ConComunidades).comunidades;
     // Sin `comunidades` en alguna de las dos personas, no se filtra (como antes de las comunidades).
     const comunes = (p: Persona) => { const suyas = (p as ConComunidades).comunidades; return !mias || !suyas || suyas.some((c) => mias.includes(c)); };
-    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !pasados.has(`${id}>${p.id}`) && comunes(p));
+    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !excluir.has(p.id) && !pasados.has(`${id}>${p.id}`) && comunes(p));
     return preseleccionar(quien, candidatas, fuente.relaciones, 30)
       .map((c) => {
         const vuelta = preseleccionar(c.persona, [quien], fuente.relaciones, 1)[0];
@@ -122,7 +122,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   return {
     senales,
     async etiquetar() { return {}; },
-    async proponerPara(id) { return propuestas(id); },
+    async proponerPara(id, opts) { return propuestas(id, undefined, new Set(opts?.excluir ?? [])); },
     async proponerSemana(ids) {
       const sala = ids ? new Set(ids) : undefined;
       const lista = ids ?? fuente.personas().map((p) => p.id);

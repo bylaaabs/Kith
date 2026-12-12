@@ -25,6 +25,7 @@ type Deps = {
   nuevoId: (prefijo: string) => string;
   usuario: (id: string) => Fila | undefined;
   revelada: (id: string) => Fila;
+  controlado: (id: string) => boolean; // alguien usa ahora su token (por ejemplo "Ver como Carla")
   personas: () => Persona[];
   insertarPropuesta: (pm: any, extra: { evento?: string; resp?: number }) => string;
   crearQuedada: (p: Fila) => string;
@@ -103,8 +104,10 @@ export function montarPresentaciones(d: Deps) {
     if (typeof body.con_cafe !== "boolean") falla(400, "Falta con_cafe: true o false.");
     if (p.estado !== "sugerida") falla(409, "Esta presentación ya está hecha.");
     q("UPDATE presentaciones SET estado = 'propuesta', con_cafe = ? WHERE id = ?").run(body.con_cafe ? 1 : 0, p.id);
-    // Carla es del kit y nadie contesta por ella: acepta sola a los pocos segundos (la demo).
-    if (d.usuario(p.presentado)?.kit) d.programar(() => contestar(p.id, true), d.aceptaCarlaMs);
+    // Carla es del kit y nadie contesta por ella: acepta sola a los pocos segundos (solo la demo).
+    // Si alguien la maneja desde un móvil ("Ver como Carla"), no contesta sola: decide quien la ve.
+    const sola = () => d.atajosDemo && !!d.usuario(p.presentado)?.kit && !d.controlado(p.presentado);
+    if (sola()) d.programar(() => { if (sola()) contestar(p.id, true); }, d.aceptaCarlaMs);
     return ver(actual(p.id), yo);
   }
 

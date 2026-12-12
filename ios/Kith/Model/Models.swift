@@ -108,8 +108,15 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var otroAcepto: Bool? = nil
     /// v1.3: `false` en las quedadas directas que nacen de una presentación (sin pantalla a ciegas).
     var aCiegas: Bool? = nil
+    /// Solo en las quedadas directas (`aCiegas == false`): con quién quedas, sin puesto ni empresa hasta el café.
+    var otra: PersonaRevelada? = nil
 
     var esACiegas: Bool { aCiegas != false }
+    /// Con quién es el café: su nombre si ya se ve (quedada directa) o el rol neutro; nil si no hay ninguno.
+    var conQuien: String? {
+        if let nombre = otra?.nombre, !nombre.isEmpty { return nombre }
+        return otro.rol.isEmpty ? nil : otro.rol
+    }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
 }
 

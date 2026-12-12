@@ -253,7 +253,7 @@ private struct FindView: View {
                     .foregroundStyle(Color.white.opacity(0.9))
                     .multilineTextAlignment(.center)
             }
-            Text(quedada?.otro.rol ?? "Buscando")
+            Text(quedada?.conQuien ?? "Buscando")
                 .font(.kithDisplay(22, .bold, relativeTo: .title3))
                 .multilineTextAlignment(.center)
             Spacer(minLength: 12)

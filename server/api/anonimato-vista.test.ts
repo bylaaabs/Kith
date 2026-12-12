@@ -95,7 +95,8 @@ test("texto libre: /api/repaso guarda sin URL, email, teléfono, nombre, empresa
 test("la ficha de una persona del kit sale sin género, sin id y sin nombre en todas las vías", async () => {
   const { app, llamar } = await arrancar();
   try {
-    const t = (await llamar("POST", "/api/demo/entrar", undefined, { persona_id: "R010" })).json.token;
+    const yo = (await llamar("POST", "/api/demo/entrar", undefined, { persona_id: "R010" })).json;
+    const t = yo.token, miCiudad = yo.usuario.ciudad;
     const vistas: any[] = [];
     const props = (await llamar("GET", "/api/propuestas", t)).json.propuestas as any[];
     vistas.push(...props.map((p) => p.otro));
@@ -103,7 +104,9 @@ test("la ficha de una persona del kit sale sin género, sin id y sin nombre en t
     vistas.push(...(await llamar("GET", `/api/eventos/${ev.id}/sala`, t)).json.propuestas.map((p: any) => p.otro));
     assert.ok(vistas.length > 3);
     for (const f of vistas) {
-      assert.deepEqual(Object.keys(f).sort(), ["ciudad", "comunidad", "distancia_km", "nivel", "rol", "sector"]);
+      // distancia_km solo sale si los dos sois de la misma ciudad.
+      assert.deepEqual(Object.keys(f).filter((k) => k !== "distancia_km").sort(), ["ciudad", "comunidad", "nivel", "rol", "sector"]);
+      assert.equal("distancia_km" in f, f.ciudad === miCiudad, `${f.ciudad}: ${f.distancia_km}`);
       assert.deepEqual(marcasRol(f.rol), [], f.rol);
       assert.doesNotMatch(f.rol, /\b(desarrolladora|diseñadora|ingeniera|arquitecta|directora|fundadora|consultora|abogada|enfermera|jefa|profesora|psicóloga)\b/i, f.rol);
     }
