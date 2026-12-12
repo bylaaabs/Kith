@@ -209,7 +209,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
     const plantillas: Record<string, string> = {
       "^\\/api\\/salud$": "/api/salud", "^\\/api\\/demo\\/entrar$": "/api/demo/entrar", "^\\/api\\/demo\\/pareja$": "/api/demo/pareja",
       "^\\/api\\/alta$": "/api/alta", "^\\/api\\/entrevista\\/turno$": "/api/entrevista/turno", "^\\/api\\/perfil$": "/api/perfil",
-      "^\\/api\\/yo$": "/api/yo", "^\\/api\\/repaso$": "/api/repaso", "^\\/api\\/propuestas$": "/api/propuestas",
+      "^\\/api\\/yo$": "/api/yo", "^\\/api\\/yo\\/ubicacion$": "/api/yo/ubicacion", "^\\/api\\/repaso$": "/api/repaso", "^\\/api\\/propuestas$": "/api/propuestas",
       "^\\/api\\/propuestas\\/([^/]+)\\/responder$": `/api/propuestas/${pid}/responder`,
       "^\\/api\\/quedadas$": "/api/quedadas", "^\\/api\\/quedadas\\/([^/]+)$": `/api/quedadas/${qid}`,
       "^\\/api\\/quedadas\\/([^/]+)\\/proponer$": `/api/quedadas/${qid}/proponer`,
@@ -232,7 +232,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
     for (const r of rutas) assert.ok(plantillas[r.patron], `ruta sin cubrir en el barrido: ${r.metodo} ${r.patron}`);
     const raros: unknown[] = [null, [], [1, 2], 5, "texto", true, "x".repeat(100_000), {}];
     const claves = ["apple_user", "nombre", "email", "nova_perfil", "disponibilidad", "identity_token", "historial", "busca", "ofrece", "regla", "rol", "ciudad",
-      "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match"];
+      "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match", "lat", "lon"];
     const valores: unknown[] = [{ x: 1 }, [{ y: 2 }], 7, null, true, "z".repeat(5000), [null], ["a", 1, {}, null], -1e999];
     const mal: string[] = [];
     for (const r of rutas) {

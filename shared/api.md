@@ -43,8 +43,11 @@ type Propuesta = {
   te_aporta?: string[]                // 2-3 etiquetas cortas (≤3 palabras), p. ej. ["Mentoría", "Producto"]
   le_aportas?: string[]               // ídem, lo que tú le das
 }
-type Local = { id: string, nombre: string, barrio: string, minutos_a: number, minutos_b: number,
+type Local = { id: string, nombre: string, barrio: string, minutos_a?: number, minutos_b?: number,
                patrocinado: boolean, oferta?: string, foto_url?: string, lat: number, lon: number }
+// v1.4: minutos_a (desde ti) y minutos_b (desde el otro) solo salen si se conoce la zona de esa persona
+// (POST /api/yo/ubicacion) o con DEMO=1 (zona fija inventada por id). lat/lon son las de la puerta, comprobadas en Apple Maps.
+// Igual con Ficha.distancia_km: solo si se conocen las dos zonas.
 type Quedada = {
   id: string, propuesta_id: string, otro: Ficha,
   locales: Local[]                    // sugeridos, patrocinados marcados
@@ -102,6 +105,8 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/perfil` | `{ rol: string, ciudad: string, busca: string[], ofrece: string[], regla?: string }` (alta sin chat, todo de una vez) | `{ usuario: Usuario, candidatos: number }` (candidatos = personas del dataset y de Nova entre las que se busca). 400 si busca u ofrece quedan vacíos tras quitar datos personales. Lanza la búsqueda en Nova en segundo plano |
 | `GET /api/yo` | | `Usuario` |
 | `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
+| `POST /api/yo/ubicacion` | `{ lat: number, lon: number }` (v1.4; la app la manda cuando ya tiene permiso de ubicación, como mucho cada 30 min) | `{ ok: true }`. Se guarda redondeada a una rejilla de ~200 m, nunca el punto exacto; sirve para `minutos_a`/`minutos_b` y `distancia_km`. 400 si no son números válidos |
+| `DELETE /api/yo/ubicacion` | | `{ ok: true }`: olvida la zona (sin zona no hay minutos) |
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). Se guarda sin URL, email, teléfono, edad, nombre ni empresa y con máximo 300 caracteres; si no queda nada, 400 | `Usuario` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
 | `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
