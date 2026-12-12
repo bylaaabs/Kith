@@ -87,15 +87,12 @@ struct KithWordmark: View {
     var alto: CGFloat = 30
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            ZStack {
-                KithArtwork(mark: .wordmark).fill(tinta)
-                KithArtwork(mark: .drop).fill(tinta)
-            }
-            .frame(width: alto * 976 / 383, height: alto)
-        }
-        .foregroundStyle(tinta)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Kith")
+        Image("KithLogoClaro")
+            .renderingMode(.template)
+            .resizable().scaledToFit()
+            .frame(width: alto * 1006 / 390, height: alto)
+            .foregroundStyle(tinta)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Kith")
     }
 }
