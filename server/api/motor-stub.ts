@@ -11,7 +11,7 @@ export type PropuestaMotor = {
 };
 export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" };
 export type Turno = { quien: "agente" | "yo"; texto: string };
-export type PerfilEntrevista = { busca: string[]; ofrece: string[]; regla?: string };
+export type PerfilEntrevista = { busca: string[]; ofrece: string[]; regla?: string; rol?: string; empresa?: string; ciudad?: string };
 export type PerfilTexto = { nombre?: string; puesto?: string; empresa?: string; ciudad?: string; texto?: string; [k: string]: unknown };
 
 export interface Motor {

@@ -62,7 +62,11 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
     proponerSemana: (ids) => llamar("proponerSemana", [ids]),
     proponerPara: (id) => llamar("proponerPara", [id]),
     turnoEntrevista: (h, p) => llamar("turnoEntrevista", [h, p]),
-    importarNova: (c) => llamar("importarNova", [c]),
+    // Nova es independiente de Claude y tarda 45-100 s: ni cuenta para el timeout del motor ni lo degrada si falla.
+    importarNova: async (c) => {
+      if (!real) return stub.importarNova(c);
+      try { return await real.importarNova(c); } catch (e) { console.warn(`[motor] importarNova: ${(e as Error).message}`); return null; }
+    },
     registrarSenal: (s) => {
       stub.registrarSenal(s);
       if (real && !degradado) try { real.registrarSenal(s); } catch (e) { console.warn(`[motor] registrarSenal: ${(e as Error).message}`); }

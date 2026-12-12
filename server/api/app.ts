@@ -102,6 +102,20 @@ export async function crearApp(o: Opciones = {}) {
     return guardada.length || !u?.kit ? guardada : disponibilidadPorDefecto(id);
   }
 
+  // Rellena puesto/empresa/ciudad con lo que devuelva Nova sin pisar lo que la persona ya haya contado.
+  function importarNovaEnSegundoPlano(id: string, consulta: string) {
+    motor.importarNova(consulta).then((nova) => {
+      if (!nova) return;
+      const rol = String(nova.rol ?? nova.puesto ?? ""), empresa = String(nova.empresa ?? ""), ciudad = String(nova.ciudad ?? "");
+      q(`UPDATE usuarios SET
+           puesto = CASE WHEN puesto = '' THEN ?1 ELSE puesto END,
+           empresa = CASE WHEN empresa = '' THEN ?2 ELSE empresa END,
+           ciudad = CASE WHEN ?3 <> '' AND busca = '[]' THEN ?3 ELSE ciudad END,
+           nova_importado = 1
+         WHERE id = ?4`).run(rol, empresa, ciudad, id);
+    }).catch((e) => console.warn(`[nova] no se pudo guardar el perfil de ${id}: ${(e as Error).message}`));
+  }
+
   function verUsuario(u: Fila) {
     return {
       id: u.id, nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad,
@@ -419,11 +433,11 @@ export async function crearApp(o: Opciones = {}) {
       let u = q("SELECT * FROM usuarios WHERE apple_user = ?").get(body.apple_user) as Fila | undefined;
       if (!u) {
         const id = nuevoId("U");
-        const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
         const disp = normalizarDisponibilidad(body.disponibilidad);
         q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
-            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null);
+          .run(id, body.apple_user, body.email ?? null, body.nombre, "", "", "Madrid", 0, disp.length ? JSON.stringify(disp) : null);
+        // Nova tarda 45-100 s: el alta no espera. El perfil llega a la ficha cuando Nova responde.
+        if (body.nova_perfil) importarNovaEnSegundoPlano(id, String(body.nova_perfil));
         u = usuario(id)!;
       }
       const token = randomUUID();
@@ -433,10 +447,18 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/entrevista\/turno$/, async ({ yo, body }) => {
       const u = usuario(yo)!;
-      const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad });
+      // Solo se pasa perfil si viene de Nova: con uno inventado el guion se saltaría "¿a qué te dedicas?".
+      const deNova = u.nova_importado ? { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad } : null;
+      const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], deNova);
       if (r.terminado && r.perfil) {
-        q("UPDATE usuarios SET busca = ?, ofrece = ?, regla = ? WHERE id = ?")
-          .run(JSON.stringify(r.perfil.busca ?? []), JSON.stringify(r.perfil.ofrece ?? []), r.perfil.regla ?? null, yo);
+        // Puesto y empresa salen de la entrevista si Nova no los dio; la ciudad solo si no es de Nova.
+        q(`UPDATE usuarios SET busca = ?, ofrece = ?, regla = ?,
+             puesto = CASE WHEN puesto = '' THEN ? ELSE puesto END,
+             empresa = CASE WHEN empresa = '' THEN ? ELSE empresa END,
+             ciudad = CASE WHEN nova_importado = 0 AND ? <> '' THEN ? ELSE ciudad END
+           WHERE id = ?`)
+          .run(JSON.stringify(r.perfil.busca ?? []), JSON.stringify(r.perfil.ofrece ?? []), r.perfil.regla ?? null,
+            String(r.perfil.rol ?? ""), String(r.perfil.empresa ?? ""), String(r.perfil.ciudad ?? ""), String(r.perfil.ciudad ?? ""), yo);
       }
       return { ...(r.pregunta ? { pregunta: r.pregunta } : {}), terminado: r.terminado, ...(r.terminado ? { usuario: verUsuario(usuario(yo)!) } : {}) };
     }],

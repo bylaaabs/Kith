@@ -7,7 +7,7 @@ import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
 import type { Candidato } from "./preseleccion.ts";
 
 export { MODELO } from "./comun.ts";
-import { MODELO, conPresupuesto } from "./comun.ts";
+import { MODELO, conPresupuesto, clienteClaude } from "./comun.ts";
 
 const Cita = z.object({
   persona_id: z.string(),
@@ -59,7 +59,7 @@ export function verificar(recs: z.infer<typeof Recomendacion>[], porId: Map<stri
     });
 }
 
-export async function emparejar(quien: Persona, candidatos: Candidato[], cliente = new Anthropic()): Promise<Match[]> {
+export async function emparejar(quien: Persona, candidatos: Candidato[], cliente: Anthropic = clienteClaude()): Promise<Match[]> {
   if (candidatos.length === 0) return [];
   const usuario = `QUIEN BUSCA:\n${ficha(quien)}\n\nCANDIDATOS:\n${candidatos.map((c) => ficha(c.persona, c.pistas)).join("\n\n")}`;
 
@@ -249,7 +249,7 @@ async function pasada(A: Perfil, B: Perfil, pistas: string, cliente: Anthropic) 
 
 const acotar = (n: number) => Math.min(5, Math.max(1, n));
 
-export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente = new Anthropic()): Promise<PropuestaMotor> {
+export async function explicarConClaude(par: Par, A: Perfil, B: Perfil, cliente: Anthropic = clienteClaude()): Promise<PropuestaMotor> {
   const pistas = [
     ...par.va.cubiertas.slice(0, 3).map((c) => `A busca ${nombreEtiqueta(c.busca.etiqueta)} y B lo ofrece`),
     ...par.vb.cubiertas.slice(0, 3).map((c) => `B busca ${nombreEtiqueta(c.busca.etiqueta)} y A lo ofrece`),
