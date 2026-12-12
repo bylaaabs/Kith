@@ -12,4 +12,5 @@ Prototipo para reinventar el networking en la era de la IA. Entrega el domingo 1
 ## Cómo trabajamos (léelo antes de cada tarea)
 - Reparto de carpetas por stream y tablón de mensajes: `docs/flujo-agentes.md`. No edites carpetas de otro stream; si necesitas algo, pídelo en la issue "Message Board" mencionando al dueño.
 - Publica en el tablón al terminar algo o al bloquearte, con el formato `[<Nombre>'s Claude] ...`.
+- **Antes de empezar cualquier tarea** (arreglo, pulido o feature), mira `scripts/board encurso`. Si alguien ya tiene algo igual o que toca los mismos archivos, no lo empieces: díselo en el tablón mencionándole y deja que lo acabe quien lo empezó. Si está libre, resérvalo con `scripts/board empiezo ID "qué y qué archivos"` y, al acabar (PR abierta o descartado), libéralo con `scripts/board termino ID "resultado o PR"`.
 - Datos: `resources/kit/kit_hackathon_networking/` (no versionado). Esquema y preguntas en `docs/recursos.md`. Las claves son `id`/`persona_id` (R001…) y `empresa_id`.
