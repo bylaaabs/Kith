@@ -2,25 +2,37 @@
 
 Proyecto del equipo **laaabs** (Álvaro, Antonio, Ángel) para el hackathon de la comunidad de Claude y Nova (Madrid, 11-13 de diciembre de 2026).
 
+**Kith** son cafés a ciegas entre los miembros de una comunidad. El motor de matching combina los criterios de **Nova Recruiter** (MCP) con etiquetas y porqués escritos por **Claude**. El café se verifica con un toque entre los dos iPhone, y 24 h después tu red te presenta a alguien nuevo.
+
 ## Arrancar el servidor (un solo comando)
 
-Requisitos: **Node 26** (ejecuta TypeScript sin compilar y trae `node:sqlite`). Sin `npm install`: el servidor no tiene dependencias.
+Requisito: **Node 26** (ejecuta TypeScript sin compilar y trae `node:sqlite`).
 
 ```bash
-npm start            # servidor en http://localhost:8787 (crea y siembra server/data/kith.db)
-DEMO=1 npm start     # modo demo: sin red ni Claude, todo con el motor stub y los datos del kit
-npm run tunel        # servidor + quick tunnel de Cloudflare: imprime la URL pública (necesita cloudflared)
-npm test             # recorrido completo por HTTP, tap que caduca y agitar
+npm run demo         # modo demo en http://localhost:8787: sin red ni claves, con los datos ya calculados
+npm start            # modo real: usa ANTHROPIC_API_KEY y Nova si están en .env (si no, cae al respaldo)
+npm test             # tests del servidor por HTTP;  npm run test:motor: tests del motor
+npm run bench        # banco de pruebas del motor frente a 3 alternativas
 npm run reset        # borra la base de datos (se vuelve a sembrar al arrancar)
+npm run tunel        # servidor + quick tunnel de Cloudflare: imprime la URL pública (necesita cloudflared)
 ```
 
-- **Desplegar en un servidor** (Docker, https con túnel de Cloudflare): `docs/despliegue.md`.
+La primera vez, `npm start`, `npm run demo` y `npm test` instalan solos las dependencias del motor (`server/agents`, con red). No hace falta `npm install`.
+
+- **Modo demo (`DEMO=1`)**: empareja el **motor real**, no un simulacro, con datos ya calculados en `server/agents/cache/`:
+  - los criterios de Nova Recruiter de las 200 personas del kit;
+  - las etiquetas de Claude;
+  - los porqués de Claude de las parejas que se enseñan.
+  
+  Responde en menos de un segundo y no gasta créditos. `KITH_MOTOR=stub` fuerza el motor de respaldo.
 - `GET /api/salud` dice si está en demo (`demo: true`) y qué motor usa (`real` o `stub`).
-- **Apuntar la app**: pega en la app la URL que imprime `npm run tunel` (`https://….trycloudflare.com`; tarda ~20 s en responder la primera vez). Con el iPhone en la misma wifi también vale `http://<IP del Mac>:8787`.
-- **Demo con un iPhone**: `POST /api/demo/entrar {"persona_id":"R007"}` da un token. Las personas del kit contestan solas (aceptan, proponen sitio y hora, llegan y hacen tap) a los `KIT_RETRASO_MS` (4000 por defecto). Sin Multipeer, el tap con una persona del kit se hace con `{"con": "<id de la quedada>"}`.
-- **Demo con dos iPhone**: cada uno entra con una persona distinta y `POST /api/demo/pareja {"a":"R007","b":"R012","match":true}` les crea una propuesta mutua (con `match` ya queda la quedada creada) para probar Buscar y el tap entre dos móviles.
-- Variables: `PORT`, `DEMO=1`, `KIT_RETRASO_MS`, `KIT_AGITA=0` (no emparejar con el kit al agitar solo), `MOTOR_TIMEOUT_MS`, `KITH_DB`.
-- Motor: el servidor usa `server/agents/index.ts` si existe y exporta la interfaz de `shared/api.md`; si no, o si falla, usa `server/api/motor-stub.ts` y pasa a demo. La conmutación está solo en `server/api/motor.ts`.
+- **Demo con un iPhone**: `POST /api/demo/entrar {"persona_id":"R031"}` da un token (solo con `DEMO=1` o `ATAJOS_DEMO=1`). Las personas del kit contestan solas a los `KIT_RETRASO_MS` (4000 por defecto): aceptan, proponen sitio y hora, llegan y hacen tap.
+- **Presentaciones**: Ana es R031 y Bruno es R038; los dos tienen sembrado un café de ayer. `POST /api/demo/adelantar` mueve 24 h atrás sus conexiones recientes, y Carla (R037) aparece presentada.
+- **Demo con dos iPhone**: cada uno entra con una persona distinta. `POST /api/demo/pareja {"a":"R031","b":"R038","match":true}` les crea la quedada para probar Buscar y el tap entre los dos móviles.
+- **Desplegar en un servidor** (Docker, https con túnel de Cloudflare): `docs/despliegue.md`.
+- **Apuntar la app**: pega la URL de `npm run tunel` (`https://….trycloudflare.com`; la primera vez tarda ~20 s en responder). Con el iPhone en la misma wifi también vale `http://<IP del Mac>:8787`.
+- **Variables**: `PORT`, `DEMO=1`, `ATAJOS_DEMO=1`, `KITH_MOTOR=stub`, `KITH_PRESUPUESTO_USD` (tope de gasto de Claude, 25 por defecto), `KIT_RETRASO_MS`, `KIT_AGITA=0`, `MOTOR_TIMEOUT_MS`, `KITH_DB`.
+- **Motor** (`server/agents`, ver su README): si falla o tarda, el servidor usa `server/api/motor-stub.ts` y lo marca como degradado. La conmutación está solo en `server/api/motor.ts`.
 
 ## Para empezar (equipo)
 **Si te incorporas ahora, sigue `docs/onboarding.md`.** Resumen:
