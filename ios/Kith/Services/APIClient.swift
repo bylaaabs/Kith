@@ -54,9 +54,9 @@ nonisolated struct APIClient: KithService {
 
     func salud() async throws -> Salud { try await get("/api/salud") }
 
-    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion {
-        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String?; let identityToken: String? }
-        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil, identityToken: identityToken))
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?, comunidad: String?) async throws -> Sesion {
+        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String?; let identityToken: String?; let comunidad: String? }
+        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil, identityToken: identityToken, comunidad: comunidad))
     }
 
     func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil {
@@ -151,13 +151,31 @@ nonisolated struct APIClient: KithService {
         return try await post("/api/presentaciones/\(esc(id))/responder", In(acepta: acepta))
     }
 
+    func pedir(presentacion id: String) async throws -> Presentacion {
+        try await post("/api/presentaciones/\(esc(id))/pedir", Empty())
+    }
+
     func adelantar(conexion id: String?) async throws {
         struct In: Encodable { let conexionId: String? }
         _ = try await post("/api/demo/adelantar", In(conexionId: id), as: OK.self)
     }
 
-    func registro(nombre: String, email: String) async throws {
-        struct In: Encodable { let nombre: String; let email: String }
-        _ = try await post("/api/registro", In(nombre: nombre, email: email), as: OK.self)
+    func registro(nombre: String, email: String, comunidad: String?) async throws {
+        struct In: Encodable { let nombre: String; let email: String; let comunidad: String? }
+        _ = try await post("/api/registro", In(nombre: nombre, email: email, comunidad: comunidad), as: OK.self)
+    }
+
+    /// Persona del kit que hace cada papel en la demo. Ana y Bruno son los dos iPhone: solo Carla se "ve como".
+    static let personaDemoCarla = "R037"
+
+    func entrarDemo(persona id: String) async throws -> Sesion {
+        struct In: Encodable { let personaId: String }
+        return try await post("/api/demo/entrar", In(personaId: id))
+    }
+
+    func verComo(papel: PapelPresentacion) async throws -> Sesion {
+        guard papel == .tePresentan else { throw KithError.servidor("Solo se puede ver como Carla.") }
+        struct In: Encodable { let personaId: String }
+        return try await post("/api/demo/entrar", In(personaId: Self.personaDemoCarla))
     }
 }

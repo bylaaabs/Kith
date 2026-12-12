@@ -29,6 +29,12 @@ final class AppModel {
     }
     var usuario: Usuario?
     var errorMessage: String?
+    /// v1.4: presentaciones de tu red según tu papel en cada una (ver `AppModelPresentaciones`).
+    var presentaciones: [Presentacion] = []
+    /// Papel con el que se enseña el trío cuando se usa "Ver como" (en Yo, botón oculto).
+    var papelVisto: PapelPresentacion?
+    /// Sesión de quien abrió "Ver como", para volver a ella.
+    @ObservationIgnored var sesionOriginal: Sesion?
     var selectedTab: Tab = .propuestas
     /// Quedada que hay que abrir (al hacer match desde Propuestas).
     var quedadaAbierta: String?
@@ -83,7 +89,9 @@ final class AppModel {
     }
 
     /// Siempre el servidor real: no hay datos de ejemplo en la app.
-    var service: any KithService { APIClient(baseURL: baseURL, token: token) }
+    var service: any KithService { APIClient(baseURL: baseURL, token: token, session: sesionHTTP) }
+    /// Solo las pruebas la cambian (para simular las respuestas del servidor).
+    @ObservationIgnored var sesionHTTP: URLSession = .shared
 
     /// Comprueba el servidor al arrancar; si no responde, `sinServidor`.
     func arrancar() async {
@@ -125,6 +133,9 @@ final class AppModel {
         token = nil
         Keychain.delete(Keys.token)
         usuario = nil
+        presentaciones = []
+        papelVisto = nil
+        sesionOriginal = nil
         paso = .bienvenida
         selectedTab = .propuestas
     }

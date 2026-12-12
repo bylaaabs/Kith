@@ -86,36 +86,36 @@ struct PresentacionesTests {
     """
 
     @Test func decodificaLosTresPapeles() throws {
-        let recibes = try decode(Presentacion.self, """
-        { "id": "PR1", "conexion_id": "C1", "papel": "recibes", "estado": "sugerida", "porque": "p",
+        let presentas = try decode(Presentacion.self, """
+        { "id": "PR1", "conexion_id": "C1", "papel": "presentas", "estado": "sugerida", "porque": "p",
           "otra": \(carla), "con_cafe": false }
         """)
-        #expect(recibes.papel == .recibes)
-        #expect(recibes.estado == .sugerida)
-        #expect(recibes.otra?.nombre == "Carla Vidal")
-        #expect(recibes.conexionId == "C1")
-        #expect(recibes.conCafe == false)
+        #expect(presentas.papel == .presentas)
+        #expect(presentas.estado == .sugerida)
+        #expect(presentas.otra?.nombre == "Carla Vidal")
+        #expect(presentas.conexionId == "C1")
+        #expect(presentas.conCafe == false)
 
         let te = try decode(Presentacion.self, """
-        { "id": "PR1", "conexion_id": "C1", "papel": "te_presentan", "estado": "propuesta", "porque": "p", "con_cafe": true }
+        { "id": "PR1", "conexion_id": "C1", "papel": "recibes", "estado": "propuesta", "porque": "p", "con_cafe": true }
         """)
-        #expect(te.papel == .tePresentan)
+        #expect(te.papel == .recibes)
         #expect(te.otra == nil)
         #expect(te.conCafe)
 
-        let presentas = try decode(Presentacion.self, """
-        { "id": "PR1", "conexion_id": "C1", "papel": "presentas", "estado": "aceptada", "porque": "p",
+        let tePresentan = try decode(Presentacion.self, """
+        { "id": "PR1", "conexion_id": "C1", "papel": "te_presentan", "estado": "aceptada", "porque": "p",
           "otra": \(bruno), "con_cafe": true, "quedada_id": "Q9" }
         """)
-        #expect(presentas.papel == .presentas)
-        #expect(presentas.otra?.nombre == "Diego Martín")
-        #expect(presentas.estado == .aceptada)
-        #expect(presentas.quedadaId == "Q9")
+        #expect(tePresentan.papel == .tePresentan)
+        #expect(tePresentan.otra?.nombre == "Diego Martín")
+        #expect(tePresentan.estado == .aceptada)
+        #expect(tePresentan.quedadaId == "Q9")
     }
 
     @Test func estadoRechazado() throws {
         let p = try decode(Presentacion.self, """
-        { "id": "PR1", "conexion_id": "C1", "papel": "te_presentan", "estado": "rechazada", "porque": "p", "con_cafe": false }
+        { "id": "PR1", "conexion_id": "C1", "papel": "recibes", "estado": "rechazada", "porque": "p", "con_cafe": false }
         """)
         #expect(p.estado == .rechazada)
     }

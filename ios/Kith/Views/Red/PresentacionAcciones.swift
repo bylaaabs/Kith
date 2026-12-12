@@ -25,9 +25,9 @@ struct PresentacionAcciones: View {
     /// `true` si ahora mismo hay algo que pulsar (para no dejar una barra vacía en la hoja).
     var hayAcciones: Bool {
         switch (vista.papel, estado) {
-        case (.recibes, .sugerida): true
-        case (.tePresentan, .sugerida): !pedido
-        case (.presentas, .propuesta), (.presentas, .sugerida): true
+        case (.presentas, .sugerida): true
+        case (.recibes, .sugerida): !pedido
+        case (.tePresentan, .propuesta), (.tePresentan, .sugerida): true
         case (_, .aceptada): vista.puedeVerCafe
         default: false
         }
@@ -35,7 +35,7 @@ struct PresentacionAcciones: View {
 
     @ViewBuilder private var botones: some View {
         switch (vista.papel, estado) {
-        case (.recibes, .sugerida):
+        case (.presentas, .sugerida):
             conNota("Presentarlos con un café", "Si acepta, os proponemos sitio y hora.", principal: true) {
                 sello += 1; accion(.proponerCafe)
             }
@@ -44,7 +44,7 @@ struct PresentacionAcciones: View {
             }
             pie("Carla decide. Si no quiere, nadie se entera.")
 
-        case (.tePresentan, .sugerida) where !pedido:
+        case (.recibes, .sugerida) where !pedido:
             Button("Pedírselo a \(vista.quien.pila)") {
                 sello += 1
                 pedido = true
@@ -53,7 +53,7 @@ struct PresentacionAcciones: View {
             .buttonStyle(.redPrincipal)
             pie("Solo te la presentamos si ella también quiere.")
 
-        case (.presentas, .propuesta), (.presentas, .sugerida):
+        case (.tePresentan, .propuesta), (.tePresentan, .sugerida):
             Button(vista.conCafe ? "Aceptar el café" : "Aceptar") { sello += 1; accion(.aceptar) }
                 .buttonStyle(.redPrincipal)
             Button("Pasar") { seleccion += 1; accion(.pasar) }

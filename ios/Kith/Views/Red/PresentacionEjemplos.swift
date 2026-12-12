@@ -34,19 +34,19 @@ enum PresentacionEjemplos {
     private static let ayer = Calendar.current.date(byAdding: .day, value: -1, to: .now)
 
     static func ana(_ estado: PresentacionVista.Estado, conCafe: Bool = true, caducada: Bool = false) -> PresentacionVista {
-        .init(id: "ana-\(estado)-\(conCafe)\(caducada ? "-caducada" : "")", papel: .recibes, estado: estado,
+        .init(id: "ana-\(estado)-\(conCafe)\(caducada ? "-caducada" : "")", papel: .presentas, estado: estado,
               quien: bruno, otra: carla, porque: porqueAna, conCafe: conCafe,
               plazo: "el jueves", venceEl: caducada ? ayer : jueves)
     }
 
     static func bruno(_ estado: PresentacionVista.Estado, conCafe: Bool = true) -> PresentacionVista {
-        .init(id: "bruno-\(estado)-\(conCafe)", papel: .tePresentan, estado: estado, quien: ana,
+        .init(id: "bruno-\(estado)-\(conCafe)", papel: .recibes, estado: estado, quien: ana,
               otra: estado == .aceptada ? carla : nil, porque: porqueBruno, conCafe: conCafe,
               quedadaId: estado == .aceptada && conCafe ? "q1" : nil)
     }
 
     static func carla(_ estado: PresentacionVista.Estado, conCafe: Bool = true) -> PresentacionVista {
-        .init(id: "carla-\(estado)-\(conCafe)", papel: .presentas, estado: estado, quien: ana, otra: bruno,
+        .init(id: "carla-\(estado)-\(conCafe)", papel: .tePresentan, estado: estado, quien: ana, otra: bruno,
               porque: porqueCarla, conCafe: conCafe, quedadaId: estado == .aceptada && conCafe ? "q1" : nil,
               plazo: "el jueves", venceEl: jueves)
     }

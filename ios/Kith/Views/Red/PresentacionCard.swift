@@ -92,31 +92,31 @@ struct PresentacionContenido: View {
     @ViewBuilder private var cuerpo: some View {
         let otra = vista.otra?.pila ?? "ella"
         switch (vista.papel, estado) {
-        case (.recibes, .sugerida):
+        case (.presentas, .sugerida):
             PorqueBloque(porque: vista.porque)
-        case (.recibes, .aceptada):
+        case (.presentas, .aceptada):
             cierre("\(otra) ha dicho que sí. Ya se lo hemos contado a \(vista.quien.pila).")
-        case (.recibes, _):
+        case (.presentas, _):
             espera("Se lo hemos preguntado a \(otra).\(plazoTexto(" Tiene hasta")) Te avisamos cuando haya respuesta.")
 
-        case (.tePresentan, .sugerida) where pedido:
+        case (.recibes, .sugerida) where pedido:
             espera("Se lo decimos a \(vista.quien.pila). Si lo ve bien, se lo pregunta a ella.")
-        case (.tePresentan, .sugerida):
+        case (.recibes, .sugerida):
             PorqueBloque(porque: vista.porque)
-        case (.tePresentan, .aceptada) where vista.estaRevelada:
+        case (.recibes, .aceptada) where vista.estaRevelada:
             VStack(alignment: .leading, spacing: 16) {
                 PorqueBloque(porque: vista.porque)
                 Text(vista.conCafe ? "Kith os propone un café a los dos." : "\(vista.quien.pila) os ha presentado.")
                     .font(Red.secundario).foregroundStyle(Red.textoSecundario)
             }
-        case (.tePresentan, _):
+        case (.recibes, _):
             espera("\(vista.quien.pila) se lo está preguntando a ella. Te avisamos cuando haya respuesta.")
 
-        case (.presentas, .aceptada):
+        case (.tePresentan, .aceptada):
             cierre(vista.conCafe ? "Hecho. Kith os propone un café a los dos." : "Hecho. Se lo contamos a \(vista.otra?.pila ?? "él").")
-        case (.presentas, .rechazada):
+        case (.tePresentan, .rechazada):
             cierre("Lo dejamos aquí. Nadie se entera.")
-        case (.presentas, _):
+        case (.tePresentan, _):
             PorqueBloque(porque: vista.porque)
         }
     }

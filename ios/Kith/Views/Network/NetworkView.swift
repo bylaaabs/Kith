@@ -7,6 +7,7 @@ struct NetworkView: View {
     @State private var meeting = false
     @State private var rating: Conexion?
     @State private var encounter = Encounter()
+    @State private var verPresentaciones = false
 
     var body: some View {
         NavigationStack {
@@ -15,6 +16,8 @@ struct NetworkView: View {
                     Text("Tus kith")
                         .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                         .padding(.bottom, 4)
+                    PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
+                        .padding(.bottom, 8)
                     if let conexiones {
                         if conexiones.isEmpty {
                             vacio
@@ -52,6 +55,11 @@ struct NetworkView: View {
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
                 EncounterFlowView(mode: .encuentro, encounter: encounter)
             }
+            .sheet(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones() } }) {
+                PresentacionesHoja(nombres: nombresPorConexion)
+                    .presentationDetents([.large])
+                    .presentationBackground(Theme.background)
+            }
             .sheet(item: $rating, onDismiss: { Task { await cargar() } }) { c in
                 RatingView(conexion: c) { rating = nil }
                     .presentationDetents([.medium])
@@ -76,6 +84,16 @@ struct NetworkView: View {
 
     private func cargar() async {
         if let c = await app.intentar({ try await $0.red() }) { conexiones = c }
+        await app.cargarPresentaciones()
+    }
+
+    /// Presentaciones que esperan algo de ti (presentar, responder o ver la respuesta).
+    private var pendientes: Int {
+        app.presentaciones.filter { $0.estado == .sugerida || ($0.papel == .tePresentan && $0.estado == .propuesta) }.count
+    }
+
+    private var nombresPorConexion: [String: String] {
+        Dictionary((conexiones ?? []).map { ($0.id, $0.otra.nombre) }, uniquingKeysWith: { a, _ in a })
     }
 }
 

@@ -81,23 +81,23 @@ struct CabeceraTrio: View {
 
     private var izquierda: AnyView {
         switch vista.papel {
-        case .recibes: vista.otra.map { AnyView(AvatarPresentacion(persona: $0, size: 56)) } ?? AnyView(SiluetaCiega(size: 56))
-        case .presentas, .tePresentan: AnyView(AvatarPresentacion(persona: vista.quien, size: 56))
+        case .presentas: vista.otra.map { AnyView(AvatarPresentacion(persona: $0, size: 56)) } ?? AnyView(SiluetaCiega(size: 56))
+        case .tePresentan, .recibes: AnyView(AvatarPresentacion(persona: vista.quien, size: 56))
         }
     }
 
     private var izquierdaEtiqueta: String {
-        vista.papel == .recibes ? (vista.otra?.pila ?? "") : vista.quien.pila
+        vista.papel == .presentas ? (vista.otra?.pila ?? "") : vista.quien.pila
     }
 
     @ViewBuilder private var derecha: some View {
         switch vista.papel {
-        case .recibes:
-            nodo(AnyView(AvatarPresentacion(persona: vista.quien, size: 56)), etiqueta: vista.quien.pila)
         case .presentas:
+            nodo(AnyView(AvatarPresentacion(persona: vista.quien, size: 56)), etiqueta: vista.quien.pila)
+        case .tePresentan:
             nodo(AnyView(SiluetaCiega(size: 56, etiqueta: "\(vista.otra?.pila ?? "La otra persona"), a ciegas hasta el café")),
                  etiqueta: vista.otra?.pila ?? "A ciegas")
-        case .tePresentan:
+        case .recibes:
             VStack(spacing: 8) {
                 ZStack {
                     SiluetaCiega(size: 56)
@@ -133,7 +133,7 @@ struct CabeceraTrio: View {
         let unidos = vista.estadoVisible == .aceptada
         return ZStack {
             Capsule().fill(unidos ? Red.accion : Red.linea).frame(height: 2)
-            if vista.papel == .recibes {
+            if vista.papel == .presentas {
                 Circle().fill(Red.accion).frame(width: 12, height: 12)
             }
         }
@@ -145,9 +145,9 @@ struct CabeceraTrio: View {
 
     private var etiquetaAccesible: String {
         switch vista.papel {
-        case .recibes: "\(vista.otra?.pila ?? "Alguien") y \(vista.quien.pila), y tú entre los dos"
-        case .presentas: "\(vista.quien.pila) y \(vista.otra?.pila ?? "alguien"), a ciegas hasta el café"
-        case .tePresentan:
+        case .presentas: "\(vista.otra?.pila ?? "Alguien") y \(vista.quien.pila), y tú entre los dos"
+        case .tePresentan: "\(vista.quien.pila) y \(vista.otra?.pila ?? "alguien"), a ciegas hasta el café"
+        case .recibes:
             vista.estaRevelada
                 ? "\(vista.quien.pila) y \(vista.otra?.pila ?? "")"
                 : "\(vista.quien.pila) y una persona a ciegas"
