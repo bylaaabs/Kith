@@ -21,6 +21,8 @@ async function arrancar(o: Opciones = {}) {
   return { app, llamar, entrar };
 }
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Hora válida para /proponer (franja de tarde en Madrid, invierno o verano) a unos días vista; las fijas caducan.
+const horaFutura = (dias: number) => { const d = new Date(Date.now() + dias * 86_400_000); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 16, 30)).toISOString(); };
 const otroDeLaPropuesta = (app: any, pid: string, yo: string) => {
   const p = app.db.prepare("SELECT a, b FROM propuestas WHERE id = ?").get(pid);
   return p.a === yo ? p.b : p.a;
@@ -62,7 +64,7 @@ test("recorrido completo con dos móviles: propuesta → match → quedada → l
     assert.equal(qa.propuesta_por, "kith");
     assert.ok(qa.locales.length > 0 && qa.locales[0].patrocinado);
     // "Cambiar": A propone otro sitio y hora y manda la lógica de siempre.
-    const hora = "2026-12-12T18:00:00.000Z";
+    const hora = horaFutura(2);
     qa = (await llamar("POST", `/api/quedadas/${qid}/proponer`, ta, { local_id: qa.locales[0].id, hora })).json;
     assert.equal(qa.estado, "propuesta");
     assert.equal(qa.propuesta_por_mi, true);
@@ -388,7 +390,7 @@ test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre
     assert.equal(qa.propuesta_por, "kith");
     assert.ok(qa.hora, "sin disponibilidad: mañana a las 18:00");
     await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, a.token);
-    const otro = qa.locales.at(-1).id, hora = "2026-12-20T10:00:00.000Z";
+    const otro = qa.locales.at(-1).id, hora = horaFutura(5);
     qa = (await llamar("POST", `/api/quedadas/${par.quedada_id}/proponer`, b.token, { local_id: otro, hora })).json;
     assert.equal(qa.propuesta_por, "yo");
     assert.equal(qa.estado, "propuesta");

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { crearMotorStub, type Fuente, type Motor, type PerfilNova } from "./motor-stub.ts";
 
 export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, PerfilNova, Cita } from "./motor-stub.ts";
-export type MotorConEstado = Motor & { novaCandidatos(consulta: string): Promise<PerfilNova[]>; novaPool(): PerfilNova[]; origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
+export type MotorConEstado = Motor & { stub: Motor; novaCandidatos(consulta: string): Promise<PerfilNova[]>; novaPool(): PerfilNova[]; origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
 
 const INDICE = fileURLToPath(new URL("../agents/index.ts", import.meta.url));
 const FUNCIONES = ["etiquetar", "proponerSemana", "proponerPara", "turnoEntrevista", "importarNova", "registrarSenal"] as const;
@@ -24,9 +24,9 @@ async function cargarReal(): Promise<{ motor?: Motor; motivo: string }> {
   }
 }
 
-export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number }): Promise<MotorConEstado> {
+export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number; real?: Motor }): Promise<MotorConEstado> {
   const stub = crearMotorStub(opts.fuente);
-  const { motor: real, motivo: m0 } = opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
+  const { motor: real, motivo: m0 } = opts.real ? { motor: opts.real, motivo: "motor real (inyectado)" } : opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
   // El motor real conoce así a los usuarios reales (U…), que viven en SQLite.
   (real as { configurarFuente?: (f: Fuente) => void } | undefined)?.configurarFuente?.(opts.fuente);
   let degradado = !real;
@@ -55,6 +55,7 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
 
   console.log(`[motor] ${real ? "real" : "stub"} (${motivo})`);
   return {
+    stub,
     origen: real ? "real" : "stub",
     degradado: () => degradado,
     motivo: () => motivo,
