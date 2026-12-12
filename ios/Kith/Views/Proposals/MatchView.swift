@@ -48,7 +48,7 @@ struct MatchView: View {
                      ? "\(propuesta.otro.rol) también ha dicho que sí. Os veis en persona y, al juntar los iPhone, sabréis quiénes sois."
                      : "\(propuesta.otro.rol) también ha dicho que sí. Al juntar los iPhone sabréis quiénes sois.")
                     .fixedSize(horizontal: false, vertical: true)
-                    .font(.body)
+                    .font(.kith(.body))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
@@ -67,7 +67,7 @@ struct MatchView: View {
                         .buttonStyle(.kithPrimary)
                 }
                 Button("Luego", action: onCerrar)
-                    .font(.headline)
+                    .font(.kith(.headline))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
             }
@@ -77,7 +77,7 @@ struct MatchView: View {
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            RadialGradient(colors: [Theme.accent.opacity(0.35), Theme.background], center: .center, startRadius: 10, endRadius: 420)
+            Image("FondoMatch").resizable().scaledToFill()
                 .ignoresSafeArea()
         }
         .sensoryFeedback(.success, trigger: juntos)
@@ -120,16 +120,16 @@ struct EventoAvisoSheet: View {
             }
             VStack(spacing: 6) {
                 Text("Estás en \(evento.nombre)")
-                    .font(.title2.weight(.bold))
+                    .font(.kith(.title2).weight(.bold))
                     .multilineTextAlignment(.center)
                 HStack(spacing: 8) {
                     LiveDot().colorMultiply(Theme.accent)
                     Text("\(evento.asistentes) personas aquí").foregroundStyle(Theme.textSecondary)
                 }
-                .font(.body)
+                .font(.kith(.body))
             }
             Text("Agita el iPhone a la vez que alguien y te decimos si os conviene hablar. A ciegas, como siempre.")
-                .font(.callout)
+                .font(.kith(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
             Button("Entrar al evento", systemImage: "arrow.right.circle.fill", action: onEntrar)

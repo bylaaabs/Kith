@@ -19,7 +19,7 @@ struct MeetupsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Quedadas")
-                        .font(.largeTitle.weight(.bold))
+                        .font(.kith(.largeTitle).weight(.bold))
                     DemoBanner()
                     if quedadas == nil {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
@@ -49,6 +49,7 @@ struct MeetupsView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .kithFondo(.red)
             .defaultScrollAnchor(app.pantallaDebug == "quedadas-abajo" ? .bottom : .top)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
@@ -62,7 +63,7 @@ struct MeetupsView: View {
 
     private func seccion(_ titulo: String) -> some View {
         Text(titulo)
-            .font(.caption.weight(.semibold)).textCase(.uppercase)
+            .font(.kith(.caption).weight(.semibold)).textCase(.uppercase)
             .foregroundStyle(Theme.textSecondary)
             .padding(.top, 6)
     }
@@ -78,7 +79,7 @@ struct MeetupsView: View {
                         .offset(x: i == 0 ? -34 : 34)
                 }
                 Image(systemName: "cup.and.saucer.fill")
-                    .font(.title2.weight(.semibold))
+                    .font(.kith(.title2).weight(.semibold))
                     .foregroundStyle(Theme.onAccent)
                     .frame(width: 52, height: 52)
                     .background(Theme.accent, in: .circle)
@@ -86,9 +87,9 @@ struct MeetupsView: View {
             }
             .accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text("Aún no tienes quedadas").font(.title3.weight(.bold))
+                Text("Aún no tienes quedadas").font(.kith(.title3).weight(.bold))
                 Text("Cuando os elijáis los dos, aparece aquí.")
-                    .font(.callout).foregroundStyle(Theme.textSecondary)
+                    .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
             Button("Ver la tirada de esta semana") { app.selectedTab = .propuestas }

@@ -29,7 +29,7 @@ struct ProposalCard: View {
         BlindArt(semilla: propuesta.id)
             .overlay(alignment: .leading) {
                 Image(systemName: "eye.slash")
-                    .font(.footnote.weight(.semibold))
+                    .font(.kith(.footnote).weight(.semibold))
                     .frame(width: 32, height: 32)
                     .background(.ultraThinMaterial, in: .circle)
                     .padding(.leading, 14)
@@ -38,7 +38,7 @@ struct ProposalCard: View {
             .overlay(alignment: .trailing) {
                 Button(action: onPorQue) {
                     Label("Por qué", systemImage: "text.quote")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.kith(.subheadline).weight(.semibold))
                         .padding(.horizontal, 14)
                         .frame(minHeight: 36)
                         .background(.ultraThinMaterial, in: .capsule)
@@ -62,12 +62,12 @@ struct ProposalCard: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(propuesta.otro.rol)
-                    .font(.title2.weight(.bold))
+                    .font(.kith(.title2).weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitulo)
-                    .font(.subheadline)
+                    .font(.kith(.subheadline))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }
@@ -76,7 +76,7 @@ struct ProposalCard: View {
                 HStack(spacing: 18) {
                     EncajeRing(paraTi: a, paraElOtro: b, mutuo: mutuo, size: 92)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Ganáis los dos").font(.headline)
+                        Text("Ganáis los dos").font(.kith(.headline))
                         leyenda("Para ti", a, Theme.accent)
                         leyenda("Para la otra persona", b, Theme.accentAlt)
                     }
@@ -84,7 +84,7 @@ struct ProposalCard: View {
                 }
             } else {
                 Text(propuesta.porqueParaTi)
-                    .font(.callout)
+                    .font(.kith(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(3)
             }
@@ -105,8 +105,8 @@ struct ProposalCard: View {
     private func leyenda(_ titulo: String, _ valor: Int, _ color: Color) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(titulo).font(.subheadline).foregroundStyle(Theme.textSecondary)
-            Text("\(valor) %").font(.subheadline.weight(.semibold)).monospacedDigit()
+            Text(titulo).font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary)
+            Text("\(valor) %").font(.kith(.subheadline).weight(.semibold)).monospacedDigit()
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -118,7 +118,7 @@ struct ProposalCard: View {
     private func aportes(_ titulo: String, _ lista: [String]?, _ color: Color) -> some View {
         if let lista, !lista.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text(titulo).font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
+                Text(titulo).font(.kith(.caption).weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
                 let chips = HStack(spacing: 8) {
                     ForEach(lista.prefix(3), id: \.self) { AporteChip(texto: $0, color: color) }
                 }
@@ -141,7 +141,7 @@ struct ProposalCard: View {
             HStack(spacing: 12) {
                 Button { onAnswer(false) } label: {
                     Image(systemName: "xmark")
-                        .font(.title3.weight(.bold))
+                        .font(.kith(.title3).weight(.bold))
                         .frame(width: 56, height: 56)
                         .background(Theme.surface2, in: .circle)
                         .overlay(Circle().strokeBorder(Theme.line))
@@ -161,7 +161,7 @@ struct ProposalCard: View {
             .disabled(busy)
         case .aceptada:
             Label("Le has dicho que sí. Te avisamos si también quiere.", systemImage: "hourglass")
-                .font(.callout).foregroundStyle(Theme.textSecondary)
+                .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         case .match, .pasada, .caducada:
             EmptyView()
@@ -176,13 +176,13 @@ struct PorQueSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                Text(propuesta.otro.rol).font(.title3.weight(.bold))
+                Text(propuesta.otro.rol).font(.kith(.title3).weight(.bold))
                 bloque("Por qué te conviene", propuesta.porqueParaTi, "arrow.down.left", Theme.accent)
                 bloque("Por qué le convienes", propuesta.porqueParaElOtro, "arrow.up.right", Theme.accentAlt)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Para romper el hielo").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
+                    Text("Para romper el hielo").font(.kith(.caption).weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
                     Text("«\(propuesta.pregunta)»")
-                        .font(.title3.weight(.medium))
+                        .font(.kith(.title3).weight(.medium))
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.surface2, in: .rect(cornerRadius: Theme.cornerRadius))
@@ -199,8 +199,8 @@ struct PorQueSheet: View {
     private func bloque(_ titulo: String, _ texto: String, _ icono: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(titulo, systemImage: icono)
-                .font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(color)
-            Text(texto).font(.body)
+                .font(.kith(.caption).weight(.semibold)).textCase(.uppercase).foregroundStyle(color)
+            Text(texto).font(.kith(.body))
         }
     }
 }

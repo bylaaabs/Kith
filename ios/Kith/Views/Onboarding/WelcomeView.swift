@@ -18,10 +18,10 @@ struct WelcomeView: View {
             .accessibilityHidden(true)
             .padding(.bottom, 24)
             Text("Solo conoces a alguien cuando lo has visto.")
-                .font(.largeTitle.weight(.bold))
+                .font(.kith(.largeTitle).weight(.bold))
                 .fixedSize(horizontal: false, vertical: true)
             Text("Tu agente encuentra a quien te aporta. Quedáis a ciegas. La conexión solo existe cuando os veis.")
-                .font(.body)
+                .font(.kith(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .padding(.top, 12)
             Spacer(minLength: 24)
@@ -46,11 +46,12 @@ struct WelcomeView: View {
             .disabled(loading)
 
             Text("Importaremos tu perfil profesional con Nova")
-                .font(.footnote)
+                .font(.kith(.footnote))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 12)
         }
+        .kithFondo(.bienvenida)
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
     }

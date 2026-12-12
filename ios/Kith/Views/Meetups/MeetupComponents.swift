@@ -56,7 +56,7 @@ struct PasosQuedada: View {
                     .frame(height: compacta ? 14 : 30)
                     if !compacta {
                         Text(paso.titulo)
-                            .font(.caption2.weight(paso == actual ? .bold : .medium))
+                            .font(.kith(.caption2).weight(paso == actual ? .bold : .medium))
                             .foregroundStyle(paso == actual ? Theme.textPrimary : Theme.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -235,8 +235,8 @@ struct QuedadaHero: View {
                 otro
                 if mostrarPregunta {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Para romper el hielo").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
-                        Text("«\(quedada.pregunta)»").font(.callout)
+                        Text("Para romper el hielo").font(.kith(.caption).weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
+                        Text("«\(quedada.pregunta)»").font(.kith(.callout))
                     }
                 }
                 PasosQuedada(actual: paso)
@@ -268,8 +268,8 @@ struct QuedadaHero: View {
                 .frame(height: 140)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(local.nombre).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
-                    Label(local.barrio, systemImage: "mappin").font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    Text(local.nombre).font(.kith(.title3).weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Label(local.barrio, systemImage: "mappin").font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if local.patrocinado { SponsoredTag() }
@@ -281,7 +281,7 @@ struct QuedadaHero: View {
                 .frame(height: 120)
                 .overlay {
                     Label("Aún sin sitio", systemImage: "mappin.slash")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.kith(.subheadline).weight(.semibold))
                         .padding(.horizontal, 14).frame(minHeight: 36)
                         .background(.ultraThinMaterial, in: .capsule)
                 }
@@ -294,13 +294,13 @@ struct QuedadaHero: View {
         if let texto = Formato.cuando(quedada.hora) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(texto)
-                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .font(.kith(.title))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 if let falta = Formato.cuentaAtras(quedada.hora), quedada.estado != .conectados {
                     Text(falta)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.kith(.subheadline).weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 10).padding(.vertical, 5)
@@ -310,7 +310,7 @@ struct QuedadaHero: View {
             }
         } else {
             Text("Elegid sitio y hora")
-                .font(.system(.title2, design: .rounded).weight(.bold))
+                .font(.kith(.title2))
         }
     }
 
@@ -320,12 +320,12 @@ struct QuedadaHero: View {
                 .frame(width: 44, height: 44)
                 .clipShape(.circle)
                 .overlay {
-                    Image(systemName: "eye.slash").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.9))
+                    Image(systemName: "eye.slash").font(.kith(.caption).weight(.semibold)).foregroundStyle(.white.opacity(0.9))
                 }
             VStack(alignment: .leading, spacing: 1) {
-                Text(quedada.otro.rol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text(quedada.otro.rol).font(.kith(.headline)).lineLimit(1).minimumScaleFactor(0.8)
                 Text("A ciegas hasta que juntéis los iPhone")
-                    .font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
         .accessibilityElement(children: .combine)
@@ -339,7 +339,7 @@ struct QuedadaHero: View {
                 .buttonStyle(.kithPrimary)
         case .propuesta where quedada.propuestaPorMi == true || quedada.yoAcepto == true:
             Label("Esperando a que confirme", systemImage: "hourglass")
-                .font(.headline)
+                .font(.kith(.headline))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                 .background(Theme.surface2, in: .capsule)
@@ -362,7 +362,7 @@ struct QuedadaHero: View {
             VStack(spacing: 10) {
                 if enCalendario {
                     Label("En tu calendario", systemImage: "checkmark.circle.fill")
-                        .font(.headline)
+                        .font(.kith(.headline))
                         .foregroundStyle(Theme.accent)
                         .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
                         .background(Theme.accent.opacity(0.14), in: .capsule)
@@ -405,19 +405,19 @@ struct QuedadaFila: View {
                     MapaLocal(local: local, distancia: 900, conNombre: false)
                 } else {
                     BlindArt(semilla: quedada.id)
-                        .overlay { Image(systemName: "mappin.slash").font(.subheadline.weight(.semibold)) }
+                        .overlay { Image(systemName: "mappin.slash").font(.kith(.subheadline).weight(.semibold)) }
                 }
             }
             .frame(width: 64, height: 64)
             .clipShape(.rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 4) {
-                Text(quedada.otro.rol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                Text(detalle).font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text(quedada.otro.rol).font(.kith(.headline)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(detalle).font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+            Image(systemName: "chevron.right").font(.kith(.footnote).weight(.semibold)).foregroundStyle(Theme.textSecondary)
         }
         .padding(12)
         .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
@@ -449,14 +449,14 @@ struct QuedadaAnterior: View {
         HStack(spacing: 12) {
             PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 48)
             VStack(alignment: .leading, spacing: 2) {
-                Text(conexion.otra.nombre).font(.headline).lineLimit(1)
+                Text(conexion.otra.nombre).font(.kith(.headline)).lineLimit(1)
                 Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    .font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 Label("\(conexion.donde) · \(Formato.dia(conexion.cuando))", systemImage: "cup.and.saucer")
-                    .font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 0)
-            Image(systemName: "person.2.fill").font(.footnote).foregroundStyle(Theme.accent)
+            Image(systemName: "person.2.fill").font(.kith(.footnote)).foregroundStyle(Theme.accent)
         }
         .padding(12)
         .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))

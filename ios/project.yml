@@ -32,8 +32,9 @@ targets:
         CFBundleDisplayName: Kith
         CFBundleDevelopmentRegion: es
         UILaunchScreen:
-          UIColorName: ""
+          UIColorName: LaunchBackground
         UIUserInterfaceStyle: Dark
+        UIAppFonts: [Allo-Regular.ttf, Allo-Medium.ttf, Allo-SemiBold.ttf, Allo-Bold.ttf, Allo-ExtraBold.ttf, Allo-Black.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "En iPhone 14 y posteriores Kith usa la cámara, sin grabar nada, para orientar la flecha hacia la persona con la que has quedado."

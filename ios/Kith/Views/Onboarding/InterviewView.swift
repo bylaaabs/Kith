@@ -61,6 +61,7 @@ struct InterviewView: View {
             }
             barra
         }
+        .kithFondo(.bienvenida)
         .animation(.smooth(duration: 0.3), value: historial.count)
         .animation(.smooth(duration: 0.3), value: terminado)
         .task { await empezar() }
@@ -78,9 +79,9 @@ struct InterviewView: View {
             HStack(spacing: 10) {
                 AvatarAgente(tamano: 34)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Tu agente de Kith").font(.headline)
+                    Text("Tu agente de Kith").font(.kith(.headline))
                     Text(thinking ? "escribiendo…" : "Te conoce en 2 minutos")
-                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                        .font(.kith(.caption)).foregroundStyle(Theme.textSecondary)
                         .contentTransition(.opacity)
                 }
                 Spacer(minLength: 0)
@@ -89,7 +90,7 @@ struct InterviewView: View {
                     if !vozActiva { voice.stopSpeaking() }
                 } label: {
                     Image(systemName: vozActiva ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                        .font(.body)
+                        .font(.kith(.body))
                         .foregroundStyle(vozActiva ? Theme.accent : Theme.textSecondary)
                         .frame(width: Theme.minTouch, height: Theme.minTouch)
                         .contentTransition(.symbolEffect(.replace))
@@ -116,7 +117,7 @@ struct InterviewView: View {
                 .buttonStyle(.kithPrimary)
                 .disabled(franjas.isEmpty || guardando)
                 Button("Lo decido luego") { app.paso = .listo }
-                    .font(.subheadline)
+                    .font(.kith(.subheadline))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(minHeight: Theme.minTouch)
             }
@@ -138,12 +139,12 @@ struct InterviewView: View {
                 .opacity(thinking ? 0.5 : 1)
                 .accessibilityLabel("Responder con la voz")
                 Text("Mejor con la voz: sale más como eres")
-                    .font(.footnote).foregroundStyle(Theme.textSecondary)
+                    .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
                 Button("Prefiero escribir") {
                     modoTexto = true
                     typing = true
                 }
-                .font(.footnote.weight(.semibold))
+                .font(.kith(.footnote).weight(.semibold))
                 .foregroundStyle(Theme.accent)
                 .frame(minHeight: Theme.minTouch)
             }
@@ -157,7 +158,7 @@ struct InterviewView: View {
                     HStack(spacing: 8) {
                         BarrasNivel(level: voice.level)
                         Text("Te escucho. Toca \(Image(systemName: "arrow.up")) para enviar")
-                            .font(.footnote).foregroundStyle(Theme.textSecondary)
+                            .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
                     }
                     .transition(.opacity)
                 }
@@ -345,14 +346,14 @@ private struct Burbuja: View {
             }
             VStack(alignment: mia ? .trailing : .leading, spacing: 3) {
                 Text(turno.texto)
-                    .font(.body)
+                    .font(.kith(.body))
                     .foregroundStyle(mia ? Theme.onAccent : Theme.textPrimary)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
                     .background(mia ? Theme.accent : Theme.surface2, in: .rect(cornerRadius: 19))
                 if dictado {
                     Label("Dictado", systemImage: "mic.fill")
-                        .font(.caption2)
+                        .font(.kith(.caption2))
                         .foregroundStyle(Theme.textSecondary)
                         .labelStyle(.titleAndIcon)
                 }
@@ -395,10 +396,10 @@ private struct PerfilImportado: View {
     var body: some View {
         VStack(spacing: 4) {
             Label(usuario.novaImportado ? "Perfil importado de Nova" : "Tu perfil", systemImage: "checkmark.seal.fill")
-                .font(.caption.weight(.semibold))
+                .font(.kith(.caption).weight(.semibold))
                 .foregroundStyle(Theme.accent)
             Text([usuario.puesto, usuario.empresa, usuario.ciudad].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.caption)
+                .font(.kith(.caption))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
         }
@@ -434,7 +435,7 @@ struct DisponibilidadChips: View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(Franjas.dias, id: \.self) { dia in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(dia.titulo).font(.footnote.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+                    Text(dia.titulo).font(.kith(.footnote).weight(.semibold)).foregroundStyle(Theme.textSecondary)
                     HStack(spacing: 8) {
                         ForEach(Franjas.momentos, id: \.self) { m in
                             chip(Franjas.id(dia, m), m)
@@ -454,10 +455,10 @@ struct DisponibilidadChips: View {
             }
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: on ? "checkmark" : m.icono).font(.subheadline.weight(.semibold))
+                Image(systemName: on ? "checkmark" : m.icono).font(.kith(.subheadline).weight(.semibold))
                     .contentTransition(.symbolEffect(.replace))
-                Text(m.titulo).font(.subheadline.weight(.semibold))
-                Text(m.horas).font(.caption2).foregroundStyle(on ? Theme.onAccent.opacity(0.75) : Theme.textSecondary)
+                Text(m.titulo).font(.kith(.subheadline).weight(.semibold))
+                Text(m.horas).font(.kith(.caption2)).foregroundStyle(on ? Theme.onAccent.opacity(0.75) : Theme.textSecondary)
             }
             .foregroundStyle(on ? Theme.onAccent : Theme.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 66)

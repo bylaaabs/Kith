@@ -21,13 +21,13 @@ struct EventView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 EventBanner(evento: evento).allowsHitTesting(false)
-                Text("Agita para descubrir").font(.largeTitle.weight(.bold))
+                Text("Agita para descubrir").font(.kith(.largeTitle).weight(.bold))
                 if checkedIn {
                     shakeCard
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Di que estás aquí y te enseñamos a quién te conviene conocer en la sala, a ciegas.")
-                            .font(.callout).foregroundStyle(Theme.textSecondary)
+                            .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
                         Button("Estoy aquí", systemImage: "mappin.circle") { Task { await checkin() } }
                             .buttonStyle(.kithPrimary)
                     }
@@ -37,7 +37,7 @@ struct EventView: View {
                         Text("Habéis agitado a la vez").sectionLabel()
                         BlindRow(ficha: ficha, detail: match.propuesta?.porqueParaTi)
                         if let p = match.propuesta {
-                            Text("«\(p.pregunta)»").font(.callout)
+                            Text("«\(p.pregunta)»").font(.kith(.callout))
                         }
                         Button("Acercaos y haced tap", systemImage: "iphone.radiowaves.left.and.right") {
                             Task { await abrirEncuentro(match) }
@@ -49,10 +49,10 @@ struct EventView: View {
                     .transition(.scale.combined(with: .opacity))
                 } else if noMatch {
                     Text("Nadie ha agitado a la vez. Prueba otra vez con alguien cerca.")
-                        .font(.footnote).foregroundStyle(Theme.textSecondary)
+                        .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
                 }
                 if !sala.isEmpty {
-                    Text("Te conviene en esta sala").font(.subheadline).foregroundStyle(Theme.textSecondary)
+                    Text("Te conviene en esta sala").font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary)
                     ForEach(sala.prefix(3)) { p in
                         BlindRow(ficha: p.otro, detail: p.porqueParaTi)
                             .kithCard()
@@ -62,6 +62,7 @@ struct EventView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 24)
         }
+        .kithFondo(.faro)
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.impact(weight: .heavy), trigger: shakeCount)
         .onAppear {
@@ -91,11 +92,11 @@ struct EventView: View {
                     .foregroundStyle(Theme.accent)
                     .symbolEffect(.bounce, value: shakeCount)
                 Text(shaking ? "Buscando a quien agitó contigo…" : "Agita el móvil a la vez que alguien cerca")
-                    .font(.callout)
+                    .font(.kith(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
                 if !shake.isAvailable {
-                    Text("Sin acelerómetro: toca aquí para simular").font(.caption).foregroundStyle(Theme.textSecondary)
+                    Text("Sin acelerómetro: toca aquí para simular").font(.kith(.caption)).foregroundStyle(Theme.textSecondary)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 200)
@@ -155,12 +156,12 @@ private struct BlindRow: View {
         HStack(spacing: 12) {
             BlindAvatar()
             VStack(alignment: .leading, spacing: 2) {
-                Text(ficha.rol).font(.headline)
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(Theme.textSecondary) }
+                Text(ficha.rol).font(.kith(.headline))
+                if let detail { Text(detail).font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary) }
             }
             Spacer(minLength: 0)
             if let d = Formato.distancia(km: ficha.distanciaKm) {
-                Text(d).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+                Text(d).font(.kith(.caption).weight(.semibold)).foregroundStyle(Theme.accent)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(Theme.accent.opacity(0.14), in: .capsule)
             }
