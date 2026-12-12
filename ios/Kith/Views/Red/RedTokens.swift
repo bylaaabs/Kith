@@ -6,9 +6,9 @@ import SwiftUI
 /// valor por su `Theme.*` en este único sitio.
 enum Red {
     static let fondo = Theme.background
-    static let tarjeta = Theme.surface
-    static let capa = Theme.surface2
-    static let linea = Theme.line
+    static let tarjeta = Color(hex: 0x0E1A2B)
+    static let capa = Color(hex: 0x16263C)
+    static let linea = Color(hex: 0x22364F)
     /// Tú y la acción.
     static let accion = Theme.accent
     /// Texto sobre azul (nunca blanco sobre #1193FF).
@@ -22,7 +22,7 @@ enum Red {
     static let sobreAccentSoft = Color(hex: 0x7FC4FF)
     /// La otra persona y lo compartido, en blanco. Chip "Le aportas": fondo `otroSoft`.
     static let otro = Color(hex: 0xF2F7FD)
-    static let otroSoft = Theme.surface2
+    static let otroSoft = Color(hex: 0x16263C)
 
     static let cardRadius: CGFloat = 20
     static let margin: CGFloat = 20
