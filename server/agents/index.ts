@@ -312,8 +312,8 @@ function variarPlantillas(props: PropuestaMotor[], pares: Par[], com: Comunidad)
 }
 
 // --- Señales: guarda y ajusta pesos por persona y etiqueta (Beta simple, por sentido) ---------
-type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido"; en?: string };
-const EFECTO: Record<Senal["tipo"], [number, number]> = { acepta: [0.5, 0], tap: [0.5, 0], servido: [1, 0], pasa: [0, 0.5], no_servido: [0, 1] };
+type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" | "gracias"; en?: string };
+const EFECTO: Record<Senal["tipo"], [number, number]> = { acepta: [0.5, 0], tap: [0.5, 0], servido: [1, 0], pasa: [0, 0.5], no_servido: [0, 1], gracias: [1.5, 0] };
 
 export function registrarSenal(s: Senal, extra: PerfilTexto[] = []): void {
   const rutaS = rutaEstado("senales.json");

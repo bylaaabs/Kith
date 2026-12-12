@@ -15,7 +15,7 @@ nonisolated struct APIClient: KithService {
     /// Lo último de cada GET, para enseñarlo si el servidor no responde (ver `CacheOffline`).
     var cache: CacheOffline?
 
-    private struct Empty: Codable {}
+    struct Empty: Codable {}
 
     /// Errores de red en los que la petición no llegó al servidor: repetirla no duplica nada.
     private static let nuncaSalio: Set<URLError.Code> = [
@@ -94,15 +94,15 @@ nonisolated struct APIClient: KithService {
         return "{[\"ntf-0123456789".utf8.contains(primero)
     }
 
-    private func get<Out: Decodable>(_ path: String, as type: Out.Type = Out.self) async throws -> Out {
+    func get<Out: Decodable>(_ path: String, as type: Out.Type = Out.self) async throws -> Out {
         try await request("GET", path, body: Optional<Empty>.none, as: type)
     }
 
-    private func post<Body: Encodable, Out: Decodable>(_ path: String, _ body: Body, as type: Out.Type = Out.self) async throws -> Out {
+    func post<Body: Encodable, Out: Decodable>(_ path: String, _ body: Body, as type: Out.Type = Out.self) async throws -> Out {
         try await request("POST", path, body: body, as: type)
     }
 
-    private func esc(_ id: String) -> String {
+    func esc(_ id: String) -> String {
         id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
     }
 

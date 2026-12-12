@@ -51,6 +51,10 @@ CREATE TABLE IF NOT EXISTS bloqueos (
   usuario TEXT NOT NULL, bloqueado TEXT NOT NULL, presentacion_id TEXT, denuncia INTEGER NOT NULL DEFAULT 1, en INTEGER NOT NULL,
   PRIMARY KEY (usuario, bloqueado)
 );
+CREATE TABLE IF NOT EXISTS gracias (
+  id TEXT PRIMARY KEY, conexion_id TEXT NOT NULL, de TEXT NOT NULL, a TEXT NOT NULL, rasgos TEXT NOT NULL,
+  texto TEXT, reaccion TEXT, creada INTEGER NOT NULL, UNIQUE(conexion_id, de)
+);
 CREATE TABLE IF NOT EXISTS gasto_usuario (usuario TEXT NOT NULL, dia TEXT NOT NULL, usd REAL NOT NULL DEFAULT 0, PRIMARY KEY (usuario, dia));
 CREATE TABLE IF NOT EXISTS agitados (
   id INTEGER PRIMARY KEY AUTOINCREMENT, evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL,

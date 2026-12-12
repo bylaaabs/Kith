@@ -20,6 +20,9 @@ struct NetworkView: View {
     @State private var reintentando = false
     /// El kith recién revelado brilla un momento al llegar.
     @State private var resaltado: String?
+    /// Gracias con rasgo (v1.5): recibidas y enviadas. `nil` hasta que llegan (o si el servidor no las tiene).
+    @State private var gracias: GraciasLista?
+    @State private var graciasPara: Conexion?
     /// Hitos ya celebrados (una vez cada uno), separados por comas. Lo comparte con la unión de las presentaciones.
     @AppStorage("kith.celebrados") private var celebrados = ""
     @State private var hito: Hito?
@@ -64,6 +67,11 @@ struct NetworkView: View {
                         TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
+                    if let pendiente = gracias?.pendiente {
+                        GraciasRecibidaCard(gracias: pendiente) { await reaccionar($0) }
+                            .id(pendiente.id)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
                     if carga != .sinRed {
                         PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
                             .padding(.bottom, 8)
@@ -76,7 +84,9 @@ struct NetworkView: View {
                             if carga == .listo { vacio }
                         } else {
                             ForEach(Array(conexiones.enumerated()), id: \.element.id) { indice, c in
-                                ConnectionRow(conexion: c, resaltada: resaltado == c.id, abrir: { detalle = c }, valorar: { rating = c })
+                                ConnectionRow(conexion: c, resaltada: resaltado == c.id,
+                                              enviada: gracias?.enviada(conexion: c.id), recibida: gracias?.recibida(conexion: c.id),
+                                              onGracias: { graciasPara = c }, abrir: { detalle = c }, valorar: { rating = c })
                                     .entradaKith(min(0.06 * Double(indice), 0.3))
                             }
                         }
@@ -147,7 +157,7 @@ struct NetworkView: View {
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)
             }
-            .sheet(item: $rating, onDismiss: { Task { await cargar() } }) { c in
+            .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
                 RatingView(conexion: c) { rating = nil }
                     .presentationDetents([.fraction(0.6), .large])
                     .presentationBackground { FondoKith(fondo: .red) }
@@ -167,6 +177,7 @@ struct NetworkView: View {
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)
             }
+            .modifier(HojaGracias(conexion: $graciasPara, pendiente: gracias?.pendiente?.id) { await cargar(); await recargarGraciasLuego() })
         }
     }
 
@@ -259,8 +270,32 @@ struct NetworkView: View {
         }
         puedoTap = await app.intentar(reintentos: 0, silencioso: true) { try await $0.puedoTap() }
         await app.cargarPresentaciones()
+        await cargarGracias()
         revisarHitos()
         abrirPendientes()
+    }
+
+    private func cargarGracias() async {
+        guard let g = await app.cargarGracias(), g != gracias else { return }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2)) { gracias = g }
+    }
+
+    /// Las gracias de vuelta (en la demo, la persona del kit contesta a los 3 s) llegan sin tener que tirar para refrescar.
+    private func recargarGraciasLuego() async {
+        try? await Task.sleep(for: .seconds(3.5))
+        await cargarGracias()
+    }
+
+    /// «Me ha alegrado el día»: la tarjeta enseña «Se lo hemos dicho» un momento y luego deja sitio a la siguiente.
+    private func reaccionar(_ g: Gracias) async -> Gracias? {
+        guard let r = await app.reaccionar(gracias: g.id) else { return nil }
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            guard var lista = gracias, let i = lista.recibidas.firstIndex(where: { $0.id == r.id }) else { return }
+            lista.recibidas[i] = r
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35)) { gracias = lista }
+        }
+        return r
     }
 
     /// El aviso "¿Qué tal el café?" abre su valoración; el kith recién revelado brilla un momento.
@@ -357,6 +392,21 @@ struct NetworkView: View {
     }
 }
 
+/// Hoja para dar las gracias desde una fila, y el aviso háptico cuando llegan unas nuevas.
+private struct HojaGracias: ViewModifier {
+    @Binding var conexion: Conexion?
+    let pendiente: String?
+    let alCerrar: () async -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $conexion, onDismiss: { Task { await alCerrar() } }) { c in
+                GraciasComposer(conexion: c) { }
+            }
+            .sensoryFeedback(Haptics.presentado, trigger: pendiente) { antes, ahora in antes == nil && ahora != nil }
+    }
+}
+
 #if DEBUG
 @MainActor private enum CapturaRed { static var entrado = false }
 #endif
@@ -432,6 +482,9 @@ private struct FilaFantasma: View {
 private struct ConnectionRow: View {
     let conexion: Conexion
     var resaltada = false
+    var enviada: Gracias? = nil
+    var recibida: Gracias? = nil
+    var onGracias: () -> Void = {}
     let abrir: () -> Void
     let valorar: () -> Void
 
@@ -464,6 +517,8 @@ private struct ConnectionRow: View {
                                 .foregroundStyle(.white)
                         }
                         ComunidadChip(comunidad: conexion.comunidad, prefijo: "Vía", sobreAzul: true).padding(.top, 4)
+                        if let recibida { GraciasRecibidaFila(gracias: recibida).padding(.top, 4) }
+                        if let enviada { GraciasEnviadaFila(gracias: enviada).padding(.top, 2) }
                     }
                     Spacer(minLength: 0)
                 }
@@ -483,6 +538,17 @@ private struct ConnectionRow: View {
                 }
                 .buttonStyle(.softPlain)
                 .accessibilityLabel("Valorar el café con \(conexion.otra.nombre)")
+            case true? where enviada == nil:
+                Button(action: onGracias) {
+                    Text("Dar las gracias")
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.noche)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: Theme.minTouch)
+                        .background(Color.white, in: .capsule)
+                }
+                .buttonStyle(.softPlain)
+                .accessibilityLabel("Dar las gracias a \(GraciasTexto.nombreCorto(conexion.otra.nombre))")
             case true?:
                 Label("Os sirvió", systemImage: "checkmark.seal.fill")
                     .font(.kithTexto(14, .semibold))

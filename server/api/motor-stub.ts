@@ -11,7 +11,7 @@ export type PropuestaMotor = {
   porque_para_a: string; porque_para_b: string; pregunta: string; citas: Cita[]; verificada: boolean;
   fuente?: "claude" | "plantilla" | "stub";
 };
-export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" };
+export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" | "gracias" };
 export type Turno = { quien: "agente" | "yo"; texto: string };
 export type PerfilEntrevista = { busca: string[]; ofrece: string[]; regla?: string; rol?: string; empresa?: string; ciudad?: string };
 export type PerfilNova = { id: string; nombre: string; puesto: string; empresa: string; ciudad: string; nivel: string; sector: string; busca: string[]; ofrece: string[] };

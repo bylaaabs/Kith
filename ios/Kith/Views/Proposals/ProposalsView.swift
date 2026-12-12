@@ -95,6 +95,8 @@ struct ProposalsView: View {
             // Al entrar en el evento la ubicación sigue: EventView hace el check-in solo al cruzar la geocerca.
             .onDisappear { if !abrirEvento { app.ubicacion.parar() } }
             .sensoryFeedback(.impact(weight: .medium), trigger: aceptadas)
+            // Al aceptar, la carta vuela a la isla (sube `aceptadas` antes de la llamada de red).
+            .vueloAIsla(disparo: aceptadas, texto: "Aceptada")
             .sensoryFeedback(.impact(weight: .light), trigger: pasadas)
             .sensoryFeedback(Haptics.aviso, trigger: fallos)
             .sensoryFeedback(Haptics.aterriza, trigger: deshechas)

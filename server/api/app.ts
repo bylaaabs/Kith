@@ -8,6 +8,7 @@ import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache,
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, zona, type LocalFila, type Punto } from "./locales.ts";
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
+import { montarGracias } from "./gracias.ts";
 import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, horaValida, huecosDelPar, normalizarDisponibilidad } from "./huecos.ts";
 import { configLimites, crearLimites, ipDe, textoEspera, type ConfigLimites, type Veredicto } from "./limites.ts";
@@ -25,6 +26,7 @@ export type Opciones = {
   esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
   motorTimeoutMs?: number;
   aceptaCarlaMs?: number;    // cuánto tarda Carla (persona del kit) en aceptar una presentación (3 s)
+  graciasKitMs?: number;     // cuánto tarda una persona del kit en devolver las gracias en la demo (3 s)
   ahora?: () => number;
   limites?: Partial<ConfigLimites>; // límite de ritmo: sin esta opción está apagado (index.ts lo enciende salvo KITH_LIMITES=0)
   presupuestoUsuarioUsd?: number;   // tope de Claude por persona y día (KITH_PRESUPUESTO_USUARIO_USD, 0,10 $ por defecto)
@@ -124,6 +126,7 @@ export async function crearApp(o: Opciones = {}) {
     esperaAgitar: o.esperaAgitarMs ?? 6000,
     esperaPropuesta: o.esperaPropuestaMs ?? 6000,
     aceptaCarla: o.aceptaCarlaMs ?? Number(process.env.CARLA_ACEPTA_MS ?? 3000),
+    graciasKit: o.graciasKitMs ?? Number(process.env.GRACIAS_KIT_MS ?? 3000),
     atajosDemo: (o.demo ?? process.env.DEMO === "1") || process.env.ATAJOS_DEMO === "1",
     kitAgita: false,
   };
@@ -879,6 +882,10 @@ export async function crearApp(o: Opciones = {}) {
     db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada, controlado,
     personas: fuente.personas, insertarPropuesta, crearQuedada, aceptarKith, programar,
   });
+  const gracias = montarGracias({
+    db, ahora, demo: cfg.demo, graciasKitMs: cfg.graciasKit, falla, nuevoId, usuario, revelada, programar,
+    registrarSenal: (s) => motor.registrarSenal(s),
+  });
 
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
@@ -1112,6 +1119,8 @@ export async function crearApp(o: Opciones = {}) {
         const de = (sql: string, n: number) => q(sql).run(...Array(n).fill(yo));
         de("DELETE FROM presentaciones WHERE presenta = ? OR a_quien = ? OR presentado = ?", 3);
         de("DELETE FROM presentaciones_hechas WHERE conexion_id IN (SELECT id FROM conexiones WHERE a = ? OR b = ?)", 2);
+        de("DELETE FROM gracias WHERE de = ? OR a = ?", 2);
+        de("DELETE FROM bloqueos WHERE usuario = ? OR bloqueado = ?", 2);
         de("DELETE FROM conexiones WHERE a = ? OR b = ?", 2);
         de("DELETE FROM quedadas WHERE a = ? OR b = ?", 2);
         de("DELETE FROM propuestas WHERE a = ? OR b = ?", 2);
@@ -1284,6 +1293,7 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""), body)],
 
     ...presentaciones.rutas,
+    ...gracias.rutas,
 
     ["GET", /^\/api\/locales$/, ({ yo, query }) => {
       const qid = query.get("quedada");
