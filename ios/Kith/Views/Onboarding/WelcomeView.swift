@@ -1,74 +1,87 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 01 Bienvenida.
+/// 01 Bienvenida: el sobre de la marca a sangre sobre azul. Al entrar se abre y la carta sube.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var loading = false
     @State private var aparecido = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var abre = 0.0
+    @State private var g1 = 0
+    @State private var g2 = 0
+    @State private var g3 = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            KithWordmark()
-                .padding(.top, 8)
-                .entradaSuave(aparecido, orden: 0)
-            Spacer(minLength: 24)
-            AnillosBienvenida(visible: aparecido)
-                .padding(.bottom, 24)
-                .entradaSuave(aparecido, orden: 1)
-            Text("Solo conoces a alguien cuando lo has visto.")
-                .font(.kith(.largeTitle, .bold))
-                .fixedSize(horizontal: false, vertical: true)
-                .entradaSuave(aparecido, orden: 2)
-            Text("Tu agente encuentra a quien te aporta. Quedáis a ciegas. La conexión solo existe cuando os veis.")
-                .font(.kith(.body))
-                .foregroundStyle(Theme.textSecondary)
-                .padding(.top, 12)
-                .entradaSuave(aparecido, orden: 3)
-            Spacer(minLength: 24)
-            Group {
+        ZStack {
+            Theme.azul.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                KithWordmark(tinta: Theme.noche)
+                    .padding(.top, 8)
+                    .entradaSuave(aparecido, orden: 0)
+                Spacer(minLength: 12)
+                SobreView(ancho: 290, abre: abre, ventanilla: "Te ha tocado un café.")
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 36)
+                    .entradaSuave(aparecido, orden: 1)
+                Spacer(minLength: 20)
+                Text("No sabrás con quién. Sabrás por qué.")
+                    .font(.kithDisplay(42, .heavy, relativeTo: .largeTitle))
+                    .tracking(-1.2)
+                    .lineSpacing(-2)
+                    .foregroundStyle(Theme.noche)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .entradaSuave(aparecido, orden: 2)
+                Text("Un café de una hora con alguien que puede ayudarte y a quien tú puedes ayudar.")
+                    .font(.kithTexto(17, .regular, relativeTo: .body))
+                    .foregroundStyle(Theme.noche)
+                    .padding(.top, 10)
+                    .entradaSuave(aparecido, orden: 3)
+                Spacer(minLength: 20)
                 SignInWithAppleButton(.continue) { request in
                     request.requestedScopes = [.fullName, .email]
                 } onCompletion: { result in
                     handle(result)
                 }
-                .signInWithAppleButtonStyle(.white)
+                .signInWithAppleButtonStyle(.black)
                 .frame(height: Theme.buttonHeight)
                 .clipShape(.capsule)
                 .disabled(loading)
-            }
-            .entradaSuave(aparecido, orden: 4)
+                .entradaSuave(aparecido, orden: 4)
 
-            Button {
-                Task { await entrarDemo() }
-            } label: {
-                if loading { ProgressView() } else { Text("Entrar con la demo") }
+                Button {
+                    entrarDemo()
+                } label: {
+                    if loading { ProgressView().tint(Theme.noche) } else { Text("Entrar con la demo") }
+                }
+                .buttonStyle(SoftPressStyle(base: BotonSobreAzul()))
+                .padding(.top, 10)
+                .disabled(loading)
+                .entradaSuave(aparecido, orden: 5)
             }
-            .buttonStyle(SoftPressStyle(base: .kithSecondary))
-            .padding(.top, 12)
-            .disabled(loading)
-            .animation(.smooth(duration: 0.2), value: loading)
-            .entradaSuave(aparecido, orden: 5)
-
-            Text("Importaremos tu perfil profesional con Nova")
-                .font(.kith(.footnote))
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 12)
-                .entradaSuave(aparecido, orden: 6)
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 8)
         }
-        .padding(.horizontal, Theme.margin)
-        .padding(.bottom, 8)
+        .preferredColorScheme(.light)
         .transicionPaso()
-        .onAppear {
-            aparecido = true
-            Haptics.vieneDeBienvenida = true
-        }
-        // Soltar el botón lanza la entrada: medio. El hundido (ligero) lo pone el estilo del botón.
-        .sensoryFeedback(Haptics.confirmar, trigger: loading) { _, cargando in cargando }
-        // Falla la entrada (aparece la alerta).
+        .onAppear { aparecido = true }
+        .task { await abrirSobre() }
+        .sensoryFeedback(Haptics.golpeSuave, trigger: g1)
+        .sensoryFeedback(Haptics.golpeMedio, trigger: g2)
+        .sensoryFeedback(Haptics.golpeSuave, trigger: g3)
         .sensoryFeedback(.error, trigger: app.errorMessage) { antes, ahora in antes == nil && ahora != nil }
+    }
+
+    /// Tres golpes suaves: la solapa se levanta, llega al tope y la carta sube.
+    private func abrirSobre() async {
+        guard !reduceMotion else { abre = 1; return }
+        try? await Task.sleep(for: .milliseconds(650))
+        g1 += 1
+        withAnimation(.timingCurve(0.3, 0, 0.2, 1, duration: 1.5)) { abre = 1 }
+        try? await Task.sleep(for: .milliseconds(380))
+        g2 += 1
+        try? await Task.sleep(for: .milliseconds(600))
+        g3 += 1
     }
 
     private func handle(_ result: Result<ASAuthorization, any Error>) {
@@ -92,53 +105,26 @@ struct WelcomeView: View {
         let novaPerfil = nombre.isEmpty ? nil : nombre
         if let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil) }) {
             app.guardarSesion(sesion)
-            app.paso = .perfil
+            app.paso = .alta
         }
     }
 
-    private func entrarDemo() async {
-        loading = true
-        defer { loading = false }
-        if let sesion = await app.intentar({ try await $0.entrarDemo(personaId: AppModel.personaDemoId) }) {
-            app.guardarSesion(sesion)
-            app.paso = .perfil
-        }
+    /// La demo es una cuenta nueva: no hay sesión hasta que dice su nombre en el primer paso del alta.
+    private func entrarDemo() {
+        Haptics.confirmarAhora()
+        app.paso = .alta
     }
 }
 
-/// Los dos anillos: entran separados, se acercan hasta solaparse y luego respiran muy despacio.
-private struct AnillosBienvenida: View {
-    let visible: Bool
-    @State private var juntos = false
-    @State private var contacto = false
-    @State private var respira = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let separacion: CGFloat = juntos ? 0 : 18
-        let acerca: CGFloat = respira ? 2 : 0
-        HStack(spacing: -14) {
-            Circle().fill(Theme.surface2).frame(width: 56, height: 56)
-                .offset(x: -separacion + acerca)
-            Circle().fill(Theme.accent).frame(width: 56, height: 56)
-                .offset(x: separacion - acerca)
-                .scaleEffect(respira ? 1.03 : 1)
-        }
-        .accessibilityHidden(true)
-        .sensoryFeedback(Haptics.anillosAsentados, trigger: contacto) { _, ahora in ahora }
-        .task(id: visible) {
-            guard visible, !juntos else { return }
-            if reduceMotion {
-                juntos = true
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(120))
-            withAnimation(.spring(duration: 0.9, bounce: 0.12)) { juntos = true }
-            // Tick suave cuando los anillos se tocan, no al final del muelle.
-            try? await Task.sleep(for: .milliseconds(420))
-            contacto = true
-            try? await Task.sleep(for: .milliseconds(480))
-            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) { respira = true }
-        }
+/// Botón blanco con texto noche para ir sobre el azul.
+private struct BotonSobreAzul: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.kith(.headline))
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .foregroundStyle(Theme.noche)
+            .background(Color.white, in: .capsule)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .contentShape(.capsule)
     }
 }

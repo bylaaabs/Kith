@@ -160,16 +160,10 @@ nonisolated struct Sesion: Codable, Sendable {
     var usuario: Usuario
 }
 
-nonisolated struct TurnoEntrevista: Codable, Hashable, Sendable {
-    enum Quien: String, Codable, Sendable { case agente, yo }
-    var quien: Quien
-    var texto: String
-}
-
-nonisolated struct RespuestaTurno: Codable, Sendable {
-    var pregunta: String?
-    var terminado: Bool
-    var usuario: Usuario?
+nonisolated struct RespuestaPerfil: Codable, Sendable {
+    var usuario: Usuario
+    /// Personas del dataset y de Nova entre las que se busca.
+    var candidatos: Int
 }
 
 nonisolated struct PropuestasSemana: Codable, Sendable {

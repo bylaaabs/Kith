@@ -1,0 +1,231 @@
+import SwiftUI
+
+/// Poso, la taza vista desde arriba (`brand/kith/simbolo.svg`). `cafe` 1 = lleno (la cara no se ve), 0 = vacío.
+struct PosoView: View {
+    var size: CGFloat = 120
+    var cafe: CGFloat = 1
+
+    var body: some View {
+        let k = size / 120
+        ZStack {
+            Circle().stroke(Theme.noche, lineWidth: 4 * k).frame(width: 106 * k, height: 106 * k)
+            Capsule().fill(Theme.noche).frame(width: 21 * k, height: 11 * k).offset(x: 40 * k)
+            Circle().fill(Color.white).frame(width: 72 * k, height: 72 * k)
+            Circle().stroke(Theme.noche, lineWidth: 6 * k).frame(width: 72 * k, height: 72 * k)
+            Cara().stroke(Theme.azul, style: StrokeStyle(lineWidth: 3.5 * k, lineCap: .round)).frame(width: size, height: size)
+            ZStack {
+                Circle().fill(Theme.noche).frame(width: 54 * k, height: 54 * k)
+                Brillo().stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
+                    .frame(width: size, height: size)
+            }
+            .scaleEffect(max(cafe, 0.001))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private struct Cara: Shape {
+        func path(in rect: CGRect) -> Path {
+            let k = rect.width / 120
+            var p = Path()
+            p.move(to: CGPoint(x: 51 * k, y: 53 * k)); p.addLine(to: CGPoint(x: 51 * k, y: 57 * k))
+            p.move(to: CGPoint(x: 69 * k, y: 53 * k)); p.addLine(to: CGPoint(x: 69 * k, y: 57 * k))
+            p.move(to: CGPoint(x: 51 * k, y: 65 * k))
+            p.addCurve(to: CGPoint(x: 69 * k, y: 65 * k), control1: CGPoint(x: 56 * k, y: 70 * k), control2: CGPoint(x: 64 * k, y: 70 * k))
+            return p
+        }
+    }
+
+    private struct Brillo: Shape {
+        func path(in rect: CGRect) -> Path {
+            let k = rect.width / 120
+            var p = Path()
+            p.addArc(center: CGPoint(x: 60 * k, y: 60 * k), radius: 19 * k,
+                     startAngle: .degrees(-155), endAngle: .degrees(-105), clockwise: false)
+            return p
+        }
+    }
+}
+
+/// El sobre de la marca (`objetos.css`). `abre` 0 = cerrado, 0,5 = solapa abierta, 1 = abierta y con la carta fuera.
+/// Animable: con `withAnimation` la solapa, el sello y la carta siguen la misma curva. Solo transform y opacidad.
+struct SobreView<Carta: View>: View, Animatable {
+    var ancho: CGFloat
+    var abre: Double
+    var ventanilla: String?
+    var selloEscala: CGFloat = 1
+    var selloOpacidad: Double = 1
+    @ViewBuilder var carta: () -> Carta
+
+    var animatableData: Double {
+        get { abre }
+        set { abre = newValue }
+    }
+
+    private let giro = 156.0
+    private let canto = 0.2885
+    private var alto: CGFloat { ancho * 9 / 14 }
+    private var altoSolapa: CGFloat { ancho * 0.27 }
+    private var s: Double { min(1, abre * 2) }
+    private var c: Double { max(0, abre * 2 - 1) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            solapa(dentro: true)
+                .opacity(abre >= canto ? 1 : 0)
+            carta()
+                .frame(width: ancho * 0.86, height: alto * 0.58)
+                .background(Color.white, in: .rect(cornerRadius: 14))
+                .offset(x: ancho * 0.07, y: 8 - CGFloat(c) * ancho * 0.16)
+            frente
+            solapa(dentro: false)
+                .opacity(abre < canto ? 1 : 0)
+            PosoView(size: max(48, ancho * 0.16))
+                .scaleEffect(selloEscala)
+                .opacity(selloOpacidad)
+                .rotationEffect(.degrees(s * 14))
+                .position(x: ancho / 2, y: altoSolapa * CGFloat(cos(s * giro * .pi / 180)))
+        }
+        .frame(width: ancho, height: alto, alignment: .topLeading)
+        .rotationEffect(.degrees(-2 * (1 - abre)))
+    }
+
+    private var frente: some View {
+        RoundedRectangle(cornerRadius: 20).fill(Color.white)
+            .frame(width: ancho, height: alto)
+            .overlay(alignment: .bottom) {
+                if let ventanilla {
+                    Text(ventanilla)
+                        .font(.kithDisplay(max(15, ancho * 0.054), .bold, relativeTo: .callout))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, ancho * 0.05).padding(.vertical, ancho * 0.045)
+                        .background(Theme.noche, in: .rect(cornerRadius: 14))
+                        .padding(.horizontal, ancho * 0.07).padding(.bottom, ancho * 0.06)
+                }
+            }
+    }
+
+    private func solapa(dentro: Bool) -> some View {
+        SolapaForma()
+            .fill(dentro ? Theme.noche : Color.white)
+            .overlay {
+                if dentro {
+                    Pliegue().stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                } else {
+                    Pliegue().stroke(Theme.cielo, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                }
+            }
+            .frame(width: ancho, height: altoSolapa)
+            .rotation3DEffect(.degrees(s * giro), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
+    }
+
+    private struct SolapaForma: Shape {
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: r.width * 0.02, y: 0))
+            p.addLine(to: CGPoint(x: r.width * 0.98, y: 0))
+            p.addLine(to: CGPoint(x: r.width * 0.5, y: r.height))
+            p.closeSubpath()
+            return p
+        }
+    }
+
+    private struct Pliegue: Shape {
+        func path(in r: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: r.width * 0.05, y: r.height * 0.04))
+            p.addLine(to: CGPoint(x: r.width * 0.5, y: r.height * 0.94))
+            p.addLine(to: CGPoint(x: r.width * 0.95, y: r.height * 0.04))
+            return p
+        }
+    }
+}
+
+extension SobreView where Carta == CartaVacia {
+    init(ancho: CGFloat, abre: Double, ventanilla: String? = nil, selloEscala: CGFloat = 1, selloOpacidad: Double = 1) {
+        self.init(ancho: ancho, abre: abre, ventanilla: ventanilla, selloEscala: selloEscala, selloOpacidad: selloOpacidad) {
+            CartaVacia()
+        }
+    }
+}
+
+/// La carta con el nombre tapado: una barra y una raya, nunca un nombre.
+struct CartaVacia: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Capsule().fill(Theme.noche).frame(height: 12).frame(maxWidth: .infinity, alignment: .leading).scaleEffect(x: 1, anchor: .leading)
+            Capsule().fill(Color(hex: 0xD3E3F3)).frame(width: 90, height: 6)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+    }
+}
+
+/// Odómetro en Martian Mono: cada columna rueda con el valor (transform, sin redibujar nada grande).
+struct OdometroView: View, Animatable {
+    var valor: Double
+    var digitos: Int
+    var size: CGFloat = 72
+    var color: Color = Theme.noche
+
+    var animatableData: Double {
+        get { valor }
+        set { valor = newValue }
+    }
+
+    var body: some View {
+        let alto = size * 1.25
+        HStack(spacing: 2) {
+            ForEach(0..<digitos, id: \.self) { i in
+                let potencia = pow(10, Double(digitos - 1 - i))
+                let pos = (max(valor, 0) / potencia).truncatingRemainder(dividingBy: 10)
+                ZStack {
+                    Text("0").hidden()
+                    VStack(spacing: 0) {
+                        ForEach(0..<11, id: \.self) { n in
+                            Text("\(n % 10)").frame(height: alto)
+                        }
+                    }
+                    .offset(y: -CGFloat(pos) * alto + alto * 5)
+                }
+                .frame(height: alto)
+                .clipped()
+            }
+        }
+        .font(.kithDato(size, .medium))
+        .foregroundStyle(color)
+        .accessibilityElement()
+        .accessibilityLabel("\(Int(valor.rounded())) personas")
+    }
+}
+
+/// Filas de chips que saltan de línea.
+struct FlujoChips: Layout {
+    var espacio: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        medir(proposal.width ?? 300, subviews).tamano
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let m = medir(bounds.width, subviews)
+        for (i, p) in m.puntos.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+        }
+    }
+
+    private func medir(_ ancho: CGFloat, _ subviews: Subviews) -> (tamano: CGSize, puntos: [CGPoint]) {
+        var x: CGFloat = 0, y: CGFloat = 0, fila: CGFloat = 0, maxX: CGFloat = 0
+        var puntos: [CGPoint] = []
+        for v in subviews {
+            let t = v.sizeThatFits(.unspecified)
+            if x > 0, x + t.width > ancho { x = 0; y += fila + espacio; fila = 0 }
+            puntos.append(CGPoint(x: x, y: y))
+            x += t.width + espacio
+            fila = max(fila, t.height)
+            maxX = max(maxX, x - espacio)
+        }
+        return (CGSize(width: maxX, height: y + fila), puntos)
+    }
+}

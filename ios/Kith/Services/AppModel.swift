@@ -5,7 +5,7 @@ import UIKit
 /// Estado global: sesión, servidor y paso del alta.
 @Observable
 final class AppModel {
-    enum Paso: String { case bienvenida, perfil, entrevista, listo }
+    enum Paso: String { case bienvenida, alta, listo }
 
     /// URL fijada al compilar (`KITH_SERVER_URL` en `Config/Server.local.xcconfig` → Info.plist).
     static let defaultServerURL: String = {
@@ -24,8 +24,6 @@ final class AppModel {
     var servidorDemo = false
     /// Con el servidor en modo demo se puede simular el encuentro y pulsar "Estamos juntos".
     var encuentroSimulado: Bool { servidorDemo }
-    /// Persona del kit con la que entra "Entrar con la demo" (el servidor solo acepta ids del kit).
-    static let personaDemoId = "R007"
     var paso: Paso {
         didSet { UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso) }
     }
@@ -69,7 +67,9 @@ final class AppModel {
     init() {
         let d = UserDefaults.standard
         serverURL = d.string(forKey: Keys.server) ?? Self.defaultServerURL
-        paso = Paso(rawValue: d.string(forKey: Keys.paso) ?? "") ?? .bienvenida
+        let guardado = d.string(forKey: Keys.paso) ?? ""
+        // "perfil" y "entrevista" eran los pasos del alta con chat: ahora todo es "alta".
+        paso = Paso(rawValue: guardado) ?? (["perfil", "entrevista"].contains(guardado) ? .alta : .bienvenida)
         token = Keychain.read(Keys.token)
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
     }

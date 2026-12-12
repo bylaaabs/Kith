@@ -23,8 +23,7 @@ struct RootView: View {
         Group {
             switch app.paso {
             case .bienvenida: WelcomeView()
-            case .perfil: ImportedProfileView()
-            case .entrevista: InterviewView()
+            case .alta: AltaRaiz()
             case .listo: MainTabView().id(app.recargas)
             }
         }
@@ -59,7 +58,7 @@ extension RootView {
     }
 }
 
-/// Franja de aviso antes de entrar (bienvenida, perfil, entrevista): sin servidor no se puede seguir.
+/// Franja de aviso antes de entrar (bienvenida y alta): sin servidor no se puede seguir.
 struct AvisoSinServidor: View {
     @Environment(AppModel.self) private var app
     @State private var ajustes = false
