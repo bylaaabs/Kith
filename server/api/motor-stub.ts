@@ -23,7 +23,9 @@ export interface Motor {
   registrarSenal(s: Senal): void;
 }
 
-export type Fuente = { personas: () => Persona[]; relaciones: Relacion[] };
+// El servidor rellena `comunidades` en cada persona (Persona.comunidades lo añade el carril del motor).
+type ConComunidades = Persona & { comunidades?: string[] };
+export type Fuente ={ personas: () => Persona[]; relaciones: Relacion[] };
 
 const POR_SEMANA = 3;
 
@@ -66,7 +68,10 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
     const todas = fuente.personas();
     const quien = todas.find((p) => p.id === id);
     if (!quien) return [];
-    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !pasados.has(`${id}>${p.id}`));
+    const mias = (quien as ConComunidades).comunidades;
+    // Sin `comunidades` en alguna de las dos personas, no se filtra (como antes de las comunidades).
+    const comunes = (p: Persona) => { const suyas = (p as ConComunidades).comunidades; return !mias || !suyas || suyas.some((c) => mias.includes(c)); };
+    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !pasados.has(`${id}>${p.id}`) && comunes(p));
     return preseleccionar(quien, candidatas, fuente.relaciones, 30)
       .map((c) => {
         const vuelta = preseleccionar(c.persona, [quien], fuente.relaciones, 1)[0];
