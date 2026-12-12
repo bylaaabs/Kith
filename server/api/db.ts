@@ -63,10 +63,16 @@ export function abrirDB(ruta: string): DB {
     try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c} REAL`); } catch { /* ya existe */ }
   }
   // BD de antes de la disponibilidad y de las quedadas que propone Kith.
+  let comunidadesNueva = false;
   for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"],
     ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`]]) {
-    try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch { /* ya existe */ }
+    try {
+      db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
+      if (c.startsWith("comunidades")) comunidadesNueva = true;
+    } catch { /* ya existe */ }
   }
+  // Los reales que ya estaban dados de alta vinieron por la sala (Claude Community Madrid); el kit es de Nova.
+  if (comunidadesNueva) db.exec(`UPDATE usuarios SET comunidades = '["claude-community-madrid"]' WHERE kit = 0`);
   sembrar(db);
   // Fuera de sembrar(): una BD sembrada antes del modo evento también lo tiene.
   db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', 40.459, -3.7, 1)").run();
