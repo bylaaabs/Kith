@@ -148,4 +148,35 @@ struct RecordatoriosTests {
         await r.sincronizar([quedada("Q1")])
         #expect(centro.pendientes.count == 1)
     }
+
+    // MARK: Valorar el café
+
+    private func conexion(_ id: String = "C1", haceMin: TimeInterval = 0, servido: Bool? = nil) -> Conexion {
+        Conexion(id: id, otra: PersonaRevelada(id: "R1", nombre: "Bruno Cid", fotoUrl: nil, puesto: "CTO", empresa: "Acme", ciudad: "Madrid"),
+                 donde: "Café Pepe", cuando: ISO8601DateFormatter().string(from: ahora.addingTimeInterval(-haceMin * 60)),
+                 pregunta: nil, servido: servido, origen: .quedada)
+    }
+
+    @Test func valorarUnaHoraDespuesSinDatosDelOtro() throws {
+        let a = try #require(Recordatorios.avisoValoracion(para: conexion(), ahora: ahora))
+        #expect(a.id == "kith.valorar.C1")
+        #expect(a.fecha == ahora.addingTimeInterval(3600))
+        #expect(a.datos == ["conexion": "C1"])
+        for dato in ["Bruno", "CTO", "Acme", "Café Pepe"] { #expect(!a.cuerpo.contains(dato) && !a.titulo.contains(dato)) }
+        // Si el café fue hace más de 1 h, al minuto; ya valorado, nada.
+        #expect(Recordatorios.avisoValoracion(para: conexion(haceMin: 120), ahora: ahora)?.fecha == ahora.addingTimeInterval(60))
+        #expect(Recordatorios.avisoValoracion(para: conexion(servido: true), ahora: ahora) == nil)
+    }
+
+    @Test func valorarNoPidePermisoYSeQuita() async {
+        let centro = CentroFalso()
+        let r = servicio(centro)
+        await r.programarValoracion(conexion())
+        #expect(centro.pendientes.isEmpty && centro.permisosPedidos == 0, "no interrumpe el revelado con la alerta del sistema")
+        centro.pendientePermiso = false
+        await r.programarValoracion(conexion())
+        #expect(Array(centro.pendientes.keys) == ["kith.valorar.C1"])
+        r.quitarValoracion("C1")
+        #expect(centro.pendientes.isEmpty)
+    }
 }

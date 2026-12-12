@@ -52,6 +52,12 @@ final class AppModel {
 
     enum Tab: Hashable { case propuestas, quedadas, red, yo }
 
+    /// Tus kith (v. `AppModelRed`): cafés sin valorar (globo de la pestaña), el kith recién revelado
+    /// que se resalta al llegar y la valoración que pide abrir el aviso "¿Qué tal el café?".
+    var porValorar = 0
+    var kithNuevo: String?
+    var valorarPendiente: String?
+
     /// Yo › Demo › "Estoy en el evento": simula estar dentro de la geocerca (por defecto en el simulador).
     var simularEnEvento: Bool {
         didSet { UserDefaults.standard.set(simularEnEvento, forKey: Keys.simularEvento) }
@@ -90,6 +96,7 @@ final class AppModel {
         paso = Paso(rawValue: guardado) ?? (["perfil", "entrevista"].contains(guardado) ? .alta : .bienvenida)
         token = Keychain.read(Keys.token)
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
+        escucharAvisoValorar()
     }
 
     /// Se suma cada vez que el servidor vuelve tras un corte: las pestañas se recargan.

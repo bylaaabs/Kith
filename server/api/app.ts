@@ -1054,8 +1054,11 @@ export async function crearApp(o: Opciones = {}) {
       const c = q("SELECT * FROM conexiones WHERE id = ?").get(params[0]) as Fila | undefined;
       if (!c || (c.a !== yo && c.b !== yo)) falla(404, "No encuentro esa conexión.");
       if (typeof body.servido !== "boolean") falla(400, "Falta servido: true o false.");
-      q(`UPDATE conexiones SET servido_${c!.a === yo ? "a" : "b"} = ? WHERE id = ?`).run(body.servido ? 1 : 0, c!.id);
-      motor.registrarSenal({ de: yo, a: otroDe(c!, yo), tipo: body.servido ? "servido" : "no_servido" });
+      const col = `servido_${c!.a === yo ? "a" : "b"}`;
+      const antes = c![col];
+      q(`UPDATE conexiones SET ${col} = ? WHERE id = ?`).run(body.servido ? 1 : 0, c!.id);
+      // Solo la primera valoración llega al motor: repetirla o cambiarla no suma otra señal a los pesos.
+      if (antes === null || antes === undefined) motor.registrarSenal({ de: yo, a: otroDe(c!, yo), tipo: body.servido ? "servido" : "no_servido" });
       return verConexion(q("SELECT * FROM conexiones WHERE id = ?").get(c!.id) as Fila, yo);
     }],
 

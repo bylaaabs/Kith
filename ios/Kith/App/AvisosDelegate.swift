@@ -12,4 +12,12 @@ final class AvisosDelegate: NSObject, UIApplicationDelegate, UNUserNotificationC
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
     }
+
+    /// Tocar "¿Qué tal el café?" abre Tus kith con la valoración de ese café.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let id = response.notification.request.content.userInfo["conexion"] as? String else { return }
+        await MainActor.run {
+            NotificationCenter.default.post(name: AppModel.abrirValoracion, object: nil, userInfo: ["conexion": id])
+        }
+    }
 }

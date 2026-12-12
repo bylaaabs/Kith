@@ -95,8 +95,17 @@ test("recorrido completo con dos móviles: propuesta → match → quedada → l
     const red = (await llamar("GET", "/api/red", ta)).json.filter((c: any) => c.origen === "quedada"); // la demo siembra más encuentros
     assert.equal(red.length, 1);
     assert.equal(red[0].otra.id, idB);
+    const senales: string[] = [];
+    const registrar = app.motor.registrarSenal;
+    app.motor.registrarSenal = (s) => { senales.push(s.tipo); registrar(s); };
     const val = (await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: true })).json;
     assert.equal(val.servido, true);
+    // Repetir o cambiar la valoración guarda el último valor pero no suma más señales al motor.
+    await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: true });
+    const cambio = (await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: false })).json;
+    assert.equal(cambio.servido, false);
+    assert.deepEqual(senales, ["servido"]);
+    assert.equal((await llamar("GET", "/api/red", tb)).json.find((c: any) => c.id === red[0].id).servido, undefined, "es privada");
   } finally {
     await app.cerrar();
   }
@@ -152,7 +161,9 @@ test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
     const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
     assert.equal(ev.nombre, "Hackathon Claude × Nova");
     assert.ok(Math.abs(ev.lat - 40.459) < 0.01 && Math.abs(ev.lon + 3.7) < 0.01 && ev.radio_m === 250);
+    assert.equal(ev.dentro, false, "aún sin check-in");
     assert.deepEqual((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json, { ok: true });
+    assert.equal((await llamar("GET", "/api/eventos/actual", ta)).json.dentro, true);
 
     const t0 = Date.now();
     const [ra, rb] = await Promise.all([
