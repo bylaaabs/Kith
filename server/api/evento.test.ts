@@ -37,7 +37,9 @@ test("sin demo, el check-in exige estar dentro de la geocerca y la sala y el agi
     assert.equal(lejos.status, 403);
     assert.match(lejos.json.error, /^Estás a [\d,]+ (m|km) de /);
 
-    assert.equal((await llamar("GET", `/api/eventos/${ev.id}/sala`, t)).status, 403, "sin check-in no hay sala");
+    const salaSin = await llamar("GET", `/api/eventos/${ev.id}/sala`, t);
+    assert.equal(salaSin.status, 403, "sin check-in no hay sala");
+    assert.match(salaSin.json.error, /^Haz check-in en /);
     assert.equal((await llamar("POST", `/api/eventos/${ev.id}/agitar`, t, { en: new Date().toISOString(), lat: 40.4168, lon: -3.7038 })).status, 403);
 
     // A unos 300 m del centro con 80 m de precisión: dentro (radio 250 + precisión).

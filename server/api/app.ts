@@ -635,6 +635,9 @@ export async function crearApp(o: Opciones = {}) {
     }
   }
   async function verSala(yo: string, ev: Fila) {
+    if (!cfg.atajosDemo && !q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(ev.id, yo)) {
+      falla(403, `Haz check-in en ${ev.lugar} para ver quién hay en la sala.`);
+    }
     asegurarCheckin(yo, ev, {});
     const clave = `${ev.id}|${yo}`;
     let tarea = salaEnCurso.get(clave);
