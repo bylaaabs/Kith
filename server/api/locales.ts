@@ -1,4 +1,5 @@
-// Locales cerca de Nova House (C/ de Aranjuez, Tetuán). Coordenadas aproximadas: revisar antes de enseñarlas en un mapa.
+// Locales cerca de Nova House (C/ de Aranjuez, Tetuán). Coordenadas comprobadas con Apple Maps (MKLocalSearch, dic 2026):
+// la ruta y la brújula de la app llevan a este punto y "He llegado" se comprueba a ~35 m, así que tienen que ser las de la puerta.
 // Negocio: los patrocinados pujan por salir primero, pero solo dentro de DISTANCIA_MAX_KM (si no, el usuario deja de fiarse).
 
 export type Punto = { lat: number; lon: number };
@@ -6,26 +7,28 @@ export type LocalFila = {
   id: string; nombre: string; barrio: string; lat: number; lon: number;
   patrocinado: boolean; puja: number; oferta?: string; foto_url?: string;
 };
+// minutos_a/minutos_b solo salen si el servidor sabe por dónde anda cada uno (zona que manda la app, o DEMO=1).
 export type Local = {
-  id: string; nombre: string; barrio: string; minutos_a: number; minutos_b: number;
+  id: string; nombre: string; barrio: string; minutos_a?: number; minutos_b?: number;
   patrocinado: boolean; oferta?: string; foto_url?: string; lat: number; lon: number;
 };
 
-export const NOVA_HOUSE: Punto = { lat: 40.459, lon: -3.7 };
-export const DISTANCIA_MAX_KM = 1.8;
+// C/ de Aranjuez, 28039 Madrid (la calle va de 40,4494 a 40,4502; el centro cae dentro del radio del evento).
+export const NOVA_HOUSE: Punto = { lat: 40.4498, lon: -3.7085 };
+export const DISTANCIA_MAX_KM = 2.5;
 
 export const LOCALES: LocalFila[] = [
-  { id: "L001", nombre: "Hotel Meliá Castilla (bar)", barrio: "Cuzco", lat: 40.458, lon: -3.6915, patrocinado: true, puja: 80, oferta: "Segundo café gratis enseñando Kith" },
-  { id: "L002", nombre: "Rodilla Cuzco", barrio: "Castellana", lat: 40.459, lon: -3.6905, patrocinado: true, puja: 50, oferta: "Café + sándwich 4,50 €" },
-  { id: "L003", nombre: "Panaria Bravo Murillo", barrio: "Tetuán", lat: 40.4605, lon: -3.6985, patrocinado: true, puja: 30 },
-  { id: "L004", nombre: "Mercado de Tetuán", barrio: "Tetuán", lat: 40.463, lon: -3.699, patrocinado: false, puja: 0 },
-  { id: "L005", nombre: "Mercado de Maravillas", barrio: "Cuatro Caminos", lat: 40.4497, lon: -3.703, patrocinado: false, puja: 0 },
-  { id: "L006", nombre: "NH Collection Eurobuilding (bar)", barrio: "Cuzco", lat: 40.459, lon: -3.6865, patrocinado: false, puja: 0 },
-  { id: "L007", nombre: "VIPS Orense", barrio: "Azca", lat: 40.4505, lon: -3.6945, patrocinado: false, puja: 0 },
-  { id: "L008", nombre: "Starbucks Castellana", barrio: "Castellana", lat: 40.464, lon: -3.689, patrocinado: false, puja: 0 },
-  { id: "L009", nombre: "Cafetería El Corte Inglés Castellana", barrio: "Azca", lat: 40.447, lon: -3.693, patrocinado: false, puja: 0 },
+  { id: "L001", nombre: "Hotel Meliá Castilla (bar)", barrio: "Cuzco", lat: 40.4614, lon: -3.6919, patrocinado: true, puja: 80, oferta: "Segundo café gratis enseñando Kith" },
+  { id: "L002", nombre: "Rodilla Cuzco", barrio: "Castellana", lat: 40.45825, lon: -3.69061, patrocinado: true, puja: 50, oferta: "Café + sándwich 4,50 €" },
+  { id: "L003", nombre: "Panaria Bravo Murillo", barrio: "Tetuán", lat: 40.45759, lon: -3.70115, patrocinado: true, puja: 30 },
+  { id: "L004", nombre: "Mercado de Tetuán", barrio: "Tetuán", lat: 40.46113, lon: -3.69909, patrocinado: false, puja: 0 },
+  { id: "L005", nombre: "Mercado de Maravillas", barrio: "Cuatro Caminos", lat: 40.44909, lon: -3.70348, patrocinado: false, puja: 0 },
+  { id: "L006", nombre: "NH Collection Eurobuilding (bar)", barrio: "Cuzco", lat: 40.45866, lon: -3.68611, patrocinado: false, puja: 0 },
+  { id: "L007", nombre: "VIPS Orense", barrio: "Azca", lat: 40.44968, lon: -3.69508, patrocinado: false, puja: 0 },
+  { id: "L008", nombre: "Starbucks Castellana", barrio: "Azca", lat: 40.44771, lon: -3.69327, patrocinado: false, puja: 0 },
+  { id: "L009", nombre: "Cafetería El Corte Inglés Castellana", barrio: "Azca", lat: 40.4467, lon: -3.69434, patrocinado: false, puja: 0 },
   // Puja más alta, pero lejos: nunca sale (demuestra la distancia máxima).
-  { id: "L010", nombre: "Café de Oriente", barrio: "Palacio", lat: 40.4182, lon: -3.7128, patrocinado: true, puja: 200 },
+  { id: "L010", nombre: "Café de Oriente", barrio: "Palacio", lat: 40.41774, lon: -3.71149, patrocinado: true, puja: 200 },
 ];
 
 // Sitio de las quedadas que nacen al agitar en el evento. No sale en las sugerencias.
@@ -41,7 +44,8 @@ export function km(a: Punto, b: Punto): number {
 // Andando, con un 30 % extra por las calles.
 export const minutosAndando = (d: number) => Math.max(1, Math.round((d * 1.3 * 60) / 4.8));
 
-// Sin GPS en la demo: cada persona "vive" a 0,3-1,2 km de Nova House, fijo por su id.
+// Solo DEMO=1 (personas del kit, sin GPS): cada una "vive" a 0,3-1,2 km de Nova House, fijo por su id.
+// Fuera de la demo nunca se inventa: sin zona real no hay minutos.
 export function ubicacionDe(id: string): Punto {
   let h = 2166136261;
   for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
@@ -53,17 +57,25 @@ export function ubicacionDe(id: string): Punto {
   };
 }
 
-// minutos_a: andando desde a (quien mira); minutos_b: desde b (el otro).
-export function aLocal(l: LocalFila, a: Punto, b: Punto): Local {
+// Zona de una persona: su posición redondeada a una rejilla de ~200 m (0,002° de latitud y 0,0025° de longitud en Madrid).
+// Es lo único que se guarda: basta para los minutos andando y no dice en qué portal está nadie.
+export function zona(lat: number, lon: number): Punto {
+  const r = (v: number, paso: number) => Math.round(Math.round(v / paso) * paso * 1e5) / 1e5;
+  return { lat: r(lat, 0.002), lon: r(lon, 0.0025) };
+}
+
+// minutos_a: andando desde a (quien mira); minutos_b: desde b (el otro). Sin punto, sin minutos.
+export function aLocal(l: LocalFila, a: Punto | null, b: Punto | null): Local {
   return {
     id: l.id, nombre: l.nombre, barrio: l.barrio, lat: l.lat, lon: l.lon, patrocinado: l.patrocinado,
-    minutos_a: minutosAndando(km(a, l)), minutos_b: minutosAndando(km(b, l)),
+    ...(a ? { minutos_a: minutosAndando(km(a, l)) } : {}), ...(b ? { minutos_b: minutosAndando(km(b, l)) } : {}),
     ...(l.oferta ? { oferta: l.oferta } : {}), ...(l.foto_url ? { foto_url: l.foto_url } : {}),
   };
 }
 
-export function ordenarLocales(a: Punto, b: Punto, filas = LOCALES, max = 5): Local[] {
-  const medio = { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 };
+// Se ordena desde el punto medio de los dos; con uno solo, desde ese; sin ninguno, desde Nova House.
+export function ordenarLocales(a: Punto | null, b: Punto | null, filas = LOCALES, max = 5): Local[] {
+  const medio = a && b ? { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 } : a ?? b ?? NOVA_HOUSE;
   return filas
     .map((l) => ({ l, d: km(medio, l) }))
     .filter((x) => x.d <= DISTANCIA_MAX_KM)

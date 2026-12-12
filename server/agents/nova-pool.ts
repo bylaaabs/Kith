@@ -8,6 +8,7 @@
 //   nivel, ciudad y frases construidas con cargo/años/carrera. Nombre, empresa y URL solo se usan al revelar.
 import { leerJSON, escribirJSON, rutaEstado } from "./comun.ts";
 import { hayNova } from "./nova.ts";
+import { cargoSinEmpresa, problemas } from "./anonimato.ts";
 
 export const esNova = (id: string) => id.startsWith("NV-");
 
@@ -42,9 +43,9 @@ export function guardarEnPool(consulta: string, candidatos: CandidatoNova[]): vo
 const clave = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 // --- Perfil neutro: lo único que ve la comunidad -------------------------------------------------
-// "Chief Product Officer at Wallapop" / "CPO @ X | Product" -> "Chief Product Officer".
+// "Chief Product Officer at Wallapop" / "CPO @ X | Product" / "Ex-Google | Senior PM - Wallapop" -> sin empresa.
 export function rolNeutro(cargo: string): string {
-  return cargo.split("|")[0].replace(/\s+at\s+.*$/i, "").replace(/\s*@.*$/, "").trim();
+  return cargoSinEmpresa(cargo);
 }
 const nivelPorAnos = (a: number | null) => (a == null ? "" : a < 3 ? "Junior" : a < 7 ? "Intermedio" : a < 15 ? "Senior" : "Director/a");
 // "Barcelona, Catalonia, Spain" -> "Barcelona"
@@ -56,10 +57,15 @@ export type PerfilCandidato = {
 };
 
 export function perfilDeCandidato(c: CandidatoNova): PerfilCandidato {
-  const rol = rolNeutro(c.cargo);
+  // Nada de empresa (actual o anterior) ni universidad antes del revelado: lo que delata se cae.
+  const prohibidos = [c.empresa ?? "", ...c.nombre.split(/\s+/)].filter((x) => x.replace(/\./g, "").length >= 3);
+  const limpio = (t: string) => (t && problemas(t, prohibidos).length === 0 ? t : "");
+  const rol = limpio(rolNeutro(c.cargo));
+  // "MBA, IESE Business School" -> "MBA": la titulación sí, el centro no.
+  const carrera = limpio((c.carrera ?? "").split(/\s*[,|·(]\s*|\s+[-–—]\s+|\s+(?:en|por|at)\s+(?:(?:la|el)\s+)?(?=\p{Lu})/u)[0].trim());
   const ofrece = [
     rol ? `Ha trabajado como ${rol}${c.anos ? ` durante ${c.anos} años` : ""}` : "",
-    c.carrera ? `Estudió ${c.carrera}` : "",
+    carrera ? `Estudió ${carrera}` : "",
   ].filter(Boolean);
   return {
     id: `NV-${c.profileId}`, nombre: c.nombre, puesto: rol, empresa: c.empresa ?? "", ciudad: ciudadCorta(c.ciudad),

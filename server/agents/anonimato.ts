@@ -42,6 +42,10 @@ const TELEFONO_RE = /(?<![\d])(?:\+?\d[\d\s().-]{7,}\d)(?![\d])/u;
 const PISTAS_RE = [
   /empresas?\s+objetivo/iu, /confianza\s+en\s+com[uú]n/iu, /\bya\s+(os|se)\s+conoc/iu, /\bcoincid(?:ieron|isteis|ido|ís)\s+en\b/iu,
   /\btrabaja\s+en\s+\p{Lu}/u, /\(P\d+\)/u, /\bP26\b/u,
+  // Universidad o escuela con nombre ("Universidad Politécnica de Madrid", "IESE", "la Complutense"). "La universidad" a secas no delata.
+  /\b(?:[Uu]niversi(?:dad|tat|ty)|[Ff]acultad|[Ee]scuela|[Ii]nstituto|[Cc]olegio)[^\S\n]+(?:(?:de|del|de[^\S\n]+la)[^\S\n]+)?\p{Lu}/u,
+  /\b(?:business\s+school|escuela\s+de\s+negocios|complutense|polit[eé]cnica\s+de|carlos\s+iii|deusto|comillas|icade|pompeu\s+fabra|aut[oó]noma\s+de\s+(?:madrid|barcelona))\b/iu,
+  /\b(?:IESE|ESADE|EADA|INSEAD|UPM|UCM|UC3M|UAM|UPF|UAB|UPV|EOI|ISDI|MIT|LSE|MBA\s+(?:en|por|de)\s+\p{Lu})\b/u,
 ];
 const tieneTelefono = (t: string) => (t.match(TELEFONO_RE)?.[0].replace(/\D/g, "").length ?? 0) >= 9 || /\+\d{2}\s?\d/.test(t);
 
@@ -118,8 +122,21 @@ function ocultar(texto: string, terminos: string[]): string {
 }
 
 // ---- Cargo que se enseña antes del tap: neutro, sin empresa ni datos de contacto.
+/** Cargo sin la empresa: "Ex-Google | Senior PM - Wallapop" -> "Senior PM"; "Product Manager en Cabify" -> "Product Manager". */
+export function cargoSinEmpresa(cargo: string): string {
+  const trozos = String(cargo ?? "").split("|").map((t) => t.trim()).filter(Boolean);
+  // "Ex-Google": un trozo que solo dice dónde estuvo no es un cargo.
+  let r = trozos.find((t) => !/^ex[-\s]/i.test(t)) ?? trozos[0] ?? "";
+  r = r.replace(/^ex[-\s]+\S+\s*/i, "")
+    .replace(/\s*@.*$/u, "")
+    .replace(/\s+(?:at|en|in|para|for)\s+(?:(?:la|el|los|las)\s+)?\p{Lu}.*$/u, "")
+    .replace(/\s+[-–—·]\s+.*$/u, "")
+    .replace(/\s*,.*$/u, "");
+  return r.trim();
+}
+
 export function rolVisible(rol: string, prohibidos: string[], sector = ""): string {
-  let r = String(rol ?? "").trim();
+  let r = cargoSinEmpresa(String(rol ?? "").trim());
   for (const t of prohibidos) r = r.replace(new RegExp(`\\s*(?:\\b(?:en|@|at|de|para|por)\\s+)?(?<![\\p{L}\\p{N}])${escapar(t)}(?![\\p{L}\\p{N}]).*$`, "iu"), "").trim();
   r = rolNeutro(r.replace(/[\s,;:@-]+$/u, ""));
   const cae = !r || marcasRol(r).length > 0 || problemas(r, prohibidos).some((p) => !p.startsWith("género"));

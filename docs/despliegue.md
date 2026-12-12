@@ -66,7 +66,7 @@ curl https://kithbynova.com/api/stats
 Los certificados se guardan en `./datos/caddy`. Probado en local con `KITH_DOMINIO=localhost`: la API, la landing y el alta funcionan por https, y http redirige a https.
 
 ## 3. Apuntar la app (build de TestFlight)
-Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, comprueba que `curl https://api.kithbynova.com/api/salud` responde.
+Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, ejecuta `scripts/comprobar-servidor-release.sh`: lee la URL de Release del xcconfig, comprueba que tiene DNS y que `/api/salud` responde, y sale con error si no (sin eso, todos los iPhone de TestFlight abren en «Sin conexión con Kith»).
 
 ## 4. Actualizar
 ```bash
@@ -89,5 +89,9 @@ docker compose logs -f tunel          # túnel
 **Atajos de demo con el motor real (`ATAJOS_DEMO=1`)**: Claude y Nova siguen funcionando, pero se abren las rutas de demo: entrar como una persona del kit (`/api/demo/entrar`, por ejemplo Ana = R031 y Bruno = R038), emparejar a dos del kit (`/api/demo/pareja`) y adelantar 24 h (`/api/demo/adelantar`). Sin él, esas rutas dan 404 o 403 en el servidor público.
 - **Cuidado:** con `ATAJOS_DEMO=1`, cualquiera que tenga la URL puede entrar como cualquier persona del kit. No hay token ni lista de IPs.
 - Úsalo solo mientras dure el hackathon (ensayos y demo en directo). Después, quítalo del `.env` y aplica con `docker compose up -d`.
+
+## Altas en el evento
+- **Sign in with Apple** se comprueba siempre fuera de `DEMO=1` (firma de Apple y bundle id). Solo para pruebas: `KITH_APPLE_VERIFICAR=0`.
+- **Límite de altas por IP**: 200 por hora (en una sala todos salen por la misma wifi). Con `DEMO=1` no se aplica y solo queda el tope global (`KITH_LIMITE_ALTAS_GLOBAL_HORA`, 300 por hora). Para subirlo: `KITH_LIMITE_ALTAS_IP_HORA=500` en el `.env`.
 
 Para empezar de cero: `docker compose down && rm -rf datos` (borra todos los usuarios).

@@ -5,11 +5,13 @@ import { abrirDB, type DB } from "./db.ts";
 import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type Motor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
-import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, zona, type LocalFila, type Punto } from "./locales.ts";
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
+import { montarGracias } from "./gracias.ts";
 import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
-import { disponibilidadPorDefecto, horaParaQuedada, horaValida, normalizarDisponibilidad } from "./huecos.ts";
+import { charlaSegura, plantillaCharla, type Charla } from "../agents/charla-plantilla.ts";
+import { disponibilidadPorDefecto, horaParaQuedada, horaValida, huecosDelPar, normalizarDisponibilidad } from "./huecos.ts";
 import { configLimites, crearLimites, ipDe, textoEspera, type ConfigLimites, type Veredicto } from "./limites.ts";
 import { crearPresupuesto, lectorGastoAgentes, TOPE_USUARIO_USD } from "./gasto.ts";
 import { AUDIENCIAS_POR_DEFECTO, clavesDeApple, ErrorApple, verificarIdentityToken, type ObtenerClaves } from "./apple.ts";
@@ -25,6 +27,7 @@ export type Opciones = {
   esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
   motorTimeoutMs?: number;
   aceptaCarlaMs?: number;    // cuánto tarda Carla (persona del kit) en aceptar una presentación (3 s)
+  graciasKitMs?: number;     // cuánto tarda una persona del kit en devolver las gracias en la demo (3 s)
   ahora?: () => number;
   limites?: Partial<ConfigLimites>; // límite de ritmo: sin esta opción está apagado (index.ts lo enciende salvo KITH_LIMITES=0)
   presupuestoUsuarioUsd?: number;   // tope de Claude por persona y día (KITH_PRESUPUESTO_USUARIO_USD, 0,10 $ por defecto)
@@ -36,7 +39,7 @@ export type Opciones = {
 };
 
 type Fila = Record<string, any>;
-type Ctx = { yo: string; body: Fila; params: string[]; query: URLSearchParams };
+type Ctx = { yo: string; token: string; body: Fila; params: string[]; query: URLSearchParams };
 class ErrorHttp extends Error {
   codigo: number;
   reintentarS?: number;
@@ -53,6 +56,29 @@ function texto(v: unknown, campo: string, max: number, vacioOk = false): string 
   return t;
 }
 const textoOpc = (v: unknown, campo: string, max: number) => (v == null ? "" : texto(v, campo, max, true));
+// Contacto que la persona decide dar a sus kith (solo se ve después del tap). "" o null lo quita.
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export function normalizarContacto(v: unknown, previo: { linkedin?: string; email?: string }): { linkedin?: string; email?: string } {
+  if (v === null) return {};
+  if (typeof v !== "object" || Array.isArray(v)) return falla(400, "contacto tiene que ser { linkedin?, email? }.");
+  const c = v as Record<string, unknown>, sale = { ...previo };
+  if ("linkedin" in c) {
+    const t = textoOpc(c.linkedin, "linkedin", 200);
+    if (!t) delete sale.linkedin;
+    else {
+      const usuario = t.replace(/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+      if (!/^[\p{L}\p{N}_%-]{3,100}$/u.test(usuario)) falla(400, "Ese LinkedIn no parece válido: pega tu enlace linkedin.com/in/…");
+      sale.linkedin = `https://www.linkedin.com/in/${usuario}`;
+    }
+  }
+  if ("email" in c) {
+    const t = textoOpc(c.email, "email", 254).toLowerCase();
+    if (!t) delete sale.email;
+    else if (!RE_EMAIL.test(t)) falla(400, "Ese correo no parece válido.");
+    else sale.email = t;
+  }
+  return sale;
+}
 function listaTextos(v: unknown, campo: string, max = 400): string[] {
   if (!Array.isArray(v)) return falla(400, `${campo} tiene que ser una lista de frases.`);
   return v.slice(0, 20).map((t) => (typeof t === "string" ? t.slice(0, max) : falla(400, `${campo} tiene que ser una lista de frases.`)));
@@ -63,6 +89,7 @@ const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 const MAX_CUERPO = 64 * 1024;
 const MAX_ITEMS = 6; // frases de busca/ofrece que se guardan
+const MAX_BUSCA_REPASO = 3;
 const ACTIVO_MS = 3 * 60_000; // un token usado en los últimos 3 min cuenta como "alguien lo maneja"
 
 export function semanaISO(ms: number): string {
@@ -85,6 +112,9 @@ function historialValido(h: unknown): { quien: "agente" | "yo"; texto: string }[
     return { quien: t.quien as "agente" | "yo", texto: t.texto };
   });
 }
+// Día del calendario en Madrid ("2026-12-13"): se compara como texto.
+const DIA_MADRID = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
+const diaMadrid = (ms: number) => DIA_MADRID.format(ms);
 const json = (s: string | null | undefined, def: any = []) => { try { return s ? JSON.parse(s) : def; } catch { return def; } };
 
 export async function crearApp(o: Opciones = {}) {
@@ -97,6 +127,7 @@ export async function crearApp(o: Opciones = {}) {
     esperaAgitar: o.esperaAgitarMs ?? 6000,
     esperaPropuesta: o.esperaPropuestaMs ?? 6000,
     aceptaCarla: o.aceptaCarlaMs ?? Number(process.env.CARLA_ACEPTA_MS ?? 3000),
+    graciasKit: o.graciasKitMs ?? Number(process.env.GRACIAS_KIT_MS ?? 3000),
     atajosDemo: (o.demo ?? process.env.DEMO === "1") || process.env.ATAJOS_DEMO === "1",
     kitAgita: false,
   };
@@ -106,6 +137,9 @@ export async function crearApp(o: Opciones = {}) {
   const q = (sql: string) => db.prepare(sql);
   // Con ATAJOS_DEMO=1 (servidor real con los atajos para ensayar) también: así Ana y Bruno traen su café de ayer.
   if (cfg.atajosDemo) sembrarRedDemo(db, ahora);
+  // db.ts siembra 40 personas del kit en el evento E001 para que la sala no salga vacía: eso es solo de la demo.
+  // En modo real la sala y los asistentes son solo quienes han hecho check-in de verdad.
+  else db.prepare("DELETE FROM checkins WHERE usuario IN (SELECT id FROM usuarios WHERE kit = 1)").run();
 
   // ---------- Límites de ritmo, presupuesto por persona y Apple ----------
   const limites = o.limites ? crearLimites(configLimites(o.limites), ahora) : undefined;
@@ -150,7 +184,9 @@ export async function crearApp(o: Opciones = {}) {
   function sembrarNova(perfiles: { id: string; nombre: string; puesto: string; empresa: string; ciudad: string; nivel: string; sector: string; busca: string[]; ofrece: string[] }[]) {
     const ins = q(`INSERT OR IGNORE INTO usuarios (id, kit, nombre, puesto, empresa, ciudad, sector, nivel, busca, ofrece, nova_importado)
       VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, 1)`);
-    for (const p of perfiles) ins.run(p.id, p.nombre, p.puesto, p.empresa, p.ciudad, p.sector, p.nivel, JSON.stringify(p.busca), JSON.stringify(p.ofrece));
+    // Lo de Nova se cita a otras personas antes del revelado: mismo filtro que el texto libre de un usuario (nombre y empresa incluidos).
+    const limpia = (xs: string[], p: { nombre: string; empresa: string }) => xs.map((t) => limpiarTextoLibre(t, [p.nombre, p.empresa].filter(Boolean))).filter((t) => t.length > 3);
+    for (const p of perfiles) ins.run(p.id, p.nombre, p.puesto, p.empresa, p.ciudad, p.sector, p.nivel, JSON.stringify(limpia(p.busca, p)), JSON.stringify(limpia(p.ofrece, p)));
   }
   sembrarNova(motor.novaPool());
 
@@ -166,13 +202,22 @@ export async function crearApp(o: Opciones = {}) {
 
   // ---------- Vistas ----------
   const usuario = (id: string): Fila | undefined => q("SELECT * FROM usuarios WHERE id = ?").get(id) as Fila | undefined;
+  // Id tecleado: exacto, o con las mayúsculas de verdad (U + hex en minúsculas; R…/NV-… en mayúsculas).
+  const idDe = (t: string): string | undefined =>
+    [t, t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(), t.toUpperCase()].find((x) => !!usuario(x));
   // Controlada = alguien usó su token hace poco (un login de hace una hora no la deja muda).
   // Último uso por usuario, en memoria: al reiniciar vale la fecha de creación del token.
   const ultimoUso = new Map<string, number>();
   const controlado = (id: string) =>
     (ultimoUso.get(id) ?? 0) > ahora() - ACTIVO_MS || !!q("SELECT 1 FROM tokens WHERE usuario = ? AND creado > ? LIMIT 1").get(id, ahora() - ACTIVO_MS);
-  // Persona del kit que nadie maneja desde un móvil: contesta sola.
-  const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
+  // Persona del kit que nadie maneja desde un móvil: contesta sola. Solo con DEMO=1 o ATAJOS_DEMO=1: en modo real
+  // nadie del dataset ni de Nova acepta, confirma, llega ni hace tap por su cuenta (mandaría a alguien a un café con quien no existe).
+  const esAuto = (id: string) => cfg.atajosDemo && !!usuario(id)?.kit && !controlado(id);
+  // Persona del kit sin nadie detrás de un iPhone (en cualquier modo): no se la busca con el móvil.
+  const kitSinNadie = (id: string) => !!usuario(id)?.kit && !controlado(id);
+  // La persona del kit llega y hace tap sola solo en demo o con los atajos de ensayo. En el servidor real
+  // no se finge que su iPhone está ahí: la quedada dice `otro_sin_movil` y el tap lo confirma quien sí ha llegado.
+  const kitSeMueveSolo = () => cfg.atajosDemo;
 
   // Guardada si la hay; las personas del kit tienen una fija por su id.
   function disponibilidadDe(id: string): string[] {
@@ -214,7 +259,8 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales().some((p) => esNovaId(otroDe(p, yo)))) return;
     const lista = (await gastando(yo, (m) => m.proponerPara(yo))).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && esNovaId(pm.b));
-    const pm = lista[0];
+    const conocidos = yaConocidosOPasados(yo);
+    const pm = lista.find((x) => !conocidos.has(x.b));
     if (!pm || !usuario(pm.b)) return;
     const hoy = actuales();
     if (hoy.length >= POR_SEMANA) {
@@ -233,6 +279,7 @@ export async function crearApp(o: Opciones = {}) {
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
       disponibilidad: disponibilidadDe(u.id),
       comunidades: comunidadesDe(db, u.id).map(nombreComunidad),
+      ...(Object.keys(contactoDe(u)).length ? { contacto: contactoDe(u) } : {}),
       // Cuenta entrada con "Entrar con la demo" (persona del kit): la app solo enseña los sellos de verificación en ese modo.
       // Demo: persona del kit o cuenta creada con "Entrar con la demo" (apple_user "demo-…").
       ...(u.kit || String(u.apple_user ?? "").startsWith("demo-") ? { demo: true } : {}),
@@ -244,13 +291,30 @@ export async function crearApp(o: Opciones = {}) {
     identificables(...ids.flatMap((id) => { const k = kitPorId.get(id); const u = usuario(id); return k ? [k] : u ? [personaDeUsuario(u)] : []; }));
   // Solo sale lo que pasa el filtro; si no, vacío (la ciudad o el sector de un usuario real son texto libre de Nova).
   const seguro = (t: string, prohibidos: string[]) => (t && esAnonimo(t, prohibidos) ? t : "");
+  // "Madrid, España" y "madrid (centro)" son la misma ciudad.
+  const ciudadNorm = (t: unknown) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[,(]/)[0].trim();
+  const mismaCiudad = (x: string, y: string) => {
+    const cx = ciudadNorm(usuario(x)?.ciudad), cy = ciudadNorm(usuario(y)?.ciudad);
+    return !!cx && cx === cy;
+  };
+  // Por dónde anda alguien: la zona (~200 m) que mandó su app. Solo en DEMO=1 se inventa una fija por id; si no, null y sin minutos.
+  function puntoDe(id: string): Punto | null {
+    const u = usuario(id);
+    if (u && u.zona_lat != null && u.zona_lon != null) return { lat: u.zona_lat, lon: u.zona_lon };
+    return cfg.demo ? ubicacionDe(id) : null;
+  }
+  function distanciaKm(a: string, b: string): number | undefined {
+    const pa = puntoDe(a), pb = puntoDe(b);
+    return pa && pb ? Math.round(km(pa, pb) * 10) / 10 : undefined;
+  }
   function ficha(otroId: string, yo: string) {
     const u = usuario(otroId) ?? {};
     const prohibidos = prohibidosDe(otroId, yo);
     const sector = seguro(u.sector || "", prohibidos);
     return {
       rol: rolVisible(u.puesto || "", prohibidos, sector), nivel: nivelVisible(u.nivel || ""), ciudad: seguro(u.ciudad || "", prohibidos), sector,
-      distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10,
+      // Solo si los dos sois de la misma ciudad y hay zona de los dos (la que manda la app; en DEMO=1, una fija por id).
+      ...(mismaCiudad(yo, otroId) && distanciaKm(yo, otroId) !== undefined ? { distancia_km: distanciaKm(yo, otroId) } : {}),
       ...(comunidadEnComun(db, yo, otroId) ? { comunidad: comunidadEnComun(db, yo, otroId) } : {}),
     };
   }
@@ -259,6 +323,12 @@ export async function crearApp(o: Opciones = {}) {
     return { id, nombre: u.nombre, ...(u.foto_url ? { foto_url: u.foto_url } : {}), puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad };
   }
   const otroDe = (fila: Fila, yo: string) => (fila.a === yo ? fila.b : fila.a);
+  function contactoDe(u: Fila | undefined): { linkedin?: string; email?: string } {
+    try {
+      const c = JSON.parse(u?.contacto ?? "{}");
+      return { ...(typeof c?.linkedin === "string" ? { linkedin: c.linkedin } : {}), ...(typeof c?.email === "string" ? { email: c.email } : {}) };
+    } catch { return {}; }
+  }
 
   function etiquetasDe(id: string): Etiquetado {
     const ya = etiquetasEnCache(id);
@@ -308,10 +378,23 @@ export async function crearApp(o: Opciones = {}) {
 
   const filasLocales = () => (q("SELECT * FROM locales").all() as Fila[]).map((l): LocalFila => ({ ...l, patrocinado: !!l.patrocinado } as LocalFila));
   const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : filasLocales().find((l) => l.id === id));
-  const sugeridos = (yo: string, otro: string) => ordenarLocales(ubicacionDe(yo), ubicacionDe(otro), filasLocales());
+  const sugeridos = (yo: string, otro: string) => ordenarLocales(puntoDe(yo), puntoDe(otro), filasLocales());
 
   // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
   const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
+
+  // El otro ya pulsó "Estamos juntos" (o su iPhone notó el tap) y espera el tuyo dentro de la ventana.
+  const otroTapReciente = (otro: string, yo: string) => {
+    const f = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
+    return !!f && ahora() - f.en < cfg.ventanaTap;
+  };
+  // La otra persona no lleva Kith en un iPhone: persona del kit que nadie maneja (o del kit en un café directo).
+  const sinMovil = (x: Fila, otro: string) => kitSinNadie(otro) || (!!usuario(otro)?.kit && esDirecta(x));
+  // En el café directo la otra persona ya se ve (nombre y foto), pero su puesto no hasta el café.
+  const fichaDirecta = (otro: string, yo: string) => {
+    const r = revelada(otro);
+    return { ...ficha(otro, yo), rol: "", nombre: r.nombre ?? "", ...(r.foto_url ? { foto_url: r.foto_url } : {}) };
+  };
 
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
@@ -320,25 +403,42 @@ export async function crearApp(o: Opciones = {}) {
     const l = localPorId(x.local);
     const prop = q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined;
     return {
-      id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? { ...ficha(otro, yo), rol: "" } : ficha(otro, yo), // el puesto no se ve antes del café
+      id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? fichaDirecta(otro, yo) : ficha(otro, yo), // el puesto no se ve antes del café
+      // Café directo de una presentación: ya sabes con quién quedas (nombre y foto), pero no su puesto ni su empresa.
+      ...(esDirecta(x) ? { otra: { ...revelada(otro), puesto: "", empresa: "" } } : {}),
       locales: sugeridos(yo, otro),
-      ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
+      ...(l ? { local: aLocal(l, puntoDe(yo), puntoDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
       ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo, propuesta_por: x.propuesta_por === "kith" ? "kith" : x.propuesta_por === yo ? "yo" : "otro" } : {}),
       ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
+      ...(otroTapReciente(otro, yo) ? { otro_tap: true } : {}),
       a_ciegas: !esDirecta(x),
+      otro_sin_movil: sinMovil(x, otro),
       pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
+      ...(pasada(x) ? { pasada: true } : {}),
+      ...(["eligiendo", "propuesta", "confirmada"].includes(x.estado) || pasada(x)
+        ? { huecos: huecosDelPar(disponibilidadDe(yo), disponibilidadDe(otro), ahora()) } : {}),
     };
   }
+  // Confirmada (o con solo uno llegado) y la hora pasó hace más de 3 h: no llegasteis a veros.
+  const PASADA_MS = 3 * 3600_000;
+  const pasada = (x: Fila) => ["confirmada", "llegado"].includes(x.estado) && !(x.llegado_a && x.llegado_b)
+    && typeof x.hora === "string" && Date.parse(x.hora) + PASADA_MS < ahora();
   function verConexion(c: Fila, yo: string) {
     const mio = c.a === yo ? c.servido_a : c.servido_b;
-    const comunidad = comunidadEnComun(db, yo, otroDe(c, yo));
+    const otro = otroDe(c, yo);
+    // La guardada al conectar (la del encuentro); las de antes de guardarla, la primera en común.
+    const comunidad = c.comunidad || comunidadEnComun(db, yo, otro);
+    const contacto = contactoDe(usuario(otro)); // solo lo que la otra persona decidió dar, y solo tras el tap
+    const presenta = c.origen === "presentacion" && c.quedada_id
+      ? (q("SELECT presenta FROM presentaciones WHERE quedada_id = ? LIMIT 1").get(c.quedada_id) as Fila | undefined)?.presenta : undefined;
     return {
       ...(comunidad ? { comunidad } : {}),
-      id: c.id, otra: revelada(otroDe(c, yo)), donde: c.donde, cuando: c.cuando,
+      id: c.id, otra: { ...revelada(otro), ...(Object.keys(contacto).length ? { contacto } : {}) }, donde: c.donde, cuando: c.cuando,
       ...(c.pregunta ? { pregunta: c.pregunta } : {}), ...(mio === null || mio === undefined ? {} : { servido: !!mio }), origen: c.origen,
+      ...(presenta && presenta !== yo && usuario(presenta) ? { presentada_por: { id: presenta, nombre: usuario(presenta)!.nombre } } : {}),
     };
   }
 
@@ -352,6 +452,40 @@ export async function crearApp(o: Opciones = {}) {
     if (!x || (x.a !== yo && x.b !== yo)) falla(404, "No encuentro esa quedada.");
     return x!;
   };
+
+  // ---------- Antes del café (v1.5): tres temas y tu aporte ----------
+  // charla.ts trae el SDK de Claude: se carga al primer uso y, si no está (sin dependencias del motor), va la plantilla.
+  type Preparar = (yo: Persona, otro: Persona, o?: { usarClaude?: boolean }) => Promise<Charla>;
+  let preparar: Promise<Preparar> | null = null;
+  const cargarCharla = () => (preparar ??= import("../agents/charla.ts")
+    .then((m) => m.prepararCharla as Preparar)
+    .catch((e) => { console.warn(`[charla] sin motor (${(e as Error).message.split("\n")[0]}): plantilla`); return async (a: Persona, b: Persona) => plantillaCharla(a, b); }));
+  // Usuarios reales: no van a la caché versionada. Se guarda la promesa (dos aperturas a la vez = una llamada) y,
+  // si Claude no dio una charla válida, la plantilla vale 10 min: abrir la hoja otra vez no vuelve a gastar.
+  const charlasEnMemoria = new Map<string, { c: Promise<Charla>; hasta: number }>();
+  const REINTENTO_CHARLA_MS = 10 * 60_000;
+  const personaDe = (id: string): Persona | undefined => kitPorId.get(id) ?? (usuario(id) ? personaDeUsuario(usuario(id)!) : undefined);
+  async function charlaDe(x: Fila, yo: string): Promise<Charla> {
+    const otro = otroDe(x, yo);
+    const yoP = personaDe(yo), otroP = personaDe(otro);
+    if (!yoP || !otroP) falla(404, "No encuentro a las personas de esta quedada.");
+    const plantilla = plantillaCharla(yoP!, otroP!);
+    const clave = `${x.id}|${yo}`;
+    let e = charlasEnMemoria.get(clave);
+    if (!e || e.hasta < Date.now()) {
+      // Demo o tope diario de Claude agotado: caché precalentada o plantilla, sin llamar a Claude.
+      const usarClaude = !cfg.demo && process.env.KITH_MOTOR !== "stub" && !presupuesto.agotado(yo);
+      const c = presupuesto.medir(yo, async () => (await cargarCharla())(yoP!, otroP!, usarClaude ? {} : { usarClaude: false }))
+        .catch(() => plantilla);
+      const nueva = { c, hasta: usarClaude ? Date.now() + REINTENTO_CHARLA_MS : 0 };
+      charlasEnMemoria.set(clave, nueva);
+      e = nueva;
+      void c.then((r) => { if (r.origen === "claude") nueva.hasta = Infinity; });
+    }
+    const c = await e.c;
+    // Siempre a ciegas: cada texto pasa el filtro con los nombres y empresas de los dos; si no, el de la plantilla.
+    return charlaSegura(c, plantilla, prohibidosDe(otro, yo));
+  }
 
   // ---------- Propuestas ----------
   function insertarPropuesta(pm: PropuestaMotor, extra: { evento?: string; resp?: number } = {}) {
@@ -372,7 +506,18 @@ export async function crearApp(o: Opciones = {}) {
   async function contenidoPar(a: string, b: string): Promise<PropuestaMotor> {
     const m = await gastando(a, (mo) => mo.proponerSemana([a, b]));
     const pm = [...(m.get(a) ?? []), ...(m.get(b) ?? [])].find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
-    return pm ? desde(pm, a) : {
+    if (pm) return desde(pm, a);
+    // Sin par del motor: si ya hubo una propuesta entre los dos (la sala, otra semana), sus porqués valen más que el genérico.
+    const previa = q(`SELECT * FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND porque_a NOT LIKE 'Habéis coincidido aquí%'
+                      ORDER BY puntuacion DESC, creada DESC LIMIT 1`).get(a, b, b, a) as Fila | undefined;
+    if (previa) {
+      const soyA = previa.a === a;
+      return {
+        a, b, puntuacion: previa.puntuacion ?? 0, puntuacion_a: 0, puntuacion_b: 0, verificada: !!previa.verificada, citas: json(previa.citas),
+        porque_para_a: soyA ? previa.porque_a : previa.porque_b, porque_para_b: soyA ? previa.porque_b : previa.porque_a, pregunta: previa.pregunta,
+      };
+    }
+    return {
       a, b, puntuacion: 0, puntuacion_a: 0, puntuacion_b: 0, verificada: true, citas: [],
       porque_para_a: "Habéis coincidido aquí y vuestros perfiles se complementan.", porque_para_b: "Habéis coincidido aquí y vuestros perfiles se complementan.",
       pregunta: "¿Qué te ha traído hoy aquí?",
@@ -381,6 +526,13 @@ export async function crearApp(o: Opciones = {}) {
 
   const propuestasDeLaSemana = (id: string) =>
     (q("SELECT COUNT(*) AS n FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").get(id, id, semanaISO(ahora())) as Fila).n as number;
+
+  // Gente con la que ya tienes conexión o cuya propuesta pasaste (cualquier semana): no se te vuelve a proponer.
+  const conectadosCon = (yo: string) => (q("SELECT a, b FROM conexiones WHERE a = ? OR b = ?").all(yo, yo) as Fila[]).map((c) => otroDe(c, yo) as string);
+  const yaConocidosOPasados = (yo: string) => new Set([
+    ...conectadosCon(yo),
+    ...(q("SELECT a, b FROM propuestas WHERE (a = ? AND resp_a = 0) OR (b = ? AND resp_b = 0)").all(yo, yo) as Fila[]).map((p) => otroDe(p, yo) as string),
+  ]);
 
   const generando = new Map<string, Promise<void>>();
   // Empieza a calcular las propuestas sin esperar a que se pidan. GET /api/propuestas se engancha a este mismo cálculo.
@@ -425,6 +577,8 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
     const ya = new Set(actuales.map((p) => otroDe(p, yo)));
+    // Nunca vuelve a salir a ciegas quien ya está en Tus kith ni quien pasaste.
+    for (const id of yaConocidosOPasados(yo)) ya.add(id);
     // Los que ya tienen el tope esta semana no cuentan: el motor propone entre el resto y nunca se queda corto por ellos.
     const llenos = (q("SELECT x AS id FROM (SELECT a AS x FROM propuestas WHERE semana = ? AND evento IS NULL UNION ALL SELECT b FROM propuestas WHERE semana = ? AND evento IS NULL) GROUP BY x HAVING COUNT(*) >= ?").all(semana, semana, POR_SEMANA) as Fila[]).map((f) => f.id as string);
     // Última barrera: solo gente de tu comunidad, con el motor que sea.
@@ -529,32 +683,74 @@ export async function crearApp(o: Opciones = {}) {
     const previa = q("SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(yo, otro, otro, yo) as Fila | undefined;
     motor.registrarSenal({ de: yo, a: otro, tipo: "tap" });
     motor.registrarSenal({ de: otro, a: yo, tipo: "tap" });
-    if (previa) return previa;
+    const datosQuedada = (y: Fila) => ({
+      origen: esDirecta(y) ? "presentacion" : "quedada",
+      donde: localPorId(y.local)?.nombre ?? "Quedada",
+      pregunta: (q("SELECT pregunta FROM propuestas WHERE id = ?").get(y.propuesta_id) as Fila | undefined)?.pregunta ?? null,
+    });
+    if (previa) {
+      // Ya os conocíais (p. ej. el café sembrado de Ana y Bruno): la conexión pasa a ser este café, con su sitio, hora y pregunta.
+      if (!x) return previa;
+      const d = datosQuedada(x);
+      q("UPDATE conexiones SET donde = ?, cuando = ?, origen = ?, pregunta = ?, quedada_id = ? WHERE id = ?")
+        .run(d.donde, new Date(ahora()).toISOString(), d.origen, d.pregunta, x.id, previa.id);
+      return q("SELECT * FROM conexiones WHERE id = ?").get(previa.id) as Fila;
+    }
     let donde = "En persona", origen = "encuentro", pregunta: string | null = null;
-    if (x) {
-      origen = esDirecta(x) ? "presentacion" : "quedada";
-      donde = localPorId(x.local)?.nombre ?? "Quedada";
-      pregunta = (q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.pregunta ?? null;
-    } else {
+    if (x) ({ origen, donde, pregunta } = datosQuedada(x));
+    else {
       const ev = q(`SELECT e.lugar FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
                     JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro) as Fila | undefined;
       if (ev) { origen = "evento"; donde = ev.lugar; }
     }
     const id = nuevoId("C");
-    q("INSERT INTO conexiones (id, a, b, donde, cuando, pregunta, origen, quedada_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, yo, otro, donde, new Date(ahora()).toISOString(), pregunta, origen, x?.id ?? null);
+    q("INSERT INTO conexiones (id, a, b, donde, cuando, pregunta, origen, quedada_id, comunidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, yo, otro, donde, new Date(ahora()).toISOString(), pregunta, origen, x?.id ?? null, comunidadEnComun(db, yo, otro) ?? null);
     return q("SELECT * FROM conexiones WHERE id = ?").get(id) as Fila;
   }
 
-  // Solo se revela con una quedada confirmada/llegado del par o, sin quedada, estando los dos en el evento de hoy.
-  const quedadaValida = (yo: string, otro: string) => !!q(`SELECT 1 FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?))
-    AND estado IN ('confirmada', 'llegado', 'conectados') LIMIT 1`).get(yo, otro, otro, yo);
+  // Llegar y hacer tap solo cerca de la hora del café: de 30 min antes a 3 h después (sin hora, como las del agitar, siempre).
+  // Con DEMO=1 o ATAJOS_DEMO=1 no hay ventana: la demo ensaya el café a cualquier hora.
+  const VENTANA_ANTES_MS = 30 * 60_000, VENTANA_DESPUES_MS = 3 * 3600_000;
+  const enHora = (x: Fila) => {
+    if (cfg.atajosDemo || !x.hora) return true;
+    const h = Date.parse(x.hora);
+    return !Number.isFinite(h) || (ahora() >= h - VENTANA_ANTES_MS && ahora() <= h + VENTANA_DESPUES_MS);
+  };
+  // Solo se revela con una quedada confirmada/llegado del par (a su hora) o, sin quedada, estando los dos en el evento de hoy.
+  const quedadaValida = (yo: string, otro: string) => (q(`SELECT * FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?))
+    AND estado IN ('confirmada', 'llegado', 'conectados')`).all(yo, otro, otro, yo) as Fila[]).some((x) => x.estado === "conectados" || enHora(x));
   const juntosEnEvento = (yo: string, otro: string) => !!q(`SELECT 1 FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
     JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro);
 
+  // Demo con un solo iPhone en un evento (DEMO=1 o KIT_AGITA=1): sin el otro iPhone, el tap de "alguien cerca"
+  // conecta con una persona del kit que también está dentro, como el agitar. En modo real no existe.
+  function tapCerca(yo: string) {
+    if (!cfg.kitAgita) falla(400, "Aún no veo el otro iPhone. Acercaos un poco más.");
+    const ev = q(`SELECT e.id FROM eventos e JOIN checkins c ON c.evento = e.id AND c.usuario = ? WHERE e.actual = 1`).get(yo) as Fila | undefined;
+    if (!ev) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
+    const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(ev!.id, yo) as Fila[])
+      .map((r) => r.usuario as string)
+      .filter((id) => esAuto(id) && compartenComunidad(db, yo, id)
+        && !q("SELECT 1 FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(yo, id, id, yo));
+    const kit = kits[Math.floor(Math.random() * kits.length)];
+    if (!kit) falla(404, "Ya conoces a todo el que está en el evento.");
+    return { estado: "conectados", conexion: verConexion(conectar(yo, kit), yo) };
+  }
+
   function tap(yo: string, con: string) {
+    if (con === "cerca") return tapCerca(yo);
     let otro = con;
-    if (con?.startsWith("Q")) otro = otroDe(quedadaDe(con, yo), yo); // sin Multipeer (persona del kit): el id de la quedada
+    if (con?.startsWith("Q")) { // sin Multipeer (persona del kit) o en cualquier quedada: el id de la quedada
+      const x = quedadaDe(con, yo);
+      otro = otroDe(x, yo);
+      if (x.estado === "cancelada") falla(409, "Esta quedada se ha cancelado.");
+      // Ya conectados (el otro iPhone lo confirmó o se reabre la pantalla): se devuelve la conexión de siempre.
+      const hecha = x.estado === "conectados"
+        ? q("SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?) LIMIT 1").get(yo, otro, otro, yo) as Fila | undefined
+        : undefined;
+      if (hecha) return { estado: "conectados", conexion: verConexion(hecha, yo) };
+    }
     if (!otro || otro === yo || !usuario(otro)) falla(400, "No sé con quién has hecho tap.");
     const t = ahora();
     const mem = conectadosEn.get(clavePar(yo, otro));
@@ -565,14 +761,96 @@ export async function crearApp(o: Opciones = {}) {
     const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
+    const xq = con.startsWith("Q") ? quedadaDe(con, yo) : undefined;
+    // La quedada ya terminó en conexión (la app se enteró tarde, p. ej. por el sondeo): se devuelve esa conexión.
+    if (xq?.estado === "conectados") {
+      const hecha = q(`SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`).get(otro, yo, yo, otro) as Fila | undefined;
+      if (hecha) return { estado: "conectados", conexion: verConexion(hecha, yo) };
+    }
     const enQuedada = quedadaValida(yo, otro);
     if (!enQuedada && !juntosEnEvento(yo, otro)) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
     const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
     // En un café directo de una presentación la otra persona es del kit y toca sola, aunque alguien la vea desde un móvil.
-    const kitEnDirecta = con.startsWith("Q") && !!usuario(otro)?.kit && esDirecta(quedadaDe(con, yo));
-    if ((enQuedada && esAuto(otro)) || kitEnDirecta || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
+    const kitEnDirecta = !!xq && !!usuario(otro)?.kit && esDirecta(xq);
+    // Sin su iPhone, el tap lo confirma quien está allí: fuera de la demo, solo tras marcar «He llegado».
+    // En la quedada del agitar (en el evento) el check-in ya cuenta como llegada.
+    const yoLlegue = !!xq && (!!(xq.a === yo ? xq.llegado_a : xq.llegado_b) || xq.local === LOCAL_EVENTO.id);
+    const sinSuMovil = (enQuedada && kitSinNadie(otro)) || kitEnDirecta;
+    if (sinSuMovil && !kitSeMueveSolo() && !yoLlegue) falla(409, "Marca «He llegado» antes de conectar.");
+    if (sinSuMovil || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
     q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
     return { estado: "esperando" };
+  }
+
+  // ---------- Evento: check-in con ubicación ----------
+  const PRECISION_MAX_M = 150; // una precisión peor no ensancha más la geocerca
+  const eventoOFalla = (id: string) => (q("SELECT * FROM eventos WHERE id = ?").get(id) as Fila | undefined) ?? falla(404, "No encuentro ese evento.");
+  const asistentesDe = (ev: string) => (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(ev) as Fila).n as number;
+  const fmtDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+  /** Comprueba que `body.lat/lon` está dentro de la geocerca (radio + precisión). Con DEMO=1 o ATAJOS_DEMO=1 no se mira. */
+  function comprobarDentro(ev: Fila, body: Fila) {
+    if (cfg.atajosDemo) return;
+    const lat = Number(body.lat), lon = Number(body.lon);
+    if (body.lat == null || body.lon == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      falla(403, "Para entrar en el evento necesitamos tu ubicación. Actívala y vuelve a probar.");
+    }
+    const precision = Math.min(Math.max(Number(body.precision) || 0, 0), PRECISION_MAX_M);
+    const m = km({ lat, lon }, { lat: ev.lat ?? NOVA_HOUSE.lat, lon: ev.lon ?? NOVA_HOUSE.lon }) * 1000;
+    if (m > RADIO_EVENTO_M + precision) falla(403, `Estás a ${fmtDistancia(m)} de ${ev.lugar}. El check-in se hace allí.`);
+  }
+  /** Ya dentro, nada que mirar; si no, la ubicación decide (o el modo demo). */
+  function asegurarCheckin(yo: string, ev: Fila, body: Fila) {
+    if (q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(ev.id, yo)) return;
+    comprobarDentro(ev, body);
+    q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev.id, yo, ahora());
+  }
+
+  // ---------- Sala del evento ----------
+  // Cuándo se calculó la sala de cada persona: solo se vuelve a llamar al motor si ha entrado alguien desde entonces.
+  const salaCalculada = new Map<string, number>();
+  const salaEnCurso = new Map<string, Promise<void>>();
+  const esDeAgitar = (pid: string) => !!q("SELECT 1 FROM agitados WHERE propuesta_id = ? LIMIT 1").get(pid);
+  async function completarSala(yo: string, ev: string) {
+    const clave = `${ev}|${yo}`;
+    const todas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ?").all(yo, yo, ev) as Fila[];
+    const vivas = todas.filter((p) => !esDeAgitar(p.id) && !p.quedada_id && (p.a === yo ? p.resp_a : p.resp_b) == null);
+    if (vivas.length >= POR_SEMANA) return;
+    const ultima = salaCalculada.get(clave);
+    if (ultima != null && !q("SELECT 1 FROM checkins WHERE evento = ? AND usuario != ? AND en > ? LIMIT 1").get(ev, yo, ultima)) return;
+    salaCalculada.set(clave, ahora());
+    // A quien ya conoces (Tus kith) no te lo propone la sala: el motor elige solo entre el resto.
+    const ya = new Set([...todas.map((p) => otroDe(p, yo)), ...conectadosCon(yo)]);
+    const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string).filter((id) => !ya.has(id) || id === yo);
+    // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
+    const validas = ((await gastando(yo, (m) => m.proponerSemana(sala))).get(yo) ?? []).map((x) => desde(x, yo))
+      .filter((pm) => pm.a === yo && pm.b !== yo && !ya.has(pm.b) && compartenComunidad(db, yo, pm.b));
+    for (const pm of validas) {
+      if (vivas.length >= POR_SEMANA) break;
+      if (ya.has(pm.b)) continue;
+      ya.add(pm.b);
+      vivas.push({ id: insertarPropuesta(pm, { evento: ev }) });
+    }
+  }
+  async function verSala(yo: string, ev: Fila) {
+    if (!cfg.atajosDemo && !q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(ev.id, yo)) {
+      falla(403, `Haz check-in en ${ev.lugar} para ver quién hay en la sala.`);
+    }
+    asegurarCheckin(yo, ev, {});
+    const clave = `${ev.id}|${yo}`;
+    let tarea = salaEnCurso.get(clave);
+    if (!tarea) {
+      tarea = completarSala(yo, ev.id).finally(() => salaEnCurso.delete(clave));
+      salaEnCurso.set(clave, tarea);
+    }
+    await tarea;
+    const filas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev.id) as Fila[];
+    const vistas = filas.map((p) => ({ agitar: esDeAgitar(p.id), p: verPropuesta(p, yo) }));
+    return {
+      // Te conviene aquí: lo que propone la sala, sin lo que ya pasaste. Ya conectados: los pares del agitar.
+      propuestas: vistas.filter((v) => !v.agitar && (v.p.estado === "pendiente" || v.p.estado === "aceptada" || v.p.estado === "match")).map((v) => v.p),
+      conectados: vistas.filter((v) => v.agitar).map((v) => v.p),
+      asistentes: asistentesDe(ev.id),
+    };
   }
 
   // ---------- Agitar ----------
@@ -581,6 +859,14 @@ export async function crearApp(o: Opciones = {}) {
     // Primero se reservan los dos (síncrono) para que nadie más se cuele mientras el motor contesta.
     q("UPDATE agitados SET con = ? WHERE id = ?").run(otro, miFila);
     if (suFila) q("UPDATE agitados SET con = ? WHERE id = ?").run(yo, suFila);
+    // Volver a agitar con la misma persona en el mismo evento reutiliza su propuesta y su quedada: sin duplicados.
+    const ya = q(`SELECT p.id FROM propuestas p JOIN agitados g ON g.propuesta_id = p.id
+                  WHERE p.evento = ? AND ((p.a = ? AND p.b = ?) OR (p.a = ? AND p.b = ?)) AND p.quedada_id IS NOT NULL LIMIT 1`)
+      .get(evento, yo, otro, otro, yo) as Fila | undefined;
+    if (ya) {
+      q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(ya.id, miFila, suFila ?? -1);
+      return;
+    }
     let pid: string;
     try {
       pid = insertarPropuesta(await contenidoPar(yo, otro), { evento, resp: 1 });
@@ -593,9 +879,8 @@ export async function crearApp(o: Opciones = {}) {
     crearQuedada(p, { local: LOCAL_EVENTO.id, estado: "confirmada" });
     q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(pid, miFila, suFila ?? -1);
   }
-  async function agitar(yo: string, evento: string, en: string) {
-    if (!q("SELECT 1 FROM eventos WHERE id = ?").get(evento)) falla(404, "No encuentro ese evento.");
-    q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(evento, yo, ahora());
+  async function agitar(yo: string, evento: string, en: string, body: Fila) {
+    asegurarCheckin(yo, eventoOFalla(evento), body);
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
     const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
     const par = (q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(recibido - ?) <= ? AND recibido >= ?
@@ -611,7 +896,7 @@ export async function crearApp(o: Opciones = {}) {
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
       if (!f.con && cfg.kitAgita) {
-        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id));
+        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id) && !conectadosCon(yo).includes(id));
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
@@ -629,14 +914,24 @@ export async function crearApp(o: Opciones = {}) {
   }
 
   const presentaciones = montarPresentaciones({
-    db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada,
+    db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada, controlado,
     personas: fuente.personas, insertarPropuesta, crearQuedada, aceptarKith, programar,
+  });
+  const gracias = montarGracias({
+    db, ahora, demo: cfg.demo, graciasKitMs: cfg.graciasKit, falla, nuevoId, usuario, revelada, programar,
+    registrarSenal: (s) => motor.registrarSenal(s),
   });
 
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
   const rutas: Ruta[] = [
-    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, atajos: cfg.atajosDemo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
+    ["GET", /^\/api\/salud$/, () => {
+      // Fuera de DEMO=1, sin clave de Claude el motor real solo usa plantillas: también es un motor degradado.
+      const sinClaude = !cfg.demo && motor.origen === "real" && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && process.env.KITH_CLAUDE !== "1";
+      const degradado = motor.origen === "stub" || motor.degradado() || sinClaude;
+      const motivo = sinClaude && !motor.degradado() ? "sin ANTHROPIC_API_KEY: el motor real va con plantillas, sin Claude" : motor.motivo();
+      return { ok: true, demo: cfg.demo, atajos: cfg.atajosDemo, motor_degradado: degradado, version: VERSION, motor: motor.origen, motivo };
+    }, true],
 
     // Entrar como cualquier persona del kit solo con DEMO=1 o ATAJOS_DEMO=1: en el servidor público
     // (modo real) dejaría suplantarlas. La app no usa esta ruta (el alta de demo va por /api/alta con demo-…).
@@ -650,21 +945,47 @@ export async function crearApp(o: Opciones = {}) {
     }, true],
 
     // Modo "dos iPhone": propuesta mutua entre dos usuarios (match: true la deja ya en quedada).
+    // Los ids se teclean a mano (U + hex en minúsculas, R/NV- en mayúsculas): se aceptan con cualquier mayúscula.
     ["POST", /^\/api\/demo\/pareja$/, async ({ yo, body }) => {
-      const a = String(body.a ?? ""), b = String(body.b ?? "");
-      if (!usuario(a) || !usuario(b) || a === b) falla(400, "Necesito dos personas distintas: { a, b }.");
+      const a0 = String(body.a ?? "").trim(), b0 = String(body.b ?? "").trim();
+      if (!a0 || !b0) falla(400, "Necesito dos personas distintas: { a, b }.");
+      const a = idDe(a0), b = idDe(b0);
+      if (!a || !b) falla(404, `No existe esa persona (${!a ? a0 : b0}). Copia su id desde Yo › Ajustes en su iPhone.`);
+      if (a === b) falla(400, "Ese id es el tuyo: pon el de la otra persona.");
       // Con dos iPhone reales sigue funcionando; las personas del kit solo en demo.
-      if (!cfg.atajosDemo && (usuario(a)!.kit || usuario(b)!.kit)) falla(403, "Solo en el modo demo.");
+      if (!cfg.atajosDemo && (usuario(a!)!.kit || usuario(b!)!.kit)) falla(403, "Solo en el modo demo.");
       if (yo !== a && yo !== b) falla(403, "Solo puedes emparejarte tú.");
-      const id = insertarPropuesta(await contenidoPar(a, b), body.match ? { resp: 1 } : {});
+      // En modo real hace falta el sí de los dos: se crea una propuesta que tú ya aceptas y la otra persona decide.
+      // Cuenta en las 3 semanales de cada uno; match: true solo con DEMO=1 o ATAJOS_DEMO=1.
+      const real = !cfg.atajosDemo, otro = yo === a ? b! : a!;
+      // Con DEMO=1 o ATAJOS_DEMO=1 es idempotente: si ya hay quedada viva o propuesta sin cerrar entre los dos,
+      // se devuelve esa (doble toque). En modo real manda la regla de QA: repetirla da 409.
+      const viva = real ? undefined : q(`SELECT id, propuesta_id FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
+                      ORDER BY creada DESC LIMIT 1`).get(a, b, b, a) as Fila | undefined;
+      if (viva) return { propuesta_id: viva.propuesta_id, quedada_id: viva.id };
+      const pendiente = real ? undefined : q(`SELECT * FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL AND quedada_id IS NULL
+                           AND COALESCE(resp_a, 1) = 1 AND COALESCE(resp_b, 1) = 1 ORDER BY creada DESC LIMIT 1`).get(a, b, b, a, semanaISO(ahora())) as Fila | undefined;
+      if (pendiente) {
+        if (!body.match) return { propuesta_id: pendiente.id };
+        q("UPDATE propuestas SET resp_a = 1, resp_b = 1 WHERE id = ?").run(pendiente.id);
+        return { propuesta_id: pendiente.id, quedada_id: crearQuedada(q("SELECT * FROM propuestas WHERE id = ?").get(pendiente.id) as Fila) };
+      }
+      if (real) {
+        if (propuestasDeLaSemana(yo) >= POR_SEMANA || propuestasDeLaSemana(otro) >= POR_SEMANA) falla(409, "Ya tenéis las propuestas de esta semana.");
+        if (q("SELECT 1 FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL")
+          .get(a, b, b, a, semanaISO(ahora()))) falla(409, "Ya tenéis una propuesta esta semana.");
+      }
+      const id = insertarPropuesta(await contenidoPar(a!, b!), !real && body.match ? { resp: 1 } : {});
+      if (real) q(`UPDATE propuestas SET resp_${yo === a ? "a" : "b"} = 1 WHERE id = ?`).run(id);
       const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila;
-      const quedada_id = body.match ? crearQuedada(p) : undefined;
+      const quedada_id = !real && body.match ? crearQuedada(p) : undefined;
       return { propuesta_id: id, ...(quedada_id ? { quedada_id } : {}) };
     }],
 
     ["POST", /^\/api\/alta$/, async ({ body }) => {
-      if (!body.apple_user || !body.nombre) falla(400, "Faltan apple_user y nombre.");
-      const appleUser = texto(body.apple_user, "apple_user", 255), nombre = texto(body.nombre, "nombre", 80);
+      if (!body.apple_user) falla(400, "Falta apple_user.");
+      // Apple solo manda el nombre la primera vez: al volver a entrar llega vacío y no hace falta.
+      const appleUser = texto(body.apple_user, "apple_user", 255), nombre = textoOpc(body.nombre, "nombre", 80);
       const email = textoOpc(body.email, "email", 254) || null, novaPerfil = textoOpc(body.nova_perfil, "nova_perfil", 500);
       const idToken = textoOpc(body.identity_token, "identity_token", 8192);
       const esDemo = appleUser.startsWith("demo-");
@@ -675,12 +996,14 @@ export async function crearApp(o: Opciones = {}) {
           .catch((e) => { throw e instanceof ErrorApple ? new ErrorHttp(e.codigo, e.message) : e; });
         if (sub !== appleUser) falla(401, "No hemos podido comprobar tu cuenta de Apple. Vuelve a entrar con Apple.");
         verificado = true;
-      } else if (appleVerificar && !esDemo) falla(401, "Falta la comprobación de tu cuenta de Apple. Actualiza la app y vuelve a entrar.");
+      } else if (appleVerificar && (!esDemo || !cfg.atajosDemo)) falla(401, "Falta la comprobación de tu cuenta de Apple. Actualiza la app y vuelve a entrar.");
       // Las cuentas demo-… son siempre nuevas, con sufijo propio del servidor: nadie puede reentrar en una ajena.
       let u = esDemo ? undefined : (q("SELECT * FROM usuarios WHERE apple_user = ?").get(appleUser) as Fila | undefined);
       if (u && !verificado) falla(409, "Esa cuenta ya existe. Entra con Apple desde la app para recuperarla.");
       if (body.comunidad != null && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
       if (!u) {
+        // Solo una cuenta nueva necesita nombre (es el que se ve al revelar). La app lo pide y vuelve a llamar.
+        if (!nombre) falla(400, "Falta tu nombre.");
         const id = nuevoId("U");
         const disp = normalizarDisponibilidad(body.disponibilidad);
         const guardado = esDemo ? `${appleUser.slice(0, 100)}-${randomBytes(6).toString("hex")}` : appleUser;
@@ -689,6 +1012,12 @@ export async function crearApp(o: Opciones = {}) {
             JSON.stringify([body.comunidad ?? COMUNIDAD_POR_DEFECTO]));
         // Nova tarda 45-100 s: el alta no espera. El perfil llega a la ficha cuando Nova responde.
         if (novaPerfil) importarNovaEnSegundoPlano(id, novaPerfil);
+        // Con el correo de Apple también cuenta como registro (altas por comunidad de /api/stats).
+        if (email && !esDemo) {
+          q(`INSERT INTO registros (email, nombre, comunidad, usuario, en) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (email) DO UPDATE SET nombre = excluded.nombre, comunidad = excluded.comunidad, usuario = excluded.usuario, en = excluded.en`)
+            .run(email.toLowerCase(), nombre, (body.comunidad as string | undefined) ?? COMUNIDAD_POR_DEFECTO, id, ahora());
+        }
         u = usuario(id)!;
       }
       const token = randomUUID();
@@ -762,21 +1091,85 @@ export async function crearApp(o: Opciones = {}) {
 
     ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
 
-    // Por ahora solo cambia la disponibilidad (franjas de HUECOS en huecos.ts).
+    // Disponibilidad (franjas de HUECOS en huecos.ts) y/o el contacto que das a tus kith.
     ["PUT", /^\/api\/yo$/, ({ yo, body }) => {
-      if (!Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
-      q("UPDATE usuarios SET disponibilidad = ? WHERE id = ?").run(JSON.stringify(normalizarDisponibilidad(body.disponibilidad)), yo);
+      const hayDisp = body.disponibilidad !== undefined, hayContacto = body.contacto !== undefined;
+      if (!hayDisp && !hayContacto) falla(400, "Falta disponibilidad (lista de franjas) o contacto.");
+      if (hayDisp && !Array.isArray(body.disponibilidad)) falla(400, "Falta disponibilidad: lista de franjas.");
+      const contacto = hayContacto ? normalizarContacto(body.contacto, contactoDe(usuario(yo))) : undefined;
+      if (hayDisp) q("UPDATE usuarios SET disponibilidad = ? WHERE id = ?").run(JSON.stringify(normalizarDisponibilidad(body.disponibilidad)), yo);
+      if (contacto) q("UPDATE usuarios SET contacto = ? WHERE id = ?").run(Object.keys(contacto).length ? JSON.stringify(contacto) : null, yo);
       return verUsuario(usuario(yo)!);
     }],
 
-    ["POST", /^\/api\/repaso$/, ({ yo, body }) => {
+    // Zona para los minutos andando: la app manda su posición cuando tiene permiso y aquí se redondea a ~200 m antes de guardarla.
+    ["POST", /^\/api\/yo\/ubicacion$/, ({ yo, body }) => {
+      const lat = Number(body.lat), lon = Number(body.lon);
+      if (typeof body.lat !== "number" || typeof body.lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+        falla(400, "lat y lon tienen que ser números válidos.");
+      const z = zona(lat, lon);
+      q("UPDATE usuarios SET zona_lat = ?, zona_lon = ?, zona_en = ? WHERE id = ?").run(z.lat, z.lon, ahora(), yo);
+      return { ok: true };
+    }],
+    ["DELETE", /^\/api\/yo\/ubicacion$/, ({ yo }) => {
+      q("UPDATE usuarios SET zona_lat = NULL, zona_lon = NULL, zona_en = NULL WHERE id = ?").run(yo);
+      return { ok: true };
+    }],
+
+    // Repaso semanal: el agente entiende si sigue valiendo, si añade algo o si lo cambia (sin Claude, un guion).
+    // Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen con lo nuevo.
+    ["POST", /^\/api\/repaso$/, async ({ yo, body }) => {
       const repaso = textoOpc(body.texto, "texto", 5000);
       if (!repaso) falla(400, "Falta el texto del repaso.");
-      const limpio = limpiar(repaso, usuario(yo)!);
+      const u = usuario(yo)!;
+      const limpio = limpiar(repaso, u);
       if (!limpio) falla(400, "El repaso no tiene texto que guardar: sin enlaces ni datos de contacto.");
-      const busca = [limpio, ...json(usuario(yo)!.busca)].slice(0, 3);
-      q("UPDATE usuarios SET busca = ? WHERE id = ?").run(JSON.stringify(busca), yo);
-      return verUsuario(usuario(yo)!);
+      const actual = json(u.busca) as string[];
+      const r = await gastando(yo, (m) => m.interpretarRepaso?.(limpio, actual) ?? Promise.resolve(null));
+      if (!r) falla(400, "No he entendido qué buscas ahora. Cuéntalo con algo más de detalle: a quién y para qué.");
+      const busca = r!.busca.map((t) => limpiar(t, u)).filter(Boolean).slice(0, MAX_BUSCA_REPASO);
+      if (r!.accion !== "sigue" && busca.length) {
+        q("UPDATE usuarios SET busca = ? WHERE id = ?").run(JSON.stringify(busca), yo);
+        const semana = semanaISO(ahora());
+        q(`DELETE FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL AND quedada_id IS NULL
+             AND resp_a IS NULL AND resp_b IS NULL`).run(yo, yo, semana);
+        buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
+        precalcularPropuestas(yo);
+      }
+      return { ...verUsuario(usuario(yo)!), repaso: { accion: busca.length ? r!.accion : "sigue" } };
+    }],
+
+    // Cerrar sesión: este token deja de valer en el servidor.
+    ["POST", /^\/api\/salir$/, ({ token }) => {
+      q("DELETE FROM tokens WHERE token = ?").run(token);
+      return { ok: true };
+    }],
+
+    // Eliminar la cuenta (App Store 5.1.1(v)): borra a la persona y todo lo suyo. Las personas del kit no se borran.
+    ["DELETE", /^\/api\/yo$/, ({ yo }) => {
+      const u = usuario(yo)!;
+      if (u.kit) falla(409, "Las personas de la demo no se pueden eliminar. Cierra sesión.");
+      db.exec("BEGIN");
+      try {
+        const de = (sql: string, n: number) => q(sql).run(...Array(n).fill(yo));
+        de("DELETE FROM presentaciones WHERE presenta = ? OR a_quien = ? OR presentado = ?", 3);
+        de("DELETE FROM presentaciones_hechas WHERE conexion_id IN (SELECT id FROM conexiones WHERE a = ? OR b = ?)", 2);
+        de("DELETE FROM gracias WHERE de = ? OR a = ?", 2);
+        de("DELETE FROM bloqueos WHERE usuario = ? OR bloqueado = ?", 2);
+        de("DELETE FROM conexiones WHERE a = ? OR b = ?", 2);
+        de("DELETE FROM quedadas WHERE a = ? OR b = ?", 2);
+        de("DELETE FROM propuestas WHERE a = ? OR b = ?", 2);
+        de("DELETE FROM taps WHERE de = ? OR a = ?", 2);
+        de("DELETE FROM agitados WHERE usuario = ? OR con = ?", 2);
+        de("DELETE FROM checkins WHERE usuario = ?", 1);
+        de("DELETE FROM registros WHERE usuario = ?", 1);
+        de("DELETE FROM gasto_usuario WHERE usuario = ?", 1);
+        de("DELETE FROM tokens WHERE usuario = ?", 1);
+        de("DELETE FROM usuarios WHERE id = ?", 1);
+        db.exec("COMMIT");
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+      ultimoUso.delete(yo);
+      return { ok: true };
     }],
 
     ["GET", /^\/api\/propuestas$/, async ({ yo }) => {
@@ -787,6 +1180,9 @@ export async function crearApp(o: Opciones = {}) {
       return { semana, propuestas: filas.map((p) => verPropuesta(p, yo)), nadie_encaja: filas.length === 0 };
     }],
 
+    // Una sola propuesta, sin llamar al motor: la app lo mira mientras espera a que la otra persona diga que sí.
+    ["GET", /^\/api\/propuestas\/([^/]+)$/, ({ yo, params }) => verPropuesta(propuestaDe(params[0], yo), yo)],
+
     ["POST", /^\/api\/propuestas\/([^/]+)\/responder$/, ({ yo, body, params }) => {
       const p = propuestaDe(params[0], yo);
       if (typeof body.acepta !== "boolean") falla(400, "Falta acepta: true o false.");
@@ -796,21 +1192,87 @@ export async function crearApp(o: Opciones = {}) {
       return verPropuesta(propuestaDe(p.id, yo), yo);
     }],
 
+    // Deshacer "Pasar": la propuesta vuelve a pendiente (solo la tuya, de esta semana y sin quedada).
+    ["POST", /^\/api\/propuestas\/([^/]+)\/deshacer$/, ({ yo, params }) => {
+      const p = propuestaDe(params[0], yo);
+      const v = verPropuesta(p, yo);
+      // "pasada" gana a "caducada" en verPropuesta: la semana se mira aparte para no revivir una de otra semana.
+      if (p.semana !== semanaISO(ahora()) || v.estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
+      if (v.estado !== "pasada") falla(409, "Solo se puede deshacer un «Pasar».");
+      q(`UPDATE propuestas SET ${p.a === yo ? "resp_a" : "resp_b"} = NULL WHERE id = ?`).run(p.id);
+      return verPropuesta(propuestaDe(p.id, yo), yo);
+    }],
+
+    // v1.5 "Así te ha encontrado Nova": embudo, criterios de Nova, desglose y Con/Sin Nova de esta propuesta.
+    // Todo pasa por el filtro de anonimato; de las personas alternativas solo sale su ficha (rol, nivel, ciudad, sector).
+    ["GET", /^\/api\/propuestas\/([^/]+)\/traza$/, async ({ yo, params }) => {
+      const p = propuestaDe(params[0], yo);
+      const otro = otroDe(p, yo);
+      try {
+        // Import dinámico: sin las dependencias del motor el servidor sigue arrancando (motor stub).
+        const { trazar } = await import("../agents/traza.ts");
+        const t = await trazar(yo, otro, []);
+        if (!t) return { disponible: false };
+        const prohibidos = prohibidosDe(otro, yo);
+        const ok = (x: string) => problemas(x, prohibidos).length === 0;
+        const criterios = {
+          roles: t.criterios.roles.filter(ok), sectores: t.criterios.sectores.filter(ok),
+          seniority: t.criterios.seniority.filter(ok), ubicaciones: t.criterios.ubicaciones.filter(ok),
+        };
+        const sinNova = t.contrafactual.top_sin_nova.filter((id) => id !== yo && id !== otro).map((id) => {
+          const f = ficha(id, yo);
+          return { rol: f.rol, nivel: f.nivel, ciudad: f.ciudad, sector: f.sector };
+        });
+        const r3 = (x: number) => Math.round(x * 1000) / 1000;
+        return {
+          disponible: true, criterios, fuente_criterios: t.fuente_criterios, embudo: t.embudo,
+          nova: { e: t.nova.e, motivos: t.nova.motivos.filter(ok), peso: t.nova.peso },
+          desglose: { sin_nova: t.desglose.sin_nova, final: t.desglose.final, aporte_nova: r3(t.desglose.final - t.desglose.sin_nova) },
+          contrafactual: { rango_con_nova: t.contrafactual.rango_con_nova, rango_sin_nova: t.contrafactual.rango_sin_nova, sin_nova: sinNova },
+        };
+      } catch (e) {
+        console.warn(`[traza] ${params[0]}: ${(e as Error).message}`);
+        return { disponible: false };
+      }
+    }],
+
     ["GET", /^\/api\/quedadas$/, ({ yo }) =>
       (q("SELECT * FROM quedadas WHERE a = ? OR b = ? ORDER BY creada DESC").all(yo, yo) as Fila[]).map((x) => verQuedada(x, yo))],
 
     ["GET", /^\/api\/quedadas\/([^/]+)$/, ({ yo, params }) => verQuedada(quedadaDe(params[0], yo), yo)],
 
+    ["GET", /^\/api\/quedadas\/([^/]+)\/charla$/, async ({ yo, params }) => {
+      const x = quedadaDe(params[0], yo);
+      if (x.estado === "cancelada") falla(409, "Esta quedada está cancelada.");
+      return charlaDe(x, yo);
+    }],
+
     ["POST", /^\/api\/quedadas\/([^/]+)\/proponer$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
-      if (!["eligiendo", "propuesta"].includes(x.estado)) falla(409, "Esta quedada ya está cerrada.");
+      // También sobre una confirmada mientras nadie haya llegado (vuelve a propuesta y la confirma el otro),
+      // y sobre una que ya pasó sin veros ("Volver a quedar").
+      const confirmadaSinLlegar = x.estado === "confirmada" && !x.llegado_a && !x.llegado_b;
+      if (!["eligiendo", "propuesta"].includes(x.estado) && !confirmadaSinLlegar && !pasada(x)) {
+        falla(409, x.estado === "llegado" ? "Ya habéis llegado: ahora toca encontraros." : "Esta quedada ya está cerrada.");
+      }
       if (typeof body.local_id !== "string" || typeof body.hora !== "string" || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
       // Solo los sitios que Kith sugiere para este par (GET /api/locales?quedada=) y una hora dentro de las franjas.
       const l = sugeridos(x.a, x.b).find((s) => s.id === body.local_id);
       if (!l) falla(400, "Ese sitio no está entre los que Kith sugiere para vosotros.");
       if (!horaValida(body.hora, ahora())) falla(400, "Elige una hora de las próximas semanas, entre 9-12, 13-16 o 17-20 (hora de Madrid).");
-      q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta' WHERE id = ?").run(l!.id, new Date(Date.parse(body.hora)).toISOString(), yo, x.id);
+      const iso = new Date(Date.parse(body.hora)).toISOString();
       const otro = otroDe(x, yo);
+      // Proponer exactamente lo que ya hay no borra el "sí" de nadie: sobre una confirmada no cambia nada
+      // y sobre la propuesta del otro (p. ej. los dos eligen lo mismo a la vez) es decir que sí.
+      if (l!.id === x.local && iso === x.hora) {
+        if (x.estado === "confirmada") return verQuedada(x, yo);
+        if (x.estado === "propuesta" && x.propuesta_por === otro) {
+          q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
+          return verQuedada(quedadaDe(x.id, yo), yo);
+        }
+      }
+      q(`UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta', acepta_a = 0, acepta_b = 0,
+           llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL WHERE id = ?`).run(l!.id, iso, yo, x.id);
       if (esAuto(otro)) programar(() => autoConfirma(x.id, yo));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
@@ -819,6 +1281,13 @@ export async function crearApp(o: Opciones = {}) {
       const x = quedadaDe(params[0], yo);
       if (x.estado === "confirmada") return verQuedada(x, yo);
       if (x.estado !== "propuesta") falla(409, "Aún no hay sitio y hora que confirmar.");
+      // Una propuesta aceptada tarde, con la hora ya pasada: Kith busca otra y la tenéis que aceptar los dos.
+      if (typeof x.hora === "string" && Date.parse(x.hora) < ahora()) {
+        kithPropone(x.id);
+        const otro = otroDe(x, yo);
+        if (esAuto(otro)) programar(() => kitPropone(x.id, otro));
+        falla(409, "Esa hora ya ha pasado. Kith os propone otra.");
+      }
       if (x.propuesta_por === "kith") {
         aceptarKith(x.id, yo);
         return verQuedada(quedadaDe(x.id, yo), yo);
@@ -830,12 +1299,16 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/quedadas\/([^/]+)\/llegado$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
+      // Tras el tap la app aún puede subir un token nuevo: no es un error, la quedada ya terminó.
+      if (x.estado === "conectados") return verQuedada(x, yo);
+      if (x.estado === "cancelada") falla(409, "Este café se ha cancelado.");
       if (!["confirmada", "llegado"].includes(x.estado)) falla(409, "La quedada no está confirmada.");
+      if (!enHora(x)) falla(409, "Aún no es la hora de vuestro café: podrás marcar que has llegado desde media hora antes.");
       if (body.ni_token != null && (typeof body.ni_token !== "string" || body.ni_token.length > 4000)) falla(400, "ni_token tiene que ser texto de menos de 4000 caracteres.");
       const lado = x.a === yo ? "a" : "b";
       q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
       const otro = otroDe(x, yo), ladoOtro = lado === "a" ? "b" : "a";
-      if (esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
+      if (kitSeMueveSolo() && esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
 
@@ -854,6 +1327,13 @@ export async function crearApp(o: Opciones = {}) {
       return tap(yo, body.con);
     }],
 
+    // ¿Puede hacer tap ahora con alguien? Con una quedada confirmada o estando dentro del evento de hoy.
+    ["GET", /^\/api\/tap\/puedo$/, ({ yo }) => {
+      const quedada = !!q(`SELECT 1 FROM quedadas WHERE (a = ? OR b = ?) AND estado IN ('confirmada', 'llegado') LIMIT 1`).get(yo, yo);
+      const evento = !!q(`SELECT 1 FROM eventos e JOIN checkins c ON c.evento = e.id AND c.usuario = ? WHERE e.actual = 1`).get(yo);
+      return { puede: quedada || evento, motivo: evento ? "evento" : quedada ? "quedada" : null };
+    }],
+
     ["GET", /^\/api\/red$/, ({ yo }) =>
       (q("SELECT * FROM conexiones WHERE a = ? OR b = ? ORDER BY cuando DESC").all(yo, yo) as Fila[]).map((c) => verConexion(c, yo))],
 
@@ -861,51 +1341,38 @@ export async function crearApp(o: Opciones = {}) {
       const c = q("SELECT * FROM conexiones WHERE id = ?").get(params[0]) as Fila | undefined;
       if (!c || (c.a !== yo && c.b !== yo)) falla(404, "No encuentro esa conexión.");
       if (typeof body.servido !== "boolean") falla(400, "Falta servido: true o false.");
-      q(`UPDATE conexiones SET servido_${c!.a === yo ? "a" : "b"} = ? WHERE id = ?`).run(body.servido ? 1 : 0, c!.id);
-      motor.registrarSenal({ de: yo, a: otroDe(c!, yo), tipo: body.servido ? "servido" : "no_servido" });
+      const col = `servido_${c!.a === yo ? "a" : "b"}`;
+      const antes = c![col];
+      q(`UPDATE conexiones SET ${col} = ? WHERE id = ?`).run(body.servido ? 1 : 0, c!.id);
+      // Solo la primera valoración llega al motor: repetirla o cambiarla no suma otra señal a los pesos.
+      if (antes === null || antes === undefined) motor.registrarSenal({ de: yo, a: otroDe(c!, yo), tipo: body.servido ? "servido" : "no_servido" });
       return verConexion(q("SELECT * FROM conexiones WHERE id = ?").get(c!.id) as Fila, yo);
     }],
 
-    ["GET", /^\/api\/eventos\/actual$/, () => {
+    ["GET", /^\/api\/eventos\/actual$/, ({ yo }) => {
       const e = q("SELECT * FROM eventos WHERE actual = 1 LIMIT 1").get() as Fila | undefined;
       if (!e) return null;
-      const n = (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(e.id) as Fila).n;
-      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n, lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M };
+      const dentro = !!q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(e.id, yo);
+      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: asistentesDe(e.id), lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M, dentro };
     }],
 
-    ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, params }) => {
-      if (!q("SELECT 1 FROM eventos WHERE id = ?").get(params[0])) falla(404, "No encuentro ese evento.");
-      q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(params[0], yo, ahora());
-      return { ok: true };
+    ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, body, params }) => {
+      const ev = eventoOFalla(params[0]);
+      asegurarCheckin(yo, ev, body);
+      return { ok: true, asistentes: asistentesDe(ev.id) };
     }],
 
-    ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, async ({ yo, params }) => {
-      const ev = params[0];
-      if (!q("SELECT 1 FROM eventos WHERE id = ?").get(ev)) falla(404, "No encuentro ese evento.");
-      q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev, yo, ahora());
-      const leer = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev) as Fila[];
-      if (leer().length === 0) {
-        const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
-        const ya = new Set<string>();
-        // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
-        const validas = ((await gastando(yo, (m) => m.proponerSemana(sala))).get(yo) ?? []).map((x) => desde(x, yo)).filter((pm) => compartenComunidad(db, yo, pm.b));
-        for (const pm of validas.slice(0, POR_SEMANA)) {
-          if (pm.b === yo || ya.has(pm.b)) continue;
-          ya.add(pm.b);
-          insertarPropuesta(pm, { evento: ev });
-        }
-      }
-      return { propuestas: leer().map((p) => verPropuesta(p, yo)) };
-    }],
+    ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, ({ yo, params }) => verSala(yo, eventoOFalla(params[0]))],
 
-    ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""))],
+    ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""), body)],
 
     ...presentaciones.rutas,
+    ...gracias.rutas,
 
     ["GET", /^\/api\/locales$/, ({ yo, query }) => {
       const qid = query.get("quedada");
       if (qid) return sugeridos(yo, otroDe(quedadaDe(qid, yo), yo));
-      return ordenarLocales(ubicacionDe(yo), NOVA_HOUSE, filasLocales());
+      return ordenarLocales(puntoDe(yo), null, filasLocales());
     }],
   ];
 
@@ -933,6 +1400,7 @@ export async function crearApp(o: Opciones = {}) {
     throw new ErrorHttp(429, `Has llegado al máximo de ${que} por ahora. Puedes volver a intentarlo en ${textoEspera(v.esperaMs)}.`, s);
   }
   // Tope por ruta y usuario; los de IP (altas, demo) se miran antes de leer el cuerpo.
+  // GET /api/propuestas solo cuenta si va a llamar al motor (semana sin llenar): con la semana llena es una lectura de la base.
   function limitarRuta(metodo: string, ruta: string, yo: string, body: Fila) {
     if (!limites) return;
     const c = limites.cfg;
@@ -940,7 +1408,7 @@ export async function crearApp(o: Opciones = {}) {
     else if (metodo === "POST" && ruta === "/api/entrevista/turno") {
       pasa(limites.hora(`turnos:${yo}`, c.turnosHora), "turnos de entrevista");
       if (!Array.isArray(body.historial) || body.historial.length === 0) pasa(limites.hora(`entrevista:${yo}`, c.entrevistaHora), "entrevistas");
-    } else if (metodo === "GET" && (ruta === "/api/propuestas" || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
+    } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
     else if (metodo === "POST" && /^\/api\/eventos\/[^/]+\/agitar$/.test(ruta)) pasa(limites.hora(`agitar:${yo}`, c.agitarHora), "agitados");
     else if (metodo === "POST" && ruta === "/api/demo/pareja") pasa(limites.hora(`pareja:${yo}`, c.parejaHora), "emparejamientos de prueba");
   }
@@ -952,7 +1420,7 @@ export async function crearApp(o: Opciones = {}) {
     };
     try {
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT" });
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" });
         return res.end();
       }
       let url: URL;
@@ -967,14 +1435,15 @@ export async function crearApp(o: Opciones = {}) {
         if (metodo !== req.method) continue;
         if (limites) {
           if (metodo === "POST" && url.pathname === "/api/alta") {
-            pasa(limites.hora(`altas:${ip}`, limites.cfg.altasIpHora), "altas desde esta conexión");
+            // En demo todo el público comparte la wifi del evento (una IP): solo cuenta el tope global.
+            if (!cfg.demo) pasa(limites.hora(`altas:${ip}`, limites.cfg.altasIpHora), "altas desde esta conexión");
             pasa(limites.hora("altas:global", limites.cfg.altasGlobalHora), "altas en Kith");
           } else if (metodo === "POST" && url.pathname === "/api/demo/entrar") pasa(limites.hora(`demo:${ip}`, limites.cfg.demoIpHora), "entradas de demo desde esta conexión");
         }
-        let yo = "";
+        let yo = "", token = "";
         if (!publica) {
           // Solo "Authorization: Bearer <token>": un token pelado o con otro esquema no vale.
-          const token = (req.headers.authorization ?? "").match(/^Bearer +(\S+)$/i)?.[1];
+          token = (req.headers.authorization ?? "").match(/^Bearer +(\S+)$/i)?.[1] ?? "";
           const fila = token ? (q("SELECT usuario FROM tokens WHERE token = ?").get(token) as Fila | undefined) : undefined;
           if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
           yo = fila.usuario;
@@ -983,9 +1452,9 @@ export async function crearApp(o: Opciones = {}) {
         }
         let params: string[];
         try { params = m.slice(1).map(decodeURIComponent); } catch { return falla(400, "La dirección no es válida."); }
-        const body = req.method === "POST" || req.method === "PUT" ? await leerCuerpo(req) : {};
+        const body = req.method === "POST" || req.method === "PUT" || req.method === "DELETE" ? await leerCuerpo(req) : {};
         if (!publica) limitarRuta(metodo, url.pathname, yo, body);
-        return enviar(200, await fn({ yo, body, params, query: url.searchParams }));
+        return enviar(200, await fn({ yo, token, body, params, query: url.searchParams }));
       }
       enviar(encontrada ? 405 : 404, { error: encontrada ? "Método no permitido." : "Ruta no encontrada." });
     } catch (e) {
@@ -1016,7 +1485,7 @@ export async function crearApp(o: Opciones = {}) {
       const humano = otroDe(x, auto), ladoAuto = x.a === auto ? "a" : "b";
       if (x.estado === "eligiendo" || (x.estado === "propuesta" && x.propuesta_por === "kith")) programar(() => kitPropone(x.id, auto));
       else if (x.estado === "propuesta" && x.propuesta_por === humano) programar(() => autoConfirma(x.id, humano));
-      else if (x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
+      else if (kitSeMueveSolo() && x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
     }
   }
   reconciliar();

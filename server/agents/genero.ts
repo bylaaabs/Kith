@@ -155,7 +155,8 @@ const FEM = ["abogada", "arquitecta", "asesora", "asociada", "adjunta", "becaria
   "preparadora", "coordinadora", "creadora", "enfermera", "anestesióloga", "jefa", "empleada", "cocinera", "camarera",
   "correctora", "redactora", "entrenadora", "organizadora", "operaria", "auditora", "emprendedora", "trabajadora", "mentora",
   "inspectora", "ejecutiva", "secretaria", "chica", "señora", "madre", "esposa", "novia", "viuda", "mujer", "ella", "hija",
-  "museóloga", "mediadora", "formadora", "ilustradora", "banquera", "abuela", "hermana", "tía", "empresaria", "autora"];
+  "museóloga", "mediadora", "formadora", "ilustradora", "banquera", "abuela", "hermana", "tía", "empresaria", "autora",
+  "experta", "doctora", "apasionada", "implicada"];
 // También son nombres de empresa o adjetivos ("consultora", "gestión administrativa"): solo cuentan al empezar frase o tras "soy/como".
 const FEM_AMBIGUA = ["consultora", "gestora", "aseguradora", "promotora", "productora", "distribuidora", "importadora", "operadora",
   "editora", "administrativa"];
@@ -169,13 +170,14 @@ const MASC = ["abogado", "arquitecto", "asesor", "asociado", "adjunto", "becario
 // Participios y adjetivos que hablan de la persona cuando van tras "soy/estoy/es…".
 const ADJ = ["encantado", "graduado", "nacido", "especializado", "cansado", "interesado", "motivado", "agradecido", "dispuesto",
   "convencido", "acostumbrado", "harto", "orgulloso", "casado", "soltero", "divorciado", "jubilado", "desempleado", "autónomo",
-  "cualificado", "titulado", "licenciado", "extranjero", "emocionado", "ilusionado", "sola"];
+  "cualificado", "titulado", "licenciado", "extranjero", "emocionado", "ilusionado", "sola", "experto", "apasionado", "implicado"];
 const adjFem = (m: string) => (m.endsWith("o") ? `${m.slice(0, -1)}a` : m);
 const set = (xs: string[]) => new Set(xs.map(sinAcentos));
 const FEM_SOLO = set(FEM), FEM_AMB = set(FEM_AMBIGUA), MASC_SET = set(MASC), ADJ_SET = set([...ADJ, ...ADJ.map(adjFem)]);
 // "soy", "es", "como"…: la frase describe a alguien.
 const MARCADORES = new Set(["soy", "eres", "es", "esta", "estoy", "fui", "fue", "era", "estaba", "estuve", "ser", "siendo", "estar", "estando",
-  "como", "siento", "encuentro", "ando", "sigo", "quedo", "considero", "considera", "sido", "estado", "resulta", "muy"]);
+  "como", "siento", "encuentro", "ando", "sigo", "quedo", "considero", "considera", "sido", "estado", "resulta", "muy",
+  "estaria", "estarias", "seria", "serias"]);
 const PATRON_FIJO = [/\bagente inmobiliari[oa]\b/iu, /\bguía turístic[oa]\b/iu,
   /\b(mujeres|hombres|chicas|chicos|femenin[oa]s?|masculin[oa]s?|feminista)\b/iu, /\b(sra|sr|doña|don)\.?\s+\p{Lu}/u,
   /(?<![\p{L}])[ÉÉé]l(?![\p{L}])/u];
@@ -207,6 +209,10 @@ const EDAD = [
   /\b(19[3-9]\d|200\d)\s*\(\s*\d{2}\s+años\s*\)/iu,
   /\b(veinteañer[oa]|treintañer[oa]|cuarentón|cuarentona|cincuentón|cincuentona|sesentón|sesentona|jubilad[oa]|adolescente|anciano|anciana|abuel[oa])\b/iu,
   /\b(joven|jóvenes|juvenil|juventud|veterano|veterana|edadismo|edad)\b/iu,
+  // "pasados los 30", "después de los 50", "a partir de los cuarenta": la edad sin decir "años".
+  /\b(pasad[oa]s|despu[eé]s\s+de|a\s+partir\s+de|m[aá]s\s+all[aá]\s+de|cerca\s+de|rozando|superad[oa]s|cumplid[oa]s|antes\s+de)\s+los\s+(\d{2}|veinte|treinta|cuarenta|cincuenta|sesenta)\b(?!\s*(%|€|años\s+de|d[ií]as|minutos|kil|km|metros|empleados|personas))/iu,
+  // "con los 40", "en mis 30": la década sola, cerrando frase o seguida de un nexo.
+  /\b(los|mis|tus|sus)\s+(20|30|40|50|60|veinte|treinta|cuarenta|cincuenta|sesenta)(\s+(y\s+pocos|largos|y\s+tantos))?(?=\s*([.,;:)!?»]|$)|\s+(y|o|pero|cuando|sin|con|que|me|te|se)\b)/iu,
 ];
 /** Marcas de edad: años de edad, año de nacimiento, "joven"… ("10 años de experiencia" y Junior/Senior no cuentan). */
 export function marcasEdad(texto: string): string[] {

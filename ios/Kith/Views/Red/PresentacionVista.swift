@@ -47,6 +47,8 @@ struct PresentacionVista: Identifiable, Equatable, Sendable {
     /// Plazo para responder, en texto ("el jueves"). Con `venceEl`, pasada esa fecha la tarjeta se retira.
     var plazo: String?
     var venceEl: Date?
+    /// Bruno ya se lo ha pedido a Ana (lo dice el servidor): Ana lo ve en su tarjeta y Bruno no puede pedirlo otra vez.
+    var pedida = false
 }
 
 extension PresentacionVista {
@@ -84,6 +86,11 @@ extension PresentacionVista {
         case .tePresentan:
             "\(quien.pila) te quiere presentar a \(otra?.pila ?? "alguien")"
         }
+    }
+
+    /// Lo que Ana tiene que saber antes que nada: Bruno se lo ha pedido.
+    var avisoPedida: String? {
+        papel == .presentas && estado == .sugerida && pedida ? "\(quien.pila) te lo ha pedido" : nil
     }
 
     var tituloCompacto: String {

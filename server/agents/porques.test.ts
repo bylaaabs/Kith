@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { dataset } from "./personas.ts";
 import { etiquetasRapidas } from "./etiquetas.ts";
 import { crearComunidad, mutuo, orientar, todosLosPares, type Par } from "./puntuacion.ts";
-import { propuestaPlantilla, arranque, VARIANTES_PLANTILLA } from "./match.ts";
+import { propuestaPlantilla, arranque, quienEs, VARIANTES_PLANTILLA } from "./match.ts";
 
 process.env.DEMO = "1";
 const { personas, relaciones } = dataset();
@@ -160,4 +160,12 @@ test("con Claude caído o con puntuaciones bajas: también 3 propuestas, positiv
       }
     }
   }
+});
+
+test("quienEs: los puestos en castellano van con «trabaja como», los campos con «se dedica a»", () => {
+  assert.equal(quienEs("analista de datos junior"), "trabaja como analista de datos junior");
+  assert.equal(quienEs("ingeniera de software"), "trabaja como ingeniera de software");
+  assert.equal(quienEs("senior product manager"), "trabaja como senior product manager");
+  assert.equal(quienEs("anestesiología"), "se dedica a anestesiología");
+  assert.equal(quienEs("~marketing"), "ha trabajado en marketing");
 });

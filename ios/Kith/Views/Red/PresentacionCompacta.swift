@@ -52,7 +52,8 @@ struct PresentacionCompacta: View {
     }
 
     private var rotulo: String {
-        switch vista.estadoVisible {
+        if let aviso = vista.avisoPedida { return aviso }
+        return switch vista.estadoVisible {
         case .sugerida: "Nueva presentación de tu red"
         case .propuesta: "Presentación en marcha"
         case .aceptada: "Presentación aceptada"

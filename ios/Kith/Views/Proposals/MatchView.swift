@@ -15,6 +15,8 @@ struct MatchView: View {
     @State private var texto = false
     @State private var quedada: Quedada?
     @State private var ocupado = false
+    @State private var aceptada = 0
+    @State private var fallo = 0
 
     private var propuestaKith: Quedada? {
         guard let q = quedada, q.estado == .propuesta, q.propuestaPorKith else { return nil }
@@ -30,13 +32,14 @@ struct MatchView: View {
             VStack(spacing: 10) {
                 Text("Os toca un café.")
                     .font(.kithDisplay(propuestaKith == nil ? 36 : 30, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(Theme.noche)
+                    .foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
                 Text("\(propuesta.otro.rol) también ha dicho que sí. Os veis en el bar y, al juntar los iPhone, sabéis quién es.")
                     .fixedSize(horizontal: false, vertical: true)
                     .font(.kithTexto(16))
-                    .foregroundStyle(Theme.noche)
+                    .foregroundStyle(.white.opacity(0.9))
                     .multilineTextAlignment(.center)
             }
             .opacity(texto ? 1 : 0)
@@ -47,16 +50,21 @@ struct MatchView: View {
                     PropuestaKithCard(quedada: q, ocupado: ocupado, onAceptar: { Task { await aceptar(q) } },
                                       onCambiar: onCambiar ?? onElegir)
                     if q.yoAcepto == true {
-                        Button("Ver la quedada", action: onElegir).buttonStyle(.kithPrimarySobreClaro)
+                        Button("Ver la quedada") { onElegir() }.buttonStyle(BotonBlancoKith())
                     }
                 } else {
-                    Button("Elegir sitio y hora", action: onElegir)
-                        .buttonStyle(.kithPrimarySobreClaro)
+                    Button("Elegir sitio y hora") { onElegir() }
+                        .buttonStyle(BotonBlancoKith())
                 }
-                Button("Ahora no", action: onCerrar)
-                    .font(.kith(.headline))
-                    .foregroundStyle(Theme.noche)
-                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                Button(action: onCerrar) {
+                    Text("Ahora no")
+                        .font(.kith(.headline))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.softPlain)
+                .accessibilityHint("Vuelves a la tirada. La quedada te espera en Quedadas")
             }
             .opacity(texto ? 1 : 0)
         }
@@ -65,6 +73,8 @@ struct MatchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .kithFondo(.match)
         .sensoryFeedback(.success, trigger: juntos)
+        .sensoryFeedback(Haptics.aterriza, trigger: aceptada)
+        .sensoryFeedback(Haptics.aviso, trigger: fallo)
         .animation(.smooth, value: quedada)
         .task {
             guard let id = propuesta.quedadaId else { return }
@@ -84,8 +94,9 @@ struct MatchView: View {
     private func aceptar(_ q: Quedada) async {
         ocupado = true
         defer { ocupado = false }
-        guard let nueva = await app.intentar({ try await $0.confirmar(quedada: q.id) }) else { return }
+        guard let nueva = await app.intentar({ try await $0.confirmar(quedada: q.id) }) else { fallo += 1; return }
         quedada = nueva
+        aceptada += 1
         // Confirmada (el otro ya había aceptado): a la quedada, donde está "Añadir al Calendario".
         if nueva.estado == .confirmada { onElegir() }
     }
@@ -99,30 +110,34 @@ struct EventoAvisoSheet: View {
     var body: some View {
         VStack(spacing: 18) {
             ZStack {
-                Circle().fill(Theme.accent.opacity(0.18)).frame(width: 76, height: 76)
-                Image(systemName: "mappin.and.ellipse").font(.system(size: 32, weight: .semibold)).foregroundStyle(Theme.accent)
+                Circle().fill(.white.opacity(0.18)).frame(width: 76, height: 76)
+                Image(systemName: "mappin.and.ellipse").font(.system(size: 32, weight: .semibold)).foregroundStyle(.white)
+                    .accessibilityHidden(true)
             }
+            .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text("Estás en \(evento.nombre)")
-                    .font(.kith(.title2, .bold))
+                    .font(.kithDisplay(24, .heavy, relativeTo: .title2))
                     .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
-                    LiveDot().colorMultiply(Theme.accent)
-                    Text("\(evento.asistentes) personas aquí").foregroundStyle(Theme.textSecondary)
+                    LiveDot()
+                    Text("\(evento.asistentes) personas aquí").foregroundStyle(.white.opacity(0.9))
                 }
                 .font(.kith(.body))
             }
             Text("Agita a la vez que alguien. Te decimos por qué os conviene un café.")
-                .font(.kith(.callout))
-                .foregroundStyle(Theme.textSecondary)
+                .font(.kithTexto(16))
+                .foregroundStyle(.white.opacity(0.9))
                 .multilineTextAlignment(.center)
-            Button("Ver quién hay", action: onEntrar)
-                .buttonStyle(.kithPrimary)
+            Button("Ver quién hay") { onEntrar() }
+                .buttonStyle(BotonBlancoKith())
         }
+        .foregroundStyle(.white)
         .padding(Theme.margin)
         .padding(.top, 12)
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.surface)
+        .presentationBackground { FondoKith(fondo: .propuestas) }
     }
 }

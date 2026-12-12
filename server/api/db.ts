@@ -1,7 +1,7 @@
 // SQLite (node:sqlite). Se crea y se siembra al arrancar: personas del kit, locales y el evento de hoy.
 import { DatabaseSync } from "node:sqlite";
 import { dataset, sectorDe } from "./kit.ts";
-import { LOCALES } from "./locales.ts";
+import { LOCALES, NOVA_HOUSE } from "./locales.ts";
 
 export type DB = DatabaseSync;
 
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre TEXT NOT NULL, puesto TEXT NOT NULL DEFAULT '', empresa TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT '',
   sector TEXT NOT NULL DEFAULT '', nivel TEXT NOT NULL DEFAULT '', foto_url TEXT,
   busca TEXT NOT NULL DEFAULT '[]', ofrece TEXT NOT NULL DEFAULT '[]', regla TEXT, nova_importado INTEGER NOT NULL DEFAULT 0,
-  disponibilidad TEXT
+  disponibilidad TEXT, contacto TEXT
 );
 CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, usuario TEXT NOT NULL, creado INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS propuestas (
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS quedadas (
 );
 CREATE TABLE IF NOT EXISTS conexiones (
   id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, donde TEXT NOT NULL, cuando TEXT NOT NULL,
-  pregunta TEXT, origen TEXT NOT NULL, quedada_id TEXT, servido_a INTEGER, servido_b INTEGER
+  pregunta TEXT, origen TEXT NOT NULL, quedada_id TEXT, servido_a INTEGER, servido_b INTEGER, comunidad TEXT
 );
 CREATE TABLE IF NOT EXISTS taps (de TEXT NOT NULL, a TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (de, a));
 CREATE TABLE IF NOT EXISTS locales (
@@ -47,6 +47,14 @@ CREATE TABLE IF NOT EXISTS presentaciones (
   con_cafe INTEGER NOT NULL DEFAULT 0, pedida INTEGER NOT NULL DEFAULT 0, quedada_id TEXT, creada INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS presentaciones_hechas (conexion_id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS bloqueos (
+  usuario TEXT NOT NULL, bloqueado TEXT NOT NULL, presentacion_id TEXT, denuncia INTEGER NOT NULL DEFAULT 1, en INTEGER NOT NULL,
+  PRIMARY KEY (usuario, bloqueado)
+);
+CREATE TABLE IF NOT EXISTS gracias (
+  id TEXT PRIMARY KEY, conexion_id TEXT NOT NULL, de TEXT NOT NULL, a TEXT NOT NULL, rasgos TEXT NOT NULL,
+  texto TEXT, reaccion TEXT, creada INTEGER NOT NULL, UNIQUE(conexion_id, de)
+);
 CREATE TABLE IF NOT EXISTS gasto_usuario (usuario TEXT NOT NULL, dia TEXT NOT NULL, usd REAL NOT NULL DEFAULT 0, PRIMARY KEY (usuario, dia));
 CREATE TABLE IF NOT EXISTS agitados (
   id INTEGER PRIMARY KEY AUTOINCREMENT, evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL,
@@ -72,7 +80,9 @@ export function abrirDB(ruta: string): DB {
   // BD de antes de la disponibilidad y de las quedadas que propone Kith.
   let comunidadesNueva = false;
   for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"],
-    ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`]]) {
+    ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`], ["usuarios", "contacto TEXT"], ["conexiones", "comunidad TEXT"],
+    // Zona (~200 m) que manda la app para los minutos andando; nunca la posición exacta.
+    ["usuarios", "zona_lat REAL"], ["usuarios", "zona_lon REAL"], ["usuarios", "zona_en INTEGER"]]) {
     try {
       db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
       if (c.startsWith("comunidades")) comunidadesNueva = true;
@@ -82,7 +92,11 @@ export function abrirDB(ruta: string): DB {
   if (comunidadesNueva) db.exec(`UPDATE usuarios SET comunidades = '["claude-community-madrid"]' WHERE kit = 0`);
   sembrar(db);
   // Fuera de sembrar(): una BD sembrada antes del modo evento también lo tiene.
-  db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', 40.459, -3.7, 1)").run();
+  db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', ?, ?, 1)").run(NOVA_HOUSE.lat, NOVA_HOUSE.lon);
+  // BD sembrada con las coordenadas aproximadas: el evento y los locales pasan a las comprobadas (la ruta lleva a la puerta).
+  db.prepare("UPDATE eventos SET lat = ?, lon = ? WHERE id = 'E001' AND lat = 40.459 AND lon = -3.7").run(NOVA_HOUSE.lat, NOVA_HOUSE.lon);
+  const fijaL = db.prepare("UPDATE locales SET nombre = ?, barrio = ?, lat = ?, lon = ? WHERE id = ?");
+  for (const l of LOCALES) fijaL.run(l.nombre, l.barrio, l.lat, l.lon, l.id);
   if (!db.prepare("SELECT 1 FROM checkins WHERE evento = 'E001' LIMIT 1").get()) {
     const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
     for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());

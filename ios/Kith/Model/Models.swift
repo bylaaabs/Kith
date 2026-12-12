@@ -25,6 +25,9 @@ nonisolated struct Ficha: Codable, Hashable, Sendable {
     var distanciaKm: Double?
     /// v1.3: nombre visible de la primera comunidad en común.
     var comunidad: String? = nil
+    /// v1.5: solo en el café directo de una presentación (no es a ciegas): nombre y foto, sin puesto.
+    var nombre: String? = nil
+    var fotoUrl: String? = nil
 }
 
 nonisolated struct Cita: Codable, Hashable, Sendable {
@@ -75,13 +78,25 @@ nonisolated struct Local: Codable, Hashable, Identifiable, Sendable {
     var id: String
     var nombre: String
     var barrio: String
-    var minutosA: Int
-    var minutosB: Int
+    /// Minutos andando desde ti y desde la otra persona. `nil` si el servidor no sabe por dónde anda (sin zona): no se inventan.
+    var minutosA: Int?
+    var minutosB: Int?
     var patrocinado: Bool
     var oferta: String?
     var fotoUrl: String?
     var lat: Double
     var lon: Double
+}
+
+nonisolated extension Local {
+    /// "8 min para los dos", "5 min desde ti" o `nil` si no hay minutos de verdad.
+    var textoMinutos: String? {
+        switch (minutosA, minutosB) {
+        case let (a?, b?): "\(max(a, b)) min para los dos"
+        case let (a?, nil): "\(a) min desde ti"
+        default: nil
+        }
+    }
 }
 
 nonisolated enum EstadoQuedada: String, Codable, Sendable {
@@ -100,6 +115,8 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var yoLlegado: Bool
     var otroLlegado: Bool
     var otroNiToken: String?
+    /// El otro ya ha hecho tap y espera el tuyo (ventana de 30 s del servidor).
+    var otroTap: Bool? = nil
     var pregunta: String
     /// v1.2: "kith" (la propone el sistema al hacer match), "yo" u "otro".
     var propuestaPor: String? = nil
@@ -108,9 +125,31 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var otroAcepto: Bool? = nil
     /// v1.3: `false` en las quedadas directas que nacen de una presentación (sin pantalla a ciegas).
     var aCiegas: Bool? = nil
+    /// Solo en las quedadas directas (`aCiegas == false`): con quién quedas, sin puesto ni empresa hasta el café.
+    var otra: PersonaRevelada? = nil
+    /// v1.5: horas que se pueden proponer (franjas de los dos, 14 días, en orden). Solo mientras se puede cambiar.
+    var huecos: [HuecoQuedada]? = nil
+    /// v1.5: confirmada y la hora pasó hace más de 3 h sin veros.
+    var pasada: Bool? = nil
 
     var esACiegas: Bool { aCiegas != false }
+    /// v1.5: la otra persona no lleva Kith en un iPhone (persona del kit). No se la busca: se pasa a cara a cara.
+    var otroSinMovil: Bool? = nil
+    var sinSuMovil: Bool { otroSinMovil == true }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
+
+    /// Con quién es el café: el nombre de pila en un café directo (ya os conocéis por la presentación) y,
+    /// a ciegas, el perfil neutro. Nunca vacío.
+    var conQuien: String {
+        if !esACiegas, let nombre = (otro.nombre ?? otra?.nombre)?.split(separator: " ").first, !nombre.isEmpty { return String(nombre) }
+        return otro.rol.isEmpty ? "tu kith" : otro.rol
+    }
+}
+
+/// Una hora que se puede proponer; `comun`: les va bien a los dos.
+nonisolated struct HuecoQuedada: Codable, Hashable, Sendable {
+    var hora: String
+    var comun: Bool
 }
 
 nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {
@@ -120,17 +159,49 @@ nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {
     var puesto: String
     var empresa: String
     var ciudad: String
+    /// v1.5: solo en `Conexion.otra` (después del tap) y solo si esa persona decidió darlo en Yo.
+    var contacto: Contacto? = nil
+}
+
+/// v1.5: contacto que cada persona da a sus kith (opcional). `linkedin` llega siempre como URL completa.
+nonisolated struct Contacto: Codable, Hashable, Sendable {
+    var linkedin: String? = nil
+    var email: String? = nil
+
+    var vacio: Bool { (linkedin ?? "").isEmpty && (email ?? "").isEmpty }
+    var linkedinURL: URL? { linkedin.flatMap { URL(string: $0) }.flatMap { $0.scheme == "https" ? $0 : nil } }
 }
 
 nonisolated enum OrigenConexion: String, Codable, Sendable {
-    case quedada, evento, encuentro
+    /// `presentacion`: el café directo que nace de una presentación (v1.3).
+    case quedada, evento, encuentro, presentacion
 
-    /// v1.3: el servidor manda `presentacion` para el café propuesto desde una presentación.
-    /// Se lee como `encuentro` (encuentro verificado) para no obligar a `Views/` a un caso nuevo.
     nonisolated init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: raw == "presentacion" ? "encuentro" : raw) ?? .encuentro
+        self = Self(rawValue: raw) ?? .encuentro
     }
+
+    /// Cómo os conocisteis, para la fila y la ficha.
+    var etiqueta: String {
+        switch self {
+        case .quedada: "Café a ciegas"
+        case .evento: "Evento"
+        case .encuentro: "En persona"
+        case .presentacion: "Presentación"
+        }
+    }
+}
+
+/// v1.5: quién os presentó (solo con origen `presentacion`).
+nonisolated struct PersonaBreve: Codable, Hashable, Sendable {
+    var id: String
+    var nombre: String
+}
+
+/// v1.5: si ahora mismo un tap puede conectar (quedada confirmada o check-in en el evento de hoy).
+nonisolated struct PuedoTap: Codable, Hashable, Sendable {
+    var puede: Bool
+    var motivo: String? = nil
 }
 
 nonisolated struct Conexion: Codable, Hashable, Identifiable, Sendable {
@@ -141,8 +212,10 @@ nonisolated struct Conexion: Codable, Hashable, Identifiable, Sendable {
     var pregunta: String?
     var servido: Bool?
     var origen: OrigenConexion
-    /// v1.3: comunidad donde os conocisteis (opcional).
+    /// v1.3: comunidad del encuentro (v1.5: la guardada al conectar).
     var comunidad: String? = nil
+    /// v1.5: quién os presentó, si el café nació de una presentación.
+    var presentadaPor: PersonaBreve? = nil
 }
 
 nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
@@ -162,6 +235,8 @@ nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
     var comunidades: [String] = []
     /// Cuenta entrada con "Entrar con la demo": solo ahí se pintan los sellos de verificación.
     var demo: Bool? = nil
+    /// v1.5: contacto que das a tus kith (opcional).
+    var contacto: Contacto? = nil
 }
 
 extension Usuario {
@@ -180,6 +255,7 @@ extension Usuario {
         disponibilidad = try c.decodeIfPresent([String].self, forKey: .disponibilidad)
         comunidades = try c.decodeIfPresent([String].self, forKey: .comunidades) ?? []
         demo = try c.decodeIfPresent(Bool.self, forKey: .demo)
+        contacto = try c.decodeIfPresent(Contacto.self, forKey: .contacto)
     }
 }
 
@@ -212,6 +288,8 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
     var pedida: Bool = false
     /// v1.4: solo en la tarjeta de Carla (`tePresentan`): quién la presenta (Ana), sin puesto ni empresa.
     var presenta: PersonaRevelada? = nil
+    /// v1.5: palabras literales de Carla (lo que ofrece). Ana y Carla siempre; Bruno, solo con `aceptada`.
+    var cita: String? = nil
 
     init(id: String, conexionId: String, papel: PapelPresentacion, estado: EstadoPresentacion, porque: String,
          otra: PersonaRevelada? = nil, conCafe: Bool, quedadaId: String? = nil, pedida: Bool = false, presenta: PersonaRevelada? = nil) {
@@ -233,6 +311,7 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
         quedadaId = try c.decodeIfPresent(String.self, forKey: .quedadaId)
         pedida = try c.decodeIfPresent(Bool.self, forKey: .pedida) ?? false
         presenta = try c.decodeIfPresent(PersonaRevelada.self, forKey: .presenta)
+        cita = try c.decodeIfPresent(String.self, forKey: .cita)
     }
 }
 
@@ -258,6 +337,27 @@ nonisolated struct ParejaDemo: Codable, Sendable {
 nonisolated struct Sesion: Codable, Sendable {
     var token: String
     var usuario: Usuario
+}
+
+/// `POST /api/repaso`: el usuario y qué ha decidido el agente con lo que has dicho.
+nonisolated struct RespuestaRepaso: Decodable, Sendable {
+    enum Accion: String, Decodable, Sendable { case sigue, anade, sustituye }
+    var usuario: Usuario
+    var accion: Accion
+
+    private struct Repaso: Decodable { var accion: Accion }
+    private enum Claves: String, CodingKey { case repaso }
+
+    init(usuario: Usuario, accion: Accion) {
+        self.usuario = usuario
+        self.accion = accion
+    }
+
+    init(from decoder: Decoder) throws {
+        usuario = try Usuario(from: decoder)
+        // Un servidor anterior devuelve solo el Usuario: se trata como "añade".
+        accion = (try? decoder.container(keyedBy: Claves.self).decodeIfPresent(Repaso.self, forKey: .repaso))??.accion ?? .anade
+    }
 }
 
 nonisolated struct RespuestaPerfil: Codable, Sendable {
@@ -286,6 +386,8 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
     var nombre: String
     var lugar: String
     var asistentes: Int
+    /// Has hecho check-in en el evento: el tap con alguien de la sala ya vale.
+    var dentro: Bool? = nil
     /// Geocerca del evento: centro y radio en metros.
     var lat: Double? = nil
     var lon: Double? = nil
@@ -293,7 +395,23 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
 }
 
 nonisolated struct Sala: Codable, Sendable {
+    /// Te conviene aquí: lo que propone la sala (pendientes, aceptadas y con match).
     var propuestas: [Propuesta]
+    /// Ya conectados aquí: los pares del agitar.
+    var conectados: [Propuesta]? = nil
+    var asistentes: Int? = nil
+}
+
+nonisolated struct RespuestaCheckin: Codable, Sendable {
+    var ok: Bool
+    var asistentes: Int? = nil
+}
+
+/// Dónde está el iPhone (con su precisión en metros) para el check-in en la geocerca del evento.
+nonisolated struct PosicionGPS: Codable, Sendable, Equatable {
+    var lat: Double
+    var lon: Double
+    var precision: Double
 }
 
 nonisolated struct RespuestaAgitar: Codable, Sendable {

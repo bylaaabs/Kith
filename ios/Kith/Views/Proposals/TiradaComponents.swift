@@ -62,7 +62,7 @@ struct LiveDot: View {
     }
 }
 
-/// Tarjeta del sitio donde estás: noche sobre el azul de Hoy, texto blanco (17,76:1) y botón azul con tinta noche.
+/// Tarjeta del sitio donde estás: cristal con borde blanco sobre el azul de Hoy, texto blanco y botón blanco con tinta noche.
 struct EventHeroCard: View {
     let evento: Evento
     let onEntrar: () -> Void
@@ -78,28 +78,23 @@ struct EventHeroCard: View {
                 Spacer(minLength: 4)
                 Text("\(evento.asistentes) aquí")
                     .font(.kithDato(13, .medium, relativeTo: .footnote))
-                    .foregroundStyle(Theme.cielo)
+                    .foregroundStyle(Color.white.opacity(0.9))
                     .lineLimit(1)
                     .fixedSize()
             }
-            Button(action: onEntrar) {
-                Text("Ver quién hay")
-                    .font(.kith(.headline))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(Theme.onAccent)
-                    .background(Theme.azul, in: .capsule)
-            }
-            .buttonStyle(.plain)
+            Button("Ver quién hay", action: onEntrar)
+                .buttonStyle(BotonBlancoKith())
         }
         .foregroundStyle(.white)
         .padding(14)
-        .background(Theme.noche, in: .rect(cornerRadius: Theme.cardRadius))
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(.white, lineWidth: 1.5))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Estás en \(evento.nombre), \(evento.asistentes) personas aquí")
     }
 }
 
-/// Fuera del radio: como mucho un chip discreto.
+/// Fuera del radio: como mucho un chip discreto de cristal, en blanco, con su flecha.
 struct EventChip: View {
     let evento: Evento
     let distancia: Double?
@@ -107,12 +102,14 @@ struct EventChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(evento.nombre).lineLimit(1)
-            if let distancia { Text("· \(Formato.distancia(km: distancia / 1000) ?? "")").foregroundStyle(Theme.pizarra) }
+            if let distancia { Text("· \(Formato.distancia(km: distancia / 1000) ?? "")").foregroundStyle(Color.white.opacity(0.9)) }
+            Image(systemName: "chevron.right").font(.kithTexto(12, .bold)).accessibilityHidden(true)
         }
-        .font(.kithTexto(14, .medium))
-        .foregroundStyle(Theme.noche)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 32)
-        .background(Theme.hielo, in: .capsule)
+        .font(.kithTexto(14, .semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .frame(minHeight: Theme.minTouch)
+        .kithGlass(in: Capsule())
+        .contentShape(.capsule)
     }
 }

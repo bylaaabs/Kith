@@ -4,8 +4,6 @@ import SwiftUI
 struct ProposalCard: View {
     let propuesta: Propuesta
     let busy: Bool
-    /// Solo en modo demo: sello "Encontrado con Nova".
-    var demo: Bool = false
     let onPorQue: () -> Void
     let onAnswer: (Bool) -> Void
 
@@ -34,7 +32,6 @@ struct ProposalCard: View {
                     Text(subtitulo).font(.kithTexto(15)).foregroundStyle(Theme.pizarra).lineLimit(1)
                 }
                 ComunidadChip(comunidad: propuesta.comunidadVisible).padding(.top, 6)
-                if demo && propuesta.origen == "nova" { SelloEncontradoConNova().padding(.top, 6) }
             }
 
             ConTapado()
@@ -50,7 +47,7 @@ struct ProposalCard: View {
                             .frame(minHeight: Theme.minTouch)
                             .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.softPlain)
                     .accessibilityIdentifier("porque")
                 }
                 .padding(.vertical, -10)
@@ -68,8 +65,9 @@ struct ProposalCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Nivel y, si vivís en la misma ciudad, la distancia; si no, su ciudad.
     private var subtitulo: String {
-        [propuesta.otro.nivel, Formato.distancia(km: propuesta.otro.distanciaKm)]
+        [propuesta.otro.nivel, Formato.distancia(km: propuesta.otro.distanciaKm) ?? propuesta.otro.ciudad]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -104,9 +102,11 @@ struct ProposalCard: View {
                         .foregroundStyle(Theme.noche)
                         .frame(width: 56, height: 56)
                         .background(Color.white, in: .circle)
+                        .shadow(color: Theme.noche.opacity(0.18), radius: 14, y: 6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.softPlain)
                 .accessibilityLabel("Ahora no")
+                .accessibilityHint("Puedes deshacerlo unos segundos después")
                 Button { onAnswer(true) } label: {
                     if busy {
                         ProgressView().tint(Theme.noche)
@@ -120,9 +120,9 @@ struct ProposalCard: View {
             }
             .disabled(busy)
         case .aceptada:
-            Text("Has aceptado el café. Te avisamos si la otra persona también.")
+            Label("Has dicho que sí. Si la otra persona también, lo verás aquí al momento.", systemImage: "checkmark.circle.fill")
                 .font(.kithTexto(16, .medium))
-                .foregroundStyle(Color.white)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         case .match, .pasada, .caducada:
             EmptyView()
@@ -164,8 +164,10 @@ struct PorQueSheet: View {
                 bloque("Para la otra persona", propuesta.porqueParaElOtro)
                 if let t = propuesta.teAporta, !t.isEmpty { bloque("Te aporta", t.joined(separator: " · ")) }
                 if let l = propuesta.leAportas, !l.isEmpty { bloque("Le aportas", l.joined(separator: " · ")) }
+                // v1.5: cómo ha llegado el motor a esta persona y cuánto ha decidido Nova (con el Con/Sin Nova).
+                BotonTrazaNova(propuestaId: propuesta.id)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Para romper el hielo").font(.kithTexto(14, .medium)).foregroundStyle(Theme.cielo)
+                    Text("Para romper el hielo").font(.kithTexto(14, .medium)).foregroundStyle(.white.opacity(0.9))
                     Text("«\(propuesta.pregunta)»")
                         .font(.kithDisplay(18, .bold, relativeTo: .headline))
                         .foregroundStyle(.white)
@@ -174,7 +176,7 @@ struct PorQueSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.noche, in: .rect(cornerRadius: Theme.cornerRadius))
+                .background(Theme.azul700, in: .rect(cornerRadius: Theme.cornerRadius))
             }
             .padding(Theme.margin)
             .padding(.top, 8)

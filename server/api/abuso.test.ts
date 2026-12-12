@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createSign, generateKeyPairSync } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { crearApp, type Opciones } from "./app.ts";
-import { ipDe } from "./limites.ts";
+import { configLimites, ipDe } from "./limites.ts";
 
 async function arrancar(o: Opciones = {}) {
   const app = await crearApp({ demo: true, retrasoKitMs: 20, esperaAgitarMs: 100, kitAgita: false, ...o });
@@ -34,9 +34,9 @@ test("ritmo: sin configurar no hay límites (los tests del resto no se ven afect
   } finally { await app.cerrar(); }
 });
 
-test("ritmo: 10 altas por hora y por IP; la 11 da 429 con mensaje claro y Retry-After", async () => {
+test("ritmo: tope de altas por hora y por IP fuera de la demo; la siguiente da 429 con mensaje claro y Retry-After", async () => {
   let reloj = Date.parse("2026-12-12T12:00:00Z");
-  const { app, llamar, alta } = await arrancar({ limites: {}, ahora: () => reloj });
+  const { app, llamar, alta } = await arrancar({ demo: false, limites: { altasIpHora: 10 }, ahora: () => reloj });
   try {
     for (let i = 0; i < 10; i++) assert.ok((await alta(`ip-${i}`, "Ana", {}, ip(1))).token, `alta ${i}`);
     const r = await llamar("POST", "/api/alta", undefined, { apple_user: "ip-x", nombre: "Ana" }, { cabeceras: ip(1) });
@@ -77,8 +77,14 @@ test("ritmo: propuestas, agitar y tope general respetan lo configurado", async (
   const { app, llamar, entrar } = await arrancar({ limites: { propuestasHora: 3, agitarHora: 2, usuarioMin: 8 } });
   try {
     const t = await entrar("R010");
-    for (let i = 0; i < 3; i++) assert.equal((await llamar("GET", "/api/propuestas", t)).status, 200);
-    const r = await llamar("GET", "/api/propuestas", t);
+    // Con la semana llena GET /api/propuestas es una lectura (no llama al motor): no gasta el tope.
+    const semana = (await llamar("GET", "/api/propuestas", t)).json;
+    assert.equal(semana.propuestas.length, 3);
+    for (let i = 0; i < 3; i++) assert.equal((await llamar("GET", "/api/propuestas", t)).status, 200, `lectura ${i}`); // más de propuestasHora
+    assert.equal((await llamar("GET", `/api/propuestas/${semana.propuestas[0].id}`, t)).status, 200);
+    // La sala del evento sí llama al motor y comparte el tope.
+    for (let i = 0; i < 2; i++) assert.equal((await llamar("GET", "/api/eventos/E001/sala", t)).status, 200, `sala ${i}`);
+    const r = await llamar("GET", "/api/eventos/E001/sala", t);
     assert.equal(r.status, 429);
     assert.match(r.json.error, /propuestas/i);
     const t2 = await entrar("R011");
@@ -209,14 +215,18 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
     const plantillas: Record<string, string> = {
       "^\\/api\\/salud$": "/api/salud", "^\\/api\\/demo\\/entrar$": "/api/demo/entrar", "^\\/api\\/demo\\/pareja$": "/api/demo/pareja",
       "^\\/api\\/alta$": "/api/alta", "^\\/api\\/entrevista\\/turno$": "/api/entrevista/turno", "^\\/api\\/perfil$": "/api/perfil",
-      "^\\/api\\/yo$": "/api/yo", "^\\/api\\/repaso$": "/api/repaso", "^\\/api\\/propuestas$": "/api/propuestas",
+      "^\\/api\\/yo$": "/api/yo", "^\\/api\\/yo\\/ubicacion$": "/api/yo/ubicacion", "^\\/api\\/repaso$": "/api/repaso", "^\\/api\\/propuestas$": "/api/propuestas",
+      "^\\/api\\/propuestas\\/([^/]+)$": `/api/propuestas/${pid}`,
       "^\\/api\\/propuestas\\/([^/]+)\\/responder$": `/api/propuestas/${pid}/responder`,
+      "^\\/api\\/propuestas\\/([^/]+)\\/deshacer$": `/api/propuestas/${pid}/deshacer`,
+      "^\\/api\\/propuestas\\/([^/]+)\\/traza$": `/api/propuestas/${pid}/traza`,
       "^\\/api\\/quedadas$": "/api/quedadas", "^\\/api\\/quedadas\\/([^/]+)$": `/api/quedadas/${qid}`,
       "^\\/api\\/quedadas\\/([^/]+)\\/proponer$": `/api/quedadas/${qid}/proponer`,
       "^\\/api\\/quedadas\\/([^/]+)\\/confirmar$": `/api/quedadas/${qid}/confirmar`,
       "^\\/api\\/quedadas\\/([^/]+)\\/llegado$": `/api/quedadas/${qid}/llegado`,
       "^\\/api\\/quedadas\\/([^/]+)\\/cancelar$": `/api/quedadas/${qid}/cancelar`,
-      "^\\/api\\/tap$": "/api/tap", "^\\/api\\/red$": "/api/red",
+      "^\\/api\\/quedadas\\/([^/]+)\\/charla$": `/api/quedadas/${qid}/charla`,
+      "^\\/api\\/tap$": "/api/tap", "^\\/api\\/tap\\/puedo$": "/api/tap/puedo", "^\\/api\\/red$": "/api/red",
       "^\\/api\\/conexiones\\/([^/]+)\\/valoracion$": `/api/conexiones/${cid}/valoracion`,
       "^\\/api\\/eventos\\/actual$": "/api/eventos/actual", "^\\/api\\/eventos\\/([^/]+)\\/checkin$": "/api/eventos/E001/checkin",
       "^\\/api\\/eventos\\/([^/]+)\\/sala$": "/api/eventos/E001/sala", "^\\/api\\/eventos\\/([^/]+)\\/agitar$": "/api/eventos/E001/agitar",
@@ -226,18 +236,26 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/presentaciones\\/([^/]+)\\/presentar$": "/api/presentaciones/P-no-existe/presentar",
       "^\\/api\\/presentaciones\\/([^/]+)\\/responder$": "/api/presentaciones/P-no-existe/responder",
       "^\\/api\\/presentaciones\\/([^/]+)\\/pedir$": "/api/presentaciones/P-no-existe/pedir",
-      "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar",
+      "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar", "^\\/api\\/salir$": "/api/salir",
+      "^\\/api\\/presentaciones\\/([^/]+)\\/bloquear$": "/api/presentaciones/P-no-existe/bloquear",
+      "^\\/api\\/conexiones\\/([^/]+)\\/gracias$": `/api/conexiones/${cid}/gracias`,
+      "^\\/api\\/gracias$": "/api/gracias", "^\\/api\\/gracias\\/([^/]+)\\/reaccion$": "/api/gracias/G-no-existe/reaccion",
     };
+    // Cerrar sesión y eliminar la cuenta van con una cuenta desechable: el barrido sigue con la de Ana.
+    const desechable = await alta("raro-desechable", "Dani");
+    const tokenDe = (r: { metodo: string; patron: string }) => (r.metodo === "DELETE" || r.patron === "^\\/api\\/salir$" ? desechable.token : a.token);
     const rutas = app.rutas as { metodo: string; patron: string }[];
     for (const r of rutas) assert.ok(plantillas[r.patron], `ruta sin cubrir en el barrido: ${r.metodo} ${r.patron}`);
     const raros: unknown[] = [null, [], [1, 2], 5, "texto", true, "x".repeat(100_000), {}];
     const claves = ["apple_user", "nombre", "email", "nova_perfil", "disponibilidad", "identity_token", "historial", "busca", "ofrece", "regla", "rol", "ciudad",
-      "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match"];
+      "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match", "lat", "lon", "rasgos", "reaccion"];
     const valores: unknown[] = [{ x: 1 }, [{ y: 2 }], 7, null, true, "z".repeat(5000), [null], ["a", 1, {}, null], -1e999];
     const mal: string[] = [];
-    for (const r of rutas) {
+    // /api/salir borra el token de Ana: va la última para no dejar sin sesión al resto del barrido.
+    const ultimaSalir = (r: { patron: string }) => (r.patron.includes("salir") ? 1 : 0);
+    for (const r of [...rutas].sort((x, y) => ultimaSalir(x) - ultimaSalir(y))) {
       const ruta = plantillas[r.patron];
-      for (const t of [a.token, undefined]) {
+      for (const t of [tokenDe(r), undefined]) {
         if (r.metodo === "GET") { const s = (await llamar("GET", ruta, t)).status; if (s >= 500) mal.push(`GET ${ruta} ${s}`); continue; }
         for (const cuerpo of raros) {
           const s = (await llamar(r.metodo, ruta, t, undefined, { crudo: JSON.stringify(cuerpo) })).status;
@@ -302,10 +320,15 @@ test("quedadas: cancelar libera a los dos, no revela quién ni deja rastro de ll
     assert.equal(vistaB.otro_llegado, false);
     assert.ok(!JSON.stringify(vistaB).includes("TOKEN-SECRETO-A"));
     assert.ok(!/cancelada_por/.test(JSON.stringify(vistaB)));
-    assert.equal((await llamar("POST", `/api/quedadas/${qid}/cancelar`, a.token)).status, 200, "cancelar dos veces es inocuo");
+    const otra = await llamar("POST", `/api/quedadas/${qid}/cancelar`, a.token);
+    assert.equal(otra.status, 200, "cancelar dos veces es inocuo");
+    assert.equal(otra.json.estado, "cancelada");
+    const deB = await llamar("POST", `/api/quedadas/${qid}/cancelar`, b.token);
+    assert.equal(deB.status, 200, "el otro también puede cancelar lo ya cancelado sin error");
+    assert.equal(deB.json.estado, "cancelada");
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/confirmar`, b.token)).status, 409);
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/proponer`, b.token, { local_id: "L001", hora: horaValida() })).status, 409);
-    assert.equal((await llamar("POST", "/api/tap", b.token, { con: qid })).status, 403, "ya no se puede conectar por esa quedada");
+    assert.equal((await llamar("POST", "/api/tap", b.token, { con: qid })).status, 409, "ya no se puede conectar por esa quedada (como confirmar y proponer)");
     const nueva = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
     assert.notEqual(nueva.quedada_id, qid, "tras cancelar, el par puede volver a quedar");
   } finally { await app.cerrar(); }
@@ -331,5 +354,36 @@ test("quedadas: /proponer solo acepta locales sugeridos para la quedada y horas 
     const ok = await proponer({ local_id: l, hora: horaValida() });
     assert.equal(ok.status, 200);
     assert.equal(ok.json.estado, "propuesta");
+  } finally { await app.cerrar(); }
+});
+
+test("ritmo: en un evento con DEMO=1 toda la sala comparte wifi: 30 altas demo desde una IP entran", async () => {
+  const { app, alta } = await arrancar({ limites: {} });
+  try {
+    for (let i = 0; i < 30; i++) assert.ok((await alta(`demo-sala-${i}`, "Ana", {}, ip(30))).token, `alta ${i}`);
+  } finally { await app.cerrar(); }
+});
+
+test("ritmo: por defecto caben 200 altas por IP y hora (una sala detrás del mismo NAT)", () => {
+  assert.equal(configLimites({}, {}).altasIpHora, 200);
+});
+
+test("apple: al volver a entrar Apple no manda el nombre y aun así se recupera la cuenta", async () => {
+  const f = firmador();
+  const { app, llamar } = await arrancar({ appleVerificar: true, appleClaves: async () => [f.jwk] });
+  try {
+    const alta = (apple_user: string, nombre: string, extra: Record<string, unknown> = {}) =>
+      llamar("POST", "/api/alta", undefined, { apple_user, nombre, identity_token: f.firmar(valido(apple_user)), ...extra });
+    const sinNombre = await alta("vuelve-1", "");
+    assert.equal(sinNombre.status, 400, "una cuenta nueva sin nombre no se crea");
+    assert.equal(sinNombre.json.error, "Falta tu nombre.");
+    const primera = await alta("vuelve-1", "Ana Real", { email: "Ana@Ejemplo.com" });
+    assert.equal(primera.status, 200);
+    const otra = await alta("vuelve-1", "");
+    assert.equal(otra.status, 200, "sin nombre pero con token: es su cuenta");
+    assert.equal(otra.json.usuario.id, primera.json.usuario.id);
+    assert.equal(otra.json.usuario.nombre, "Ana Real", "no se pisa el nombre");
+    const reg = app.db.prepare("SELECT * FROM registros WHERE email = ?").get("ana@ejemplo.com") as any;
+    assert.equal(reg?.usuario, primera.json.usuario.id, "el correo de Apple cuenta como registro");
   } finally { await app.cerrar(); }
 });

@@ -1,17 +1,16 @@
 // Interfaz del motor que usa el servidor (shared/api.md, sección "Motor").
 // Las personas reales (U…) entran en el mismo motor: el servidor las pasa en `extra`.
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
+import { sdk, type Anthropic } from "./sdk.ts";
 import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, type Relacion } from "./personas.ts";
 import { etiquetar as etiquetarPersona, etiquetasRapidas, hashPerfil, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
-import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
+import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Config, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, arranque, VARIANTES_PLANTILLA, type PropuestaMotor } from "./match.ts";
 import { parsearPrevia } from "./previa.ts";
 import { candidatosNova, poolNova, perfilDeCandidato, esNova, type CandidatoNova } from "./nova-pool.ts";
 import { pedirCriterios, personaQueFalta, criteriosDe, hayNova } from "./nova.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, esDemo, MODELO } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, clienteClaude, esDemo, MODELO, MODELO_TEXTO } from "./comun.ts";
+import { aplicar, esAfirmacion, repasoGuion, type ResultadoRepaso } from "./repaso.ts";
 import { compartenComunidad } from "./preseleccion.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
@@ -58,6 +57,9 @@ async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise
   for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
   return crearComunidad(perfiles, relaciones(), pesos());
 }
+
+// La comunidad tal como la ve el motor (kit + Nova + usuarios reales), sin Claude. La usa la traza de Nova (traza.ts).
+export const comunidadPara = (extra: PerfilTexto[] = []) => comunidad(extra, false);
 
 // Pares dentro de una comunidad común (misma regla que la preselección del stub).
 const dentroDeComunidad = (com: Comunidad, p: Par) => compartenComunidad(com.perfiles.get(p.a)!.persona, com.perfiles.get(p.b)!.persona);
@@ -143,9 +145,12 @@ export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promi
   } else {
     // Sin IA: la plantilla es instantánea, así que se verifica antes del reparto y solo entran las que pasan.
     pares = pares.filter((par) => {
-      const prop = propuestaPlantilla(par, com.perfiles.get(par.a)!, com.perfiles.get(par.b)!);
+      const A = com.perfiles.get(par.a)!, B = com.perfiles.get(par.b)!;
+      const prop = propuestaPlantilla(par, A, B);
+      // El texto de Claude en caché solo sirve si estaba verificado y sigue pasando el verificador de hoy (como en explicar()).
       const cache = tablaTextos()[clavePar(par.a, par.b)];
-      hechas.set(clavePar(par.a, par.b), cache?.fuente === "claude" ? girar(cache, par.a) : prop);
+      const g = cache?.fuente === "claude" && cache.verificada ? girar(cache, par.a) : undefined;
+      hechas.set(clavePar(par.a, par.b), g && verificarPar(g, A.persona, B.persona).ok ? g : prop);
       return prop.verificada;
     });
   }
@@ -184,17 +189,27 @@ export async function proponerPara(id: string, opts: Opciones & { cuantas?: numb
   return hecho;
 }
 
-// Candidatos de una persona por orden: primero los que pasan el umbral; si no hay bastantes, el resto,
-// para no quedarse nunca con 0 propuestas.
-function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = []): Par[] {
+// Por debajo de esto, quien recibe la propuesta no gana nada con el café: mejor "nadie encaja" que un 0 %.
+const MIN_PARA_TI = 0.1;
+
+// Candidatos de una persona por orden: primero los que pasan el umbral; si no hay bastantes, el resto que al menos
+// le aporta algo (nunca un 0 %), desempatando por ciudad y nivel. Si nadie aporta nada, lista vacía: "nadie encaja".
+// cfg permite recalcular el orden con otra configuración (p. ej. pesoNova: 0 para la traza "Sin Nova").
+export function poolDe(yo: Perfil, com: Comunidad, excluirIds: string[] = [], cfg: Config = CONFIG): Par[] {
   const excluir = new Set(excluirIds);
-  const demanda = calcularDemanda(todosLosPares(com).filter((p) => dentroDeComunidad(com, p)));
+  const demanda = calcularDemanda(todosLosPares(com, undefined, cfg).filter((p) => dentroDeComunidad(com, p)));
   const todos = [...com.perfiles.values()]
     .filter((o) => !excluir.has(o.persona.id) && compartenComunidad(yo.persona, o.persona))
-    .map((o) => mutuo(yo, o, com))
+    .map((o) => mutuo(yo, o, com, cfg))
     .filter((p): p is Par => !!p);
   const porPeso = (x: Par, y: Par) => pesoAjustado(y, demanda) - pesoAjustado(x, demanda);
-  return [...todos.filter((p) => p.pasa).sort(porPeso), ...todos.filter((p) => !p.pasa).sort(porPeso)].map((p) => orientar(p, yo.persona.id));
+  const yoId = yo.persona.id;
+  const paraMi = (p: Par) => (p.a === yoId ? p.sa : p.sb);
+  const otroDe = (p: Par) => com.perfiles.get(p.a === yoId ? p.b : p.a)!.persona;
+  const cerca = (p: Par) => (otroDe(p).ciudad === yo.persona.ciudad ? 1 : 0) + (otroDe(p).seniority === yo.persona.seniority ? 0.5 : 0);
+  const relleno = todos.filter((p) => !p.pasa && paraMi(p) >= MIN_PARA_TI)
+    .sort((x, y) => porPeso(x, y) || paraMi(y) - paraMi(x) || cerca(y) - cerca(x));
+  return [...todos.filter((p) => p.pasa).sort(porPeso), ...relleno].map((p) => orientar(p, yoId));
 }
 
 async function calcularPara(id: string, opts: Opciones & { cuantas?: number; excluir?: string[] }, usarClaude: boolean): Promise<PropuestaMotor[]> {
@@ -248,7 +263,9 @@ async function calcularPara(id: string, opts: Opciones & { cuantas?: number; exc
     usadas.push(par);
     yaB.add(par.b);
   }
-  const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => y.puntuacion - x.puntuacion);
+  // Primero lo que más te aporta a ti (es el % que ves en la tarjeta); a igualdad, el encaje mutuo.
+  const paraTi = (p: PropuestaMotor) => { const x = p.a === id ? p.puntuacion_a : p.puntuacion_b; return p.fuente === "claude" || x > 1 ? (x - 1) / 4 : x; };
+  const finales = elegidas.map((p) => (p.relleno ? { ...p, verificada: true } : p)).sort((x, y) => paraTi(y) - paraTi(x) || y.puntuacion - x.puntuacion);
   return variarPlantillas(finales, usadas.length ? usadas : pool, com).map((p) => girar(p, id));
 }
 
@@ -299,8 +316,8 @@ function variarPlantillas(props: PropuestaMotor[], pares: Par[], com: Comunidad)
 }
 
 // --- Señales: guarda y ajusta pesos por persona y etiqueta (Beta simple, por sentido) ---------
-type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido"; en?: string };
-const EFECTO: Record<Senal["tipo"], [number, number]> = { acepta: [0.5, 0], tap: [0.5, 0], servido: [1, 0], pasa: [0, 0.5], no_servido: [0, 1] };
+type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" | "gracias"; en?: string };
+const EFECTO: Record<Senal["tipo"], [number, number]> = { acepta: [0.5, 0], tap: [0.5, 0], servido: [1, 0], pasa: [0, 0.5], no_servido: [0, 1], gracias: [1.5, 0] };
 
 export function registrarSenal(s: Senal, extra: PerfilTexto[] = []): void {
   const rutaS = rutaEstado("senales.json");
@@ -370,16 +387,20 @@ function entrevistaGuion(historial: Turno[], nova?: PerfilTexto | null): Resulta
   };
 }
 
-const SalidaEntrevista = z.object({
-  terminado: z.boolean(),
-  pregunta: z.string(),
-  busca: z.array(z.string()),
-  ofrece: z.array(z.string()),
-  regla: z.string(),
-  rol: z.string(),
-  empresa: z.string(),
-  ciudad: z.string(),
-});
+// zod solo se carga si se llama a Claude: con DEMO=1 el motor arranca sin node_modules.
+async function salidaEntrevista() {
+  const { z } = await sdk();
+  return z.object({
+    terminado: z.boolean(),
+    pregunta: z.string(),
+    busca: z.array(z.string()),
+    ofrece: z.array(z.string()),
+    regla: z.string(),
+    rol: z.string(),
+    empresa: z.string(),
+    ciudad: z.string(),
+  });
+}
 const SISTEMA_ENTREVISTA = `Eres el agente de alta de Kith, una app que propone cafés a ciegas entre profesionales, solo si ganan los dos.
 Haces una entrevista corta en forma de chat (la persona puede escribir o dictar). Necesitas sacar tres cosas, en este orden:
 1. Qué busca ahora: una persona o situación concreta que le ayudaría y para qué (no "networking" ni "crecer").
@@ -409,7 +430,8 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
   try {
     const contexto = perfilNova ? `Perfil importado de Nova: ${JSON.stringify({ rol: perfilNova.rol, nivel: perfilNova.nivel, ciudad: perfilNova.ciudad, sector: perfilNova.sector, trayectoria: perfilNova.trayectoria })}` : "Sin perfil de Nova.";
     const conversacion = historial.map((t) => `${t.quien === "agente" ? "AGENTE" : "PERSONA"}: ${t.texto}`).join("\n") || "(todavía no ha empezado)";
-    const r = await conPresupuesto("entrevista", () => clienteClaude().messages.parse({
+    const [cliente, { zodOutputFormat }, SalidaEntrevista] = await Promise.all([clienteClaude(), sdk(), salidaEntrevista()]);
+    const r = await conPresupuesto("entrevista", () => cliente.messages.parse({
       model: MODELO,
       max_tokens: 2000,
       output_config: { effort: "low", format: zodOutputFormat(SalidaEntrevista) },
@@ -431,6 +453,44 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
   } catch (e) {
     console.error(`[entrevista] Claude falló, sigo con el guion: ${(e as Error).message}`);
     return entrevistaGuion(historial, perfilNova);
+  }
+}
+
+// --- Repaso semanal ---------------------------------------------------------------------------
+// "¿Sigue valiendo lo que buscas?": Claude decide si confirma, añade o sustituye. Sin Claude, el guion de repaso.ts.
+// zod solo se carga si se llama a Claude (como en la entrevista).
+async function salidaRepaso() {
+  const { z } = await sdk();
+  return z.object({
+    accion: z.enum(["sigue", "anade", "sustituye"]),
+    nuevos: z.array(z.string()),
+  });
+}
+const SISTEMA_REPASO = `Eres el agente de Kith en el repaso semanal. Has preguntado a la persona "¿Sigue valiendo lo que buscas?" y te contesta (a menudo dictado por voz, con muletillas).
+Decide qué hacer con su lista de lo que busca:
+- "sigue": confirma lo que ya busca ("sí", "todo igual", "sigue valiendo") o no dice nada concreto. nuevos vacío.
+- "anade": cuenta algo nuevo que busca además de lo de antes. nuevos = lo nuevo.
+- "sustituye": lo de antes ya no vale ("ya no busco…", "ahora lo que necesito es…" dejando claro que cambia). nuevos = la lista nueva completa.
+En nuevos: frases cortas (máximo 12 palabras) con las palabras de la persona, sin muletillas, sin nombres propios, empresas, enlaces, correos, teléfonos ni edad. Nunca metas una afirmación como "sí, sigue valiendo" como algo que busca.`;
+
+export async function interpretarRepaso(texto: string, actual: string[]): Promise<ResultadoRepaso | null> {
+  if (esAfirmacion(texto) || !hayClaude()) return repasoGuion(texto, actual);
+  try {
+    const [cliente, { zodOutputFormat }, SalidaRepaso] = await Promise.all([clienteClaude(), sdk(), salidaRepaso()]);
+    const r = await conPresupuesto("repaso", () => cliente.messages.parse({
+      model: MODELO_TEXTO,
+      max_tokens: 1000,
+      ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
+      output_config: { effort: "low", format: zodOutputFormat(SalidaRepaso) },
+      system: SISTEMA_REPASO,
+      messages: [{ role: "user", content: `Lo que busca ahora:\n${actual.map((b) => `- ${b}`).join("\n") || "(nada)"}\n\nSu respuesta: ${texto}` }],
+    }), MODELO_TEXTO);
+    const o = r.parsed_output;
+    if (!o) throw new Error(`sin JSON (${r.stop_reason})`);
+    return aplicar(o.accion, o.nuevos, actual);
+  } catch (e) {
+    console.error(`[repaso] Claude falló, sigo con el guion: ${(e as Error).message}`);
+    return repasoGuion(texto, actual);
   }
 }
 

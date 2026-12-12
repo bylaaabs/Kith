@@ -85,7 +85,11 @@ async function barrido(demo: boolean) {
     // Sala del evento y agitar entre dos personas reales
     const ev = (await llamar("GET", "/api/eventos/actual", usuarios[0].token)).json;
     let salas = 0;
-    for (const u of usuarios) { salas += (await llamar("GET", `/api/eventos/${ev.id}/sala`, u.token)).json.propuestas.length; }
+    for (const u of usuarios) {
+      // Fuera de la demo el check-in mira la geocerca: todos entran desde el centro del evento.
+      await llamar("POST", `/api/eventos/${ev.id}/checkin`, u.token, { lat: ev.lat, lon: ev.lon, precision: 20 });
+      salas += (await llamar("GET", `/api/eventos/${ev.id}/sala`, u.token)).json.propuestas.length;
+    }
     const t0 = new Date().toISOString();
     await Promise.all([usuarios[1], usuarios[2]].map((u) => llamar("POST", `/api/eventos/${ev.id}/agitar`, u.token, { en: t0 })));
     await llamar("GET", "/api/locales", usuarios[3].token);
@@ -155,6 +159,7 @@ test("barrido de anonimato con DEMO=1: 0 filtraciones", async () => {
 
 test("barrido de anonimato con el motor real (sin clave de Claude): 0 filtraciones", async () => {
   const r = await revisar(false);
-  assert.ok(r.respuestas > 300 && r.quedadas > 10 && r.salas > 10, JSON.stringify({ r: r.respuestas, q: r.quedadas, s: r.salas }));
+  // En modo real las personas del kit no aceptan solas: solo hay quedadas entre usuarios reales que se dicen que sí.
+  assert.ok(r.respuestas > 300 && r.quedadas > 3 && r.salas > 10, JSON.stringify({ r: r.respuestas, q: r.quedadas, s: r.salas }));
   assert.deepEqual(r.fallos, [], `${JSON.stringify(r.contador)}\n${r.fallos.join("\n")}`);
 });

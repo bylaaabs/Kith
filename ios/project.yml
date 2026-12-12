@@ -22,6 +22,9 @@ targets:
     platform: iOS
     sources:
       - path: Kith
+    dependencies:
+      - target: KithIsla
+        embed: true
     entitlements:
       path: Kith/Kith.entitlements
       properties:
@@ -46,11 +49,15 @@ targets:
         NSBonjourServices: [_kith-tap._tcp, _kith-tap._udp]
         NSMicrophoneUsageDescription: "Kith usa el micrófono para que le cuentes a tu agente, por voz, si lo que buscas ha cambiado."
         NSSpeechRecognitionUsageDescription: "Kith transcribe en tu iPhone lo que le cuentas a tu agente."
-        NSLocationWhenInUseUsageDescription: "Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí, y te guía andando hasta el sitio de tu café. No guarda tu ubicación."
+        NSLocationWhenInUseUsageDescription: "Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí, y te guía andando hasta el sitio de tu café. Solo guarda tu zona aproximada (unos 200 m) para calcular los minutos andando a cada café, nunca dónde estás exactamente."
         NSCalendarsWriteOnlyAccessUsageDescription: "Kith añade tu quedada al Calendario solo si se lo pides. No lee tus eventos."
         NSMotionUsageDescription: "Kith detecta cuando agitas el móvil para descubrir a gente en un evento."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: kith
+            CFBundleURLSchemes: [kith]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(KITH_BUNDLE_ID)
@@ -66,6 +73,37 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER: "kith appstore"
+  KithIsla:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: KithIsla
+      - path: Kith/Features/CafeEnVivo/CafeAtributos.swift
+      - path: Kith/Theme/KithArtwork.swift
+      - path: Kith/Fonts
+        buildPhase: resources
+    info:
+      path: KithIsla/Info.plist
+      properties:
+        CFBundleDisplayName: Kith
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [Allo-Regular.ttf, Allo-Medium.ttf, Allo-SemiBold.ttf, Allo-Bold.ttf, Allo-ExtraBold.ttf, Allo-Black.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        PRODUCT_BUNDLE_IDENTIFIER: $(KITH_BUNDLE_ID).isla
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          CODE_SIGN_STYLE: Automatic
+        Release:
+          CODE_SIGN_STYLE: Automatic
   KithTests:
     type: bundle.unit-test
     platform: iOS

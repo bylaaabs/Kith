@@ -26,16 +26,3 @@ struct CitaVerificadaView: View {
         .accessibilityLabel("Frase literal de su perfil, comprobada: \(texto)")
     }
 }
-
-/// Etiqueta discreta: la otra persona viene de la red de Nova Recruiter.
-struct SelloEncontradoConNova: View {
-    var body: some View {
-        Text("Encontrado con Nova")
-            .font(.kithTexto(13, .semibold))
-            .foregroundStyle(Theme.azul700)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 24)
-            .background(Theme.hielo, in: .capsule)
-            .lineLimit(1)
-    }
-}

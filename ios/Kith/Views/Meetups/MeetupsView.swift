@@ -4,26 +4,41 @@ import SwiftUI
 struct MeetupsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var quedadas: [Quedada]?
     @State private var anteriores: [Conexion] = []
     @State private var path: [String] = []
+    /// Quedada que se abre para marcar la llegada nada más abrirla.
+    @State private var llegarEn: String?
     /// No llegaron las quedadas: se enseña "Reintentar" en vez de un esqueleto eterno.
     @State private var fallo = false
     @State private var juntas = false
     /// Quedada que se está aceptando desde la lista (sin entrar en ella).
     @State private var aceptando: String?
+    /// Sube cada vez que el servidor confirma un "Aceptar" desde la lista.
+    @State private var aceptados = 0
 
-    /// En curso, la más inmediata primero: confirmadas por hora y luego las que aún eligen sitio.
+    /// En curso, la más inmediata primero: confirmadas por hora, luego las que aún eligen sitio
+    /// y al final las que pasaron sin veros (piden volver a quedar).
     private var enCurso: [Quedada] {
         (quedadas ?? [])
             .filter { [.eligiendo, .propuesta, .confirmada, .llegado].contains($0.estado) }
             .sorted { orden($0) < orden($1) }
     }
 
+    /// Canceladas en la última semana (o con la hora aún por llegar): se dice qué pasó, no desaparecen sin más.
+    private var canceladas: [Quedada] {
+        let desde = Date.now.addingTimeInterval(-7 * 86_400)
+        return (quedadas ?? [])
+            .filter { $0.estado == .cancelada && (Formato.fecha($0.hora).map { $0 > desde } ?? false) }
+            .prefix(3)
+            .map { $0 }
+    }
+
     /// Una línea de estado bajo el título: lo próximo, cuántas hay en marcha o cuántos cafés llevas.
     private var subtitulo: String? {
         guard let p = enCurso.first else { return anteriores.isEmpty ? nil : cafesHechos }
-        if p.estado == .confirmada || p.estado == .llegado {
+        if (p.estado == .confirmada || p.estado == .llegado) && !p.noLlegasteis {
             if Formato.esHoy(p.hora) { return "Hoy, café a las \(Formato.hora(p.hora))" }
             if let f = Formato.cuentaAtras(p.hora) { return "Tu próximo café, \(f)" }
         }
@@ -51,10 +66,13 @@ struct MeetupsView: View {
                         TicketFantasma().padding(.top, 8)
                     } else if enCurso.isEmpty && anteriores.isEmpty {
                         vacio
+                        filasCanceladas(desde: 0)
                     } else {
                         if let proxima = enCurso.first {
                             VStack(alignment: .leading, spacing: 10) {
-                                QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] })
+                                QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] },
+                                            // «He llegado» (en el ticket o al final de la ruta) abre la quedada y marca la llegada.
+                                            onLlegado: { llegarEn = proxima.id; path = [proxima.id] })
                                 if proxima.sePuedeAceptar { aceptarDesdeLista(proxima) }
                             }
                             .id(proxima.id)
@@ -72,6 +90,7 @@ struct MeetupsView: View {
                                 .entradaKith(Double(i) * 0.06)
                             }
                         }
+                        filasCanceladas(desde: resto.count)
                         if !anteriores.isEmpty {
                             seccion("Cafés hechos · \(anteriores.count)")
                             ForEach(Array(anteriores.enumerated()), id: \.element.id) { i, c in
@@ -90,9 +109,11 @@ struct MeetupsView: View {
             .tint(.white)
             .kithFondo(.faro)
             .barraKith()
-            .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
+            .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id, llegarAlAbrir: llegarEn == id) }
             .refreshable { await cargar() }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
+            // Minutos andando de verdad: si Kith ya tiene permiso de ubicación, manda tu zona (~200 m) y recarga.
+            .task { if await ZonaKith.shared.actualizar(app) { await cargar() } }
             .task(id: hayEspera && path.isEmpty) {
                 while hayEspera, path.isEmpty, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(2))
@@ -100,9 +121,12 @@ struct MeetupsView: View {
                     await refrescar()
                 }
             }
+            .onChange(of: scenePhase) { _, fase in
+                if fase == .active, quedadas != nil { Task { await refrescar() } }
+            }
             .onAppear(perform: abrirPendiente)
             .onChange(of: app.quedadaAbierta) { abrirPendiente() }
-            .onChange(of: path) { _, nuevo in if nuevo.isEmpty { Task { await cargar() } } }
+            .onChange(of: path) { _, nuevo in if nuevo.isEmpty { llegarEn = nil; Task { await cargar() } } }
         }
     }
 
@@ -143,8 +167,8 @@ struct MeetupsView: View {
                     .foregroundStyle(Theme.textPrimary.opacity(0.88))
                     .multilineTextAlignment(.center)
             }
-            Button("Ver tu tirada de esta semana") { app.selectedTab = .propuestas }
-                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+            Button("Ver tu tirada de esta semana") { Haptics.confirmarAhora(); app.selectedTab = .propuestas }
+                .buttonStyle(BotonBlancoKith())
                 .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
@@ -159,8 +183,21 @@ struct MeetupsView: View {
         }
     }
 
+    @ViewBuilder
+    private func filasCanceladas(desde: Int) -> some View {
+        if !canceladas.isEmpty {
+            seccion("Canceladas")
+            ForEach(Array(canceladas.enumerated()), id: \.element.id) { i, q in
+                NavigationLink(value: q.id) { QuedadaCancelada(quedada: q) }
+                    .buttonStyle(.softPlain)
+                    .entradaKith(Double(i + desde) * 0.06)
+            }
+        }
+    }
+
     private func orden(_ q: Quedada) -> Double {
         let fecha = Formato.fecha(q.hora)?.timeIntervalSince1970 ?? .greatestFiniteMagnitude / 4
+        if q.noLlegasteis { return .greatestFiniteMagnitude }
         switch q.estado {
         case .llegado: return -1
         case .confirmada: return fecha
@@ -200,7 +237,8 @@ struct MeetupsView: View {
                     .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 12)
             }
         }
-        .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+        .buttonStyle(BotonBlancoKith())
+        .sensoryFeedback(Haptics.aterriza, trigger: aceptados)
         .disabled(aceptando != nil)
         .accessibilityIdentifier("aceptar-\(q.id)")
     }
@@ -212,9 +250,12 @@ struct MeetupsView: View {
         withAnimation(Movimiento.cambio) { quedadas?[i] = q.aceptando() }
         if let nueva = await app.intentar({ try await $0.confirmar(quedada: q.id) }) {
             if let j = quedadas?.firstIndex(where: { $0.id == q.id }) { withAnimation(Movimiento.cambio) { quedadas?[j] = nueva } }
+            aceptados += 1
             await Recordatorios.shared.sincronizar(nueva)
-        } else if let j = quedadas?.firstIndex(where: { $0.id == q.id }) {
-            withAnimation(Movimiento.cambio) { quedadas?[j] = q }
+        } else {
+            if let j = quedadas?.firstIndex(where: { $0.id == q.id }) { withAnimation(Movimiento.cambio) { quedadas?[j] = q } }
+            // Pudo cambiar a la vez (la otra persona la cambió o la hora pasó): se trae lo de verdad.
+            await refrescar()
         }
     }
 

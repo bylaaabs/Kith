@@ -25,15 +25,24 @@ struct PropuestaKithCard: View {
                     .lineLimit(1)
                     .contentTransition(.numericText())
                 if let local = quedada.local {
+                    if local.patrocinado { MarcaPatrocinado().padding(.top, 4) }
                     Text(local.nombre)
                         .font(.kithDisplay(20, .bold, relativeTo: .title3))
                         .foregroundStyle(Theme.noche)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    Text("\(local.barrio) · \(max(local.minutosA, local.minutosB)) min para los dos")
+                    Text(local.barrio)
                         .font(.kithTexto(14, .medium))
                         .foregroundStyle(Theme.pizarra)
                         .lineLimit(1)
+                    if let minutos = local.minutosDeLosDos {
+                        Label(minutos, systemImage: "figure.walk")
+                            .font(.kithTexto(14, .medium))
+                            .foregroundStyle(Theme.pizarra)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    if let oferta = local.oferta, !oferta.isEmpty { ChipVentaja(oferta: oferta).padding(.top, 4) }
                 }
                 ConTapado().padding(.top, 4)
             }

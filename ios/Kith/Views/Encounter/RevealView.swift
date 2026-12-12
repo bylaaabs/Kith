@@ -82,9 +82,10 @@ struct RevealView: View {
                     .aparece(visible, orden: 4, reduceMotion: sinMovimiento)
                 Spacer()
                 VStack(spacing: 4) {
-                    Button("Listo", action: onListo)
-                        .buttonStyle(.kithPrimarySobreClaro)
-                    Text("Ya está en Tus kith.")
+                    Button("Ver en Tus kith", action: onListo)
+                        .buttonStyle(BotonBlancoKith())
+                        .accessibilityHint("Cierra el revelado y abre Tus kith")
+                    Text("Ya está en tu red. La valoración, después del café.")
                         .font(.kithTexto(15, .semibold))
                         .foregroundStyle(Color.white.opacity(0.9))
                         .frame(minHeight: Theme.minTouch)
@@ -227,12 +228,21 @@ extension RevealView {
 }
 
 /// Valoración privada de 2 toques: alimenta el emparejamiento, el otro no la ve. Va después del café, desde Tus kith.
+/// Solo da las gracias y se cierra cuando el servidor la ha guardado; si falla, lo dice y deja volver a probar.
+/// Si te sirvió, ofrece dar las gracias con un rasgo (`GraciasComposer`).
 struct RatingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let conexion: Conexion
     let onDone: () -> Void
-    @State private var sent: Bool?
+    /// Lo que se ha tocado: mientras se guarda, el botón elegido enseña que está en marcha.
+    @State private var enviando: Bool?
+    /// Confirmado por el servidor.
+    @State private var guardado: Bool?
+    @State private var fallo = false
+    @State private var fallos = 0
+    /// Te sirvió: se ofrece dar las gracias (curso.md, momento 9).
+    @State private var verGracias = false
 
     private var nombre: String {
         conexion.otra.nombre.split(separator: " ").first.map(String.init) ?? "la otra persona"
@@ -241,31 +251,56 @@ struct RatingView: View {
     var body: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 12)
-            PosoView(size: 80)
-                .scaleEffect(sent == true ? 1.1 : 1)
-                .animation(.spring(duration: 0.28, bounce: 0.4), value: sent)
+            PosoView(size: 64)
+                .scaleEffect(guardado == true && !reduceMotion ? 1.1 : 1)
+                .animation(.spring(duration: 0.28, bounce: 0.4), value: guardado)
                 .accessibilityHidden(true)
-            Text("¿Qué tal el café?")
-                .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+            Text("¿Qué tal el café con \(nombre)?")
+                .font(.kithDisplay(30, .heavy, relativeTo: .largeTitle))
                 .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
-            Text("Es privado: \(nombre) no lo verá. Sirve para afinar tus próximos cafés.")
-                .font(.kithTexto(16, .semibold))
-                .foregroundStyle(Color.white.opacity(0.9))
-                .multilineTextAlignment(.center)
+            if guardado != true {
+                Text("Es privado: \(nombre) no lo verá. Sirve para afinar tus próximos cafés.")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Color.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+            }
             Group {
-                if sent == nil {
-                    HStack(spacing: 12) {
-                        Button("No tanto") { Task { await valorar(false) } }
-                            .buttonStyle(.kithSecundarioClaro)
-                            .accessibilityAddTraits(sent == false ? .isSelected : [])
-                        Button("Sí, mucho") { Task { await valorar(true) } }
-                            .buttonStyle(.kithPrimarySobreClaro)
-                            .accessibilityAddTraits(sent == true ? .isSelected : [])
+                if guardado == nil {
+                    VStack(spacing: 10) {
+                        HStack(spacing: 12) {
+                            Button { Task { await valorar(false) } } label: { etiqueta("No tanto", valor: false) }
+                                .buttonStyle(.kithSecundarioClaro)
+                            Button { Task { await valorar(true) } } label: { etiqueta("Sí, mucho", valor: true) }
+                                .buttonStyle(BotonBlancoKith())
+                        }
+                        .disabled(enviando != nil)
+                        if fallo {
+                            Label("No se ha podido guardar. Prueba otra vez.", systemImage: "wifi.exclamationmark")
+                                .font(.kithTexto(15, .semibold))
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.center)
+                                .transition(.opacity)
+                        }
+                    }
+                    .transition(.opacity)
+                } else if guardado == true {
+                    VStack(spacing: 6) {
+                        Text("¿Le das las gracias?")
+                            .font(.kithDisplay(20, .bold, relativeTo: .title3))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                        Button("Dar las gracias") { verGracias = true }
+                            .buttonStyle(BotonBlancoKith())
+                        Button("Ahora no", action: onDone)
+                            .font(.kithTexto(17, .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
                     }
                     .transition(.opacity)
                 } else {
-                    Text("Gracias. Lo usamos para afinar tu próximo café.")
+                    Label("Gracias. Lo usamos para afinar tu próximo café.", systemImage: "checkmark.circle.fill")
                         .font(.kithTexto(17, .semibold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -273,27 +308,82 @@ struct RatingView: View {
                         .transition(.opacity)
                 }
             }
-            .contentTransition(.opacity)
-            .animation(.smooth(duration: 0.25), value: sent)
-            .sensoryFeedback(.selection, trigger: sent)
+            .animation(.smooth(duration: 0.25), value: guardado)
+            .animation(.smooth(duration: 0.25), value: fallo)
+            .sensoryFeedback(.success, trigger: guardado) { _, nuevo in nuevo != nil }
+            .sensoryFeedback(.warning, trigger: fallos)
             Spacer(minLength: 8)
-            Button("Más tarde", action: onDone)
-                .font(.kithTexto(17, .semibold))
-                .foregroundStyle(.white)
-                .frame(minHeight: Theme.minTouch)
-                .opacity(sent == nil ? 1 : 0)
+            if guardado == nil {
+                Button("Más tarde", action: onDone)
+                    .font(.kithTexto(17, .semibold))
+                    .foregroundStyle(.white)
+                    .frame(minHeight: Theme.minTouch)
+                    .buttonStyle(.softPlain)
+                    .disabled(enviando != nil)
+            } else {
+                Color.clear.frame(height: Theme.minTouch).accessibilityHidden(true)
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, Theme.margin)
         .padding(.bottom, 8)
+        .interactiveDismissDisabled(enviando != nil)
+        // Al cerrarse la hoja de gracias (enviadas o «Ahora no») se cierra también la valoración,
+        // después y no a la vez: así no se cierran dos hojas apiladas en el mismo instante.
+        .sheet(isPresented: $verGracias, onDismiss: onDone) {
+            GraciasComposer(conexion: conexion) { }
+        }
     }
 
+    @ViewBuilder
+    private func etiqueta(_ texto: String, valor: Bool) -> some View {
+        if enviando == valor {
+            ProgressView()
+                .tint(Theme.noche)
+                .accessibilityLabel("Guardando")
+        } else {
+            Text(texto)
+        }
+    }
+
+    /// Solo da las gracias cuando el servidor lo ha guardado; si falla, lo dice y deja volver a probar.
     private func valorar(_ servido: Bool) async {
-        guard sent == nil else { return }
-        sent = servido
+        guard enviando == nil, guardado == nil else { return }
+        enviando = servido
+        fallo = false
         let id = conexion.id
-        _ = await app.intentar(reintentos: 0, silencioso: true) { try await $0.valorar(conexion: id, servido: servido) }
-        if !reduceMotion { try? await Task.sleep(for: .milliseconds(600)) }
+        let r = await app.intentar(reintentos: 1, silencioso: true) { try await $0.valorar(conexion: id, servido: servido) }
+        enviando = nil
+        guard r != nil else {
+            fallo = true
+            fallos += 1
+            AccessibilityNotification.Announcement("No se ha podido guardar. Prueba otra vez.").post()
+            return
+        }
+        guardado = servido
+        app.valoracionGuardada(id)
+        AccessibilityNotification.Announcement("Gracias. Guardado.").post()
+        // Te sirvió: se queda abierta con «¿Le das las gracias?» hasta que elijas.
+        if servido { return }
+        try? await Task.sleep(for: .milliseconds(reduceMotion ? 900 : 700))
         onDone()
+    }
+}
+
+/// Respuesta secundaria sobre el azul: cápsula de cristal con texto blanco (la principal es `BotonBlancoKith`).
+private struct RespuestaCristal: ButtonStyle {
+    @Environment(\.isEnabled) private var activo
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.kith(.headline))
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .foregroundStyle(.white)
+            .background(Color.white.opacity(0.16), in: .capsule)
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.5), lineWidth: 1))
+            .opacity(activo ? 1 : 0.6)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, p in p }
+            .contentShape(.capsule)
     }
 }

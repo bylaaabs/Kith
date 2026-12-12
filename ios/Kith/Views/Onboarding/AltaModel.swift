@@ -160,7 +160,19 @@ final class AltaModel {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-kithSinBorrador") { recordar = false; BorradorAlta.borrar(almacen) }
         #endif
-        if recordar, let b = BorradorAlta.leer(almacen) { restaurar(b) }
+        if recordar, let b = BorradorAlta.leer(almacen) {
+            restaurar(b)
+            // Ya firmada y con todo contestado: solo falta mandar la carta.
+            if tieneSesion, respuestasCompletas, let carta = pasos.firstIndex(of: .carta) {
+                indice = carta
+                cartaAbierta = true
+            }
+        }
+    }
+
+    /// Todas las preguntas obligatorias contestadas.
+    var respuestasCompletas: Bool {
+        !rolLimpio.isEmpty && !ciudadLimpia.isEmpty && !busca.isEmpty && !ofrece.isEmpty && (!necesitaArea || !areaLimpia.isEmpty)
     }
 
     private func restaurar(_ b: BorradorAlta) {

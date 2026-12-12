@@ -51,9 +51,13 @@ export function crearComunidad(perfiles: Perfil[], relaciones: Relacion[], pesos
 }
 
 export type Cobertura = { busca: Item; ofrece: Item; valor: number };
-export type Valor = { s: number; cubiertas: Cobertura[]; extras: string[]; nova?: Encaje };
+// s_base: s antes de mezclar el encaje de Nova (para enseñar cuánto aporta Nova; no cambia s).
+export type Valor = { s: number; s_base?: number; cubiertas: Cobertura[]; extras: string[]; nova?: Encaje };
 
 const PESO_OFRECE = { 1: 0.65, 2: 0.85, 3: 1 } as const;
+// Lo que cubre en parte una necesidad cuando nadie la ofrece tal cual.
+const SUSTITUTOS: Partial<Record<Etiqueta, Etiqueta[]>> = { inversion: ["asesoria_startup"] };
+const PESO_SUSTITUTO = 0.6;
 const DEPENDE_DOMINIO = new Set<Etiqueta>(["mentoria", "empleo", "talento", "entrevistas", "revisar_cv", "aprender_sector", "liderazgo"]);
 
 function dominios(items: Item[]): Set<Etiqueta> {
@@ -61,6 +65,15 @@ function dominios(items: Item[]): Set<Etiqueta> {
 }
 
 const MEZCLA = 0.5;
+
+// Lo que busca A. Si quien llega por la entrevista no dice nada reconocible ("alguien que ya haya hecho lo que quiero hacer"),
+// se entiende que busca a alguien de su mismo ámbito que vaya por delante: sus dominios y mentoría, con prioridad baja.
+// Sin ningún dominio (texto vacío o galimatías) se queda vacío y nadie encaja.
+function buscaDe(A: Perfil): Item[] {
+  if (A.et.busca.length || /^R\d+$/.test(A.persona.id)) return A.et.busca;
+  const doms = A.et.ofrece.filter((i) => esDominio(i.etiqueta)).map((i): Item => ({ etiqueta: i.etiqueta, prioridad: 1 }));
+  return doms.length ? [...doms, { etiqueta: "mentoria", prioridad: 1 }] : [];
+}
 const nivel = (s: string) => (/junior|intermedio|estudiante/i.test(s) ? "junior" : "senior");
 
 // s(A←B) ∈ [0,1]: "o-ruidoso" sobre lo que busca A. Cubrir bien una necesidad importante ya vale mucho;
@@ -68,8 +81,9 @@ const nivel = (s: string) => (/junior|intermedio|estudiante/i.test(s) ? "junior"
 export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG): Valor {
   // De una persona de Nova solo sabemos lo que ofrece: su lado vale lo mismo para todos y lo que decide es el de quien busca.
   if (esNova(A.persona.id)) return { s: cfg.novaAcepta, cubiertas: [], extras: [] };
+  const buscaA = buscaDe(A);
   // Áreas que le interesan a A: las que nombra al buscar; si no nombra ninguna, la suya.
-  const dObjetivo = dominios(A.et.busca);
+  const dObjetivo = dominios(buscaA);
   const dA = dominioDeArea(A.persona.area);
   if (!dObjetivo.size && dA) dObjetivo.add(dA);
   const dB = dominios(B.et.ofrece);
@@ -78,14 +92,17 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
 
   const cubiertas: Cobertura[] = [];
   let resto = 1, total = 0, cubierto = 0;
-  for (const b of A.et.busca) {
+  for (const b of buscaA) {
     const imp = Math.min(1, (b.prioridad / 3) * (pesos[b.etiqueta] ?? 1));
     total += imp;
-    const o = B.et.ofrece.find((x) => x.etiqueta === b.etiqueta);
+    // Sin oferta directa, una vecina vale menos pero cuenta: nadie del kit es inversor, pero quien ha fundado sabe levantar una ronda.
+    const directa = B.et.ofrece.find((x) => x.etiqueta === b.etiqueta);
+    const vecina = directa ? undefined : (SUSTITUTOS[b.etiqueta] ?? []).map((e) => B.et.ofrece.find((x) => x.etiqueta === e)).find(Boolean);
+    const o = directa ?? vecina;
     if (!o) continue;
     if (b.etiqueta === "conocer_ciudad" && A.persona.ciudad !== B.persona.ciudad) continue;
     if (b.etiqueta === "pares" && nivel(A.persona.seniority) !== nivel(B.persona.seniority)) continue;
-    let cov = PESO_OFRECE[o.prioridad];
+    let cov = PESO_OFRECE[o.prioridad] * (vecina ? PESO_SUSTITUTO : 1);
     // Un mentor tiene que ir por delante: un junior mentorizando a un senior vale poco.
     if (b.etiqueta === "mentoria" && nivel(B.persona.seniority) === "junior" && nivel(A.persona.seniority) === "senior") cov *= 0.3;
     // Quien llega por la entrevista cuenta poco y su área sale de pocas líneas: su consejo cruzado vale la mitad, no un cuarto.
@@ -119,18 +136,19 @@ export function valor(A: Perfil, B: Perfil, com: Comunidad, cfg: Config = CONFIG
     if (objetivo.length) {
       let f = afinidad(objetivo, B.persona);
       // Quien busca un mentor no lo busca más júnior que él.
-      if (A.et.busca.some((i) => i.etiqueta === "mentoria") && nivel(B.persona.seniority) === "junior" && nivel(A.persona.seniority) === "senior") f *= 0.5;
+      if (buscaA.some((i) => i.etiqueta === "mentoria") && nivel(B.persona.seniority) === "junior" && nivel(A.persona.seniority) === "senior") f *= 0.5;
       s = f >= cfg.minAfinidad ? (1 - cfg.pesoObjetivo) * s + cfg.pesoObjetivo * f : s * cfg.sinObjetivo;
     }
   }
   // Nova: ¿encaja B con lo que A busca, tal como lo entiende el agente de búsqueda de Nova?
   const crit = criteriosDe(A.persona);
   const nova = encajeNova(crit, B.persona);
+  const s_base = Math.round(s * 1000) / 1000;
   if (nova.dimensiones) {
     const w = cfg.pesoNova * (crit.fuente === "nova" ? 1 : 0.5);
     s = (1 - w) * s + w * nova.e;
   }
-  return { s: Math.round(s * 1000) / 1000, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras, nova };
+  return { s: Math.round(s * 1000) / 1000, s_base, cubiertas: cubiertas.sort((x, y) => y.valor - x.valor), extras, nova };
 }
 
 export type Par = {

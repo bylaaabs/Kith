@@ -38,8 +38,20 @@ struct ComunidadTests {
     }
 
     @Test func conexionNacidaDeUnaPresentacion() throws {
-        let c = try decode(Conexion.self, "{ \(conexionBase), \"origen\": \"presentacion\" }")
-        #expect(c.origen == .encuentro)
+        let c = try decode(Conexion.self, "{ \(conexionBase), \"origen\": \"presentacion\", \"presentada_por\": { \"id\": \"U1\", \"nombre\": \"Ana Sol\" } }")
+        #expect(c.origen == .presentacion)
+        #expect(c.presentadaPor?.nombre == "Ana Sol")
+        let rara = try decode(Conexion.self, "{ \(conexionBase), \"origen\": \"otra-cosa\" }")
+        #expect(rara.origen == .encuentro)
+    }
+
+    @Test func conexionConContactoDelOtro() throws {
+        let json = "{ \"id\": \"C1\", \"otra\": { \"id\": \"R1\", \"nombre\": \"Ana\", \"puesto\": \"\", \"empresa\": \"\", \"ciudad\": \"Madrid\", \"contacto\": { \"linkedin\": \"https://www.linkedin.com/in/ana\", \"email\": \"ana@x.com\" } }, \"donde\": \"Café\", \"cuando\": \"2026-12-12T10:00:00Z\", \"origen\": \"quedada\" }"
+        let c = try decode(Conexion.self, json)
+        #expect(c.otra.contacto?.email == "ana@x.com")
+        #expect(c.otra.contacto?.linkedinURL?.host() == "www.linkedin.com")
+        let sin = try decode(Conexion.self, "{ \(conexionBase), \"origen\": \"quedada\" }")
+        #expect(sin.otra.contacto == nil)
     }
 
     private let usuarioBase = """

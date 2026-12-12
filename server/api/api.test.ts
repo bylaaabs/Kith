@@ -91,12 +91,24 @@ test("recorrido completo con dos móviles: propuesta → match → quedada → l
     assert.equal(tapB.conexion.origen, "quedada");
     assert.equal((await llamar("POST", "/api/tap", ta, { con: idB })).json.estado, "conectados", "el primero se entera al repetir");
     assert.equal((await llamar("GET", `/api/quedadas/${qid}`, ta)).json.estado, "conectados");
+    const tarde = await llamar("POST", `/api/quedadas/${qid}/cancelar`, tb);
+    assert.equal(tarde.status, 409, "ya conectados, el café cuenta y no se cancela");
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, ta)).json.estado, "conectados");
 
     const red = (await llamar("GET", "/api/red", ta)).json.filter((c: any) => c.origen === "quedada"); // la demo siembra más encuentros
     assert.equal(red.length, 1);
     assert.equal(red[0].otra.id, idB);
+    const senales: string[] = [];
+    const registrar = app.motor.registrarSenal;
+    app.motor.registrarSenal = (s) => { senales.push(s.tipo); registrar(s); };
     const val = (await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: true })).json;
     assert.equal(val.servido, true);
+    // Repetir o cambiar la valoración guarda el último valor pero no suma más señales al motor.
+    await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: true });
+    const cambio = (await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: false })).json;
+    assert.equal(cambio.servido, false);
+    assert.deepEqual(senales, ["servido"]);
+    assert.equal((await llamar("GET", "/api/red", tb)).json.find((c: any) => c.id === red[0].id).servido, undefined, "es privada");
   } finally {
     await app.cerrar();
   }
@@ -151,8 +163,10 @@ test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
     const [ta, tb, tc, td] = await Promise.all(["R050", "R051", "R052", "R053"].map(entrar));
     const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
     assert.equal(ev.nombre, "Hackathon Claude × Nova");
-    assert.ok(Math.abs(ev.lat - 40.459) < 0.01 && Math.abs(ev.lon + 3.7) < 0.01 && ev.radio_m === 250);
-    assert.deepEqual((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json, { ok: true });
+    assert.ok(Math.abs(ev.lat - 40.4498) < 0.001 && Math.abs(ev.lon + 3.7085) < 0.001 && ev.radio_m === 250);
+    assert.equal(ev.dentro, false, "aún sin check-in");
+    assert.equal((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json.ok, true);
+    assert.equal((await llamar("GET", "/api/eventos/actual", ta)).json.dentro, true);
 
     const t0 = Date.now();
     const [ra, rb] = await Promise.all([
@@ -187,7 +201,8 @@ test("locales: patrocinados con más puja primero y nunca fuera de la distancia 
     const pat = ls.filter((l: any) => l.patrocinado);
     assert.deepEqual(ls.slice(0, pat.length), pat, "patrocinados delante");
     assert.equal(pat[0].id, "L001");
-    assert.ok(ls.every((l: any) => l.minutos_a > 0 && l.minutos_b > 0));
+    // Sin quedada no hay "otro": solo mis minutos (DEMO=1 inventa mi zona por id).
+    assert.ok(ls.every((l: any) => l.minutos_a > 0 && l.minutos_b === undefined));
   } finally {
     await app.cerrar();
   }
@@ -399,6 +414,133 @@ test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre
     assert.equal(fin.estado, "confirmada");
     assert.equal(fin.local.id, otro);
     assert.equal(fin.hora, hora);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("GET /api/propuestas/:id: una sola propuesta sin motor; ve el match, 404 si no es tuya; /deshacer devuelve un pasar a pendiente", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R010");
+    const [p, q] = (await llamar("GET", "/api/propuestas", t)).json.propuestas;
+    assert.equal((await llamar("GET", `/api/propuestas/${p.id}`, t)).json.estado, "pendiente");
+    assert.equal((await llamar("POST", `/api/propuestas/${p.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
+    await esperar(150);
+    const vista = (await llamar("GET", `/api/propuestas/${p.id}`, t)).json;
+    assert.equal(vista.estado, "match");
+    assert.ok(vista.quedada_id);
+    const otro = await entrar("R011");
+    assert.equal((await llamar("GET", `/api/propuestas/${p.id}`, otro)).status, 404);
+    assert.equal((await llamar("GET", "/api/propuestas/no-existe", t)).status, 404);
+    assert.equal((await llamar("POST", "/api/propuestas/no-existe/deshacer", t)).status, 404);
+    // Deshacer "Pasar": vuelve a pendiente; solo se deshace un pasar, y luego se puede aceptar.
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/deshacer`, t)).status, 409);
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: false })).json.estado, "pasada");
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/deshacer`, t)).json.estado, "pendiente");
+    assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
+    assert.equal((await llamar("POST", `/api/propuestas/${p.id}/deshacer`, t)).status, 409, "con match no se deshace");
+    // Un «Pasar» de otra semana no revive: sigue siendo 409.
+    const r = (await llamar("GET", "/api/propuestas", t)).json.propuestas.find((x: any) => x.estado === "pendiente");
+    assert.equal((await llamar("POST", `/api/propuestas/${r.id}/responder`, t, { acepta: false })).json.estado, "pasada");
+    app.db.prepare("UPDATE propuestas SET semana = '2020-W01' WHERE id = ?").run(r.id);
+    assert.equal((await llamar("POST", `/api/propuestas/${r.id}/deshacer`, t)).status, 409, "de otra semana no se deshace");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("ficha: la distancia solo sale si los dos sois de la misma ciudad; si no, queda la ciudad", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R010");
+    const yo = (await llamar("GET", "/api/yo", t)).json;
+    const norm = (c: string) => c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[,(]/)[0].trim();
+    for (const p of (await llamar("GET", "/api/propuestas", t)).json.propuestas) {
+      const otraCiudad = app.db.prepare("SELECT ciudad FROM usuarios WHERE id = ?").get(otroDeLaPropuesta(app, p.id, yo.id)).ciudad as string;
+      const misma = !!otraCiudad && norm(otraCiudad) === norm(yo.ciudad ?? "");
+      assert.equal("distancia_km" in p.otro, misma, `${yo.ciudad} / ${otraCiudad}`);
+    }
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("quedada: huecos del par, cambiar una confirmada, cancelar, hora pasada al aceptar y quedada pasada", async () => {
+  let t = Date.parse("2026-12-10T08:00:00Z"); // jueves
+  const { app, llamar } = await arrancar({ ahora: () => t });
+  try {
+    const a = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-h1", nombre: "A", disponibilidad: ["lab-tarde", "fin-manana"] })).json;
+    const b = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-h2", nombre: "B", disponibilidad: ["lab-tarde"] })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    const id = par.quedada_id;
+    let qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    // Huecos: 14 días, en orden, y las tardes entre semana son comunes; las mañanas de fin de semana solo de A.
+    assert.ok(qa.huecos.length > 10);
+    assert.deepEqual(qa.huecos.map((h: any) => h.hora), [...qa.huecos.map((h: any) => h.hora)].sort());
+    assert.ok(qa.huecos.some((h: any) => h.comun) && qa.huecos.some((h: any) => !h.comun));
+    assert.equal(qa.huecos.find((h: any) => h.comun).hora, qa.hora, "lo que propone Kith es el primer hueco común");
+
+    // Los dos aceptan → confirmada. Cambiarla vuelve a propuesta y la tiene que confirmar el otro.
+    await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, b.token)).json.estado, "confirmada");
+    const nueva = qa.huecos.filter((h: any) => h.comun)[2].hora;
+    qa = (await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva })).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.propuesta_por, "yo");
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token)).status, 409);
+    // B propone justo lo mismo que A (los dos eligen a la vez): cuenta como un sí, no le quita el turno a A.
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[1].id, hora: nueva })).json.estado, "confirmada");
+    // Y "proponer" lo mismo sobre una confirmada no la reabre.
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva })).json.estado, "confirmada");
+
+    // Con alguien llegado ya no se cambia.
+    await llamar("POST", `/api/quedadas/${id}/llegado`, a.token, {});
+    const r = await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[0].id, hora: nueva });
+    assert.equal(r.status, 409);
+
+    // Pasan más de 3 h sin que llegue el otro: "pasada", y se puede volver a quedar.
+    t = Date.parse(nueva) + 4 * 3600_000;
+    qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(qa.pasada, true);
+    const otraVez = qa.huecos[0].hora;
+    qa = (await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[0].id, hora: otraVez })).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.yo_llegado, false);
+    assert.equal(qa.pasada, undefined);
+
+    // A la acepta cuando la hora ya ha pasado: 409 y Kith propone otra en el futuro.
+    t = Date.parse(otraVez) + 60_000;
+    const tarde = await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    assert.equal(tarde.status, 409);
+    qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.propuesta_por, "kith");
+    assert.ok(Date.parse(qa.hora) > t);
+
+    // Cancelar: los dos ven cancelada, sin huecos, y ya no se puede llegar.
+    qa = (await llamar("POST", `/api/quedadas/${id}/cancelar`, b.token)).json;
+    assert.equal(qa.estado, "cancelada");
+    assert.equal(qa.huecos, undefined);
+    assert.equal((await llamar("GET", `/api/quedadas/${id}`, a.token)).json.estado, "cancelada");
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/llegado`, a.token, {})).status, 409);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("POST /api/salir: el token deja de valer y los demás de la cuenta siguen", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t1 = await entrar("R007");
+    const t2 = await entrar("R007");
+    assert.equal((await llamar("GET", "/api/yo", t1)).status, 200);
+    assert.equal((await llamar("POST", "/api/salir", undefined, {})).status, 401);
+    const r = await llamar("POST", "/api/salir", t1, {});
+    assert.equal(r.status, 200);
+    assert.equal(r.json.ok, true);
+    assert.equal((await llamar("GET", "/api/yo", t1)).status, 401);
+    assert.equal((await llamar("GET", "/api/yo", t2)).status, 200);
   } finally {
     await app.cerrar();
   }

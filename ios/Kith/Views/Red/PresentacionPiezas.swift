@@ -274,13 +274,21 @@ struct PuntosEnEspera: View {
     }
 }
 
-/// Menú de seguridad accesible en cada ficha de persona.
+/// Menú de seguridad accesible en cada ficha de persona. Bloquear pide confirmación: no tiene vuelta atrás.
 struct MenuSeguridad: View {
+    /// Nombre de pila de la persona a la que se bloquea, si se ve.
+    var nombre: String?
     let accion: (PresentacionAccion) -> Void
+
+    @State private var confirmar = false
+    @State private var abierto = 0
 
     var body: some View {
         Menu {
-            Button("Bloquear y denunciar", systemImage: "hand.raised", role: .destructive) { accion(.bloquear) }
+            Button("Bloquear y denunciar", systemImage: "hand.raised", role: .destructive) {
+                abierto += 1
+                confirmar = true
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.kith(.body).weight(.semibold))
@@ -289,5 +297,12 @@ struct MenuSeguridad: View {
                 .contentShape(.rect)
         }
         .accessibilityLabel("Más opciones")
+        .sensoryFeedback(Haptics.aviso, trigger: abierto)
+        .confirmationDialog(nombre.map { "¿Bloquear a \($0)?" } ?? "¿Bloquear a esta persona?", isPresented: $confirmar, titleVisibility: .visible) {
+            Button("Bloquear y denunciar", role: .destructive) { accion(.bloquear) }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("La presentación desaparece, se cancela el café que tuvierais por ella y no os volveremos a presentar. Revisamos la denuncia; nadie sabrá que has sido tú.")
+        }
     }
 }

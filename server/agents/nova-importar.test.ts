@@ -157,10 +157,10 @@ test("si Nova llega a media entrevista el guion no se desplaza", async () => {
 });
 
 // --- Claude: tope por llamada y caché ------------------------------------------------------------
-test("el cliente de Claude lleva timeout y no reintenta", () => {
+test("el cliente de Claude lleva timeout y no reintenta", async () => {
   process.env.ANTHROPIC_API_KEY = "sk-ant-prueba";
   try {
-    const c = clienteClaude();
+    const c = await clienteClaude();
     assert.equal(c.timeout, 15_000);
     assert.equal(c.maxRetries, 0);
   } finally {

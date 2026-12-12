@@ -15,7 +15,10 @@ final class CentroFalso: CentroAvisos {
         pendientePermiso = false
         return concede
     }
-    func programar(_ aviso: AvisoQuedada) async { pendientes[aviso.id] = aviso }
+    var vecesProgramado = 0
+    func programar(_ aviso: AvisoQuedada) async { pendientes[aviso.id] = aviso; vecesProgramado += 1 }
+    /// El sistema entrega el aviso: deja de estar pendiente.
+    func entregar(_ id: String) { pendientes[id] = nil }
     func quitar(_ ids: [String]) { ids.forEach { pendientes[$0] = nil } }
 }
 
@@ -76,6 +79,7 @@ struct RecordatoriosTests {
 
     @Test func idempotentePorQuedadaYSeQuitaAlCancelar() async {
         let centro = CentroFalso()
+        centro.pendientePermiso = false
         let r = servicio(centro)
         await r.sincronizar([quedada("Q1"), quedada("Q2", estado: .propuesta)])
         await r.sincronizar(quedada("Q1", dentro: 5 * 3600))
@@ -85,20 +89,102 @@ struct RecordatoriosTests {
         #expect(centro.pendientes.isEmpty)
     }
 
-    @Test func permisoSoloConLaPrimeraConfirmada() async {
+    @Test func permisoSoloCuandoLaPersonaLoPide() async {
         let centro = CentroFalso()
         let r = servicio(centro)
-        await r.sincronizar(quedada(estado: .propuesta))
+        await r.sincronizar(quedada(estado: .propuesta), pedirPermiso: true)
         #expect(centro.permisosPedidos == 0)
+        // Sin "Avisarme", nunca salta la alerta del sistema ni se programa nada.
         await r.sincronizar(quedada())
-        await r.sincronizar(quedada())
+        #expect(centro.permisosPedidos == 0 && centro.pendientes.isEmpty)
+        await r.sincronizar(quedada(), pedirPermiso: true)
+        await r.sincronizar(quedada(), pedirPermiso: true)
         #expect(centro.permisosPedidos == 1)
+        #expect(centro.pendientes["kith.recordatorio.Q1"]?.quedadaId == "Q1")
     }
 
     @Test func sinPermisoNoProgramaNada() async {
         let centro = CentroFalso()
         centro.concede = false
-        await servicio(centro).sincronizar(quedada())
+        await servicio(centro).sincronizar(quedada(), pedirPermiso: true)
+        #expect(centro.pendientes.isEmpty)
+    }
+
+    /// QA: tras sonar el aviso de 1 h, cada visita a Quedadas programaba otro "al minuto".
+    @Test func noRepiteElAvisoAlVolverAAbrir() async {
+        let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
+        var t = ahora
+        let r = Recordatorios(centro: centro, ahora: { t }, zona: madrid)
+        let q = quedada(dentro: 2 * 3600)
+        await r.sincronizar([q])
+        #expect(centro.vecesProgramado == 1)
+        centro.entregar("kith.recordatorio.Q1")
+        for minutos in [61.0, 70, 90, 110] {
+            t = ahora.addingTimeInterval(minutos * 60)
+            await r.sincronizar([q])
+        }
+        #expect(centro.vecesProgramado == 1)
+        #expect(centro.pendientes.isEmpty)
+        // Si cambian sitio u hora, sí hay aviso nuevo.
+        t = ahora
+        await r.sincronizar(quedada(dentro: 3 * 3600))
+        #expect(centro.vecesProgramado == 2)
+    }
+
+    @Test func listaCompletaQuitaLasQueYaNoEstan() async {
+        let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
+        let r = servicio(centro)
+        await r.sincronizar([quedada("Q1"), quedada("Q2")])
+        #expect(centro.pendientes.count == 2)
+        await r.sincronizar([quedada("Q2")])
+        #expect(Array(centro.pendientes.keys) == ["kith.recordatorio.Q2"])
+        // El detalle (una sola quedada) no toca las demás.
+        await r.sincronizar(quedada("Q3"))
+        #expect(centro.pendientes.count == 2)
+    }
+
+    @Test func cerrarSesionOlvidaTodosLosAvisos() async {
+        let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
+        let r = servicio(centro)
+        await r.sincronizar([quedada("Q1"), quedada("Q2")])
+        await r.olvidarTodo()
+        #expect(centro.pendientes.isEmpty)
+        // Al volver a entrar se programan de nuevo.
+        await r.sincronizar([quedada("Q1")])
+        #expect(centro.pendientes.count == 1)
+    }
+
+    // MARK: Valorar el café
+
+    private func conexion(_ id: String = "C1", haceMin: TimeInterval = 0, servido: Bool? = nil) -> Conexion {
+        Conexion(id: id, otra: PersonaRevelada(id: "R1", nombre: "Bruno Cid", fotoUrl: nil, puesto: "CTO", empresa: "Acme", ciudad: "Madrid"),
+                 donde: "Café Pepe", cuando: ISO8601DateFormatter().string(from: ahora.addingTimeInterval(-haceMin * 60)),
+                 pregunta: nil, servido: servido, origen: .quedada)
+    }
+
+    @Test func valorarUnaHoraDespuesSinDatosDelOtro() throws {
+        let a = try #require(Recordatorios.avisoValoracion(para: conexion(), ahora: ahora))
+        #expect(a.id == "kith.valorar.C1")
+        #expect(a.fecha == ahora.addingTimeInterval(3600))
+        #expect(a.datos == ["conexion": "C1"])
+        for dato in ["Bruno", "CTO", "Acme", "Café Pepe"] { #expect(!a.cuerpo.contains(dato) && !a.titulo.contains(dato)) }
+        // Si el café fue hace más de 1 h, al minuto; ya valorado, nada.
+        #expect(Recordatorios.avisoValoracion(para: conexion(haceMin: 120), ahora: ahora)?.fecha == ahora.addingTimeInterval(60))
+        #expect(Recordatorios.avisoValoracion(para: conexion(servido: true), ahora: ahora) == nil)
+    }
+
+    @Test func valorarNoPidePermisoYSeQuita() async {
+        let centro = CentroFalso()
+        let r = servicio(centro)
+        await r.programarValoracion(conexion())
+        #expect(centro.pendientes.isEmpty && centro.permisosPedidos == 0, "no interrumpe el revelado con la alerta del sistema")
+        centro.pendientePermiso = false
+        await r.programarValoracion(conexion())
+        #expect(Array(centro.pendientes.keys) == ["kith.valorar.C1"])
+        r.quitarValoracion("C1")
         #expect(centro.pendientes.isEmpty)
     }
 }

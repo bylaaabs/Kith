@@ -18,6 +18,17 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>kith</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kith</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -41,7 +52,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí, y te guía andando hasta el sitio de tu café. No guarda tu ubicación.</string>
+	<string>Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí, y te guía andando hasta el sitio de tu café. Solo guarda tu zona aproximada (unos 200 m) para calcular los minutos andando a cada café, nunca dónde estás exactamente.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kith usa el micrófono para que le cuentes a tu agente, por voz, si lo que buscas ha cambiado.</string>
 	<key>NSMotionUsageDescription</key>
@@ -50,6 +61,8 @@
 	<string>Kith usa la cercanía para guiarte hasta la persona con la que has quedado y detectar cuando juntáis los iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Kith transcribe en tu iPhone lo que le cuentas a tu agente.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Allo-Regular.ttf</string>

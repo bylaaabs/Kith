@@ -224,6 +224,8 @@ enum AccionesQuedada {
     private static func clave(_ id: String) -> String { "kith.calendario.\(id)" }
     static func enCalendario(_ q: Quedada) -> Bool { UserDefaults.standard.bool(forKey: clave(q.id)) }
     static func marcarEnCalendario(_ q: Quedada) { UserDefaults.standard.set(true, forKey: clave(q.id)) }
+    /// Cancelada o cambiada: el evento guardado ya no vale (con acceso solo de escritura Kith no puede borrarlo).
+    static func olvidarCalendario(_ q: Quedada) { UserDefaults.standard.removeObject(forKey: clave(q.id)) }
 
     /// Evento sin el nombre del otro (aún no os conocéis): lugar con coordenadas, aviso 30 min antes y la pregunta.
     static func evento(_ q: Quedada, en store: EKEventStore) -> EKEvent? {
@@ -291,11 +293,17 @@ struct QuedadaHero: View {
     @State private var enCalendario = false
     /// Ruta a pie y brújula dentro de la app (nada abre Apple Maps).
     @State private var ruta = false
+    @State private var llegarAlCerrar = false
     /// Sube cada vez que se guarda el evento: vibra solo al guardar, no al abrir una quedada que ya estaba.
     @State private var guardados = 0
 
     private var puedeLlegar: Bool {
         permitirLlegar ?? (Formato.esHoy(quedada.hora) || quedada.yoLlegado)
+    }
+
+    /// «He llegado» al final de la ruta: lo mismo que enseñaría el talón del ticket.
+    private var llegarDesdeRuta: Bool {
+        (quedada.estado == .confirmada && puedeLlegar) || quedada.estado == .llegado
     }
 
     var body: some View {
@@ -335,8 +343,16 @@ struct QuedadaHero: View {
             if DebugNav.abrir == "ruta", mostrarPregunta, quedada.local != nil { ruta = true }
             #endif
         }
-        .fullScreenCover(isPresented: $ruta) {
-            if let local = quedada.local { RutaView(local: local) }
+        // «He llegado» dentro de la ruta: se marca al cerrarse la ruta (la búsqueda se abre encima del ticket, no de la ruta).
+        .fullScreenCover(isPresented: $ruta, onDismiss: {
+            guard llegarAlCerrar else { return }
+            llegarAlCerrar = false
+            (onLlegado ?? onAbrir)()
+        }) {
+            // Solo cuando el ticket también deja llegar (hoy, o ya llegado): si el café es otro día, la ruta no marca nada.
+            if let local = quedada.local {
+                RutaView(local: local, onLlegado: llegarDesdeRuta ? { llegarAlCerrar = true } : nil)
+            }
         }
         .sensoryFeedback(Haptics.confirmar, trigger: guardados)
         .sheet(isPresented: $calendario) {
@@ -374,6 +390,9 @@ struct QuedadaHero: View {
                         Text(local.barrio).font(.kithTexto(13, .medium)).foregroundStyle(Theme.pizarra).lineLimit(1)
                     }
                 }
+                if let oferta = local.oferta, !oferta.isEmpty, quedada.estado != .conectados, quedada.estado != .cancelada {
+                    ChipVentaja(oferta: oferta).padding(.vertical, 6)
+                }
             }
             FilaTicket(etiqueta: "Con") { BarraTapada(fraccion: 1).frame(width: 112) }
         }
@@ -401,6 +420,21 @@ struct QuedadaHero: View {
 
     @ViewBuilder
     private var acciones: some View {
+        if quedada.noLlegasteis {
+            VStack(spacing: 8) {
+                Text("No llegasteis a veros")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Theme.pizarra)
+                Button(action: onAbrir) { Label("Volver a quedar", systemImage: "arrow.triangle.2.circlepath") }
+                    .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+            }
+        } else {
+            accionesSegunEstado
+        }
+    }
+
+    @ViewBuilder
+    private var accionesSegunEstado: some View {
         switch quedada.estado {
         case .eligiendo:
             Button("Elegir sitio y hora", action: onAbrir)
@@ -433,7 +467,7 @@ struct QuedadaHero: View {
             }
         case .confirmada:
             VStack(spacing: 10) {
-                botonCalendario(principal: true)
+                if Formato.aunNoHaPasado(quedada.hora) { botonCalendario(principal: true) }
                 comoLlegar
             }
         case .llegado:
@@ -493,7 +527,7 @@ struct QuedadaFila: View {
             .frame(width: 64, height: 64)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(quedada.otro.rol).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(quedada.conQuien).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
                 Text(quedada.turno.esMio ? "Te toca · \(detalle)" : detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
@@ -509,7 +543,8 @@ struct QuedadaFila: View {
     }
 
     private var detalle: String {
-        switch quedada.estado {
+        if quedada.noLlegasteis { return "No llegasteis a veros · ¿otro día?" }
+        return switch quedada.estado {
         case .eligiendo: "Elegid sitio y hora"
         case .propuesta where quedada.propuestaPorKith:
             quedada.yoAcepto == true ? "Aceptado · falta que diga que sí"
@@ -586,10 +621,39 @@ struct FalloQuedadas: View {
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Reintentar", action: onReintentar)
-                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+                .buttonStyle(BotonBlancoKith())
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+    }
+}
+
+/// Cancelada hace poco: se dice qué pasó en vez de desaparecer sin más.
+struct QuedadaCancelada: View {
+    let quedada: Quedada
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "cup.and.saucer")
+                .font(.kith(.title3))
+                .frame(width: 44, height: 44)
+                .background(Color.white.opacity(0.18), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Esta vez no ha podido ser").font(.kith(.headline)).lineLimit(1)
+                Text([quedada.local?.nombre, Formato.cuando(quedada.hora)].compactMap { $0 }.joined(separator: " · "))
+                    .font(.kith(.subheadline, .semibold))
+                    .foregroundStyle(Theme.textPrimary.opacity(0.88))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.kith(.footnote, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.85))
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .padding(14)
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Abre la quedada cancelada")
     }
 }

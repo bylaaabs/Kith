@@ -3,6 +3,7 @@
 import { preseleccionar } from "../agents/preseleccion.ts";
 import { CAMPOS_PRIVADOS, esAnonimo, identificables, rolNeutro } from "../agents/anonimato.ts";
 import type { Persona, Relacion } from "../agents/personas.ts";
+import { repasoGuion, type ResultadoRepaso } from "../agents/repaso.ts";
 
 export type Cita = { campo: string; texto: string; persona_id?: string; valida?: boolean };
 export type PropuestaMotor = {
@@ -10,7 +11,7 @@ export type PropuestaMotor = {
   porque_para_a: string; porque_para_b: string; pregunta: string; citas: Cita[]; verificada: boolean;
   fuente?: "claude" | "plantilla" | "stub";
 };
-export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" };
+export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" | "gracias" };
 export type Turno = { quien: "agente" | "yo"; texto: string };
 export type PerfilEntrevista = { busca: string[]; ofrece: string[]; regla?: string; rol?: string; empresa?: string; ciudad?: string };
 export type PerfilNova = { id: string; nombre: string; puesto: string; empresa: string; ciudad: string; nivel: string; sector: string; busca: string[]; ofrece: string[] };
@@ -25,6 +26,8 @@ export interface Motor {
   // Personas de Nova Recruiter como candidatos (id NV-…): sin sesión de Nova o en demo, ninguna.
   novaCandidatos?(consulta: string): Promise<PerfilNova[]>;
   novaPool?(): PerfilNova[];
+  // Repaso semanal: confirma, añade o sustituye lo que busca (null si no se entiende nada).
+  interpretarRepaso?(texto: string, actual: string[]): Promise<ResultadoRepaso | null>;
   registrarSenal(s: Senal): void;
 }
 
@@ -83,14 +86,14 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   const senales: Senal[] = [];
   const pasados = new Set<string>();
 
-  function propuestas(id: string, sala?: Set<string>): PropuestaMotor[] {
+  function propuestas(id: string, sala?: Set<string>, excluir = new Set<string>()): PropuestaMotor[] {
     const todas = fuente.personas();
     const quien = todas.find((p) => p.id === id);
     if (!quien) return [];
     const mias = (quien as ConComunidades).comunidades;
     // Sin `comunidades` en alguna de las dos personas, no se filtra (como antes de las comunidades).
     const comunes = (p: Persona) => { const suyas = (p as ConComunidades).comunidades; return !mias || !suyas || suyas.some((c) => mias.includes(c)); };
-    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !pasados.has(`${id}>${p.id}`) && comunes(p));
+    const candidatas = todas.filter((p) => (!sala || sala.has(p.id)) && !excluir.has(p.id) && !pasados.has(`${id}>${p.id}`) && comunes(p));
     return preseleccionar(quien, candidatas, fuente.relaciones, 30)
       .map((c) => {
         const vuelta = preseleccionar(c.persona, [quien], fuente.relaciones, 1)[0];
@@ -122,7 +125,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   return {
     senales,
     async etiquetar() { return {}; },
-    async proponerPara(id) { return propuestas(id); },
+    async proponerPara(id, opts) { return propuestas(id, undefined, new Set(opts?.excluir ?? [])); },
     async proponerSemana(ids) {
       const sala = ids ? new Set(ids) : undefined;
       const lista = ids ?? fuente.personas().map((p) => p.id);
@@ -135,6 +138,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
       return { terminado: true, perfil: { busca: lista(resp[0]), ofrece: lista(resp[1]), regla: resp[2] } };
     },
     async importarNova() { return null; },
+    async interpretarRepaso(texto, actual) { return repasoGuion(texto, actual); },
     registrarSenal(s) {
       senales.push(s);
       if (s.tipo === "pasa") pasados.add(`${s.de}>${s.a}`);

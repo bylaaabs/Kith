@@ -95,6 +95,12 @@ final class NearbyFinder: NSObject {
         running = true
     }
 
+    /// Se perdió la conexión Multipeer con el otro: su token puede estar muerto (cerró Kith y tendrá uno nuevo).
+    /// Desde ahora se acepta el que llegue del servidor si es distinto.
+    func peerLinkLost() {
+        peerTokenFromPeer = false
+    }
+
     /// Al volver a primer plano: si se cayó la sesión, la vuelve a arrancar con el último token del otro.
     func resume() {
         guard let token = peerToken else { return }
@@ -161,6 +167,9 @@ final class NearbyFinder: NSObject {
             peerToken = nil
             peerTokenFromPeer = false
         case .timeout:
+            // Si el otro cerró Kith sin avisar (no llega `.peerEnded`), su token ya no vale: se deja paso
+            // al nuevo que suba al servidor, y mientras tanto se sigue intentando con el de siempre.
+            peerTokenFromPeer = false
             if let config = session.configuration { session.run(config) }
         @unknown default:
             if let config = session.configuration { session.run(config) }

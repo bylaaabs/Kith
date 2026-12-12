@@ -1,8 +1,6 @@
 // Paso 0: cada perfil -> etiquetas de una taxonomía fija (busca / ofrece, estilo Brella buy/sell).
 // Claude etiqueta una vez por perfil (caché en disco por id + hash). Sin clave, un etiquetador por palabras clave.
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
+import { sdk, type Anthropic } from "./sdk.ts";
 import { createHash } from "node:crypto";
 import { CAMPOS_CITABLES, type CampoCitable, type Persona } from "./personas.ts";
 import { perfilConceptos, conceptosBusca, reBusca, DOMINIO_DE, FUNCION_DE, type Concepto } from "./objetivo.ts";
@@ -204,13 +202,18 @@ export function etiquetarReglas(p: Persona): Etiquetas {
 }
 
 // --- Con Claude ---------------------------------------------------------------------------
-const ItemZ = z.object({
-  etiqueta: z.enum(ETIQUETAS as [Etiqueta, ...Etiqueta[]]),
-  prioridad: z.number().int(),
-  campo: z.enum(CAMPOS_CITABLES),
-  texto: z.string(),
-});
-const SalidaZ = z.object({ busca: z.array(ItemZ), ofrece: z.array(ItemZ) });
+type ItemClaude = { etiqueta: Etiqueta; prioridad: number; campo: CampoCitable; texto: string };
+// El esquema se crea al primer uso: zod solo se carga si se llama a Claude.
+async function salidaZ() {
+  const { z } = await sdk();
+  const ItemZ = z.object({
+    etiqueta: z.enum(ETIQUETAS as [Etiqueta, ...Etiqueta[]]),
+    prioridad: z.number().int(),
+    campo: z.enum(CAMPOS_CITABLES),
+    texto: z.string(),
+  });
+  return z.object({ busca: z.array(ItemZ), ofrece: z.array(ItemZ) });
+}
 
 const SISTEMA = `Normalizas perfiles de una comunidad de networking profesional a una taxonomía fija de etiquetas.
 "busca" = lo que la persona necesita ahora de otra persona. "ofrece" = en qué puede ayudar a otra persona (por su experiencia, su rol o lo que dice en P22).
@@ -222,9 +225,12 @@ Reglas:
 
 const LISTA = ETIQUETAS.map((e) => `- ${e}: ${nombreEtiqueta(e)}`).join("\n");
 
-export async function etiquetarClaude(p: Persona, cliente: Anthropic = clienteClaude()): Promise<Etiquetas> {
+export async function etiquetarClaude(p: Persona, cliente?: Anthropic): Promise<Etiquetas> {
+  const c = cliente ?? await clienteClaude();
+  const { zodOutputFormat } = await sdk();
+  const SalidaZ = await salidaZ();
   const ficha = CAMPOS_CITABLES.filter((c) => p.campos[c]).map((c) => `${c}: ${p.campos[c]}`).join("\n");
-  const r = await conPresupuesto("etiquetar", () => cliente.messages.parse({
+  const r = await conPresupuesto("etiquetar", () => c.messages.parse({
     model: MODELO_TEXTO,
     max_tokens: 4000,
     ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
@@ -233,7 +239,7 @@ export async function etiquetarClaude(p: Persona, cliente: Anthropic = clienteCl
     messages: [{ role: "user", content: `Nivel: ${p.seniority} · Área: ${p.area} · Sector: ${p.sector}\n${ficha}` }],
   }), MODELO_TEXTO);
   if (!r.parsed_output) throw new Error(`Etiquetado sin JSON (stop_reason: ${r.stop_reason})`);
-  const convertir = (xs: z.infer<typeof ItemZ>[]): Item[] => xs.map((x) => {
+  const convertir = (xs: ItemClaude[]): Item[] => xs.map((x) => {
     const literal = normalizarTexto(p.campos[x.campo] ?? "").includes(normalizarTexto(x.texto.trim()).replace(/[.,;:]+$/, ""));
     const prioridad = Math.min(3, Math.max(1, x.prioridad)) as 1 | 2 | 3;
     return { etiqueta: x.etiqueta, prioridad, ...(literal && x.texto.trim() ? { cita: { campo: x.campo, texto: x.texto.trim() } } : {}) };

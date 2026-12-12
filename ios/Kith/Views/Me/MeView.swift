@@ -1,80 +1,136 @@
 import SwiftUI
+import UIKit
 
-/// Yo: tu ficha, el repaso semanal y cerrar sesión. Lo técnico (servidor, preparar el iPhone, demo)
-/// queda detrás de una pulsación larga sobre el wordmark.
+/// Yo: tu ficha (editable), cuándo te va bien, lo que has construido, el repaso semanal, Ajustes y cerrar sesión.
+/// Ajustes (servidor, cuenta, preparar el iPhone, demo) se abre con la fila de abajo o manteniendo el logo.
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
+    @State private var editando = false
+    @State private var eligiendoFranjas = false
+    @State private var editandoContacto = false
     @State private var ajustes = false
-    @State private var preparacion = PreparacionDemo()
+    @State private var confirmarSalida = false
     @State private var conexiones: [Conexion] = []
-    /// Los números de "Lo que has construido" suben desde 0 cuando llegan los datos.
-    @State private var cifrasListas = false
+    /// Estado de "Lo que has construido": los números suben desde 0 cuando llegan los datos.
+    @State private var cifras: EstadoCifras = .cargando
+    /// Se ha cambiado de servidor en Ajustes: al cerrar la hoja se recargan las pestañas.
+    @State private var servidorCambiado = false
+
+    enum EstadoCifras: Equatable { case cargando, listas, fallo }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Hola, \(nombrePila)")
-                            .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
-                            .accessibilityAddTraits(.isHeader)
-                    }
+                    Text("Hola, \(nombrePila)")
+                        .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                        .accessibilityAddTraits(.isHeader)
                     if let u = app.usuario {
-                        ProfileCard(usuario: u).entradaKith(0.05)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("Tu carta").font(.kith(.headline)).accessibilityAddTraits(.isHeader)
+                                Spacer()
+                                Button { editando = true } label: {
+                                    Label("Editar", systemImage: "pencil")
+                                        .font(.kith(.subheadline, .semibold))
+                                        .padding(.horizontal, 14)
+                                        .frame(minHeight: Theme.minTouch)
+                                        .kithGlass(in: Capsule())
+                                        .contentShape(.capsule)
+                                }
+                                .buttonStyle(.softPlain)
+                                .accessibilityLabel("Editar tu carta")
+                            }
+                            ProfileCard(usuario: u)
+                        }
+                        .entradaKith(0.05)
+                        fila(titulo: "Cuándo te va bien", detalle: Franjas.resumen(u.disponibilidad ?? []), icono: "calendar") {
+                            eligiendoFranjas = true
+                        }
+                        .entradaKith(0.08)
                     }
                     construido.entradaKith(0.12)
-                    Button { reviewing = true } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Repaso semanal").font(.kith(.headline))
-                                Text("30 s. ¿Sigue valiendo lo que buscas?")
-                                    .font(.kithTexto(15, .semibold))
-                                    .foregroundStyle(Theme.blancoSuave)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.kith(.subheadline, .semibold))
-                                .accessibilityHidden(true)
-                        }
-                        .kithFila(padding: 16)
-                        .contentShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
+                    fila(titulo: "Repaso semanal", detalle: "30 s. ¿Sigue valiendo lo que buscas?", icono: "arrow.triangle.2.circlepath") {
+                        reviewing = true
                     }
-                    .buttonStyle(.softPlain)
                     .entradaKith(0.18)
-                    Button { app.cerrarSesion() } label: {
+                    fila(titulo: "Tu contacto para tus kith", detalle: resumenContacto, icono: "person.crop.circle.badge.checkmark") {
+                        editandoContacto = true
+                    }
+                    .entradaKith(0.2)
+                    fila(titulo: "Ajustes", detalle: "Servidor, tu cuenta y preparar este iPhone", icono: "gearshape") {
+                        ajustes = true
+                    }
+                    .entradaKith(0.22)
+                    Button { confirmarSalida = true } label: {
                         Text("Cerrar sesión")
                             .font(.kith(.headline))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 20)
                             .frame(minHeight: Theme.minTouch)
                             .kithGlass(in: Capsule())
+                            .contentShape(.capsule)
                     }
                     .buttonStyle(.softPlain)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12)
+                    .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmarSalida, titleVisibility: .visible) {
+                        Button("Cerrar sesión", role: .destructive) {
+                            Haptics.confirmarAhora()
+                            app.cerrarSesion()
+                        }
+                        Button("Cancelar", role: .cancel) {}
+                    } message: {
+                        Text("Tus kith, tus quedadas y lo que buscas siguen guardados. Vuelve a entrar cuando quieras.")
+                    }
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.margin)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .refreshable { await recargar() }
             .kithFondo(.datos)
             .barraKith(alMantener: { ajustes = true }, ajustes: { ajustes = true })
             .accessibilityAction(named: "Ajustes") { ajustes = true }
-            .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
-            .task { await cargarCifras() }
+            .task(id: app.recargas) { await recargar() }
             #if DEBUG
             .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); ajustes = true } }
             #endif
-            .sensoryFeedback(Haptics.golpeSuave, trigger: cifrasListas) { _, listas in listas }
+            .sensoryFeedback(Haptics.golpeSuave, trigger: cifras) { antes, ahora in antes == .cargando && ahora == .listas }
             .sheet(isPresented: $reviewing) {
                 WeeklyReviewView()
                     .presentationDetents([.medium, .large])
                     .presentationBackground { FondoKith(fondo: .faro) }
                     .presentationCornerRadius(Theme.cardRadius)
             }
-            .sheet(isPresented: $ajustes) { ajustesDemo }
+            .sheet(isPresented: $editando) {
+                if let u = app.usuario {
+                    EditarPerfilView(usuario: u)
+                        .presentationDetents([.large])
+                        .presentationBackground { FondoKith(fondo: .faro) }
+                        .presentationCornerRadius(Theme.cardRadius)
+                }
+            }
+            .sheet(isPresented: $eligiendoFranjas) {
+                DisponibilidadView(inicial: app.usuario?.disponibilidad ?? [])
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground { FondoKith(fondo: .faro) }
+                    .presentationCornerRadius(Theme.cardRadius)
+            }
+            .sheet(isPresented: $ajustes, onDismiss: {
+                if servidorCambiado { servidorCambiado = false; app.recargas += 1 }
+            }) {
+                AjustesView(servidorCambiado: $servidorCambiado)
+            }
+            .sheet(isPresented: $editandoContacto) {
+                ContactoKithView()
+                    .presentationDetents([.large])
+                    .presentationBackground { FondoKith(fondo: .datos) }
+                    .presentationCornerRadius(Theme.cardRadius)
+                    .presentationDragIndicator(.visible)
+            }
         }
     }
 
@@ -83,18 +139,54 @@ struct MeView: View {
         return nombre.split(separator: " ").first.map(String.init) ?? "de nuevo"
     }
 
+    /// Fila de la lista sobre el azul: título, detalle y chevron. Todo el ancho es pulsable.
+    private func fila(titulo: String, detalle: String, icono: String, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            HStack(spacing: 14) {
+                Image(systemName: icono)
+                    .font(.kith(.title3, .semibold))
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo).font(.kith(.headline))
+                    Text(detalle)
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.blancoSuave)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.kith(.subheadline, .semibold))
+                    .accessibilityHidden(true)
+            }
+            .kithFila(padding: 16)
+            .contentShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.softPlain)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Qué compartes con tus kith tras el tap (LinkedIn, correo o nada).
+    private var resumenContacto: String {
+        let c = app.usuario?.contacto
+        let partes = [c?.linkedin.map { _ in "LinkedIn" }, c?.email.map { _ in "correo" }].compactMap { $0 }
+        return partes.isEmpty ? "Opcional. Solo lo ven tras el tap." : "Compartes \(partes.joined(separator: " y "))"
+    }
+
     // MARK: Lo que has construido
 
     private var cuantosKith: Int { conexiones.count }
     private var cafesUtiles: Int { conexiones.filter { $0.servido == true }.count }
+    /// Solo las presentaciones que han salido bien (la otra persona dijo que sí).
     private var presentados: Int {
-        app.presentaciones.filter { $0.papel == .presentas && $0.estado != .sugerida }.count
+        app.presentaciones.filter { $0.papel == .presentas && $0.estado == .aceptada }.count
     }
 
     @ViewBuilder private var construido: some View {
-        let a = cifrasListas ? cuantosKith : 0
-        let b = cifrasListas ? cafesUtiles : 0
-        let c = cifrasListas ? presentados : 0
+        let listas = cifras == .listas
+        let a = listas ? cuantosKith : 0
+        let b = listas ? cafesUtiles : 0
+        let c = listas ? presentados : 0
         VStack(alignment: .leading, spacing: 12) {
             Text("Lo que has construido")
                 .font(.kith(.headline))
@@ -103,15 +195,35 @@ struct MeView: View {
                 cifra(b, b == 1 ? "café útil" : "cafés útiles")
                 cifra(c, c == 1 ? "presentado" : "presentados")
             }
-            if cifrasListas, cuantosKith + cafesUtiles + presentados == 0 {
+            .redacted(reason: cifras == .cargando ? .placeholder : [])
+            switch cifras {
+            case .listas where cuantosKith + cafesUtiles + presentados == 0:
                 Text("Tu primer café empieza aquí.")
                     .font(.kithTexto(15, .semibold))
                     .foregroundStyle(Theme.blancoSuave)
+            case .fallo:
+                Button { Task { await cargarCifras() } } label: {
+                    HStack(spacing: 6) {
+                        Text("No se han podido cargar")
+                        Text("·").accessibilityHidden(true)
+                        Text("Reintentar").underline()
+                    }
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+                    .frame(minHeight: Theme.minTouch)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.softPlain)
+                .accessibilityLabel("No se han podido cargar. Reintentar")
+            default:
+                EmptyView()
             }
         }
         .kithFila(padding: 16)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Lo que has construido: \(cuantosKith) kith, \(cafesUtiles) cafés útiles, \(presentados) presentados")
+        .accessibilityElement(children: cifras == .fallo ? .contain : .ignore)
+        .accessibilityLabel(cifras == .listas
+            ? "Lo que has construido: \(cuantosKith) kith, \(cafesUtiles) cafés útiles, \(presentados) presentados"
+            : cifras == .cargando ? "Lo que has construido: cargando" : "Lo que has construido")
     }
 
     private func cifra(_ valor: Int, _ etiqueta: String) -> some View {
@@ -126,34 +238,48 @@ struct MeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func cargarCifras() async {
-        if let c = await app.intentar(silencioso: true, { try await $0.red() }) { conexiones = c }
-        await app.cargarPresentaciones()
-        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { cifrasListas = true }
+    /// Ficha y cifras en silencio: si el servidor no responde, lo dice el aviso de arriba, no una alerta.
+    private func recargar() async {
+        async let ficha: Void = cargarFicha()
+        async let numeros: Void = cargarCifras()
+        _ = await (ficha, numeros)
     }
 
-    private var ajustesDemo: some View {
+    private func cargarFicha() async {
+        if let u = await app.intentar(silencioso: true, { try await $0.yo() }) { app.usuario = u }
+    }
+
+    private func cargarCifras() async {
+        if cifras == .fallo { cifras = .cargando }
+        let red = await app.intentar(silencioso: true, { try await $0.red() })
+        let presentacionesOK = await app.cargarPresentaciones(silencioso: true)
+        guard let red, presentacionesOK else {
+            if cifras != .listas { cifras = .fallo }
+            return
+        }
+        conexiones = red
+        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { cifras = .listas }
+    }
+}
+
+// MARK: - Ajustes
+
+/// Ajustes: servidor, tu cuenta, preparar el iPhone y la demo. Se cierra con Listo.
+struct AjustesView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @Binding var servidorCambiado: Bool
+    @State private var preparacion = PreparacionDemo()
+
+    var body: some View {
         NavigationStack {
             Form {
                 Group {
-                    ServidorSection()
-                    Section {
-                        Button {
-                            Task { await preparacion.preparar(ubicacion: app.ubicacion) }
-                        } label: {
-                            Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
-                        }
-                        .disabled(preparacion.preparando)
-                        ForEach(preparacion.pasos) { paso in
-                            LabeledContent(paso.nombre) {
-                                Text(paso.estado).font(.kith(.footnote)).multilineTextAlignment(.trailing)
-                            }
-                        }
-                    } footer: {
-                        Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
-                    }
+                    ServidorSection(alCambiar: { servidorCambiado = true })
+                    CuentaSection()
+                    prepararSection
                     if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
-                    DemoPairSection()
+                    DemoPairSection(alTerminar: { dismiss() })
                 }
                 .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
             }
@@ -163,18 +289,138 @@ struct MeView: View {
             .background { FondoKith(fondo: .datos) }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Listo") { dismiss() }
+                        .font(.kith(.headline))
+                }
+            }
+            .sensoryFeedback(.success, trigger: preparacion.preparando) { antes, ahora in antes && !ahora }
         }
         .presentationDetents([.large])
         .presentationBackground { FondoKith(fondo: .datos) }
         .presentationCornerRadius(Theme.cardRadius)
     }
+
+    private var prepararSection: some View {
+        Section {
+            Button {
+                Task { await preparacion.preparar(ubicacion: app.ubicacion) }
+            } label: {
+                HStack {
+                    Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
+                    if preparacion.preparando { Spacer(); ProgressView().tint(.white) }
+                }
+            }
+            .disabled(preparacion.preparando)
+            .sensoryFeedback(Haptics.confirmar, trigger: preparacion.preparando) { _, ahora in ahora }
+            ForEach(preparacion.pasos) { paso in
+                VStack(alignment: .leading, spacing: 6) {
+                    LabeledContent(paso.nombre) {
+                        Text(paso.estado).font(.kith(.footnote)).multilineTextAlignment(.trailing)
+                    }
+                    if paso.denegado { AbrirAjustesBoton() }
+                }
+            }
+        } header: {
+            Text("Preparar este iPhone")
+        } footer: {
+            Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de un café. Acepta todos.")
+        }
+    }
 }
 
-/// URL del servidor y botón Probar (en Yo y en la hoja del aviso sin conexión).
+/// Lleva a Ajustes › Kith para activar un permiso: la única salida de la app que se permite.
+struct AbrirAjustesBoton: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button {
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        } label: {
+            Label("Abrir Ajustes", systemImage: "arrow.up.forward.app")
+                .font(.kith(.subheadline, .semibold))
+        }
+        .buttonStyle(.softPlain)
+    }
+}
+
+/// Tu cuenta: tu id (para emparejar dos iPhone) y eliminar la cuenta.
+struct CuentaSection: View {
+    @Environment(AppModel.self) private var app
+    @State private var copiado = 0
+    @State private var confirmarBorrado = false
+    @State private var borrando = false
+    @State private var fallo: String?
+
+    var body: some View {
+        Section {
+            if let id = app.usuario?.id {
+                HStack {
+                    LabeledContent("Tu id") {
+                        Text(id).font(.kith(.body, .semibold)).textSelection(.enabled)
+                    }
+                    Button {
+                        UIPasteboard.general.string = id
+                        copiado += 1
+                    } label: {
+                        Image(systemName: copiado > 0 ? "checkmark" : "doc.on.doc")
+                            .frame(minWidth: Theme.minTouch, minHeight: Theme.minTouch)
+                            .contentShape(.rect)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.softPlain)
+                    .accessibilityLabel(copiado > 0 ? "Id copiado" : "Copiar tu id")
+                    .sensoryFeedback(.success, trigger: copiado)
+                }
+            }
+            Button(role: .destructive) { confirmarBorrado = true } label: {
+                HStack {
+                    Label("Eliminar cuenta", systemImage: "trash")
+                    if borrando { Spacer(); ProgressView().tint(.white) }
+                }
+            }
+            .disabled(borrando || app.usuario == nil)
+            .confirmationDialog("¿Eliminar tu cuenta?", isPresented: $confirmarBorrado, titleVisibility: .visible) {
+                Button("Eliminar cuenta", role: .destructive) { Task { await borrar() } }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Se borran tu carta, tus propuestas, tus quedadas y tus kith. No se puede deshacer.")
+            }
+            if let fallo {
+                Text(fallo).font(.kith(.footnote)).foregroundStyle(Theme.blancoSuave)
+            }
+        } header: {
+            Text("Tu cuenta")
+        } footer: {
+            Text("Copia tu id y pégalo en el otro iPhone (Demo › Emparejarnos) para probar el encuentro entre los dos.")
+        }
+        .sensoryFeedback(.error, trigger: fallo) { _, ahora in ahora != nil }
+    }
+
+    private func borrar() async {
+        borrando = true
+        defer { borrando = false }
+        fallo = nil
+        if await app.eliminarCuenta() {
+            Haptics.confirmarAhora()
+        } else {
+            fallo = app.ultimoError ?? "No se ha podido eliminar. Prueba otra vez."
+        }
+    }
+}
+
+/// URL del servidor y botón Probar (en Ajustes y en la hoja del aviso sin conexión).
 struct ServidorSection: View {
     @Environment(AppModel.self) private var app
+    /// Al guardar otra URL. Sin él, las pestañas se recargan en el momento.
+    var alCambiar: (() -> Void)? = nil
+    /// Al conectar con éxito (la hoja de la franja se cierra sola).
+    var alConectar: (() -> Void)? = nil
     @State private var serverDraft = ""
     @State private var serverStatus: String?
+    @State private var comprobando = false
+    @State private var resultado: Bool?
 
     var body: some View {
         Section {
@@ -184,86 +430,164 @@ struct ServidorSection: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .multilineTextAlignment(.trailing)
+                    .submitLabel(.go)
                     .onSubmit(guardarServidor)
             }
-            Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
+            Button(action: guardarServidor) {
+                HStack {
+                    Label(comprobando ? "Comprobando…" : "Probar", systemImage: "antenna.radiowaves.left.and.right")
+                    Spacer()
+                    if comprobando { ProgressView().tint(.white) }
+                    else if let resultado {
+                        Image(systemName: resultado ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .accessibilityLabel(resultado ? "Conectado" : "No responde")
+                    }
+                }
+            }
+            .disabled(comprobando)
             if serverDraft != AppModel.defaultServerURL {
                 Button("Usar la del build (\(AppModel.defaultServerURL))") {
                     serverDraft = AppModel.defaultServerURL
                     guardarServidor()
                 }
                 .font(.kith(.footnote))
+                .disabled(comprobando)
             }
             if let serverStatus {
-                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(.secondary)
+                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.blancoSuave)
             }
         } header: {
-            Text("Servidor")
+            Text("Servidor").foregroundStyle(Theme.blancoSuave)
         } footer: {
             Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. La app solo usa datos del servidor.")
+                .foregroundStyle(Theme.blancoSuave)
+        }
+        .sensoryFeedback(trigger: resultado) { _, ahora in
+            guard let ahora else { return nil }
+            return ahora ? .success : .error
         }
         .onAppear { serverDraft = app.serverURL }
     }
 
     private func guardarServidor() {
         let url = serverDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let parsed = URL(string: url), parsed.scheme?.hasPrefix("http") == true else {
-            serverStatus = "La URL no es válida."
+        guard let parsed = URL(string: url), parsed.scheme?.hasPrefix("http") == true, parsed.host() != nil else {
+            serverStatus = "La URL no es válida. Empieza por http:// o https://."
+            resultado = false
             return
         }
-        serverStatus = "Comprobando…"
+        serverStatus = nil
+        resultado = nil
+        comprobando = true
         Task {
+            defer { comprobando = false }
             do {
-                let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
+                let salud = try await APIClient(baseURL: parsed, token: nil, session: app.sesionHTTP, timeout: 4).salud()
+                let cambia = url != app.serverURL
                 app.serverURL = url
                 app.servidorDemo = salud.demo; app.atajosDemo = salud.atajos ?? salud.demo
                 let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
-                if app.sinServidor {
-                    app.sinServidor = false
-                    app.recargas += 1
+                resultado = true
+                let volvio = app.sinServidor
+                app.servidorRespondio(recargar: false)
+                AccessibilityNotification.Announcement("Conectado.").post()
+                if cambia {
+                    // El token es del servidor de antes: si este no lo conoce, `intentar` cierra la sesión y lo dice.
+                    if app.token != nil, let u = await app.intentar(silencioso: true, { try await $0.yo() }) { app.usuario = u }
+                    if app.token == nil { serverStatus = "Conectado. Tu sesión era del otro servidor: vuelve a entrar." }
+                }
+                if cambia || volvio {
+                    if let alCambiar { alCambiar() } else { app.recargas += 1 }
+                }
+                if let alConectar {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    alConectar()
                 }
             } catch {
                 serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."
+                resultado = false
             }
         }
     }
 }
 
-/// Repaso semanal de 30 s, por voz o escrito.
+// MARK: - Repaso semanal
+
+/// Repaso semanal de 30 s, por voz o escrito. Tu agente decide si sigue valiendo, si añade algo o si lo cambia.
 struct WeeklyReviewView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var voice = Voice()
     @State private var text = ""
+    /// Lo escrito antes de empezar a dictar: el dictado se añade detrás, no lo borra.
+    @State private var base = ""
     @State private var seconds = 30
     @State private var sending = false
+    @State private var sinMicro = false
+    @State private var fallo: String?
+    @State private var hecho: RespuestaRepaso?
+
+    private var limpio: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
+        Group {
+            if let hecho { resultado(hecho) } else { formulario }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, Theme.margin)
+        .onChange(of: voice.transcript) {
+            guard voice.isListening else { return }
+            text = [base, voice.transcript].filter { !$0.isEmpty }.joined(separator: base.isEmpty ? "" : " ")
+        }
+        .task(id: voice.isListening) {
+            guard voice.isListening else { return }
+            while seconds > 0, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                seconds -= 1
+            }
+            if voice.isListening { voice.stopListening() }
+        }
+        .sensoryFeedback(Haptics.pulsar, trigger: voice.isListening)
+        .sensoryFeedback(.success, trigger: hecho != nil) { _, ahora in ahora }
+        .sensoryFeedback(.error, trigger: fallo) { _, ahora in ahora != nil }
+        .onDisappear {
+            voice.stopListening(); voice.stopSpeaking()
+            // Si cambió lo que buscas, el servidor rehízo las propuestas sin tocar: Hoy no puede enseñar las de antes.
+            if let hecho, hecho.accion != .sigue { app.recargas += 1 }
+        }
+    }
+
+    private var formulario: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("¿Sigue valiendo lo que buscas?")
                 .font(.kithDisplay(28, .heavy, relativeTo: .title))
                 .padding(.top, 28)
                 .accessibilityAddTraits(.isHeader)
-            if let busca = app.usuario?.busca.first {
-                Text("Ahora mismo: «\(busca)»")
+            if let busca = app.usuario?.busca, !busca.isEmpty {
+                Text("Ahora mismo: \(busca.map { "«\($0)»" }.joined(separator: ", "))")
                     .font(.kithTexto(16, .semibold))
                     .foregroundStyle(Theme.blancoSuave)
             }
-            TextField("Cuéntaselo a tu agente", text: $text, axis: .vertical)
+            TextField("", text: $text, prompt: Text("«Sí, sigue igual» o lo que buscas ahora").foregroundStyle(Color.white.opacity(0.6)), axis: .vertical)
                 .font(.kithTexto(17, .semibold))
                 .lineLimit(3...6)
                 .tint(.white)
                 .kithFila(padding: 14)
+                .disabled(voice.isListening)
+            if sinMicro {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Para hablar, activa el micrófono y el reconocimiento de voz. Mientras, puedes escribirlo.")
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.blancoSuave)
+                    AbrirAjustesBoton()
+                }
+            }
+            if let fallo {
+                Text(fallo).font(.kithTexto(15, .semibold)).foregroundStyle(Theme.blancoSuave)
+            }
             HStack(spacing: 12) {
-                Button {
-                    if voice.isListening {
-                        text = voice.stopListening()
-                    } else {
-                        try? voice.startListening()
-                        seconds = 30
-                    }
-                } label: {
+                Button { Task { await hablar() } } label: {
                     Label(voice.isListening ? "Parar (\(seconds) s)" : "Hablar", systemImage: voice.isListening ? "stop.fill" : "mic.fill")
                         .font(.kith(.headline))
                         .foregroundStyle(.white)
@@ -272,83 +596,163 @@ struct WeeklyReviewView: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.softPlain)
+                .disabled(sending)
                 Button {
                     Task { await enviar() }
                 } label: {
-                    if sending { ProgressView().tint(.white) } else { Text("Enviar") }
+                    if sending { ProgressView().tint(Theme.noche) } else { Text("Enviar") }
                 }
-                .buttonStyle(.kithPrimarySobreClaro)
-                .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || sending)
+                .buttonStyle(BotonBlancoKith())
+                .disabled(limpio.isEmpty || sending || voice.isListening)
             }
             Spacer()
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, Theme.margin)
-        .onChange(of: voice.transcript) { text = voice.transcript }
-        .task {
-            _ = await voice.authorize()
-            voice.speak("¿Sigue valiendo lo que buscas?")
-        }
-        .task(id: voice.isListening) {
-            guard voice.isListening else { return }
-            while seconds > 0, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                seconds -= 1
+    }
+
+    private func resultado(_ r: RespuestaRepaso) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(r.accion == .sigue ? "Sigue valiendo" : "Apuntado")
+                .font(.kithDisplay(28, .heavy, relativeTo: .title))
+                .padding(.top, 28)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(r.accion == .sigue ? "Sigues buscando:" : "Ahora buscas:")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+                ForEach(r.usuario.busca, id: \.self) { b in
+                    Text("«\(b)»").font(.kithTexto(17, .semibold))
+                }
             }
-            if voice.isListening { text = voice.stopListening() }
+            .kithFila(padding: 16)
+            .accessibilityElement(children: .combine)
+            Text(r.accion == .sigue
+                 ? "Tus propuestas siguen buscando lo mismo."
+                 : "Tus próximas propuestas ya lo tienen en cuenta.")
+                .font(.kithTexto(16, .semibold))
+                .foregroundStyle(Theme.blancoSuave)
+            Button("Listo") {
+                Haptics.confirmarAhora()
+                dismiss()
+            }
+            .buttonStyle(BotonBlancoKith())
+            Spacer()
         }
-        .onDisappear { voice.stopListening(); voice.stopSpeaking() }
+    }
+
+    /// El permiso se pide al primer toque, no al abrir: quien solo quiere escribir no ve la alerta.
+    private func hablar() async {
+        if voice.isListening {
+            voice.stopListening()
+            return
+        }
+        guard await voice.authorize() else {
+            sinMicro = true
+            return
+        }
+        sinMicro = false
+        base = limpio
+        seconds = 30
+        do {
+            try voice.startListening()
+            if !voice.isListening { fallo = "El dictado no está disponible ahora. Escríbelo." }
+        } catch {
+            fallo = "No se ha podido usar el micrófono. Escríbelo."
+        }
     }
 
     private func enviar() async {
         sending = true
         defer { sending = false }
-        let t = text
-        if let u = await app.intentar({ try await $0.repaso(texto: t) }) {
-            app.usuario = u
-            // La hoja se va antes de que vibre una `sensoryFeedback`: vibración imperativa.
-            Haptics.confirmarAhora()
-            dismiss()
+        fallo = nil
+        let t = limpio
+        if let r = await app.intentar(silencioso: true, { try await $0.repaso(texto: t) }) {
+            app.usuario = r.usuario
+            withAnimation(.smooth(duration: 0.3)) { hecho = r }
+        } else {
+            fallo = app.ultimoError ?? "No ha salido. Prueba otra vez."
         }
     }
 }
 
-/// Yo › Demo: empareja tu usuario con otro real (por id) para probar con dos iPhone.
+// MARK: - Demo
+
+/// Ajustes › Demo: empareja tu usuario con otro real (por id) para probar con dos iPhone.
 struct DemoPairSection: View {
     @Environment(AppModel.self) private var app
+    /// Al emparejar: cierra Ajustes para ver la quedada.
+    var alTerminar: () -> Void = {}
     @State private var otherId = ""
     @State private var result: String?
+    @State private var enCurso = false
+    @State private var exito: Bool?
+
+    private var idLimpio: String { otherId.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         @Bindable var app = app
         Section {
-            Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
-            TextField("Id de la otra persona (U… o R…)", text: $otherId)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-            Button("Emparejarnos") { Task { await pair() } }
-                .disabled(otherId.trimmingCharacters(in: .whitespaces).isEmpty || app.usuario == nil)
+            if app.puedeSimularEvento {
+                Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
+                    .sensoryFeedback(Haptics.elegir, trigger: app.simularEnEvento)
+            }
+            ToggleIslaDemo()
+            HStack {
+                TextField("Id de la otra persona (U… o R…)", text: $otherId)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.go)
+                    .onSubmit { Task { await pair() } }
+                PasteButton(payloadType: String.self) { textos in
+                    if let t = textos.first { otherId = t.trimmingCharacters(in: .whitespacesAndNewlines) }
+                }
+                .labelStyle(.iconOnly)
+                .buttonBorderShape(.capsule)
+            }
+            Button { Task { await pair() } } label: {
+                HStack {
+                    Label(enCurso ? "Emparejando…" : "Emparejarnos", systemImage: "link")
+                    if enCurso { Spacer(); ProgressView().tint(.white) }
+                }
+            }
+            .disabled(idLimpio.isEmpty || app.usuario == nil || enCurso)
+            .sensoryFeedback(Haptics.confirmar, trigger: enCurso) { _, ahora in ahora }
             if let result {
-                Text(result).font(.kith(.footnote)).foregroundStyle(.secondary)
+                Text(result).font(.kith(.footnote)).foregroundStyle(Theme.blancoSuave)
             }
         } header: {
             Text("Demo")
         } footer: {
-            Text("«Estoy en el sitio» simula que estás en el sitio (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
+            Text(app.puedeSimularEvento
+                 ? "«Estoy en el sitio» simula que estás en el evento (sin GPS). Emparejarnos crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min."
+                 : "Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min.")
+        }
+        .sensoryFeedback(trigger: exito) { _, ahora in
+            guard let ahora else { return nil }
+            return ahora ? .success : .error
         }
     }
 
     private func pair() async {
-        guard let me = app.usuario?.id else { return }
-        let other = otherId.trimmingCharacters(in: .whitespaces)
-        guard let r = await app.intentar({ try await $0.demoPareja(a: me, b: other, match: true) }) else { return }
+        guard let me = app.usuario?.id, !idLimpio.isEmpty, !enCurso else { return }
+        enCurso = true
+        exito = nil
+        defer { enCurso = false }
+        let other = idLimpio
+        guard let r = await app.intentar(silencioso: true, { try await $0.demoPareja(a: me, b: other, match: true) }) else {
+            result = app.ultimoError ?? "No se ha podido emparejar."
+            exito = false
+            return
+        }
+        exito = true
         if let q = r.quedadaId {
-            result = "Hecho: quedada \(q)."
+            result = "Hecho: ya tenéis quedada."
             app.quedadaAbierta = q
             app.selectedTab = .quedadas
         } else {
-            result = "Hecho: propuesta \(r.propuestaId)."
+            result = "Hecho: tenéis una propuesta."
             app.selectedTab = .propuestas
         }
+        try? await Task.sleep(for: .milliseconds(450))
+        alTerminar()
     }
 }

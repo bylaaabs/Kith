@@ -7,9 +7,10 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { crearMotorStub, type Fuente, type Motor, type PerfilNova } from "./motor-stub.ts";
+import { repasoGuion, type ResultadoRepaso } from "../agents/repaso.ts";
 
 export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, PerfilNova, Cita } from "./motor-stub.ts";
-export type MotorConEstado = Motor & { stub: Motor; novaCandidatos(consulta: string): Promise<PerfilNova[]>; novaPool(): PerfilNova[]; origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
+export type MotorConEstado = Motor & { interpretarRepaso(texto: string, actual: string[]): Promise<ResultadoRepaso | null>; stub: Motor; novaCandidatos(consulta: string): Promise<PerfilNova[]>; novaPool(): PerfilNova[]; origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
 
 const INDICE = fileURLToPath(new URL("../agents/index.ts", import.meta.url));
 const FUNCIONES = ["etiquetar", "proponerSemana", "proponerPara", "turnoEntrevista", "importarNova", "registrarSenal"] as const;
@@ -73,6 +74,16 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
     novaCandidatos: async (c) => {
       if (!real?.novaCandidatos) return [];
       try { return await real.novaCandidatos(c); } catch (e) { console.warn(`[motor] novaCandidatos: ${(e as Error).message}`); return []; }
+    },
+    // Claude entiende el repaso; si no está, falla o tarda, el guion (sin degradar el motor por esto).
+    interpretarRepaso: async (texto, actual) => {
+      if (!real?.interpretarRepaso || degradado) return repasoGuion(texto, actual);
+      let t: NodeJS.Timeout | undefined;
+      try {
+        const limite = new Promise<never>((_, rej) => { t = setTimeout(() => rej(new Error("tardó demasiado")), Math.min(timeout, 15_000)); });
+        return await Promise.race([real.interpretarRepaso(texto, actual), limite]);
+      } catch (e) { console.warn(`[motor] interpretarRepaso: ${(e as Error).message}`); return repasoGuion(texto, actual); }
+      finally { clearTimeout(t); }
     },
     novaPool: () => { try { return real?.novaPool?.() ?? []; } catch { return []; } },
     registrarSenal: (s) => {
