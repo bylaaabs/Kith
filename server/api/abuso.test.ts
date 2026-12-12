@@ -216,6 +216,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/salud$": "/api/salud", "^\\/api\\/demo\\/entrar$": "/api/demo/entrar", "^\\/api\\/demo\\/pareja$": "/api/demo/pareja",
       "^\\/api\\/alta$": "/api/alta", "^\\/api\\/entrevista\\/turno$": "/api/entrevista/turno", "^\\/api\\/perfil$": "/api/perfil",
       "^\\/api\\/yo$": "/api/yo", "^\\/api\\/yo\\/ubicacion$": "/api/yo/ubicacion", "^\\/api\\/repaso$": "/api/repaso", "^\\/api\\/propuestas$": "/api/propuestas",
+      "^\\/api\\/propuestas\\/elegir$": "/api/propuestas/elegir",
       "^\\/api\\/propuestas\\/([^/]+)$": `/api/propuestas/${pid}`,
       "^\\/api\\/propuestas\\/([^/]+)\\/responder$": `/api/propuestas/${pid}/responder`,
       "^\\/api\\/propuestas\\/([^/]+)\\/deshacer$": `/api/propuestas/${pid}/deshacer`,
