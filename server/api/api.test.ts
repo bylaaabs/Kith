@@ -239,3 +239,78 @@ test("propuestas: el encaje y los chips salen siempre, aunque la fila no tenga e
     assert.equal(ev.json.id, "E001");
   } finally { await app.cerrar(); }
 });
+
+test("tap de una pareja ya conectada en un ensayo: los dos reciben 'conectados' dentro de la ventana", async () => {
+  let reloj = Date.parse("2026-12-12T12:00:00Z");
+  const { app, llamar, entrar } = await arrancar({ ahora: () => reloj });
+  try {
+    const ta = await entrar("R030"), tb = await entrar("R031");
+    assert.equal((await llamar("POST", "/api/tap", ta, { con: "R031" })).json.estado, "esperando");
+    const primera = (await llamar("POST", "/api/tap", tb, { con: "R030" })).json;
+    assert.equal(primera.estado, "conectados");
+    reloj += 10 * 60_000; // el ensayo fue hace 10 minutos: la conexión ya existe en la BD
+    assert.equal((await llamar("POST", "/api/tap", ta, { con: "R031" })).json.estado, "esperando");
+    reloj += 2_000;
+    const b = (await llamar("POST", "/api/tap", tb, { con: "R030" })).json;
+    assert.equal(b.estado, "conectados");
+    assert.equal(b.conexion.id, primera.conexion.id, "devuelve la conexión del ensayo");
+    reloj += 2_000;
+    const a = (await llamar("POST", "/api/tap", ta, { con: "R031" })).json; // A sigue preguntando
+    assert.equal(a.estado, "conectados");
+    assert.equal(a.conexion.id, primera.conexion.id);
+    reloj += 31_000;
+    assert.equal((await llamar("POST", "/api/tap", ta, { con: "R031" })).json.estado, "esperando", "pasada la ventana hace falta otro tap");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("agitar: si el segundo llega tarde nadie se empareja con el kit ni con una fila muerta", async () => {
+  let reloj = Date.parse("2026-12-12T12:00:00Z");
+  const { app, llamar, entrar } = await arrancar({ ahora: () => reloj, esperaAgitarMs: 200 });
+  try {
+    const [ta, tb] = await Promise.all(["R060", "R061"].map(entrar));
+    const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
+    const t0 = reloj;
+    const ra = (await llamar("POST", `/api/eventos/${ev.id}/agitar`, ta, { en: new Date(t0).toISOString() })).json;
+    assert.deepEqual(ra, {}, "A se rinde tras la espera y no le toca nadie del kit");
+    reloj += 1_000;
+    const rb = (await llamar("POST", `/api/eventos/${ev.id}/agitar`, tb, { en: new Date(t0 + 1_000).toISOString() })).json;
+    assert.deepEqual(rb, {}, "B no se empareja con la fila de A, que ya contestó");
+    const filas = app.db.prepare("SELECT con FROM agitados WHERE evento = ?").all(ev.id) as { con: string }[];
+    assert.ok(filas.every((f) => f.con === "-"), "las dos filas quedan cerradas");
+    const props = app.db.prepare("SELECT COUNT(*) AS n FROM propuestas WHERE evento = ?").get(ev.id) as { n: number };
+    assert.equal(props.n, 0);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("agitar: el segundo iPhone que llega tarde a la red, dentro de la espera, empareja con el primero", async () => {
+  const { app, llamar, entrar } = await arrancar({ esperaAgitarMs: 1_500 });
+  try {
+    const [ta, tb] = await Promise.all(["R062", "R063"].map(entrar));
+    const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
+    const t0 = Date.now();
+    const pa = llamar("POST", `/api/eventos/${ev.id}/agitar`, ta, { en: new Date(t0).toISOString() });
+    await esperar(400);
+    const rb = (await llamar("POST", `/api/eventos/${ev.id}/agitar`, tb, { en: new Date(t0 + 2_500).toISOString() })).json;
+    const ra = (await pa).json;
+    assert.ok(ra.otro && rb.otro);
+    assert.equal(ra.propuesta.id, rb.propuesta.id);
+    assert.ok(ra.propuesta.quedada_id, "el agitar crea una quedada para el tap");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("/api/salud: demo solo si el servidor arrancó en demo", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const s = (await llamar("GET", "/api/salud")).json;
+    assert.equal(s.demo, true);
+    assert.equal(typeof s.motor_degradado, "boolean");
+  } finally {
+    await app.cerrar();
+  }
+});

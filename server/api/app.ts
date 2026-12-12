@@ -14,7 +14,8 @@ export type Opciones = {
   ventanaTapMs?: number;     // los dos taps deben llegar en menos de esto
   ventanaAgitarMs?: number;  // dos agitados emparejan si están a ± esto
   esperaAgitarMs?: number;   // cuánto espera un agitado a que llegue otro
-  kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit en la sala
+  kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit (por defecto solo en demo)
+  esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
   motorTimeoutMs?: number;
   ahora?: () => number;
 };
@@ -50,9 +51,12 @@ export async function crearApp(o: Opciones = {}) {
     retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 4000),
     ventanaTap: o.ventanaTapMs ?? 30000,
     ventanaAgitar: o.ventanaAgitarMs ?? 3000,
-    esperaAgitar: o.esperaAgitarMs ?? 3000,
-    kitAgita: o.kitAgita ?? process.env.KIT_AGITA !== "0",
+    esperaAgitar: o.esperaAgitarMs ?? 6000,
+    esperaPropuesta: o.esperaPropuestaMs ?? 6000,
+    kitAgita: false,
   };
+  // Con dos iPhone reales, agitar solo empareja a quien agita: el kit entra solo en demo o con KIT_AGITA=1.
+  cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
   const q = (sql: string) => db.prepare(sql);
 
@@ -259,7 +263,16 @@ export async function crearApp(o: Opciones = {}) {
   }
 
   // ---------- Tap ----------
+  // Cuándo se conectó cada par (también si ya había conexión de un ensayo): el segundo iPhone que
+  // sigue preguntando dentro de la ventana recibe "conectados" aunque su fila de taps ya no exista.
+  const conectadosEn = new Map<string, { en: number; conexion: string }>();
+  const clavePar = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
   function conectar(yo: string, otro: string) {
+    const c = conectarEnBD(yo, otro);
+    conectadosEn.set(clavePar(yo, otro), { en: ahora(), conexion: c.id });
+    return c;
+  }
+  function conectarEnBD(yo: string, otro: string) {
     q("DELETE FROM taps WHERE (de = ? AND a = ?) OR (de = ? AND a = ?)").run(yo, otro, otro, yo);
     const x = q(`SELECT * FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
                  ORDER BY creada DESC LIMIT 1`).get(yo, otro, otro, yo) as Fila | undefined;
@@ -289,6 +302,11 @@ export async function crearApp(o: Opciones = {}) {
     if (con?.startsWith("Q")) otro = otroDe(quedadaDe(con, yo), yo); // sin Multipeer (persona del kit): el id de la quedada
     if (!otro || otro === yo || !usuario(otro)) falla(400, "No sé con quién has hecho tap.");
     const t = ahora();
+    const mem = conectadosEn.get(clavePar(yo, otro));
+    if (mem && t - mem.en < cfg.ventanaTap) {
+      const c = q("SELECT * FROM conexiones WHERE id = ?").get(mem.conexion) as Fila | undefined;
+      if (c) return { estado: "conectados", conexion: verConexion(c, yo) };
+    }
     const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
@@ -330,12 +348,15 @@ export async function crearApp(o: Opciones = {}) {
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
+      // Nadie llegó: se cierra la fila para que un agitado tardío no se empareje con alguien que ya se fue.
+      q("UPDATE agitados SET con = '-' WHERE id = ? AND con IS NULL").run(fila);
     }
-    for (let i = 0; i < 100; i++) { // espera a que el otro lado termine de crear la propuesta
+    const finPropuesta = Date.now() + cfg.esperaPropuesta;
+    while (Date.now() < finPropuesta) { // espera a que el otro lado termine de crear la propuesta
       const f = q("SELECT con, propuesta_id FROM agitados WHERE id = ?").get(fila) as Fila;
-      if (!f.con) return {};
+      if (!f.con || f.con === "-") return {};
       if (f.propuesta_id) return { otro: ficha(f.con, yo), propuesta: verPropuesta(propuestaDe(f.propuesta_id, yo), yo) };
-      await dormir(20);
+      await dormir(50);
     }
     return {};
   }
@@ -343,7 +364,7 @@ export async function crearApp(o: Opciones = {}) {
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
   const rutas: Ruta[] = [
-    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo || motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
+    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
 
     ["POST", /^\/api\/demo\/entrar$/, ({ body }) => {
       const u = usuario(String(body.persona_id ?? ""));
