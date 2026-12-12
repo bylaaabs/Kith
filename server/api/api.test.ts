@@ -1,0 +1,207 @@
+// Pruebas por HTTP contra un servidor de prueba (SQLite en memoria, motor stub).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { AddressInfo } from "node:net";
+import { crearApp, type Opciones } from "./app.ts";
+
+async function arrancar(o: Opciones = {}) {
+  const app = await crearApp({ demo: true, retrasoKitMs: 20, esperaAgitarMs: 300, kitAgita: false, ...o });
+  await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
+  const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  const llamar = async (metodo: string, ruta: string, token?: string, body?: unknown) => {
+    const r = await fetch(base + ruta, {
+      method: metodo,
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: r.status, json: (await r.json()) as any };
+  };
+  const entrar = async (persona_id: string) => (await llamar("POST", "/api/demo/entrar", undefined, { persona_id })).json.token as string;
+  return { app, llamar, entrar };
+}
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const otroDeLaPropuesta = (app: any, pid: string, yo: string) => {
+  const p = app.db.prepare("SELECT a, b FROM propuestas WHERE id = ?").get(pid);
+  return p.a === yo ? p.b : p.a;
+};
+
+test("recorrido completo con dos móviles: propuesta → match → quedada → llegado → tap → red → valoración", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    assert.equal((await llamar("GET", "/api/salud")).json.demo, true);
+    assert.equal((await llamar("GET", "/api/propuestas")).status, 401);
+
+    const ta = await entrar("R007");
+    const { json: sem } = await llamar("GET", "/api/propuestas", ta);
+    assert.ok(sem.propuestas.length > 0 && sem.propuestas.length <= 3);
+    assert.equal(sem.nadie_encaja, false);
+    const p = sem.propuestas[0];
+    assert.equal(p.estado, "pendiente");
+    assert.ok(p.porque_para_ti && p.porque_para_el_otro && p.pregunta);
+    assert.equal(p.otro.nombre, undefined, "la ficha no revela el nombre");
+
+    const idB = otroDeLaPropuesta(app, p.id, "R007");
+    const tb = await entrar(idB); // controlado desde otro móvil: no contesta solo
+    assert.equal((await llamar("POST", `/api/propuestas/${p.id}/responder`, ta, { acepta: true })).json.estado, "aceptada");
+    await esperar(80);
+    const vistaB = (await llamar("GET", "/api/propuestas", tb)).json.propuestas.find((x: any) => x.id === p.id);
+    assert.equal(vistaB.estado, "pendiente");
+    const match = (await llamar("POST", `/api/propuestas/${p.id}/responder`, tb, { acepta: true })).json;
+    assert.equal(match.estado, "match");
+    const qid = match.quedada_id;
+    assert.ok(qid);
+
+    let qa = (await llamar("GET", `/api/quedadas/${qid}`, ta)).json;
+    assert.equal(qa.estado, "eligiendo");
+    assert.ok(qa.locales.length > 0 && qa.locales[0].patrocinado);
+    const hora = "2026-12-12T18:00:00.000Z";
+    qa = (await llamar("POST", `/api/quedadas/${qid}/proponer`, ta, { local_id: qa.locales[0].id, hora })).json;
+    assert.equal(qa.estado, "propuesta");
+    assert.equal(qa.propuesta_por_mi, true);
+    assert.equal((await llamar("POST", `/api/quedadas/${qid}/confirmar`, ta)).status, 409);
+    const qb = (await llamar("POST", `/api/quedadas/${qid}/confirmar`, tb)).json;
+    assert.equal(qb.estado, "confirmada");
+    assert.equal(qb.local.id, qa.locales[0].id);
+    assert.equal(qb.hora, hora);
+
+    qa = (await llamar("POST", `/api/quedadas/${qid}/llegado`, ta, { ni_token: "TOKEN_A" })).json;
+    assert.equal(qa.estado, "llegado");
+    assert.equal(qa.otro_ni_token, undefined);
+    const qb2 = (await llamar("POST", `/api/quedadas/${qid}/llegado`, tb, { ni_token: "TOKEN_B" })).json;
+    assert.equal(qb2.otro_ni_token, "TOKEN_A");
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, ta)).json.otro_ni_token, "TOKEN_B");
+
+    assert.equal((await llamar("POST", "/api/tap", ta, { con: idB })).json.estado, "esperando");
+    const tapB = (await llamar("POST", "/api/tap", tb, { con: "R007" })).json;
+    assert.equal(tapB.estado, "conectados");
+    assert.equal(tapB.conexion.otra.id, "R007");
+    assert.ok(tapB.conexion.otra.nombre);
+    assert.equal(tapB.conexion.origen, "quedada");
+    assert.equal((await llamar("POST", "/api/tap", ta, { con: idB })).json.estado, "conectados", "el primero se entera al repetir");
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, ta)).json.estado, "conectados");
+
+    const red = (await llamar("GET", "/api/red", ta)).json;
+    assert.equal(red.length, 1);
+    assert.equal(red[0].otra.id, idB);
+    const val = (await llamar("POST", `/api/conexiones/${red[0].id}/valoracion`, ta, { servido: true })).json;
+    assert.equal(val.servido, true);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("un solo móvil: la persona del kit acepta, propone sitio, llega y hace tap sola", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R010");
+    const p = (await llamar("GET", "/api/propuestas", t)).json.propuestas[0];
+    assert.equal((await llamar("POST", `/api/propuestas/${p.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
+    await esperar(150);
+    const vista = (await llamar("GET", "/api/propuestas", t)).json.propuestas.find((x: any) => x.id === p.id);
+    assert.equal(vista.estado, "match");
+    let qd = (await llamar("GET", `/api/quedadas/${vista.quedada_id}`, t)).json;
+    assert.equal(qd.estado, "propuesta");
+    assert.equal(qd.propuesta_por_mi, false);
+    assert.ok(qd.local && qd.hora);
+    assert.equal((await llamar("POST", `/api/quedadas/${qd.id}/confirmar`, t)).json.estado, "confirmada");
+    await llamar("POST", `/api/quedadas/${qd.id}/llegado`, t, {});
+    await esperar(80);
+    qd = (await llamar("GET", `/api/quedadas/${qd.id}`, t)).json;
+    assert.equal(qd.otro_llegado, true);
+    const tap = (await llamar("POST", "/api/tap", t, { con: qd.id })).json;
+    assert.equal(tap.estado, "conectados");
+    assert.equal((await llamar("GET", "/api/red", t)).json.length, 1);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("el tap caduca si el otro tarda más de 30 s", async () => {
+  let reloj = Date.parse("2026-12-12T12:00:00Z");
+  const { app, llamar, entrar } = await arrancar({ ahora: () => reloj });
+  try {
+    const ta = await entrar("R020"), tb = await entrar("R021");
+    assert.equal((await llamar("POST", "/api/tap", ta, { con: "R021" })).json.estado, "esperando");
+    reloj += 31_000;
+    assert.equal((await llamar("POST", "/api/tap", tb, { con: "R020" })).json.estado, "esperando");
+    reloj += 10_000;
+    const r = (await llamar("POST", "/api/tap", ta, { con: "R021" })).json;
+    assert.equal(r.estado, "conectados");
+    assert.equal(r.conexion.origen, "evento"); // los dos sembrados en el evento de hoy
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const [ta, tb, tc, td] = await Promise.all(["R050", "R051", "R052", "R053"].map(entrar));
+    const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
+    assert.equal(ev.nombre, "Hackathon Claude × Nova");
+    assert.deepEqual((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json, { ok: true });
+
+    const t0 = Date.now();
+    const [ra, rb] = await Promise.all([
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, ta, { en: new Date(t0).toISOString() }),
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, tb, { en: new Date(t0 + 2500).toISOString() }),
+    ]);
+    assert.ok(ra.json.otro && rb.json.otro);
+    assert.equal(ra.json.propuesta.id, rb.json.propuesta.id);
+    assert.equal(ra.json.propuesta.estado, "match");
+
+    const [rc, rd] = await Promise.all([
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, tc, { en: new Date(t0 + 60_000).toISOString() }),
+      llamar("POST", `/api/eventos/${ev.id}/agitar`, td, { en: new Date(t0 + 64_000).toISOString() }),
+    ]);
+    assert.deepEqual(rc.json, {});
+    assert.deepEqual(rd.json, {});
+
+    const sala = (await llamar("GET", `/api/eventos/${ev.id}/sala`, tc)).json;
+    assert.ok(Array.isArray(sala.propuestas));
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("locales: patrocinados con más puja primero y nunca fuera de la distancia máxima", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar("R007");
+    const ls = (await llamar("GET", "/api/locales", t)).json;
+    assert.ok(ls.length > 0);
+    assert.ok(!ls.some((l: any) => l.id === "L010"), "el lejano no sale aunque puje más");
+    const pat = ls.filter((l: any) => l.patrocinado);
+    assert.deepEqual(ls.slice(0, pat.length), pat, "patrocinados delante");
+    assert.equal(pat[0].id, "L001");
+    assert.ok(ls.every((l: any) => l.minutos_a > 0 && l.minutos_b > 0));
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("modo dos iPhone: /api/demo/pareja crea una propuesta mutua y alta + entrevista guardan el perfil", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const alta = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-1", nombre: "Ana" })).json;
+    assert.match(alta.usuario.id, /^U/);
+    let r: any = { json: { terminado: false } };
+    const historial: any[] = [];
+    for (const resp of ["socios técnicos para mi startup", "producto y fundraising", "directo y con contexto"]) {
+      r = await llamar("POST", "/api/entrevista/turno", alta.token, { historial });
+      historial.push({ quien: "agente", texto: r.json.pregunta }, { quien: "yo", texto: resp });
+    }
+    r = await llamar("POST", "/api/entrevista/turno", alta.token, { historial });
+    assert.equal(r.json.terminado, true);
+    assert.deepEqual(r.json.usuario.busca, ["socios técnicos para mi startup"]);
+    assert.equal(r.json.usuario.regla, "directo y con contexto");
+
+    const tb = await entrar("R030");
+    const par = (await llamar("POST", "/api/demo/pareja", undefined, { a: alta.usuario.id, b: "R030", match: true })).json;
+    assert.ok(par.propuesta_id && par.quedada_id);
+    const qs = (await llamar("GET", "/api/quedadas", tb)).json;
+    assert.equal(qs[0].id, par.quedada_id);
+  } finally {
+    await app.cerrar();
+  }
+});
