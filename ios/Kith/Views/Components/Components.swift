@@ -81,17 +81,23 @@ struct Pill: View {
     }
 }
 
-/// Lockup de marca: "Kith" con "by Nova" pequeño.
+/// Lockup de marca: el logo de Kith (vector del kit, #57) con "by Nova" pequeño. La gota de la i va en azul.
 struct KithWordmark: View {
     var tinta: Color = Theme.textPrimary
+    var alto: CGFloat = 30
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(Theme.appName)
-                .font(.kithDisplay(26, .heavy, relativeTo: .title2))
+        HStack(alignment: .bottom, spacing: 8) {
+            ZStack {
+                KithArtwork(mark: .wordmark).fill(tinta)
+                KithArtwork(mark: .drop).fill(
+                    LinearGradient(colors: [Theme.accent, tinta], startPoint: .top, endPoint: .bottom))
+            }
+            .frame(width: alto * 976 / 383, height: alto)
             Text("by Nova")
                 .font(.kithTexto(12, .medium, relativeTo: .caption))
                 .opacity(0.75)
+                .padding(.bottom, alto * 0.06)
         }
         .foregroundStyle(tinta)
         .accessibilityElement(children: .combine)

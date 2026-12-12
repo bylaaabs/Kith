@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Poso, la taza vista desde arriba (`k-poso` de marca.html): plato y taza en trazo noche, taza blanca, café noche y cara azul.
+/// Sello de Kith (antes Poso, la taza): disco blanco con filo noche y el símbolo de las dos gotas del kit (#57).
+/// Mantiene la API (`size`, `cafe`): con `cafe` el símbolo crece desde el centro, como antes el café.
 struct PosoView: View {
     var size: CGFloat = 120
     var cafe: CGFloat = 1
@@ -8,42 +9,15 @@ struct PosoView: View {
     var body: some View {
         let k = size / 120
         ZStack {
+            Circle().fill(Color.white).frame(width: 110 * k, height: 110 * k)
             Circle().stroke(Theme.noche, lineWidth: 5 * k).frame(width: 110 * k, height: 110 * k)
-            Capsule().fill(Theme.noche).frame(width: 18 * k, height: 12 * k).offset(x: 39 * k)
-            Circle().fill(Color.white).frame(width: 72 * k, height: 72 * k)
-            Circle().stroke(Theme.noche, lineWidth: 6 * k).frame(width: 72 * k, height: 72 * k)
-            Circle().fill(Theme.noche).frame(width: 54 * k, height: 54 * k).scaleEffect(max(cafe, 0.001))
-            Brillo().stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 3 * k, lineCap: .round))
-                .frame(width: size, height: size)
+            KithArtwork(mark: .symbol)
+                .fill(LinearGradient(colors: [Theme.accent, Theme.noche], startPoint: .topTrailing, endPoint: .bottomLeading))
+                .frame(width: 62 * k, height: 66 * k)
                 .scaleEffect(max(cafe, 0.001))
-                .opacity(cafe)
-            Cara().stroke(Theme.azul, style: StrokeStyle(lineWidth: 4 * k, lineCap: .round)).frame(width: size, height: size)
-                .opacity(cafe)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
-    }
-
-    nonisolated private struct Cara: Shape {
-        func path(in rect: CGRect) -> Path {
-            let k = rect.width / 120
-            var p = Path()
-            p.move(to: CGPoint(x: 51 * k, y: 53 * k)); p.addLine(to: CGPoint(x: 51 * k, y: 57 * k))
-            p.move(to: CGPoint(x: 69 * k, y: 53 * k)); p.addLine(to: CGPoint(x: 69 * k, y: 57 * k))
-            p.move(to: CGPoint(x: 51 * k, y: 65 * k))
-            p.addCurve(to: CGPoint(x: 69 * k, y: 65 * k), control1: CGPoint(x: 56 * k, y: 70 * k), control2: CGPoint(x: 64 * k, y: 70 * k))
-            return p
-        }
-    }
-
-    nonisolated private struct Brillo: Shape {
-        func path(in rect: CGRect) -> Path {
-            let k = rect.width / 120
-            var p = Path()
-            p.addArc(center: CGPoint(x: 60 * k, y: 60 * k), radius: 19 * k,
-                     startAngle: .degrees(-155), endAngle: .degrees(-105), clockwise: false)
-            return p
-        }
     }
 }
 
@@ -96,11 +70,11 @@ struct SobreView<Carta: View>: View, Animatable {
         RoundedRectangle(cornerRadius: 20).fill(Color.white)
             .frame(width: ancho, height: alto)
             .overlay(alignment: .bottom) {
-                KithLogoForma()
-                    .stroke(Theme.noche, style: StrokeStyle(lineWidth: 16 * ancho * 0.3 / 198, lineCap: .round, lineJoin: .round))
-                    .overlay(KithLogoPunto().fill(Theme.noche))
-                    .overlay(KithLogoTaza().stroke(Theme.noche, style: StrokeStyle(lineWidth: 3.5 * ancho * 0.3 / 198, lineCap: .round)))
-                    .frame(width: ancho * 0.3, height: ancho * 0.3 * 94 / 198)
+                ZStack {
+                    KithArtwork(mark: .wordmark).fill(Theme.noche)
+                    KithArtwork(mark: .drop).fill(LinearGradient(colors: [Theme.accent, Theme.noche], startPoint: .top, endPoint: .bottom))
+                }
+                    .frame(width: ancho * 0.3, height: ancho * 0.3 * 383 / 976)
                     .padding(.bottom, ancho * 0.09)
                     .opacity(detalle)
                     .accessibilityHidden(true)
