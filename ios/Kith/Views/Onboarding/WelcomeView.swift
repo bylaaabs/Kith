@@ -8,10 +8,22 @@ struct WelcomeView: View {
     @State private var inicio = Date()
     @State private var apertura: Date?
     @State private var pista = false
+    // Entrada desde la Dynamic Island: la isla crece, la carta sale de dentro y baja a su sitio.
+    @State private var aparecer: CGFloat = 0
+    @State private var islaGrande = false
+    @State private var golpeIsla = 0
+    /// Margen superior real del dispositivo (sin la cabecera del logo): dice si hay isla y dónde está.
+    @State private var arribaReal: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
             let ancho = max(1, min(350, geo.size.width * 0.81, geo.size.height * 0.87))
+            let tieneIsla = arribaReal >= 54 && !reducir
+            let islaY = max(8, arribaReal - 48)
+            // Distancia (en coordenadas de esta vista) desde el borde superior de la carta en su sitio hasta la isla.
+            let origen = geo.frame(in: .global).minY
+            let centroY = geo.size.height / 2 - geo.size.height * 0.035
+            let desdeIsla = (islaY - origen) - (centroY - ancho * 0.645 / 2)
             ZStack {
                 FondoKith(fondo: .bienvenida)
                 Button(action: abrir) {
@@ -32,10 +44,38 @@ struct WelcomeView: View {
                 .accessibilityHint("Empieza la primera pregunta")
                 .accessibilityIdentifier("bienvenida.abrir")
                 .offset(y: -geo.size.height * 0.035)
+                .scaleEffect(tieneIsla ? 0.2 + 0.8 * aparecer : 1, anchor: .top)
+                .offset(y: tieneIsla ? (1 - aparecer) * desdeIsla : 0)
+                .opacity(tieneIsla ? min(1, Double(aparecer) * 4) : 1)
+                .disabled(tieneIsla && aparecer < 1)
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .task { await entrarDesdeIsla() }
         }
         .safeAreaInset(edge: .top, spacing: 0) { KithWordmark(tinta: .white, alto: 46).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin).padding(.vertical, 8) }
+        // Mide el margen real del dispositivo: aquí fuera la cabecera del logo ya no cuenta.
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { medir(Self.margenVentana()) }
+                    .onChange(of: g.size) { _, _ in medir(Self.margenVentana()) }
+            }
+        }
+        .overlay(alignment: .top) {
+            // Cápsula negra exacta sobre la isla (126×37), en coordenadas de pantalla: crece mientras sale la carta.
+            GeometryReader { g in
+                let arriba = arribaReal
+                if arriba >= 54 && !reducir {
+                    Capsule().fill(Color.black)
+                        .frame(width: 126, height: 37)
+                        .scaleEffect(islaGrande ? 1.3 : 1, anchor: .top)
+                        .position(x: g.size.width / 2, y: max(8, arriba - 48) + 37 / 2)
+                }
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .preferredColorScheme(.light)
         .transition(.opacity)
         .task(id: escena == .active && apertura == nil) {
@@ -58,6 +98,37 @@ struct WelcomeView: View {
             app.paso = .alta
         }
         .sensoryFeedback(Haptics.golpeSuave, trigger: apertura) { _, nuevo in nuevo != nil }
+        .sensoryFeedback(Haptics.golpeMedio, trigger: golpeIsla)
+    }
+
+    /// Margen superior de la ventana (isla o notch), sin las cabeceras de SwiftUI.
+    private static func margenVentana() -> CGFloat {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
+    }
+
+    /// Solo vale la primera medida real (mayor que 0): la de antes de colocar la vista llega a 0.
+    private func medir(_ arriba: CGFloat) {
+        if arribaReal == 0, arriba > 0 { arribaReal = arriba }
+    }
+
+    /// La isla se agranda, la carta sale de dentro con muelle y la isla vuelve a su tamaño.
+    private func entrarDesdeIsla() async {
+        guard aparecer == 0 else { return }
+        // La ventana tarda unos fotogramas en existir: se pregunta hasta tener el margen real.
+        for _ in 0..<40 where arribaReal == 0 {
+            medir(Self.margenVentana())
+            if arribaReal == 0 { try? await Task.sleep(for: .milliseconds(50)) }
+        }
+        guard arribaReal >= 54, !reducir else { aparecer = 1; return }
+        // Espera a que la pantalla esté de verdad a la vista (el arranque tapa los primeros fotogramas).
+        try? await Task.sleep(for: .milliseconds(700))
+        withAnimation(.spring(duration: 0.55, bounce: 0.3)) { islaGrande = true }
+        golpeIsla += 1
+        try? await Task.sleep(for: .milliseconds(450))
+        withAnimation(.spring(duration: 1.4, bounce: 0.2)) { aparecer = 1 }
+        try? await Task.sleep(for: .milliseconds(1000))
+        golpeIsla += 1
+        withAnimation(.spring(duration: 0.5, bounce: 0.2)) { islaGrande = false }
     }
 
     private func abrir() {

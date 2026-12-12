@@ -40,7 +40,6 @@ struct AltaView: View {
     var body: some View {
         ZStack {
             FondoKith(fondo: .bienvenida)
-                .overlay(Theme.azul700.opacity(0.74).ignoresSafeArea())
             if enviando {
                 EnvioView(modelo: modelo) { paso in
                     // Error del servidor en busca u ofrece: se vuelve a ese paso con el mensaje.

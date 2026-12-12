@@ -227,8 +227,8 @@ struct PasoCarta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             TituloPaso(
-                titulo: fuera ? "Esta es tu carta." : "Abre tu carta.",
-                detalle: fuera ? "Se firma con Apple y sale hacia quien pueda ayudarte." : "Toca el sello.")
+                titulo: "Esta es tu carta.",
+                detalle: "Fírmala y sale hacia quien pueda ayudarte.")
                 .id(fuera)
                 .transition(.opacity)
             ZStack(alignment: .top) {
@@ -255,9 +255,16 @@ struct PasoCarta: View {
         .sensoryFeedback(Haptics.sello, trigger: golpeSello)
         .sensoryFeedback(Haptics.golpeMedio, trigger: golpeSale)
         .onAppear {
-            fuera = modelo.cartaAbierta
-            guard !fuera, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { latido = true }
+            // Sin paso de "abre tu carta": la carta llega ya escrita con tus respuestas, lista para firmar y enviar.
+            guard !modelo.cartaAbierta else { fuera = true; return }
+            if reduceMotion { fuera = true; modelo.cartaAbierta = true; return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                golpeSale += 1
+                withAnimation(.spring(duration: 0.6, bounce: 0.25)) { fuera = true }
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation(.smooth(duration: 0.3)) { modelo.cartaAbierta = true }
+            }
         }
     }
 
