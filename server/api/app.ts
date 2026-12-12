@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { abrirDB, type DB } from "./db.ts";
 import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
+import { aportes, aPorcentaje, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
 
 export type Opciones = {
@@ -28,6 +29,7 @@ const falla = (codigo: number, mensaje: string): never => { throw new ErrorHttp(
 
 export const VERSION = "1";
 const POR_SEMANA = 3;
+const RADIO_EVENTO_M = 250;
 
 export function semanaISO(ms: number): string {
   const d = new Date(ms);
@@ -108,14 +110,26 @@ export async function crearApp(o: Opciones = {}) {
   }
   const otroDe = (fila: Fila, yo: string) => (fila.a === yo ? fila.b : fila.a);
 
+  function etiquetasDe(id: string): Etiquetado {
+    const ya = etiquetasEnCache(id);
+    if (ya) return ya;
+    const u = usuario(id);
+    return etiquetarTexto(json(u?.busca), json(u?.ofrece));
+  }
+
   function verPropuesta(p: Fila, yo: string) {
     const soyA = p.a === yo;
+    const otro = otroDe(p, yo);
+    const paraTi = soyA ? p.encaje_a : p.encaje_b, paraOtro = soyA ? p.encaje_b : p.encaje_a;
     const mia = soyA ? p.resp_a : p.resp_b;
     const estado = p.quedada_id ? "match" : mia === 0 ? "pasada" : p.semana !== semanaISO(ahora()) ? "caducada" : mia === 1 ? "aceptada" : "pendiente";
     return {
-      id: p.id, otro: ficha(otroDe(p, yo), yo),
+      id: p.id, otro: ficha(otro, yo),
       porque_para_ti: soyA ? p.porque_a : p.porque_b, porque_para_el_otro: soyA ? p.porque_b : p.porque_a,
       pregunta: p.pregunta, citas: json(p.citas), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
+      ...(paraTi !== null && paraTi !== undefined ? { encaje_para_ti: paraTi } : {}),
+      ...(paraOtro !== null && paraOtro !== undefined ? { encaje_para_el_otro: paraOtro } : {}),
+      ...aportes(etiquetasDe(yo), etiquetasDe(otro)),
     };
   }
 
@@ -162,10 +176,13 @@ export async function crearApp(o: Opciones = {}) {
   // ---------- Propuestas ----------
   function insertarPropuesta(pm: PropuestaMotor, extra: { evento?: string; resp?: number } = {}) {
     const id = nuevoId("P");
-    q(`INSERT INTO propuestas (id, a, b, semana, evento, puntuacion, porque_a, porque_b, pregunta, citas, verificada, resp_a, resp_b, creada)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    // Sin puntuaciones (par improvisado en un evento): no inventamos encaje.
+    const enc = (x: number) => (pm.puntuacion_a || pm.puntuacion_b ? aPorcentaje(x, pm.fuente) ?? null : null);
+    q(`INSERT INTO propuestas (id, a, b, semana, evento, puntuacion, porque_a, porque_b, pregunta, citas, verificada, resp_a, resp_b, creada, encaje_a, encaje_b)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(id, pm.a, pm.b, semanaISO(ahora()), extra.evento ?? null, pm.puntuacion ?? 0, pm.porque_para_a, pm.porque_para_b,
-        pm.pregunta, JSON.stringify(pm.citas ?? []), pm.verificada === false ? 0 : 1, extra.resp ?? null, extra.resp ?? null, ahora());
+        pm.pregunta, JSON.stringify(pm.citas ?? []), pm.verificada === false ? 0 : 1, extra.resp ?? null, extra.resp ?? null, ahora(),
+        enc(pm.puntuacion_a), enc(pm.puntuacion_b));
     return id;
   }
   // Normaliza: la propuesta siempre desde "yo" (a = yo).
@@ -454,7 +471,7 @@ export async function crearApp(o: Opciones = {}) {
       const e = q("SELECT * FROM eventos WHERE actual = 1 LIMIT 1").get() as Fila | undefined;
       if (!e) return null;
       const n = (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(e.id) as Fila).n;
-      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n };
+      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n, lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M };
     }],
 
     ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, params }) => {

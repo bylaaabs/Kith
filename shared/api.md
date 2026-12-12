@@ -29,6 +29,10 @@ type Propuesta = {
   estado: "pendiente" | "aceptada" | "pasada" | "match" | "caducada"
   quedada_id?: string                 // cuando estado = "match"
   semana: string                      // "2026-W50"
+  encaje_para_ti?: number             // 0-100: cuánto te aporta esta persona (puntuacion_a del motor, escalada)
+  encaje_para_el_otro?: number        // 0-100: cuánto le aportas tú
+  te_aporta?: string[]                // 2-3 etiquetas cortas (≤3 palabras), p. ej. ["Mentoría", "Producto"]
+  le_aportas?: string[]               // ídem, lo que tú le das
 }
 type Local = { id: string, nombre: string, barrio: string, minutos_a: number, minutos_b: number,
                patrocinado: boolean, oferta?: string, foto_url?: string, lat: number, lon: number }
@@ -69,7 +73,7 @@ type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ci
 | `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (demo con un solo iPhone, el otro es del kit) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s |
 | `GET /api/red` | | `Conexion[]` |
 | `POST /api/conexiones/:id/valoracion` | `{ servido: boolean }` | `Conexion` |
-| `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes }` o `null` |
+| `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes, lat, lon, radio_m }` o `null` (geocerca del evento: centro y radio en metros) |
 | `POST /api/eventos/:id/checkin` | | `{ ok }` |
 | `GET /api/eventos/:id/sala` | | `{ propuestas: Propuesta[] }` (quién te conviene en la sala, a ciegas) |
 | `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s |

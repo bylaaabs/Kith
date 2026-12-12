@@ -7,6 +7,7 @@ export type Cita = { campo: string; texto: string };
 export type PropuestaMotor = {
   a: string; b: string; puntuacion: number; puntuacion_a: number; puntuacion_b: number;
   porque_para_a: string; porque_para_b: string; pregunta: string; citas: Cita[]; verificada: boolean;
+  fuente?: "claude" | "plantilla" | "stub";
 };
 export type Senal = { de: string; a: string; tipo: "acepta" | "pasa" | "tap" | "servido" | "no_servido" };
 export type Turno = { quien: "agente" | "yo"; texto: string };
@@ -82,7 +83,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
         return {
           a: id, b: b.id, puntuacion: Math.min(pa, pb) + (pa + pb) / 10, puntuacion_a: pa, puntuacion_b: pb,
           porque_para_a: porque(c.pistas, b), porque_para_b: porque(vuelta?.pistas ?? [], quien),
-          pregunta: pregunta(quien, b), citas, verificada: true,
+          pregunta: pregunta(quien, b), citas, verificada: true, fuente: "stub" as const,
         };
       });
   }

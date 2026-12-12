@@ -34,6 +34,11 @@ test("recorrido completo con dos móviles: propuesta → match → quedada → l
     const ta = await entrar("R007");
     const { json: sem } = await llamar("GET", "/api/propuestas", ta);
     assert.ok(sem.propuestas.length > 0 && sem.propuestas.length <= 3);
+    for (const x of sem.propuestas) {
+      for (const n of [x.encaje_para_ti, x.encaje_para_el_otro]) assert.ok(Number.isInteger(n) && n >= 0 && n <= 100, `encaje ${n}`);
+      for (const l of [...x.te_aporta, ...x.le_aportas]) assert.ok(l.split(" ").length <= 3, `etiqueta larga: ${l}`);
+      assert.ok(x.te_aporta.length >= 1 && x.te_aporta.length <= 3 && x.le_aportas.length <= 3);
+    }
     assert.equal(sem.nadie_encaja, false);
     const p = sem.propuestas[0];
     assert.equal(p.estado, "pendiente");
@@ -139,6 +144,7 @@ test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
     const [ta, tb, tc, td] = await Promise.all(["R050", "R051", "R052", "R053"].map(entrar));
     const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
     assert.equal(ev.nombre, "Hackathon Claude × Nova");
+    assert.ok(Math.abs(ev.lat - 40.459) < 0.01 && Math.abs(ev.lon + 3.7) < 0.01 && ev.radio_m === 250);
     assert.deepEqual((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json, { ok: true });
 
     const t0 = Date.now();
@@ -204,4 +210,15 @@ test("modo dos iPhone: /api/demo/pareja crea una propuesta mutua y alta + entrev
   } finally {
     await app.cerrar();
   }
+});
+
+test("aportes: cruza lo que busca uno con lo que ofrece el otro y escala el encaje a 0-100", async () => {
+  const { aportes, aPorcentaje } = await import("./aportes.ts");
+  const yo = { busca: [{ etiqueta: "mentoria", prioridad: 3 }, { etiqueta: "dom_producto", prioridad: 2 }], ofrece: [{ etiqueta: "dom_diseno" }] };
+  const otro = { busca: [{ etiqueta: "dom_diseno", prioridad: 3 }], ofrece: [{ etiqueta: "dom_producto" }, { etiqueta: "mentoria" }, { etiqueta: "dom_logistica" }] };
+  assert.deepEqual(aportes(yo, otro), { te_aporta: ["Mentoría", "Producto"], le_aportas: ["Diseño y UX"] });
+  assert.equal(aPorcentaje(0.8), 80);
+  assert.equal(aPorcentaje(5, "claude"), 100);
+  assert.equal(aPorcentaje(3, "claude"), 50);
+  assert.ok(aPorcentaje(0, "stub") === 0 && aPorcentaje(10, "stub")! > 80);
 });

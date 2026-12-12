@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS propuestas (
   id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, semana TEXT NOT NULL, evento TEXT,
   puntuacion REAL NOT NULL DEFAULT 0, porque_a TEXT NOT NULL, porque_b TEXT NOT NULL, pregunta TEXT NOT NULL,
   citas TEXT NOT NULL DEFAULT '[]', verificada INTEGER NOT NULL DEFAULT 1,
-  resp_a INTEGER, resp_b INTEGER, quedada_id TEXT, creada INTEGER NOT NULL
+  resp_a INTEGER, resp_b INTEGER, quedada_id TEXT, creada INTEGER NOT NULL,
+  encaje_a INTEGER, encaje_b INTEGER
 );
 CREATE TABLE IF NOT EXISTS quedadas (
   id TEXT PRIMARY KEY, propuesta_id TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL,
@@ -48,6 +49,10 @@ export function abrirDB(ruta: string): DB {
   const db = new DatabaseSync(ruta);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = OFF;");
   db.exec(ESQUEMA);
+  // BD de antes de los encajes: añade las columnas.
+  for (const c of ["encaje_a", "encaje_b"]) {
+    try { db.exec(`ALTER TABLE propuestas ADD COLUMN ${c} INTEGER`); } catch { /* ya existe */ }
+  }
   sembrar(db);
   return db;
 }
