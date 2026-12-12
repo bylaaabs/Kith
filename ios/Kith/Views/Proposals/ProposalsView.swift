@@ -51,7 +51,7 @@ struct ProposalsView: View {
             .foregroundStyle(Theme.noche)
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
-            .toolbar(.hidden, for: .navigationBar)
+            .barraKith()
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }

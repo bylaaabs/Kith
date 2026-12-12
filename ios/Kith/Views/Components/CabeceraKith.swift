@@ -1,31 +1,32 @@
 import SwiftUI
 
-/// Logo de Kith blanco, arriba a la izquierda y fijo: no se mueve al hacer scroll.
-/// Se pone en la raíz de cada pestaña con `.cabeceraKith()`.
-struct CabeceraKith: ViewModifier {
+/// Barra de navegación de Kith: el logo blanco va en la propia navigation bar, a la izquierda (ToolbarItem .topBarLeading).
+/// Es la barra del sistema: se queda arriba al hacer scroll y, en iOS 26, el contenido se difumina bajo ella (scroll edge effect).
+/// Se aplica dentro del NavigationStack, a la vista raíz de cada pestaña, con `.barraKith()`.
+struct BarraKith: ViewModifier {
     var alMantener: (() -> Void)?
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                KithWordmark(tinta: .white, alto: 28)
-                    .contentShape(.rect)
-                    .onLongPressGesture(minimumDuration: 0.8) { alMantener?() }
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
+        content
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar {
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .topBarLeading) { logo }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { logo }
+                }
             }
-            .padding(.horizontal, Theme.margin)
-            .padding(.top, 4).padding(.bottom, 8)
-            .background {
-                // Velo azul que se funde: el contenido pasa por debajo sin chocar con el logo.
-                LinearGradient(colors: [Theme.azul, Theme.azul.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
-            }
-        }
+    }
+
+    private var logo: some View {
+        KithWordmark(tinta: .white, alto: 26)
+            .contentShape(.rect)
+            .onLongPressGesture(minimumDuration: 0.8) { alMantener?() }
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
 extension View {
-    func cabeceraKith(alMantener: (() -> Void)? = nil) -> some View { modifier(CabeceraKith(alMantener: alMantener)) }
+    func barraKith(alMantener: (() -> Void)? = nil) -> some View { modifier(BarraKith(alMantener: alMantener)) }
 }
