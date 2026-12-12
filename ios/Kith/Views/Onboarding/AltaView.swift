@@ -125,8 +125,11 @@ struct AltaView: View {
         }
     }
 
+    /// La barra va centrada en la pantalla aunque no haya botón de volver: el botón flota a la izquierda.
     private var cabecera: some View {
-        HStack(spacing: 14) {
+        ZStack(alignment: .leading) {
+            ProgresoFino(llenos: modelo.segmentosLlenos, total: AltaModel.segmentos)
+                .padding(.horizontal, Theme.minTouch + 6)
             Button {
                 cerrarTeclado()
                 Task { await moverse(adelante: false) }
@@ -138,8 +141,8 @@ struct AltaView: View {
             .opacity(modelo.indice > 0 ? 1 : 0)
             .disabled(modelo.indice == 0 || trabajando)
             .accessibilityLabel("Volver al paso anterior")
-            ProgresoFino(llenos: modelo.segmentosLlenos, total: AltaModel.segmentos)
         }
+        .frame(height: Theme.minTouch)
         .foregroundStyle(Color.white)
     }
 
@@ -151,9 +154,9 @@ struct AltaView: View {
             case .nombre: PasoNombre(modelo: modelo)
             case .carta: PasoCarta(modelo: modelo)
             case .rol: PasoRol(modelo: modelo, listo: { pasarSolo(en: 380) })
-            case .busca: PasoOpciones(modelo: modelo, paso: .busca, tocado: { pasarSolo(en: 1100) }, escribiendo: { autoPaso?.cancel() })
+            case .busca: PasoOpciones(modelo: modelo, paso: .busca)
             case .area: PasoArea(modelo: modelo, listo: { pasarSolo(en: 380) })
-            case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece, tocado: { pasarSolo(en: 1100) }, escribiendo: { autoPaso?.cancel() })
+            case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece)
             case .regla: PasoRegla(modelo: modelo, listo: { pasarSolo(en: 380) })
             }
             if let error = modelo.errorPaso[modelo.paso] {
@@ -162,6 +165,11 @@ struct AltaView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Theme.noche.opacity(0.55), in: .capsule)
+            }
+            // Varias opciones: no pasa sola. El botón va pegado a los chips, donde ya está el dedo.
+            if esMultiple {
+                botonSeguir.padding(.top, 10)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,7 +190,7 @@ struct AltaView: View {
             } else if modelo.paso == .carta {
                 botonSeguir.modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
             } else {
-                botonSeguir
+                if necesitaBotonAbajo { botonSeguir }
                 if modelo.paso == .regla {
                     Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
                         .font(.kith(.subheadline, .semibold))
@@ -192,17 +200,33 @@ struct AltaView: View {
             }
         }
         .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
-        .background(LinearGradient(colors: [Theme.azul.opacity(0), Theme.azul.opacity(0.90)], startPoint: .top, endPoint: .bottom))
+
     }
+
+    /// Busca y ofrece admiten hasta 3: son los únicos pasos con botón y no pasan solos.
+    private var esMultiple: Bool { modelo.paso == .busca || modelo.paso == .ofrece }
+
+    /// En los pasos de una sola opción el toque ya pasa: el botón solo sale si se escribe a mano ("Otro") o con VoiceOver.
+    private var necesitaBotonAbajo: Bool {
+        switch modelo.paso {
+        case .busca, .ofrece: false
+        case .rol: voiceOver || escritoAMano(modelo.rolLimpio, OpcionesAlta.roles) || escritoAMano(modelo.ciudadLimpia, OpcionesAlta.ciudades)
+        case .area: voiceOver || escritoAMano(modelo.areaLimpia, OpcionesAlta.areas.map(\.frase))
+        case .regla: voiceOver
+        case .carta, .nombre: true
+        }
+    }
+
+    private func escritoAMano(_ texto: String, _ opciones: [String]) -> Bool { !texto.isEmpty && !opciones.contains(texto) }
 
     private var botonSeguir: some View {
         Button {
             cerrarTeclado()
             Task { await seguir() }
         } label: {
-            if trabajando { ProgressView().tint(.white) } else { Text(textoBoton) }
+            if trabajando { ProgressView().tint(Theme.noche) } else { Text(textoBoton) }
         }
-        .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+        .buttonStyle(BotonBlancoKith())
         .disabled(!modelo.puedeSeguir || trabajando)
         .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
     }

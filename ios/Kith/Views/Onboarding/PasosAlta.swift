@@ -150,8 +150,8 @@ struct PasoOpciones: View {
     var body: some View {
         TituloPaso(
             titulo: esBusca ? "¿Qué buscas ahora?" : "¿En qué te piden consejo?",
-            detalle: esBusca ? "Toca hasta 3. Seguimos solos en cuanto pares."
-                             : "Toca hasta 3. Es lo que puedes aportar en la mesa.")
+            detalle: esBusca ? "Elige hasta 3 y sigue."
+                             : "Elige hasta 3. Es lo que puedes aportar en la mesa.")
         FlujoChips {
             ForEach(opciones) { o in
                 ChipAlta(texto: o.texto, elegido: elegidas.contains(o)) { modelo.alternar(o, en: paso); tocado() }
