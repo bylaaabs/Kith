@@ -76,7 +76,8 @@ export function montarPresentaciones(d: Deps) {
         ...(aceptada ? { otra: sinPuesto(p.presentado), ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}) } : {}),
       };
     }
-    return { ...base, papel: "te_presentan", estado: p.estado, otra: sinPuesto(p.a_quien), ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}) };
+    // Carla no tiene ese café en su red: necesita saber quién la presenta (Ana, que sí está en su red).
+    return { ...base, papel: "te_presentan", estado: p.estado, otra: sinPuesto(p.a_quien), presenta: sinPuesto(p.presenta), ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}) };
   }
 
   // Carla no sabe que existe hasta que Ana presenta; quien no está en la presentación tampoco.
