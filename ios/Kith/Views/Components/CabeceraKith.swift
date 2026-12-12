@@ -1,20 +1,35 @@
 import SwiftUI
 
-/// Barra de navegación de Kith: el logo blanco va en la propia navigation bar, a la izquierda (ToolbarItem .topBarLeading).
-/// Es la barra del sistema: se queda arriba al hacer scroll y, en iOS 26, el contenido se difumina bajo ella (scroll edge effect).
+/// Barra de navegación de Kith: logo blanco a la izquierda y un botón redondo a la derecha, en la navigation bar del sistema.
+/// Sin fondo sólido: debajo va un degradado azul que se funde, como antes, y el contenido pasa por debajo al hacer scroll.
 /// Se aplica dentro del NavigationStack, a la vista raíz de cada pestaña, con `.barraKith()`.
 struct BarraKith: ViewModifier {
+    @Environment(AppModel.self) private var app
     var alMantener: (() -> Void)?
+    /// En Yo, el botón de la derecha abre Ajustes; en el resto, lleva a Yo.
+    var ajustes: (() -> Void)?
 
     func body(content: Content) -> some View {
         content
+            .overlay(alignment: .top) {
+                LinearGradient(stops: [.init(color: Theme.azul, location: 0), .init(color: Theme.azul.opacity(0.85), location: 0.55),
+                                       .init(color: Theme.azul.opacity(0), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 110)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
+            .modifier(SinBordeDeScroll())
             .toolbar {
                 if #available(iOS 26, *) {
                     ToolbarItem(placement: .topBarLeading) { logo }.sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .topBarTrailing) { boton }.sharedBackgroundVisibility(.hidden)
                 } else {
                     ToolbarItem(placement: .topBarLeading) { logo }
+                    ToolbarItem(placement: .topBarTrailing) { boton }
                 }
             }
     }
@@ -25,8 +40,43 @@ struct BarraKith: ViewModifier {
             .onLongPressGesture(minimumDuration: 0.8) { alMantener?() }
             .accessibilityAddTraits(.isHeader)
     }
+
+    /// Círculo de cristal blanco: tu inicial (lleva a Yo) o el engranaje en Yo (abre Ajustes).
+    private var boton: some View {
+        Button {
+            if let ajustes { ajustes() } else { app.selectedTab = .yo }
+        } label: {
+            ZStack {
+                Circle().fill(Color.white.opacity(0.18))
+                Circle().strokeBorder(Color.white.opacity(0.5), lineWidth: 1)
+                if ajustes != nil {
+                    Image(systemName: "gearshape.fill").font(.system(size: 15, weight: .semibold))
+                } else {
+                    Text(inicial).font(.kithDisplay(15, .heavy, relativeTo: .headline))
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(width: 34, height: 34)
+            .frame(minWidth: Theme.minTouch, minHeight: Theme.minTouch)
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: app.selectedTab)
+        .accessibilityLabel(ajustes != nil ? "Ajustes" : "Tu perfil")
+    }
+
+    private var inicial: String { String((app.usuario?.nombre ?? "").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased().isEmpty ? "Yo" : String((app.usuario?.nombre ?? "").prefix(1)).uppercased() }
+}
+
+/// En iOS 26 el borde de scroll se difumina suave bajo la barra, sin línea dura.
+private struct SinBordeDeScroll: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content.scrollEdgeEffectStyle(.soft, for: .top) } else { content }
+    }
 }
 
 extension View {
-    func barraKith(alMantener: (() -> Void)? = nil) -> some View { modifier(BarraKith(alMantener: alMantener)) }
+    func barraKith(alMantener: (() -> Void)? = nil, ajustes: (() -> Void)? = nil) -> some View {
+        modifier(BarraKith(alMantener: alMantener, ajustes: ajustes))
+    }
 }
