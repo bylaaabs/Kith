@@ -79,7 +79,19 @@ nonisolated struct APIClient: KithService {
         return try await post("/api/repaso", In(texto: texto))
     }
 
-    func propuestas() async throws -> PropuestasSemana { try await get("/api/propuestas") }
+    /// Si la semana aún no está calculada, el servidor espera al motor (Claude + Nova): más margen que el resto.
+    func propuestas() async throws -> PropuestasSemana {
+        var largo = self
+        largo.timeout = max(timeout, 45)
+        return try await largo.get("/api/propuestas")
+    }
+
+    func propuesta(id: String) async throws -> Propuesta { try await get("/api/propuestas/\(esc(id))") }
+
+    func deshacerPasar(propuesta id: String) async throws -> Propuesta {
+        struct In: Encodable {}
+        return try await post("/api/propuestas/\(esc(id))/deshacer", In())
+    }
 
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta {
         struct In: Encodable { let acepta: Bool }
