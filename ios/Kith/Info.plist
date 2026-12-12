@@ -32,6 +32,8 @@
 		<string>_kith-tap._tcp</string>
 		<string>_kith-tap._udp</string>
 	</array>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Kith añade tu quedada al Calendario solo si se lo pides. No lee tus eventos.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

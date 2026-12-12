@@ -10,7 +10,7 @@ struct ProposalCard: View {
     var body: some View {
         ViewThatFits(in: .vertical) {
             VStack(spacing: 0) {
-                arte.frame(minHeight: 48, maxHeight: 150)
+                arte.frame(minHeight: 48, maxHeight: .infinity)
                 contenido
                 pie
             }
@@ -82,6 +82,11 @@ struct ProposalCard: View {
                     }
                     Spacer(minLength: 0)
                 }
+            } else {
+                Text(propuesta.porqueParaTi)
+                    .font(.callout)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(3)
             }
 
             aportes("Te aporta", propuesta.teAporta, Theme.accent)

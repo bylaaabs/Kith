@@ -6,7 +6,7 @@ struct ProposalsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var semana: PropuestasSemana?
-    @State private var evento: Evento?
+    @State private var eventoServidor: Evento?
     @State private var busy: String?
     @State private var pagina: String?
     @State private var salida: (id: String, arriba: Bool)?
@@ -22,6 +22,8 @@ struct ProposalsView: View {
         (semana?.propuestas ?? []).filter { $0.estado == .pendiente || $0.estado == .aceptada }
     }
 
+    /// "Estoy en el evento" es una simulación de ubicación en la app: si el servidor no tiene evento, usa el de la demo.
+    private var evento: Evento? { eventoServidor ?? (app.simularEnEvento ? DemoData.evento : nil) }
     private var enEvento: Bool { evento.map(app.estaEnEvento) ?? false }
 
     var body: some View {
@@ -187,7 +189,7 @@ struct ProposalsView: View {
         async let s = app.intentar { try await $0.propuestas() }
         async let e = app.intentar { try await $0.eventoActual() }
         if let s = await s { semana = s }
-        evento = (await e) ?? nil
+        eventoServidor = (await e) ?? nil
         if pagina == nil { pagina = baraja.first?.id }
         if enEvento { avisarEvento() }
         #if DEBUG
