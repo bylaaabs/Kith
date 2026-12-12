@@ -86,6 +86,9 @@ function historialValido(h: unknown): { quien: "agente" | "yo"; texto: string }[
     return { quien: t.quien as "agente" | "yo", texto: t.texto };
   });
 }
+// Día del calendario en Madrid ("2026-12-13"): se compara como texto.
+const DIA_MADRID = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
+const diaMadrid = (ms: number) => DIA_MADRID.format(ms);
 const json = (s: string | null | undefined, def: any = []) => { try { return s ? JSON.parse(s) : def; } catch { return def; } };
 
 export async function crearApp(o: Opciones = {}) {
@@ -183,6 +186,11 @@ export async function crearApp(o: Opciones = {}) {
   // Persona del kit que nadie maneja desde un móvil: contesta sola. Solo con DEMO=1 o ATAJOS_DEMO=1: en modo real
   // nadie del dataset ni de Nova acepta, confirma, llega ni hace tap por su cuenta (mandaría a alguien a un café con quien no existe).
   const esAuto = (id: string) => cfg.atajosDemo && !!usuario(id)?.kit && !controlado(id);
+  // Persona del kit sin nadie detrás de un iPhone (en cualquier modo): no se la busca con el móvil.
+  const kitSinNadie = (id: string) => !!usuario(id)?.kit && !controlado(id);
+  // La persona del kit llega y hace tap sola solo en demo o con los atajos de ensayo. En el servidor real
+  // no se finge que su iPhone está ahí: la quedada dice `otro_sin_movil` y el tap lo confirma quien sí ha llegado.
+  const kitSeMueveSolo = () => cfg.atajosDemo;
 
   // Guardada si la hay; las personas del kit tienen una fija por su id.
   function disponibilidadDe(id: string): string[] {
@@ -336,6 +344,8 @@ export async function crearApp(o: Opciones = {}) {
     const f = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
     return !!f && ahora() - f.en < cfg.ventanaTap;
   };
+  // La otra persona no lleva Kith en un iPhone: persona del kit que nadie maneja (o del kit en un café directo).
+  const sinMovil = (x: Fila, otro: string) => kitSinNadie(otro) || (!!usuario(otro)?.kit && esDirecta(x));
 
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
@@ -356,6 +366,7 @@ export async function crearApp(o: Opciones = {}) {
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
       ...(otroTapReciente(otro, yo) ? { otro_tap: true } : {}),
       a_ciegas: !esDirecta(x),
+      otro_sin_movil: sinMovil(x, otro),
       pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
     };
   }
@@ -643,12 +654,23 @@ export async function crearApp(o: Opciones = {}) {
     const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
+    const xq = con.startsWith("Q") ? quedadaDe(con, yo) : undefined;
+    // La quedada ya terminó en conexión (la app se enteró tarde, p. ej. por el sondeo): se devuelve esa conexión.
+    if (xq?.estado === "conectados") {
+      const hecha = q(`SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)`).get(otro, yo, yo, otro) as Fila | undefined;
+      if (hecha) return { estado: "conectados", conexion: verConexion(hecha, yo) };
+    }
     const enQuedada = quedadaValida(yo, otro);
     if (!enQuedada && !juntosEnEvento(yo, otro)) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
     const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
     // En un café directo de una presentación la otra persona es del kit y toca sola, aunque alguien la vea desde un móvil.
-    const kitEnDirecta = con.startsWith("Q") && !!usuario(otro)?.kit && esDirecta(quedadaDe(con, yo));
-    if ((enQuedada && esAuto(otro)) || kitEnDirecta || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
+    const kitEnDirecta = !!xq && !!usuario(otro)?.kit && esDirecta(xq);
+    // Sin su iPhone, el tap lo confirma quien está allí: fuera de la demo, solo tras marcar «He llegado».
+    // En la quedada del agitar (en el evento) el check-in ya cuenta como llegada.
+    const yoLlegue = !!xq && (!!(xq.a === yo ? xq.llegado_a : xq.llegado_b) || xq.local === LOCAL_EVENTO.id);
+    const sinSuMovil = (enQuedada && kitSinNadie(otro)) || kitEnDirecta;
+    if (sinSuMovil && !kitSeMueveSolo() && !yoLlegue) falla(409, "Marca «He llegado» antes de conectar.");
+    if (sinSuMovil || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
     q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
     return { estado: "esperando" };
   }
@@ -997,13 +1019,16 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/quedadas\/([^/]+)\/llegado$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
+      // Tras el tap la app aún puede subir un token nuevo: no es un error, la quedada ya terminó.
+      if (x.estado === "conectados") return verQuedada(x, yo);
+      if (x.estado === "cancelada") falla(409, "Este café se ha cancelado.");
       if (!["confirmada", "llegado"].includes(x.estado)) falla(409, "La quedada no está confirmada.");
       if (!enHora(x)) falla(409, "Aún no es la hora de vuestro café: podrás marcar que has llegado desde media hora antes.");
       if (body.ni_token != null && (typeof body.ni_token !== "string" || body.ni_token.length > 4000)) falla(400, "ni_token tiene que ser texto de menos de 4000 caracteres.");
       const lado = x.a === yo ? "a" : "b";
       q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
       const otro = otroDe(x, yo), ladoOtro = lado === "a" ? "b" : "a";
-      if (esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
+      if (kitSeMueveSolo() && esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => autoLlega(x.id, ladoOtro));
       return verQuedada(quedadaDe(x.id, yo), yo);
     }],
 
@@ -1187,7 +1212,7 @@ export async function crearApp(o: Opciones = {}) {
       const humano = otroDe(x, auto), ladoAuto = x.a === auto ? "a" : "b";
       if (x.estado === "eligiendo" || (x.estado === "propuesta" && x.propuesta_por === "kith")) programar(() => kitPropone(x.id, auto));
       else if (x.estado === "propuesta" && x.propuesta_por === humano) programar(() => autoConfirma(x.id, humano));
-      else if (x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
+      else if (kitSeMueveSolo() && x.estado === "llegado" && !x[`llegado_${ladoAuto}`] && x[`llegado_${ladoAuto === "a" ? "b" : "a"}`]) programar(() => autoLlega(x.id, ladoAuto));
     }
   }
   reconciliar();

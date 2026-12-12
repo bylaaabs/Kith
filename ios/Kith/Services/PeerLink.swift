@@ -106,6 +106,19 @@ final class PeerLink {
         redLocalDenegada = false
     }
 
+    fileprivate func redLocalSinPermiso() {
+        redLocalDenegada = true
+    }
+
+    /// Bonjour sin permiso de red local: `kDNSServiceErr_PolicyDenied` (-65570) o, sin la clave en
+    /// Info.plist, `NSNetServicesMissingRequiredConfigurationError` (-72008).
+    nonisolated static func esPermisoDenegado(_ error: any Error) -> Bool {
+        let e = error as NSError
+        let codigos = [e.code] + ((e.userInfo[NSUnderlyingErrorKey] as? NSError).map { [$0.code] } ?? [])
+            + ((e.userInfo["NSNetServicesErrorCode"] as? Int).map { [$0] } ?? [])
+        return codigos.contains(-65570) || codigos.contains(-72008)
+    }
+
     fileprivate func peerConnected() {
         isConnected = true
         redLocalDenegada = false
@@ -166,6 +179,11 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
             visibles.removeAll()
             elegido = nil
         }
+    }
+
+    private nonisolated func avisar(_ error: any Error) {
+        guard PeerLink.esPermisoDenegado(error) else { return }
+        Task { @MainActor [weak self] in self?.owner?.redLocalSinPermiso() }
     }
 
     private nonisolated var contexto: Data? { grupo.map { Data($0.utf8) } }
@@ -248,6 +266,7 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
     }
 
     nonisolated func browser(_ browser: MCNearbyServiceBrowser, didNotStartBrowsingForPeers error: any Error) {
+        avisar(error)
         avisarFallo()
         nonisolated(unsafe) let b = browser
         DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in
@@ -257,6 +276,7 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
     }
 
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didNotStartAdvertisingPeer error: any Error) {
+        avisar(error)
         avisarFallo()
         nonisolated(unsafe) let a = advertiser
         DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in

@@ -9,6 +9,7 @@ struct NetworkView: View {
     /// Sin quedada ni check-in no hay con quién conectar: se explica antes de abrir el encuentro.
     @State private var sinEncuentro = false
     @State private var comprobando = false
+    @State private var pulsaciones = 0
     @State private var rating: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
@@ -72,6 +73,7 @@ struct NetworkView: View {
                 }
                 .buttonStyle(.softPlain)
                 .disabled(comprobando)
+                .sensoryFeedback(Haptics.pulsar, trigger: pulsaciones)
                 .accessibilityLabel("He conocido a alguien")
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 8)
@@ -154,6 +156,7 @@ struct NetworkView: View {
     /// no hay quedada: se abre el encuentro solo si has hecho check-in en el evento de hoy.
     private func abrirEncuentro() async {
         guard !comprobando else { return }
+        pulsaciones += 1
         comprobando = true
         defer { comprobando = false }
         let evento = await app.intentar(reintentos: 1, silencioso: true) { try await $0.eventoActual() }

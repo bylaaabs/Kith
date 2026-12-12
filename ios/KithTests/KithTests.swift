@@ -44,6 +44,23 @@ struct ContractDecodingTests {
         #expect(q.otro.distanciaKm == nil)
     }
 
+    @Test func quedadaSinSuMovil() throws {
+        let base = """
+        { "id": "Q2", "propuesta_id": "P2", "otro": { "rol": "", "nivel": "Mid", "ciudad": "Madrid", "sector": "s" },
+          "locales": [], "estado": "llegado", "yo_llegado": true, "otro_llegado": false, "pregunta": "?"%@ }
+        """
+        let con = try decode(Quedada.self, base.replacingOccurrences(of: "%@", with: ", \"otro_sin_movil\": true"))
+        #expect(con.sinSuMovil)
+        let sin = try decode(Quedada.self, base.replacingOccurrences(of: "%@", with: ""))
+        #expect(!sin.sinSuMovil, "un servidor antiguo sin el campo: se busca su iPhone")
+    }
+
+    @Test func redLocalDenegada() {
+        #expect(PeerLink.esPermisoDenegado(NSError(domain: "NSNetServicesErrorDomain", code: -72008)))
+        #expect(PeerLink.esPermisoDenegado(NSError(domain: "x", code: 0, userInfo: ["NSNetServicesErrorCode": -65570])))
+        #expect(!PeerLink.esPermisoDenegado(NSError(domain: "x", code: -72004)))
+    }
+
     @Test func tapYConexion() throws {
         let json = """
         { "estado": "conectados", "conexion": { "id": "C1",

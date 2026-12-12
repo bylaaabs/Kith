@@ -28,7 +28,8 @@ final class AppModel {
     var servidorDemo = false
     /// Atajos de demo abiertos en el servidor real (`ATAJOS_DEMO=1`): enseña la sección de demo sin simular el encuentro.
     var atajosDemo = false
-    /// Con el servidor en modo demo se puede simular el encuentro y pulsar "Estamos juntos".
+    /// Con el servidor en modo demo, «Estamos juntos» sin el otro iPhone conecta con alguien del kit en el evento
+    /// (no se simula ninguna distancia: «Aquí» solo sale con UWB de verdad).
     var encuentroSimulado: Bool { servidorDemo }
     var paso: Paso {
         didSet { UserDefaults.standard.set(paso.rawValue, forKey: Keys.paso) }

@@ -119,6 +119,9 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
         if let nombre = otra?.nombre, !nombre.isEmpty { return nombre }
         return otro.rol.isEmpty ? nil : otro.rol
     }
+    /// v1.5: la otra persona no lleva Kith en un iPhone (persona del kit). No se la busca: se pasa a cara a cara.
+    var otroSinMovil: Bool? = nil
+    var sinSuMovil: Bool { otroSinMovil == true }
     var propuestaPorKith: Bool { propuestaPor == "kith" }
 }
 
