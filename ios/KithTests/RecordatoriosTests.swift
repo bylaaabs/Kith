@@ -15,7 +15,10 @@ final class CentroFalso: CentroAvisos {
         pendientePermiso = false
         return concede
     }
-    func programar(_ aviso: AvisoQuedada) async { pendientes[aviso.id] = aviso }
+    var vecesProgramado = 0
+    func programar(_ aviso: AvisoQuedada) async { pendientes[aviso.id] = aviso; vecesProgramado += 1 }
+    /// El sistema entrega el aviso: deja de estar pendiente.
+    func entregar(_ id: String) { pendientes[id] = nil }
     func quitar(_ ids: [String]) { ids.forEach { pendientes[$0] = nil } }
 }
 
@@ -100,5 +103,49 @@ struct RecordatoriosTests {
         centro.concede = false
         await servicio(centro).sincronizar(quedada())
         #expect(centro.pendientes.isEmpty)
+    }
+
+    /// QA: tras sonar el aviso de 1 h, cada visita a Quedadas programaba otro "al minuto".
+    @Test func noRepiteElAvisoAlVolverAAbrir() async {
+        let centro = CentroFalso()
+        var t = ahora
+        let r = Recordatorios(centro: centro, ahora: { t }, zona: madrid)
+        let q = quedada(dentro: 2 * 3600)
+        await r.sincronizar([q])
+        #expect(centro.vecesProgramado == 1)
+        centro.entregar("kith.recordatorio.Q1")
+        for minutos in [61.0, 70, 90, 110] {
+            t = ahora.addingTimeInterval(minutos * 60)
+            await r.sincronizar([q])
+        }
+        #expect(centro.vecesProgramado == 1)
+        #expect(centro.pendientes.isEmpty)
+        // Si cambian sitio u hora, sí hay aviso nuevo.
+        t = ahora
+        await r.sincronizar(quedada(dentro: 3 * 3600))
+        #expect(centro.vecesProgramado == 2)
+    }
+
+    @Test func listaCompletaQuitaLasQueYaNoEstan() async {
+        let centro = CentroFalso()
+        let r = servicio(centro)
+        await r.sincronizar([quedada("Q1"), quedada("Q2")])
+        #expect(centro.pendientes.count == 2)
+        await r.sincronizar([quedada("Q2")])
+        #expect(Array(centro.pendientes.keys) == ["kith.recordatorio.Q2"])
+        // El detalle (una sola quedada) no toca las demás.
+        await r.sincronizar(quedada("Q3"))
+        #expect(centro.pendientes.count == 2)
+    }
+
+    @Test func cerrarSesionOlvidaTodosLosAvisos() async {
+        let centro = CentroFalso()
+        let r = servicio(centro)
+        await r.sincronizar([quedada("Q1"), quedada("Q2")])
+        await r.olvidarTodo()
+        #expect(centro.pendientes.isEmpty)
+        // Al volver a entrar se programan de nuevo.
+        await r.sincronizar([quedada("Q1")])
+        #expect(centro.pendientes.count == 1)
     }
 }

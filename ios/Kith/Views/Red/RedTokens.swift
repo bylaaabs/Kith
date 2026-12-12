@@ -75,8 +75,8 @@ struct BotonSecundario: ButtonStyle {
     }
 }
 
-/// Un solo botón principal en toda la app: noche con texto blanco, muelle y vibración.
-extension ButtonStyle where Self == PrimaryButtonStyle { static var redPrincipal: PrimaryButtonStyle { PrimaryButtonStyle(sobreClaro: true) } }
+/// Un solo botón principal en toda la app: sobre el azul, blanco con texto noche (como en la bienvenida).
+extension ButtonStyle where Self == BotonBlancoKith { static var redPrincipal: BotonBlancoKith { BotonBlancoKith() } }
 extension ButtonStyle where Self == BotonSecundario { static var redSecundario: BotonSecundario { BotonSecundario() } }
 
 /// Brillo de carga: una pasada de luz cada 1,4 s sobre las filas fantasma. Quieto con Reducir movimiento.

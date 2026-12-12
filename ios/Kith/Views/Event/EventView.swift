@@ -44,7 +44,7 @@ struct EventView: View {
                                 .font(.kithTexto(16, .semibold))
                                 .foregroundStyle(Color.white.opacity(0.9))
                             Button("Estoy aquí", systemImage: "mappin.circle") { Task { await checkin() } }
-                                .buttonStyle(.kithPrimarySobreClaro)
+                                .buttonStyle(BotonBlancoKith())
                         }
                     }
                     if let match, let ficha = match.otro {
@@ -175,12 +175,12 @@ struct EventView: View {
                 Task { await abrirEncuentro(match) }
             } label: {
                 if abriendo {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(Theme.noche)
                 } else {
                     Label("Juntad los iPhone", systemImage: "iphone.radiowaves.left.and.right")
                 }
             }
-            .buttonStyle(.kithPrimarySobreClaro)
+            .buttonStyle(BotonBlancoKith())
             .disabled(abriendo)
         }
         .padding(20)

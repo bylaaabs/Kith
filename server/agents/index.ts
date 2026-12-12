@@ -1,8 +1,6 @@
 // Interfaz del motor que usa el servidor (shared/api.md, sección "Motor").
 // Las personas reales (U…) entran en el mismo motor: el servidor las pasa en `extra`.
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
+import { sdk, type Anthropic } from "./sdk.ts";
 import { dataset, desdePerfilTexto, aPersona, type Persona, type PerfilTexto, type Relacion } from "./personas.ts";
 import { etiquetar as etiquetarPersona, etiquetasRapidas, hashPerfil, type Etiquetas, type Etiqueta } from "./etiquetas.ts";
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
@@ -384,16 +382,20 @@ function entrevistaGuion(historial: Turno[], nova?: PerfilTexto | null): Resulta
   };
 }
 
-const SalidaEntrevista = z.object({
-  terminado: z.boolean(),
-  pregunta: z.string(),
-  busca: z.array(z.string()),
-  ofrece: z.array(z.string()),
-  regla: z.string(),
-  rol: z.string(),
-  empresa: z.string(),
-  ciudad: z.string(),
-});
+// zod solo se carga si se llama a Claude: con DEMO=1 el motor arranca sin node_modules.
+async function salidaEntrevista() {
+  const { z } = await sdk();
+  return z.object({
+    terminado: z.boolean(),
+    pregunta: z.string(),
+    busca: z.array(z.string()),
+    ofrece: z.array(z.string()),
+    regla: z.string(),
+    rol: z.string(),
+    empresa: z.string(),
+    ciudad: z.string(),
+  });
+}
 const SISTEMA_ENTREVISTA = `Eres el agente de alta de Kith, una app que propone cafés a ciegas entre profesionales, solo si ganan los dos.
 Haces una entrevista corta en forma de chat (la persona puede escribir o dictar). Necesitas sacar tres cosas, en este orden:
 1. Qué busca ahora: una persona o situación concreta que le ayudaría y para qué (no "networking" ni "crecer").
@@ -423,7 +425,8 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
   try {
     const contexto = perfilNova ? `Perfil importado de Nova: ${JSON.stringify({ rol: perfilNova.rol, nivel: perfilNova.nivel, ciudad: perfilNova.ciudad, sector: perfilNova.sector, trayectoria: perfilNova.trayectoria })}` : "Sin perfil de Nova.";
     const conversacion = historial.map((t) => `${t.quien === "agente" ? "AGENTE" : "PERSONA"}: ${t.texto}`).join("\n") || "(todavía no ha empezado)";
-    const r = await conPresupuesto("entrevista", () => clienteClaude().messages.parse({
+    const [cliente, { zodOutputFormat }, SalidaEntrevista] = await Promise.all([clienteClaude(), sdk(), salidaEntrevista()]);
+    const r = await conPresupuesto("entrevista", () => cliente.messages.parse({
       model: MODELO,
       max_tokens: 2000,
       output_config: { effort: "low", format: zodOutputFormat(SalidaEntrevista) },

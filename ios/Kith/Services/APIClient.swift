@@ -6,6 +6,9 @@ nonisolated struct APIClient: KithService {
     let token: String?
     var session: URLSession = .shared
     var timeout: TimeInterval = 8
+    /// Lo que puede esperar al motor (Nova + Claude): el servidor corta a los 45 s (`MOTOR_TIMEOUT_MS`) y responde
+    /// con el motor de reserva, así que el cliente espera algo más para no dar por caído un servidor que trabaja.
+    static let timeoutMotor: TimeInterval = 50
 
     private struct Empty: Codable {}
 
@@ -26,10 +29,17 @@ nonisolated struct APIClient: KithService {
         do {
             (data, response) = try await session.data(for: req)
         } catch {
+            // Salir de una pantalla cancela su `.task`: eso no es "sin conexión" y no debe avisar.
+            if error is CancellationError || (error as? URLError)?.code == .cancelled || Task.isCancelled {
+                throw CancellationError()
+            }
             throw KithError.sinRespuesta
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
+            // Con token, un 401 es que la sesión ya no vale (se reinició el servidor): hay que volver a entrar.
+            // En el alta un 401 es otra cosa (la firma de Apple), y ahí no se cierra nada.
+            if status == 401, token != nil, path != "/api/alta" { throw KithError.sesionCaducada }
             if let err = try? KithJSON.decoder().decode(ErrorServidor.self, from: data) {
                 throw KithError.servidor(err.error)
             }
@@ -79,7 +89,14 @@ nonisolated struct APIClient: KithService {
         return try await post("/api/repaso", In(texto: texto))
     }
 
-    func propuestas() async throws -> PropuestasSemana { try await get("/api/propuestas") }
+    func propuestas() async throws -> PropuestasSemana { try await conMotor.get("/api/propuestas") }
+
+    /// La misma llamada con el margen del motor.
+    private var conMotor: APIClient {
+        var largo = self
+        largo.timeout = max(timeout, Self.timeoutMotor)
+        return largo
+    }
 
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta {
         struct In: Encodable { let acepta: Bool }
@@ -97,6 +114,11 @@ nonisolated struct APIClient: KithService {
 
     func confirmar(quedada id: String) async throws -> Quedada {
         try await post("/api/quedadas/\(esc(id))/confirmar", Empty())
+    }
+
+    /// "No puedo ir": cualquiera de los dos la cancela mientras no estén conectados. El servidor no dice quién.
+    func cancelar(quedada id: String) async throws -> Quedada {
+        try await post("/api/quedadas/\(esc(id))/cancelar", Empty())
     }
 
     func llegado(quedada id: String, niToken: String?) async throws -> Quedada {
@@ -122,7 +144,7 @@ nonisolated struct APIClient: KithService {
         _ = try await post("/api/eventos/\(esc(id))/checkin", Empty(), as: OK.self)
     }
 
-    func sala(evento id: String) async throws -> Sala { try await get("/api/eventos/\(esc(id))/sala") }
+    func sala(evento id: String) async throws -> Sala { try await conMotor.get("/api/eventos/\(esc(id))/sala") }
 
     func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar {
         struct In: Encodable { let en: String }
@@ -139,7 +161,7 @@ nonisolated struct APIClient: KithService {
         return try await post("/api/demo/pareja", In(a: a, b: b, match: match))
     }
 
-    func presentaciones() async throws -> [Presentacion] { try await get("/api/presentaciones") }
+    func presentaciones() async throws -> [Presentacion] { try await conMotor.get("/api/presentaciones") }
 
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion {
         struct In: Encodable { let conCafe: Bool }

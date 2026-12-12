@@ -49,7 +49,8 @@ extension AppModel {
         guard atajosDemo || servidorDemo else { errorMessage = "Solo disponible en la demo."; return }
         guard let sesion = await intentar({ try await $0.verComo(papel: papel) }) else { return }
         if sesionOriginal == nil, let token, let usuario { sesionOriginal = Sesion(token: token, usuario: usuario) }
-        guardarSesion(sesion)
+        // De paso: el Llavero sigue con tu sesión, así que al volver a abrir la app vuelves a ser tú.
+        guardarSesion(sesion, persistir: false)
         papelVisto = papel
         presentaciones = []
         await cargarPresentaciones()

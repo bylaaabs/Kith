@@ -270,7 +270,7 @@ private struct FindView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Button("Ya nos vemos", action: onClose)
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(BotonBlancoKith())
                 .disabled(aqui)
             Text("Cuando estéis cara a cara, juntad los iPhone.")
                 .font(.kithTexto(15, .semibold))
@@ -516,9 +516,9 @@ private struct FaceToFaceView: View {
                 Button {
                     encounter.confirmTogether(allowed: hasQuedada)
                 } label: {
-                    if tapping { ProgressView().tint(.white) } else { Text(fallos > 0 && !conectando ? "Probar otra vez" : "Estamos juntos") }
+                    if tapping { ProgressView().tint(Theme.noche) } else { Text(fallos > 0 && !conectando ? "Probar otra vez" : "Estamos juntos") }
                 }
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(BotonBlancoKith())
                 .disabled(tapping)
             }
             Text("Juntad la parte de arriba de los iPhone.")

@@ -247,11 +247,18 @@ struct RutaView: View {
             return
         }
         sinRuta = false
+        let r = encontrada.polyline.boundingMapRect
+        let vistaGeneral = MapCameraPosition.rect(r.insetBy(dx: -r.size.width * 0.3 - 200, dy: -r.size.height * 0.45 - 300))
         withAnimation(reduceMotion ? nil : Movimiento.llegada) {
             ruta = encontrada
-            let r = encontrada.polyline.boundingMapRect
-            posicion = .rect(r.insetBy(dx: -r.size.width * 0.3 - 200, dy: -r.size.height * 0.45 - 300))
+            posicion = vistaGeneral
         }
         rutasListas += 1
+        // La ruta entera un momento y de vuelta a seguirte con la brújula (rumbo arriba), como al ir andando.
+        // Si mientras tanto mueves el mapa, se respeta: el botón de ubicación te devuelve.
+        try? await Task.sleep(for: .seconds(2.2))
+        guard !Task.isCancelled, guia.permiso == .concedido, !posicion.positionedByUser, posicion.rect != nil else { return }
+        let seguir = MapCameraPosition.userLocation(followsHeading: true, fallback: vistaGeneral)
+        if reduceMotion { posicion = seguir } else { withAnimation(.smooth(duration: 0.9)) { posicion = seguir } }
     }
 }
