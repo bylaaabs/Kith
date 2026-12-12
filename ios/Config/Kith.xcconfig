@@ -8,4 +8,4 @@ KITH_SERVER_URL = http:/$()/localhost:8787
 #include? "Server.local.xcconfig"
 
 // Release (TestFlight) siempre va al servidor de laaabs-2 por el túnel de Cloudflare (docs/despliegue.md).
-KITH_SERVER_URL[config=Release] = https:/$()/api.kithbynova.com
+KITH_SERVER_URL[config=Release] = https:/$()/kithbynova.com

@@ -36,37 +36,24 @@ curl http://IP:PUERTO/api/salud     # {"ok":true,...}
 ```
 Abre `PORT` en el firewall. Con http, la app de iOS solo llega si se desactiva ATS: no lo uses para TestFlight.
 
-**B. Túnel de Cloudflare (https, sin abrir puertos)**
-1. En Cloudflare Zero Trust > Networks > Tunnels, crea un túnel (tipo Cloudflared) y copia el token.
-2. En la pestaña "Public hostname" del túnel (el dominio tiene que estar en Cloudflare):
-   - `api.kithbynova.com` → `HTTP` · `kith:8787` (la app)
-   - `kithbynova.com` (y `www`) → `HTTP` · `landing:8788` (la landing)
-3. En el `.env`: `TUNNEL_TOKEN=...`, `BIND=127.0.0.1` y `KITH_PROXY_RED_PRIVADA=1`.
-4. Arranca:
-```bash
-docker compose --profile tunel up -d --build
-curl https://api.kithbynova.com/api/salud
-curl https://kithbynova.com/api/stats
-```
-El token del túnel lo crea Ángel y va solo en el `.env` de laaabs-2, nunca en el repo.
-
-Por qué el túnel y no el proxy de Cloudflare delante del puerto: con el proxy, todas las peticiones llegan desde IPs de Cloudflare y los límites de ritmo (10 altas por hora y por IP) se reparten entre todos los usuarios. Con el túnel, el servidor lee la IP real de cada persona de `CF-Connecting-IP`.
+**B. Túnel de Cloudflare (descartada)**
+Sin subdominio `api` la landing y la app comparten `kithbynova.com`, y las dos tienen `/api/alta`: el túnel no puede repartirlas (Caddy sí, por la cabecera Origin). Además, en España el túnel se bloquea en horario de LaLiga. Usa la C.
 
 **C. HTTPS directo con Caddy (recomendado para la demo, sin Cloudflare)**
 En España, en horario de LaLiga, se bloquean IPs de Cloudflare: el túnel (B) y cualquier web tras su proxy pueden dejar de cargar justo durante la demo. Con Caddy no hay Cloudflare de por medio: el dominio apunta directamente a laaabs-2 y Caddy saca solo los certificados de Let's Encrypt.
-1. En Nominalia (lo hace Antonio, sin cambiar los nameservers ni tocar MX, SPF y DMARC): registros A de `kithbynova.com`, `www` y `api` hacia la IP pública de laaabs-2.
+1. En Nominalia (lo hace Antonio, sin cambiar los nameservers ni tocar MX, SPF y DMARC): registros A de `kithbynova.com` y `www` hacia la IP pública de laaabs-2. **No hay subdominio `api`**: la app y la landing van por el mismo dominio y Caddy reparte las rutas (ver el `Caddyfile`).
 2. En laaabs-2, los puertos 80 y 443 abiertos (TCP; 443 también UDP para HTTP/3).
 3. En el `.env`: `KITH_DOMINIO=kithbynova.com`, `BIND=127.0.0.1` y `KITH_PROXY_RED_PRIVADA=1`, para que la API vea la IP real de cada persona que le pasa Caddy.
 4. Arranca y comprueba:
 ```bash
 docker compose --profile https up -d --build
-curl https://api.kithbynova.com/api/salud
-curl https://kithbynova.com/api/stats
+curl https://kithbynova.com/api/salud      # servidor de la app
+curl https://kithbynova.com/api/stats      # landing
 ```
 Los certificados se guardan en `./datos/caddy`. Probado en local con `KITH_DOMINIO=localhost`: la API, la landing y el alta funcionan por https, y http redirige a https.
 
 ## 3. Apuntar la app (build de TestFlight)
-Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, ejecuta `scripts/comprobar-servidor-release.sh`: lee la URL de Release del xcconfig, comprueba que tiene DNS y que `/api/salud` responde, y sale con error si no (sin eso, todos los iPhone de TestFlight abren en «Sin conexión con Kith»).
+Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, ejecuta `scripts/comprobar-servidor-release.sh`: lee la URL de Release del xcconfig, comprueba que tiene DNS y que `/api/salud` responde, y sale con error si no (sin eso, todos los iPhone de TestFlight abren en «Sin conexión con Kith»).
 
 ## 4. Actualizar
 ```bash
