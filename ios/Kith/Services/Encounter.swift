@@ -93,9 +93,11 @@ final class Encounter {
         fire(remote: false)
     }
 
+    /// Tras un tap fallido: se puede volver a intentar, pero el detector espera a que os separéis.
     func resetTap() {
         tapped = false
         detector = TapDetector()
+        detector.esperaSeparacion = true
     }
 
     private func reading(_ d: Float?) {

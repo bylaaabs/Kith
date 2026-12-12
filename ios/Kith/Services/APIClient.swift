@@ -68,7 +68,9 @@ nonisolated struct APIClient: KithService {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             if Self.pasarelaCaida.contains(status) { return try sinRespuesta() }
-            if status == 401, token != nil, !path.hasPrefix("/api/alta"), !path.hasPrefix("/api/demo/entrar") {
+            if status == 401, let token, !path.hasPrefix("/api/alta"), !path.hasPrefix("/api/demo/entrar") {
+                // Lo oye AppModel aunque quien llama no pase por `intentar`: así un 401 siempre cierra la sesión.
+                NotificationCenter.default.post(name: .kithSesionCaducada, object: nil, userInfo: ["token": token])
                 throw KithError.sesionCaducada
             }
             if let err = try? KithJSON.decoder().decode(ErrorServidor.self, from: data) {
@@ -284,4 +286,9 @@ nonisolated struct APIClient: KithService {
         struct In: Encodable { let personaId: String }
         return try await post("/api/demo/entrar", In(personaId: Self.personaDemoCarla))
     }
+}
+
+extension Notification.Name {
+    /// Un 401 con sesión. `userInfo["token"]`: el token rechazado (si ya no es el actual, no se hace nada).
+    nonisolated static let kithSesionCaducada = Notification.Name("kith.sesionCaducada")
 }

@@ -137,6 +137,18 @@ final class AppModel {
         token = Keychain.read(Keys.token)
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
         escucharAvisoValorar()
+        escucharSesionCaducada()
+    }
+
+    /// Cualquier 401 con sesión, venga de donde venga (no todas las llamadas pasan por `intentar`).
+    private func escucharSesionCaducada() {
+        NotificationCenter.default.addObserver(forName: .kithSesionCaducada, object: nil, queue: .main) { [weak self] aviso in
+            let rechazado = aviso.userInfo?["token"] as? String
+            MainActor.assumeIsolated {
+                guard let self, rechazado == self.token else { return }
+                self.sesionCaducada()
+            }
+        }
     }
 
     /// Se suma cada vez que el servidor vuelve tras un corte: cada pestaña recarga sus datos con su `.task(id:)`,
