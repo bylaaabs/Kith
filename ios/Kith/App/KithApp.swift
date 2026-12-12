@@ -41,11 +41,21 @@ struct RootView: View {
         }
         .background(Theme.azul.ignoresSafeArea())
         .animation(.smooth, value: app.paso)
-        .task { await app.arrancar() }
+        .task {
+            await app.arrancar()
+            app.abrirQuedadaDelAviso()
+            await app.sincronizarRecordatorios()
+        }
         .task { await vigilarServidor() }
         .onChange(of: scenePhase) { _, fase in
-            if fase == .active { Task { await app.reprobarServidor(recargar: true) } }
+            if fase == .active {
+                Task {
+                    await app.reprobarServidor(recargar: true)
+                    await app.sincronizarRecordatorios()
+                }
+            }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .kithAbrirQuedada)) { _ in app.abrirQuedadaDelAviso() }
         .alert("Algo ha fallado", isPresented: Binding(
             get: { app.errorMessage != nil },
             set: { if !$0 { app.errorMessage = nil } }

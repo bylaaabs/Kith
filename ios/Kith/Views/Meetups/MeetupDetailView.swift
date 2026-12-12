@@ -24,21 +24,45 @@ struct MeetupDetailView: View {
     @State private var aterrizajes = 0
     @State private var juntas = false
     @State private var llegadaAlAbrirHecha = false
+    /// "No puedo ir": diálogo de confirmación antes de cancelar.
+    @State private var preguntarCancelar = false
+    /// Sube al cancelar (vibración de confirmación) y al fallar una acción (vibración de error).
+    @State private var cancelados = 0
+    @State private var errores = 0
+    /// Aviso flotante, sin bloquear: "ha cambiado mientras tanto", sin conexión…
+    @State private var aviso: String?
+    @Environment(\.scenePhase) private var scenePhase
     /// Ids de quedadas ya celebradas, separados por comas: el pico no se repite al volver a abrirlas.
     @AppStorage("kith.quedadas.selladas") private var selladas = ""
 
     /// El selector de sitio y hora está a la vista (no una propuesta por responder ni los estados posteriores).
     private var mostrandoSelector: Bool {
-        guard let q = quedada, q.estado == .eligiendo || q.estado == .propuesta else { return false }
-        let esperaMiRespuesta = q.estado == .propuesta && (q.propuestaPorKith || q.propuestaPorMi != true)
-        return !(esperaMiRespuesta && !cambiando)
+        guard let q = quedada else { return false }
+        if cambiando { return q.sePuedeCambiar }
+        guard q.estado == .eligiendo || q.estado == .propuesta else { return false }
+        return !(q.estado == .propuesta && (q.propuestaPorKith || q.propuestaPorMi != true))
     }
 
-    /// Esperando a la otra persona: se refresca sola cada 4 s.
+    /// Esperando a la otra persona: se refresca cada 1,5 s.
     private var esperando: Bool {
         guard let q = quedada, !finding else { return false }
         return (q.estado == .llegado && !q.otroLlegado)
             || (q.estado == .propuesta && (q.yoAcepto == true || q.propuestaPorMi == true))
+    }
+
+    /// Cada cuánto se mira el servidor mientras la quedada está a la vista: deprisa si se espera al otro,
+    /// cada 5 s mientras siga viva (un cambio o una cancelación del otro se ve sin recargar), nunca si ya terminó.
+    private var sondeo: Double? {
+        guard let q = quedada, !finding, scenePhase == .active else { return nil }
+        if esperando { return 1.5 }
+        return [.conectados, .cancelada].contains(q.estado) ? nil : 5
+    }
+
+    /// Qué pantalla toca: cambia la transición solo cuando cambia de verdad.
+    private func pantalla(_ q: Quedada) -> String {
+        if mostrandoSelector { return "selector" }
+        if q.noLlegasteis { return "pasada" }
+        return q.estado.rawValue
     }
 
     var body: some View {
@@ -46,15 +70,21 @@ struct MeetupDetailView: View {
             if let q = quedada {
                 VStack(alignment: .leading, spacing: 20) {
                     Group {
-                        switch q.estado {
-                        case .eligiendo, .propuesta: chooser(q)
-                        case .confirmada: confirmed(q)
-                        case .llegado: arrived(q)
-                        case .conectados: connected(q)
-                        case .cancelada: cancelled(q)
+                        if mostrandoSelector {
+                            picker(q)
+                        } else if q.noLlegasteis {
+                            pasada(q)
+                        } else {
+                            switch q.estado {
+                            case .eligiendo, .propuesta: chooser(q)
+                            case .confirmada: confirmed(q)
+                            case .llegado: arrived(q)
+                            case .conectados: connected(q)
+                            case .cancelada: cancelled(q)
+                            }
                         }
                     }
-                    .id(q.estado)
+                    .id(pantalla(q))
                     .transition(reduceMotion ? .opacity : .asymmetric(
                         insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
                 }
@@ -82,14 +112,40 @@ struct MeetupDetailView: View {
         }
         .sensoryFeedback(Haptics.pico, trigger: sellado) { _, s in s }
         .sensoryFeedback(Haptics.aterriza, trigger: aterrizajes)
+        .sensoryFeedback(Haptics.confirmar, trigger: cancelados)
+        .sensoryFeedback(.error, trigger: errores)
+        .overlay(alignment: .top) {
+            if let aviso {
+                AvisoFlotante(texto: aviso)
+                    .padding(.top, 8)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                    .onTapGesture { withAnimation(Movimiento.cambio) { self.aviso = nil } }
+            }
+        }
+        .task(id: aviso) {
+            guard let texto = aviso else { return }
+            AccessibilityNotification.Announcement(texto).post()
+            try? await Task.sleep(for: .seconds(3.5))
+            if aviso == texto { withAnimation(Movimiento.cambio) { aviso = nil } }
+        }
+        .confirmationDialog("¿Cancelar el café?", isPresented: $preguntarCancelar, titleVisibility: .visible) {
+            Button("Cancelar el café", role: .destructive) { cancelar() }
+            Button("Seguir con el plan", role: .cancel) {}
+        } message: {
+            Text("Los dos veréis que esta vez no ha podido ser. Kith no dice quién lo ha cancelado.")
+        }
         .task { await cargar() }
         .task { if await ZonaKith.shared.actualizar(app) { await cargarSilencioso() } }
-        .task(id: esperando) {
-            while esperando, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1.5))
+        .task(id: sondeo) {
+            guard let cada = sondeo else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(cada))
                 guard !Task.isCancelled, !busy else { continue }
                 await cargarSilencioso()
             }
+        }
+        .onChange(of: scenePhase) { _, fase in
+            if fase == .active { Task { await cargarSilencioso() } }
         }
         .refreshable { await cargar() }
         .fullScreenCover(isPresented: $finding, onDismiss: { Task { await cargar() } }) {
@@ -144,23 +200,71 @@ struct MeetupDetailView: View {
             PropuestaKithCard(
                 quedada: q, titulo: deKith ? "Kith os propone" : "Te propone", ocupado: busy,
                 onAceptar: { Task { await act(optimista: q.aceptando()) { try await $0.confirmar(quedada: q.id) } } },
-                onCambiar: { withAnimation(Movimiento.cambio) { cambiando = true } })
+                onCambiar: { empezarACambiar(q) })
             if deKith {
-                nota("Elegido con vuestra disponibilidad y a mitad de camino. Si aceptáis los dos, queda cerrado.")
+                nota("Elegido con vuestra disponibilidad, cerca de los dos. Si aceptáis los dos, queda cerrado.")
             }
+            enlaceNoPuedo(q)
         } else {
             picker(q)
+        }
+    }
+
+    // MARK: - Cambiar y cancelar
+
+    /// Abre el selector con lo que hay ahora: "Proponer" no se enciende hasta que cambies algo.
+    private func empezarACambiar(_ q: Quedada) {
+        localId = q.local?.id ?? q.locales.first?.id
+        hora = q.hora.flatMap { h in q.noLlegasteis ? nil : h } ?? q.huecos?.first(where: \.comun)?.hora ?? q.huecos?.first?.hora
+        withAnimation(Movimiento.cambio) { cambiando = true }
+    }
+
+    /// "No puedo ir": enlace blanco discreto sobre el azul; pregunta antes de cancelar.
+    private func enlaceNoPuedo(_ q: Quedada, texto: String = "No puedo ir") -> some View {
+        Button(texto) { preguntarCancelar = true }
+            .font(.kith(.subheadline, .semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .underline()
+            .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+            .contentShape(.rect)
+            .buttonStyle(.softPlain)
+            .disabled(busy)
+            .accessibilityHint("Cancela el café para los dos")
+    }
+
+    /// "Cambiar sitio u hora" sobre el azul, en cristal.
+    private func enlaceCambiar(_ q: Quedada) -> some View {
+        Button { empezarACambiar(q) } label: {
+            Label("Cambiar sitio u hora", systemImage: "arrow.triangle.2.circlepath")
+                .font(.kith(.subheadline, .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, 18)
+                .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                .kithGlass(in: Capsule())
+        }
+        .buttonStyle(.softPlain)
+        .disabled(busy)
+        .accessibilityHint("Tendrá que confirmarlo de nuevo")
+    }
+
+    private func cancelar() {
+        guard let q = quedada else { return }
+        Task {
+            if await act(optimista: q.cancelando(), { [id = q.id] in try await $0.cancelar(quedada: id) }) {
+                cancelados += 1
+                AccessibilityNotification.Announcement("Café cancelado").post()
+            }
         }
     }
 
     @ViewBuilder
     private func picker(_ q: Quedada) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if cambiando, q.estado == .propuesta, q.propuestaPorKith || q.propuestaPorMi != true {
+            if cambiando {
                 Button {
                     withAnimation(Movimiento.cambio) { cambiando = false }
                 } label: {
-                    Label(q.propuestaPorKith ? "Volver a lo que propuso Kith" : "Volver a su propuesta", systemImage: "chevron.left")
+                    Label(textoVolver(q), systemImage: "chevron.left")
                         .font(.kith(.subheadline, .bold))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 14)
@@ -174,7 +278,19 @@ struct MeetupDetailView: View {
             PasosQuedada(actual: PasoQuedada(q)).padding(.vertical, 4)
         }
 
-        if q.estado == .propuesta, q.propuestaPorMi == true {
+        if let aviso = avisoAlCambiar(q) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "info.circle.fill")
+                Text(aviso).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.kithTexto(15, .semibold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .accessibilityElement(children: .combine)
+        }
+
+        if q.estado == .propuesta, q.propuestaPorMi == true, !cambiando {
             HStack(spacing: 10) {
                 Image(systemName: "hourglass").symbolEffect(.pulse, isActive: !reduceMotion)
                 Text("Has propuesto \(q.local?.nombre ?? "un sitio") · \(Formato.cuando(q.hora) ?? Formato.hora(q.hora)). Te avisamos cuando diga que sí.")
@@ -195,7 +311,7 @@ struct MeetupDetailView: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
             .strokeBorder(Theme.textPrimary.opacity(0.6), lineWidth: 1))
         .shadow(color: Theme.noche.opacity(0.22), radius: 20, y: 10)
-        etiqueta("Dónde, a mitad de camino")
+        etiqueta("Dónde, cerca de los dos")
         VStack(spacing: 10) {
             ForEach(q.locales) { local in
                 Button { withAnimation(Movimiento.cambio) { localId = local.id } } label: { LocalCard(local: local, selected: localId == local.id) }
@@ -204,14 +320,44 @@ struct MeetupDetailView: View {
         }
         .sensoryFeedback(Haptics.elegir, trigger: localId)
         etiqueta("Cuándo")
-        let base = Self.horas()
-        let horas = hora.map { h in base.contains { $0.iso == h } ? base : [(Formato.hora(h), h)] + base } ?? base
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            ForEach(horas, id: \.iso) { h in
-                Button { withAnimation(Movimiento.cambio) { hora = h.iso } } label: { HoraChip(iso: h.iso, selected: hora == h.iso) }
-                    .buttonStyle(.plain)
-            }
+        SelectorHora(huecos: huecos(q), hora: $hora)
+        enlaceNoPuedo(q, texto: q.noLlegasteis ? "Dejarlo aquí" : "No puedo ir")
+            .padding(.top, 4)
+    }
+
+    private func textoVolver(_ q: Quedada) -> String {
+        if q.noLlegasteis { return "Volver" }
+        switch q.estado {
+        case .propuesta where q.propuestaPorKith: return "Volver a lo que propuso Kith"
+        case .propuesta where q.propuestaPorMi != true: return "Volver a su propuesta"
+        case .confirmada: return "Volver a vuestro café"
+        default: return "Volver"
         }
+    }
+
+    /// Lo que pasa al proponer otra cosa: si ya había dicho que sí, tendrá que confirmarlo de nuevo.
+    private func avisoAlCambiar(_ q: Quedada) -> String? {
+        guard cambiando, !q.noLlegasteis else { return nil }
+        if q.estado == .confirmada { return "Ya teníais café. Si lo cambias, tendrá que confirmarlo de nuevo." }
+        if q.propuestaPorKith, q.otroAcepto == true { return "Ya había dicho que sí. Si lo cambias, tendrá que confirmarlo de nuevo." }
+        return nil
+    }
+
+    /// Las horas del servidor (franjas de los dos); con un servidor antiguo, las franjas de Kith de la próxima semana.
+    /// La hora que ya estaba propuesta sale siempre, aunque no esté en la lista.
+    private func huecos(_ q: Quedada) -> [HuecoQuedada] {
+        var lista = q.huecos ?? Self.horas().map { HuecoQuedada(hora: $0.iso, comun: false) }
+        if let h = hora, !lista.contains(where: { $0.hora == h }), Formato.aunNoHaPasado(h) {
+            lista.append(HuecoQuedada(hora: h, comun: false))
+            lista.sort { (Formato.fecha($0.hora) ?? .distantFuture) < (Formato.fecha($1.hora) ?? .distantFuture) }
+        }
+        return lista
+    }
+
+    /// Proponer lo mismo que ya hay no cambia nada (y borraría el "sí" del otro): hace falta elegir otra cosa.
+    private func esLoMismo(_ q: Quedada) -> Bool {
+        guard q.estado != .eligiendo, !q.noLlegasteis else { return false }
+        return localId == q.local?.id && hora == q.hora
     }
 
     /// "Proponer" fijo abajo sobre un velo azul: no se tapa con la barra de pestañas (oculta en esta pantalla).
@@ -219,12 +365,16 @@ struct MeetupDetailView: View {
         Button {
             guard let localId, let hora else { return }
             let optimista = q.locales.first { $0.id == localId }.map { q.proponiendo(local: $0, hora: hora) }
-            Task { await act(aterriza: true, optimista: optimista) { try await $0.proponer(quedada: q.id, localId: localId, hora: hora) } }
+            Task {
+                if await act(aterriza: true, optimista: optimista, { try await $0.proponer(quedada: q.id, localId: localId, hora: hora) }) {
+                    cambiando = false
+                }
+            }
         } label: {
-            if busy { ProgressView().tint(.white) } else { Text(proposeTitle(q)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16) }
+            if busy { ProgressView().tint(Theme.noche) } else { Text(proposeTitle(q)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16) }
         }
-        .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
-        .disabled(localId == nil || hora == nil || busy)
+        .buttonStyle(BotonBlancoKith())
+        .disabled(localId == nil || hora == nil || busy || esLoMismo(q))
         .accessibilityIdentifier("proponer")
         .padding(.horizontal, Theme.margin)
         .padding(.top, 18)
@@ -237,6 +387,7 @@ struct MeetupDetailView: View {
     }
 
     private func proposeTitle(_ q: Quedada) -> String {
+        if esLoMismo(q) { return "Elige otro sitio u hora" }
         guard q.locales.contains(where: { $0.id == localId }), let hora else { return "Proponer sitio y hora" }
         return "Proponer · \(Formato.cuando(hora) ?? Formato.hora(hora))"
     }
@@ -267,6 +418,28 @@ struct MeetupDetailView: View {
         if Formato.esHoy(q.hora) {
             nota("Cuando estés allí, pulsa «He llegado». Kith os guía el uno al otro.")
         }
+        TarjetaAvisos(quedada: q)
+        if q.sePuedeCambiar { enlaceCambiar(q) }
+        enlaceNoPuedo(q)
+    }
+
+    /// La hora pasó y no llegasteis a veros: volver a quedar o dejarlo.
+    @ViewBuilder
+    private func pasada(_ q: Quedada) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            DosTazas(size: 72, juntas: false)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            VStack(alignment: .leading, spacing: 6) {
+                titulo("No llegasteis a veros")
+                subtitulo("El café era \(Formato.cuando(q.hora)?.lowercased() ?? "hace un rato")\(q.local.map { " en \($0.nombre)" } ?? ""). ¿Lo intentáis otro día?")
+            }
+            Button { empezarACambiar(q) } label: { Label("Volver a quedar", systemImage: "arrow.triangle.2.circlepath") }
+                .buttonStyle(BotonBlancoKith())
+                .disabled(busy)
+            enlaceNoPuedo(q, texto: "Dejarlo aquí")
+        }
+        .entradaKith()
     }
 
     /// El sello de Kith sobre el ticket: la quedada está cerrada.
@@ -305,6 +478,7 @@ struct MeetupDetailView: View {
         }
         .padding(.top, 6)
         QuedadaHero(quedada: q, mostrarPregunta: true, onAbrir: {}, onLlegado: { finding = true })
+        enlaceNoPuedo(q)
     }
 
     @ViewBuilder
@@ -317,7 +491,7 @@ struct MeetupDetailView: View {
                 titulo("Ya sois kith")
                 subtitulo("Ya está en tus kith. ¿Se lo presentas a alguien?")
             }
-            Button("Ver en tus kith") { app.selectedTab = .red }
+            Button("Ver en tus kith") { Haptics.confirmarAhora(); app.selectedTab = .red }
                 .buttonStyle(BotonBlancoKith())
         }
         .entradaKith()
@@ -340,8 +514,16 @@ struct MeetupDetailView: View {
                 titulo("Esta vez no ha podido ser")
                 subtitulo("No pasa nada. La semana que viene, más cafés.")
             }
-            Button("Ver tu tirada de esta semana") { app.selectedTab = .propuestas }
-                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+            if AccionesQuedada.enCalendario(q) {
+                Label("Lo tenías en tu calendario: bórralo desde Calendario.", systemImage: "calendar.badge.minus")
+                    .font(.kithTexto(15, .semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                    .onDisappear { AccionesQuedada.olvidarCalendario(q) }
+            }
+            Button("Ver tu tirada de esta semana") { Haptics.confirmarAhora(); app.selectedTab = .propuestas }
+                .buttonStyle(BotonBlancoKith())
         }
         .entradaKith()
     }
@@ -362,20 +544,19 @@ struct MeetupDetailView: View {
             aplicar(q)
         }
         await Recordatorios.shared.sincronizar(q)
+        if localId == nil { localId = q.local?.id ?? q.locales.first?.id }
+        if hora == nil { hora = q.hora ?? q.huecos?.first(where: \.comun)?.hora ?? q.huecos?.first?.hora }
         if app.cambiarQuedada {
             app.cambiarQuedada = false
-            cambiando = true
+            if q.sePuedeCambiar { empezarACambiar(q) }
         }
-        if q.propuestaPor == "yo" { cambiando = false }
-        if localId == nil { localId = q.local?.id ?? q.locales.first?.id }
-        if hora == nil { hora = q.hora }
         if hora == nil { hora = Self.horas().first?.iso }
         if llegarAlAbrir, !llegadaAlAbrirHecha, q.estado == .confirmada || q.estado == .llegado {
             llegadaAlAbrirHecha = true
             llegar(q)
         }
         #if DEBUG
-        if DebugNav.abrir == "cambiar" { cambiando = true }
+        if DebugNav.abrir == "cambiar" { empezarACambiar(q) }
         if ["buscar", "juntos"].contains(DebugNav.abrir ?? "") {
             var actual = q
             if q.estado == .propuesta, q.propuestaPorKith, let c = await app.intentar({ try await $0.confirmar(quedada: q.id) }) { actual = c; quedada = c }
@@ -392,9 +573,12 @@ struct MeetupDetailView: View {
         await Recordatorios.shared.sincronizar(q)
     }
 
-    /// Con `optimista`, la pantalla cambia al instante y el servidor confirma detrás; si falla, vuelve a como estaba.
+    /// Con `optimista`, la pantalla cambia al instante y el servidor confirma detrás.
+    /// Si el servidor dice que no (la otra persona la cambió o la canceló a la vez), se recarga lo de verdad
+    /// y sale un aviso que no bloquea; sin conexión, vuelve a como estaba. Devuelve si salió bien.
+    @discardableResult
     private func act(aterriza: Bool = false, optimista: Quedada? = nil,
-                     _ op: @escaping @Sendable (any KithService) async throws -> Quedada) async {
+                     _ op: @escaping @Sendable (any KithService) async throws -> Quedada) async -> Bool {
         busy = true
         defer { busy = false }
         let antes = quedada
@@ -402,12 +586,31 @@ struct MeetupDetailView: View {
             if aterriza { aterrizajes += 1 }
             aplicar(optimista)
         }
-        if let q = await app.intentar(op) {
+        do {
+            let q = try await op(app.service)
+            if app.sinServidor { app.sinServidor = false }
             if aterriza, optimista == nil { aterrizajes += 1 }
             if q != quedada { aplicar(q) }
             await Recordatorios.shared.sincronizar(q)
-        } else if optimista != nil, let antes {
-            withAnimation(reduceMotion ? Movimiento.fundido : Movimiento.cambio) { quedada = antes }
+            return true
+        } catch is CancellationError {
+            if optimista != nil, let antes { aplicar(antes) }
+            return false
+        } catch KithError.servidor(let texto) {
+            errores += 1
+            withAnimation(Movimiento.cambio) { aviso = texto }
+            if let q = await app.intentar(reintentos: 0, silencioso: true, { [quedadaId] in try await $0.quedada(id: quedadaId) }) {
+                aplicar(q)
+                await Recordatorios.shared.sincronizar(q)
+            } else if optimista != nil, let antes {
+                aplicar(antes)
+            }
+            return false
+        } catch {
+            errores += 1
+            if optimista != nil, let antes { aplicar(antes) }
+            withAnimation(Movimiento.cambio) { aviso = "Sin conexión con Kith. Prueba otra vez." }
+            return false
         }
     }
 
@@ -415,7 +618,19 @@ struct MeetupDetailView: View {
     private func aplicar(_ nuevo: Quedada) {
         let antes = quedada
         if antes?.otroLlegado == false, nuevo.otroLlegado, nuevo.estado == .llegado { aterrizajes += 1 }
-        if nuevo.propuestaPor == "yo" { cambiando = false }
+        // Si la otra persona la cambia o la cancela mientras eliges, se ve lo nuevo (no se pisa a ciegas).
+        if cambiando, let antes, !busy,
+           antes.estado != nuevo.estado || antes.hora != nuevo.hora || antes.local?.id != nuevo.local?.id {
+            cambiando = false
+            withAnimation(Movimiento.cambio) { aviso = nuevo.estado == .cancelada ? "Esta vez no ha podido ser" : "Ha cambiado mientras tanto" }
+        }
+        if !nuevo.sePuedeCambiar { cambiando = false }
+        // El evento que guardaste ya no es el café de ahora: se avisa una vez y se deja de marcar "En tu calendario".
+        if let antes, nuevo.estado != .cancelada, AccionesQuedada.enCalendario(antes),
+           antes.hora != nuevo.hora || antes.local?.id != nuevo.local?.id {
+            AccionesQuedada.olvidarCalendario(antes)
+            withAnimation(Movimiento.cambio) { aviso = "Ha cambiado: actualiza el evento de tu calendario" }
+        }
         withAnimation(reduceMotion ? Movimiento.fundido : Movimiento.llegada) { quedada = nuevo }
         guard antes?.estado != .confirmada, nuevo.estado == .confirmada, !yaCelebrada(nuevo.id) else { return }
         Task {
@@ -435,17 +650,18 @@ struct MeetupDetailView: View {
         selladas = selladas.isEmpty ? id : selladas + "," + id
     }
 
+    /// Solo si el servidor no manda `huecos` (versión antigua): las franjas de Kith (10:00, 13:30 y 18:00, hora de Madrid)
+    /// de los próximos 7 días, al menos 1 h vista, que el servidor siempre acepta.
     static func horas(now: Date = .now) -> [(label: String, iso: String)] {
-        let cal = Calendar.current
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
         let iso = ISO8601DateFormatter()
-        func at(_ dayOffset: Int, _ h: Int, _ m: Int) -> Date? {
-            guard let day = cal.date(byAdding: .day, value: dayOffset, to: now) else { return nil }
-            return cal.date(bySettingHour: h, minute: m, second: 0, of: day)
+        let hoy = cal.startOfDay(for: now)
+        let fechas = (0...7).flatMap { dia -> [Date] in
+            guard let d = cal.date(byAdding: .day, value: dia, to: hoy) else { return [] }
+            return [(10, 0), (13, 30), (18, 0)].compactMap { cal.date(bySettingHour: $0.0, minute: $0.1, second: 0, of: d) }
         }
-        let candidates = [at(0, 18, 30), at(1, 9, 0), at(1, 13, 30), at(2, 9, 0), at(2, 18, 30)]
-        return candidates.compactMap { $0 }.filter { $0 > now }.prefix(4).map { d in
-            (Formato.hora(iso.string(from: d)), iso.string(from: d))
-        }
+        return fechas.filter { $0 > now.addingTimeInterval(3600) }.map { d in (Formato.hora(iso.string(from: d)), iso.string(from: d)) }
     }
 }
 
@@ -458,6 +674,7 @@ struct LocalCard: View {
         let forma = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
+                if local.patrocinado { MarcaPatrocinado(sobreBlanco: selected) }
                 Text(local.nombre)
                     .font(.kithDisplay(17, .bold, relativeTo: .headline))
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -465,11 +682,14 @@ struct LocalCard: View {
                     .font(.kithTexto(15, .semibold))
                     .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
                     .lineLimit(1)
-                if let minutos = local.textoMinutos {
-                    Text(minutos)
+                if let minutos = local.minutosDeLosDos {
+                    Label(minutos, systemImage: "figure.walk")
                         .font(.kithDato(15, .semibold, relativeTo: .footnote))
                         .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
-                        .lineLimit(1)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                if let oferta = local.oferta, !oferta.isEmpty {
+                    ChipVentaja(oferta: oferta, sobreBlanco: selected).padding(.top, 4)
                 }
             }
             Spacer(minLength: 0)
@@ -495,6 +715,10 @@ struct LocalCard: View {
 struct HoraChip: View {
     let iso: String
     let selected: Bool
+    /// Les va bien a los dos: un punto bajo la hora.
+    var comun = false
+    /// Con la tira de días encima, el día sobra.
+    var conDia = true
 
     var body: some View {
         let fecha = Formato.fecha(iso) ?? .now
@@ -504,9 +728,16 @@ struct HoraChip: View {
             : fecha.formatted(.dateTime.weekday(.abbreviated).day().locale(es))
         let forma = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
         VStack(spacing: 2) {
-            Text(dia).font(.kithTexto(15, .semibold))
-                .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
+            if conDia {
+                Text(dia).font(.kithTexto(15, .semibold))
+                    .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
+            }
             Text(fecha.formatted(.dateTime.hour().minute().locale(es))).font(.kithDato(20, .semibold)).monospacedDigit()
+            if !conDia {
+                Circle()
+                    .fill(comun ? (selected ? Theme.accent : Theme.textPrimary) : .clear)
+                    .frame(width: 5, height: 5)
+            }
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, minHeight: 60)
@@ -518,6 +749,7 @@ struct HoraChip: View {
         .animation(Movimiento.cambio, value: selected)
         .sensoryFeedback(Haptics.elegir, trigger: selected) { _, ahora in ahora }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(comun ? "Os va bien a los dos" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

@@ -9,6 +9,8 @@ nonisolated struct AvisoQuedada: Equatable, Sendable {
     let fecha: Date
     /// Lo que lee `AvisosDelegate` al tocarlo (p. ej. `conexion` para abrir la valoración).
     var datos: [String: String] = [:]
+    /// La quedada que abre al tocarlo ("" si es otro aviso).
+    var quedadaId: String { datos["quedada"] ?? "" }
 }
 
 /// Lo mínimo del centro de notificaciones que usa Kith, para poder probarlo con un falso.
@@ -78,19 +80,22 @@ final class Recordatorios {
             id: identificador(q.id),
             titulo: "Kith",
             cuerpo: "\(que) en \(local.nombre) a las \(hora)",
-            fecha: fecha)
+            fecha: fecha,
+            datos: ["quedada": q.id])
     }
 
     /// Pone al día los avisos con la lista completa de quedadas (la de la pestaña Quedadas): además quita
-    /// los de quedadas que ya no están. El permiso se pide aquí, con la primera quedada confirmada.
-    func sincronizar(_ quedadas: [Quedada]) async {
-        await sincronizar(quedadas, completa: true)
+    /// los de quedadas que ya no están.
+    /// El permiso solo se pide con `pedirPermiso` (la persona ha pulsado "Avisarme" con la explicación delante);
+    /// si aún no lo ha dado, no se programa nada y no salta ninguna alerta del sistema a destiempo.
+    func sincronizar(_ quedadas: [Quedada], pedirPermiso: Bool = false) async {
+        await sincronizar(quedadas, completa: true, pedirPermiso: pedirPermiso)
     }
 
     /// Una sola quedada (el detalle): no toca las demás.
-    func sincronizar(_ q: Quedada) async { await sincronizar([q], completa: false) }
+    func sincronizar(_ q: Quedada, pedirPermiso: Bool = false) async { await sincronizar([q], completa: false, pedirPermiso: pedirPermiso) }
 
-    private func sincronizar(_ quedadas: [Quedada], completa: Bool) async {
+    private func sincronizar(_ quedadas: [Quedada], completa: Bool, pedirPermiso: Bool) async {
         let t = ahora()
         var quitar: [String] = []
         var programar: [(AvisoQuedada, String)] = []
@@ -115,7 +120,7 @@ final class Recordatorios {
         }
         guard !programar.isEmpty else { return }
         if await centro.permisoPendiente() {
-            guard await centro.pedirPermiso() else { return }
+            guard pedirPermiso, await centro.pedirPermiso() else { return }
         }
         for (a, f) in programar {
             await centro.programar(a)
@@ -195,5 +200,18 @@ struct CentroSistema: CentroAvisos {
         let centro = UNUserNotificationCenter.current()
         let ids = await centro.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefijo) }
         if !ids.isEmpty { centro.removePendingNotificationRequests(withIdentifiers: ids) }
+    }
+}
+
+/// Si los avisos del café están activos, para explicarlo antes de pedir permiso o, si los quitó, llevar a Ajustes.
+enum PermisoAvisos: Equatable {
+    case pendiente, activos, desactivados
+
+    static func actual() async -> PermisoAvisos {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: .pendiente
+        case .denied: .desactivados
+        default: .activos
+        }
     }
 }

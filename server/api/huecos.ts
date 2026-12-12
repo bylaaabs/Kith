@@ -83,3 +83,13 @@ export function horaValida(iso: unknown, ahora: number): boolean {
   const min = Number(p.hour) * 60 + Number(p.minute);
   return VENTANAS_MIN.some(([desde, hasta]) => min >= desde && min < hasta);
 }
+
+// Horas que la app ofrece al cambiar sitio u hora: las franjas de los dos en los próximos `dias` días, en orden.
+// `comun` marca las que les van bien a los dos. Si ninguno ha dicho nada, todas las franjas.
+export function huecosDelPar(a: string[], b: string[], ahora: number, dias = 14): { hora: string; comun: boolean }[] {
+  const setB = new Set(b);
+  const comunes = new Set(candidatos(new Set(a.filter((x) => setB.has(x))), ahora, dias));
+  const union = new Set([...a, ...b]);
+  const todos = candidatos(union.size ? union : new Set(HUECOS), ahora, dias);
+  return todos.map((t) => ({ hora: new Date(t).toISOString(), comun: comunes.has(t) }));
+}

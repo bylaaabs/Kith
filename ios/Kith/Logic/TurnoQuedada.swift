@@ -20,6 +20,7 @@ nonisolated enum TurnoQuedada: Equatable, Sendable {
 
 nonisolated extension Quedada {
     var turno: TurnoQuedada {
+        if noLlegasteis { return .teToca("No llegasteis a veros") }
         switch estado {
         case .eligiendo: return .teToca("Te toca elegir sitio y hora")
         case .propuesta where propuestaPorKith:
@@ -33,6 +34,42 @@ nonisolated extension Quedada {
         case .conectados: return .listo("Ya sois kith")
         case .cancelada: return .listo("Esta vez no ha podido ser")
         }
+    }
+
+    /// Confirmada (o con solo uno llegado) y la hora pasó hace más de 3 h: no llegasteis a veros.
+    /// Lo dice el servidor (`pasada`); sin él, se calcula aquí para que nunca se quede "En marcha" para siempre.
+    func noLlegasteis(ahora: Date = .now) -> Bool {
+        if pasada == true { return true }
+        guard estado == .confirmada || estado == .llegado, !(yoLlegado && otroLlegado), let d = Formato.fecha(hora) else { return false }
+        return ahora.timeIntervalSince(d) > 3 * 3600
+    }
+
+    var noLlegasteis: Bool { noLlegasteis() }
+
+    /// Todavía se puede cambiar sitio u hora: eligiendo, propuesta, confirmada sin que nadie haya llegado, o una que ya pasó.
+    var sePuedeCambiar: Bool {
+        switch estado {
+        case .eligiendo, .propuesta: true
+        case .confirmada: (!yoLlegado && !otroLlegado) || noLlegasteis
+        case .llegado: noLlegasteis
+        case .conectados, .cancelada: false
+        }
+    }
+
+    /// Se puede decir "No puedo ir": cualquier quedada viva.
+    var sePuedeCancelar: Bool { [.eligiendo, .propuesta, .confirmada, .llegado].contains(estado) }
+
+    /// Cómo queda al cancelar, para enseñarlo antes de que conteste el servidor.
+    func cancelando() -> Quedada {
+        var q = self
+        q.estado = .cancelada
+        q.yoLlegado = false
+        q.otroLlegado = false
+        q.otroNiToken = nil
+        q.yoAcepto = nil
+        q.otroAcepto = nil
+        q.pasada = nil
+        return q
     }
 
     /// Se puede aceptar tal cual, sin elegir nada: la propuesta de Kith o la de la otra persona.
@@ -51,6 +88,9 @@ nonisolated extension Quedada {
         q.propuestaPorMi = true
         q.yoAcepto = nil
         q.otroAcepto = nil
+        q.yoLlegado = false
+        q.otroLlegado = false
+        q.pasada = nil
         return q
     }
 

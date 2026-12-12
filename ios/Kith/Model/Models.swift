@@ -127,6 +127,10 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var aCiegas: Bool? = nil
     /// Solo en las quedadas directas (`aCiegas == false`): con quién quedas, sin puesto ni empresa hasta el café.
     var otra: PersonaRevelada? = nil
+    /// v1.5: horas que se pueden proponer (franjas de los dos, 14 días, en orden). Solo mientras se puede cambiar.
+    var huecos: [HuecoQuedada]? = nil
+    /// v1.5: confirmada y la hora pasó hace más de 3 h sin veros.
+    var pasada: Bool? = nil
 
     var esACiegas: Bool { aCiegas != false }
     /// v1.5: la otra persona no lleva Kith en un iPhone (persona del kit). No se la busca: se pasa a cara a cara.
@@ -140,6 +144,12 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
         if !esACiegas, let nombre = (otro.nombre ?? otra?.nombre)?.split(separator: " ").first, !nombre.isEmpty { return String(nombre) }
         return otro.rol.isEmpty ? "tu kith" : otro.rol
     }
+}
+
+/// Una hora que se puede proponer; `comun`: les va bien a los dos.
+nonisolated struct HuecoQuedada: Codable, Hashable, Sendable {
+    var hora: String
+    var comun: Bool
 }
 
 nonisolated struct PersonaRevelada: Codable, Hashable, Identifiable, Sendable {
