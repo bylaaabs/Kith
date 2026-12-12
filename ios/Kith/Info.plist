@@ -50,6 +50,10 @@
 	<string>Kith usa la cercanía para guiarte hasta la persona con la que has quedado y detectar cuando juntáis los iPhone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Kith transcribe en tu iPhone lo que le cuentas a tu agente.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AlloVariable.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

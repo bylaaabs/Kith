@@ -34,6 +34,7 @@ targets:
         UILaunchScreen:
           UIColorName: ""
         UIUserInterfaceStyle: Dark
+        UIAppFonts: [AlloVariable.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "En iPhone 14 y posteriores Kith usa la cámara, sin grabar nada, para orientar la flecha hacia la persona con la que has quedado."

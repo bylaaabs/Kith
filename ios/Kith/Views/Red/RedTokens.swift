@@ -1,43 +1,40 @@
 import SwiftUI
 
-/// Tokens de la marca azul (issue #57, rama `.propia` de Ángel) para esta pantalla.
-/// `Theme.swift` de esta rama sigue siendo el teal viejo y no se toca desde aquí, así que toda la pantalla
-/// lee SOLO de este enum (ningún hex fuera). Cuando `Theme.swift` traiga los tokens, se sustituye cada
-/// valor por su `Theme.*` en este único sitio.
+/// Alias de Mi red sobre `Theme` (marca azul, issue #57). No lleva valores propios salvo el azul claro del chip.
 enum Red {
-    static let fondo = Color(hex: 0x050B14)
-    static let tarjeta = Color(hex: 0x0E1A2B)
-    static let capa = Color(hex: 0x16263C)
-    static let linea = Color(hex: 0x22364F)
+    static let fondo = Theme.background
+    static let tarjeta = Theme.surface
+    static let capa = Theme.surface2
+    static let linea = Theme.lineStrong
     /// Tú y la acción.
-    static let accion = Color(hex: 0x1193FF)
+    static let accion = Theme.accent
     /// Texto sobre azul (nunca blanco sobre #1193FF).
-    static let sobreAccion = Color(hex: 0x021325)
-    static let texto = Color(hex: 0xF2F7FD)
-    static let textoSecundario = Color(hex: 0xA9BCD3)
+    static let sobreAccion = Theme.onAccent
+    static let texto = Theme.textPrimary
+    static let textoSecundario = Theme.textSecondary
     /// No usar sobre `capa`: baja de contraste.
-    static let textoTerciario = Color(hex: 0x7F93AB)
+    static let textoTerciario = Theme.textTertiary
     /// Chip "Te aporta": fondo y texto.
-    static let accentSoft = Color(hex: 0x0B2440)
-    static let sobreAccentSoft = Color(hex: 0x7FC4FF)
+    static let accentSoft = Theme.accentSoft
+    static let sobreAccentSoft = Theme.onAccentSoft
     /// La otra persona y lo compartido, en blanco. Chip "Le aportas": fondo `otroSoft`.
-    static let otro = Color(hex: 0xF2F7FD)
-    static let otroSoft = Color(hex: 0x16263C)
+    static let otro = Theme.accentAlt
+    static let otroSoft = Theme.accentAltSoft
 
-    static let cardRadius: CGFloat = 20
-    static let margin: CGFloat = 20
-    static let minTouch: CGFloat = 44
+    static let cardRadius = Theme.cardRadius
+    static let margin = Theme.margin
+    static let minTouch = Theme.minTouch
 
-    // Tipografía con estilos de texto (escala con Dynamic Type). Cuando entre Allo se cambia solo aquí.
-    static let titular = Font.system(.title2, design: .rounded, weight: .bold)
-    static let titularPantalla = Font.system(.title, design: .rounded, weight: .bold)
+    // Tipografía: titulares en Allo (vía Theme), el resto con estilos del sistema (escala con Dynamic Type).
+    static let titular = Theme.display(22, relativeTo: .title2)
+    static let titularPantalla = Theme.display(28, relativeTo: .title)
     static let cuerpo = Font.system(.body)
     static let secundario = Font.system(.subheadline)
     static let rotulo = Font.system(.footnote, weight: .semibold)
 
     // Movimiento de marca.
-    static let encaje = Animation.timingCurve(0.2, 0.9, 0.1, 1, duration: 0.72)
-    static let estado = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.24)
+    static let encaje = Theme.encajeMotion
+    static let estado = Theme.estadoMotion
 }
 
 /// Aparición escalonada: opacidad y subida de 16 pt, 50 ms entre elementos. Con Reducir movimiento, solo fundido.

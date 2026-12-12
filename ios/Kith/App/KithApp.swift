@@ -48,16 +48,16 @@ struct MainTabView: View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
             ProposalsView()
-                .tabItem { Label("Propuestas", systemImage: "sparkles") }
+                .tabItem { Label { Text("Propuestas") } icon: { Image("KithPropuestas") } }
                 .tag(AppModel.Tab.propuestas)
             MeetupsView()
-                .tabItem { Label("Quedadas", systemImage: "calendar") }
+                .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
                 .tag(AppModel.Tab.quedadas)
             NetworkView()
-                .tabItem { Label("Mi red", systemImage: "person.2") }
+                .tabItem { Label { Text("Mi red") } icon: { Image("KithRed") } }
                 .tag(AppModel.Tab.red)
             MeView()
-                .tabItem { Label("Yo", systemImage: "person.crop.circle") }
+                .tabItem { Label { Text("Yo") } icon: { Image("KithYo") } }
                 .tag(AppModel.Tab.yo)
         }
     }

@@ -1,15 +1,14 @@
 import SwiftUI
 
-/// Icono de "a ciegas": antes del tap no hay foto.
+/// Avatar de "a ciegas" del pack de marca: antes del tap no hay foto.
 struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: "eye.slash")
-            .font(.system(size: size * 0.38, weight: .medium))
-            .foregroundStyle(Theme.textSecondary)
+        Image("AvatarCiego")
+            .resizable()
+            .scaledToFit()
             .frame(width: size, height: size)
-            .background(Theme.surface2, in: .circle)
             .accessibilityLabel("Perfil a ciegas")
     }
 }
@@ -46,7 +45,7 @@ struct PersonAvatar: View {
             .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.accent.gradient)
+            .background(Theme.accent)
     }
 }
 
@@ -59,9 +58,10 @@ struct Chip: View {
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 16)
             .frame(minHeight: Theme.minTouch)
-            .foregroundStyle(selected ? Color.black : Theme.textPrimary)
-            .background(selected ? Color.white : Theme.surface, in: .capsule)
-            .overlay(Capsule().strokeBorder(selected ? .clear : Theme.line))
+            .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
+            .background(selected ? Theme.accent : Theme.surface, in: .capsule)
+            .overlay(Capsule().strokeBorder(selected ? .clear : Theme.lineStrong))
+            .animation(Theme.muelle, value: selected)
     }
 }
 
@@ -79,7 +79,7 @@ struct Pill: View {
         .foregroundStyle(Theme.accent)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Theme.accent.opacity(0.14), in: .capsule)
+        .background(Theme.accentSoft, in: .capsule)
     }
 }
 
@@ -90,7 +90,7 @@ struct SponsoredTag: View {
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(Theme.line))
+            .overlay(Capsule().strokeBorder(Theme.lineStrong))
             .accessibilityLabel("Local patrocinado")
     }
 }
@@ -124,15 +124,34 @@ struct EmptyStateView: View {
     }
 }
 
+/// Firma de Kith dibujada con el contorno del pack, con la gota de la "i" en el azul de acción.
 struct KithWordmark: View {
+    var height: CGFloat = 34
+
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "circle.circle")
-                .foregroundStyle(Theme.accent)
-            Text(Theme.appName)
-                .font(.title3.weight(.bold))
+        ZStack {
+            KithArtwork(mark: .wordmark).fill(Theme.textPrimary)
+            KithArtwork(mark: .drop).fill(Theme.accent)
         }
-        .accessibilityElement(children: .combine)
+        .aspectRatio(976.0 / 383.0, contentMode: .fit)
+        .frame(height: height)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Kith")
+    }
+}
+
+/// Fondo del pack (Bienvenida, Propuestas, Match, Faro, Red): rellena el espacio con recorte centrado.
+struct FondoKith: View {
+    enum Fondo: String { case bienvenida = "FondoBienvenida", propuestas = "FondoPropuestas", match = "FondoMatch", faro = "FondoFaro", red = "FondoRed" }
+    let fondo: Fondo
+
+    init(_ fondo: Fondo) { self.fondo = fondo }
+
+    var body: some View {
+        Color.clear
+            .overlay { Image(fondo.rawValue).resizable().scaledToFill() }
+            .clipped()
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
