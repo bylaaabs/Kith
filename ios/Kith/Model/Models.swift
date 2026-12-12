@@ -100,6 +100,8 @@ nonisolated struct Quedada: Codable, Hashable, Identifiable, Sendable {
     var yoLlegado: Bool
     var otroLlegado: Bool
     var otroNiToken: String?
+    /// El otro ya ha hecho tap y espera el tuyo (ventana de 30 s del servidor).
+    var otroTap: Bool? = nil
     var pregunta: String
     /// v1.2: "kith" (la propone el sistema al hacer match), "yo" u "otro".
     var propuestaPor: String? = nil
@@ -286,6 +288,8 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
     var nombre: String
     var lugar: String
     var asistentes: Int
+    /// Has hecho check-in en el evento: el tap con alguien de la sala ya vale.
+    var dentro: Bool? = nil
     /// Geocerca del evento: centro y radio en metros.
     var lat: Double? = nil
     var lon: Double? = nil
