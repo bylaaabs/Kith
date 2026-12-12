@@ -59,9 +59,8 @@ struct MeView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .safeAreaInset(edge: .top, spacing: 0) { CabeceraKith(ajustes: { ajustes = true }) }
             .kithFondo(.datos)
-            .cabeceraKith(alMantener: { ajustes = true })
-            .accessibilityAction(named: "Ajustes") { ajustes = true }
             .toolbar(.hidden, for: .navigationBar)
             .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
             .task { await cargarCifras() }

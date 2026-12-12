@@ -17,8 +17,8 @@ struct ProfileCard: View {
         let iRegla = iOfrece + (usuario.ofrece.isEmpty ? 0 : 1)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                PersonAvatar(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 64)
-                    .overlay(Circle().strokeBorder(Theme.accent, lineWidth: 3))
+                PersonAvatar(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 60)
+                    .padding(3).overlay(Circle().strokeBorder(Theme.cielo, lineWidth: 2))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(usuario.nombre)
                         .font(.kithDisplay(26, .heavy, relativeTo: .title2))
@@ -43,7 +43,8 @@ struct ProfileCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.bottom, 14)
+            .padding(.bottom, 16)
+            .overlay(alignment: .bottom) { Divider() }
             .modifier(bloque(0))
             if !usuario.busca.isEmpty {
                 filaChips("Buscas", usuario.busca, fondo: Theme.hielo)
@@ -65,8 +66,7 @@ struct ProfileCard: View {
         Text(texto)
             .font(.kithTexto(13, .semibold, relativeTo: .caption))
             .foregroundStyle(Theme.azul700)
-            .textCase(.uppercase)
-            .tracking(0.6)
+            .tracking(0.15)
             .accessibilityAddTraits(.isHeader)
     }
 
