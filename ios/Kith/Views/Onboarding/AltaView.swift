@@ -181,7 +181,7 @@ struct AltaView: View {
             if modelo.paso == .carta, app.token == nil {
                 VStack(spacing: 6) {
                     firmaApple
-                    Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await moverse(adelante: true, demo: true) } }
+                    Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await firmarDemo() } }
                         .font(.kith(.subheadline, .semibold))
                         .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
                         .foregroundStyle(Color.white)
@@ -262,9 +262,9 @@ struct AltaView: View {
         case .busca: "Esto busco"
         case .area: "Esta es mi área"
         case .ofrece: "Esto aporto"
-        case .regla: "Ver mi carta"
+        case .regla: "Seguir"
         case .carta: "Enviar mi carta"
-        case .nombre: "Firmar y enviar"
+        case .nombre: "Ver mi carta"
         }
     }
 
@@ -275,13 +275,19 @@ struct AltaView: View {
         Haptics.confirmarAhora()
         switch modelo.paso {
         case .nombre:
-            // La demo es una cuenta nueva con el nombre que se ha escrito.
-            await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines), email: nil, identityToken: nil)
+            cerrarTeclado()
+            await moverse(adelante: true)
         case .carta:
             enviando = true  // la app se reabrió con sesión: solo falta mandar la carta
         default:
             await moverse(adelante: true)
         }
+    }
+
+    /// La demo es una cuenta nueva con el nombre y el correo escritos.
+    private func firmarDemo() async {
+        await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines),
+                     email: modelo.emailValido ? modelo.emailLimpio : nil, identityToken: nil)
     }
 
     private func firmarConApple(_ result: Result<ASAuthorization, any Error>) async {
@@ -290,7 +296,10 @@ struct AltaView: View {
             guard let c = auth.credential as? ASAuthorizationAppleIDCredential else { return }
             let nombre = [c.fullName?.givenName, c.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
             let identityToken = c.identityToken.flatMap { String(data: $0, encoding: .utf8) }
-            await firmar(appleUser: c.user, nombre: nombre, email: c.email, identityToken: identityToken)
+            // Lo escrito en el paso del nombre manda; Apple solo rellena si falta.
+            let propio = modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+            await firmar(appleUser: c.user, nombre: propio.isEmpty ? nombre : propio,
+                         email: modelo.emailValido ? modelo.emailLimpio : c.email, identityToken: identityToken)
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }
             app.errorMessage = "No se ha podido firmar con Apple. Prueba con la demo."

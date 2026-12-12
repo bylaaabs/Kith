@@ -116,16 +116,19 @@ final class AltaModel {
     enum Paso: Hashable { case rol, busca, area, ofrece, regla, carta, nombre }
 
     /// Segmentos de la barra de progreso (el nombre de la demo cuenta como el último).
-    static let segmentos = 5
+    static let segmentos = 6
 
     /// El área solo sale si algún chip de busca la necesita; el nombre, solo en la demo.
     var pasos: [Paso] {
-        [.rol, .busca] + (necesitaArea ? [.area] : []) + [.ofrece, .regla, .carta] + (pideNombre ? [.nombre] : [])
+        [.rol, .busca] + (necesitaArea ? [.area] : []) + [.ofrece, .regla, .nombre, .carta]
     }
-    private var pideNombre = false
     var indice = 0 { didSet { guardar() } }
 
     var nombre = ""
+    /// Correo para avisarte de tu café; se pide junto al nombre antes de firmar.
+    var email = ""
+    var emailLimpio: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    var emailValido: Bool { let e = emailLimpio; return e.contains("@") && e.split(separator: "@").last?.contains(".") == true && !e.contains(" ") }
     var rol: String { didSet { guardar() } }
     var ciudad: String { didSet { guardar() } }
     var buscaElegidas: [OpcionAlta] = [] { didSet { guardar() } }
@@ -146,13 +149,14 @@ final class AltaModel {
     private let almacen: UserDefaults
     private let persistir: Bool
 
-    init(tieneSesion: Bool, usuario: Usuario?, almacen: UserDefaults = .standard, persistir: Bool = true) {
+    init(tieneSesion: Bool, usuario: Usuario?, almacen: UserDefaults = .standard, persistir: Bool = true, restaurarBorrador: Bool = false) {
         self.almacen = almacen
         self.persistir = persistir
         importado = usuario?.novaImportado == true ? usuario : nil
         rol = usuario?.puesto ?? ""
         ciudad = (usuario?.ciudad.isEmpty == false ? usuario?.ciudad : nil) ?? "Madrid"
-        var recordar = persistir && !tieneSesion
+        // Al reabrir la app el alta empieza limpia (sin chips marcados); el borrador solo se recupera si se pide.
+        var recordar = persistir && !tieneSesion && restaurarBorrador
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-kithSinBorrador") { recordar = false; BorradorAlta.borrar(almacen) }
         #endif
@@ -193,17 +197,15 @@ final class AltaModel {
         min(pasos.prefix(min(indice, pasos.count - 1) + 1).filter { $0 != .area }.count, Self.segmentos)
     }
 
-    /// La demo pide el nombre justo antes de firmar.
+    /// Salta al paso del nombre y el correo (justo antes de la carta).
     func pedirNombre() {
-        pideNombre = true
-        indice = pasos.count - 1
+        if let i = pasos.firstIndex(of: .nombre) { indice = i }
     }
 
     func avanzar() { if indice < pasos.count - 1 { indice += 1 } }
     func retroceder() {
         guard indice > 0 else { return }
         indice -= 1
-        if paso == .carta { pideNombre = false }
     }
 
     var areaLimpia: String { buscaArea.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -244,7 +246,7 @@ final class AltaModel {
         case .area: !areaLimpia.isEmpty
         case .ofrece: !ofrece.isEmpty
         case .regla, .carta: true
-        case .nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
+        case .nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 && emailValido
         }
     }
 

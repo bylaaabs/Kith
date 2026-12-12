@@ -68,6 +68,8 @@ private struct CampoAlta: View {
     let placeholder: String
     @Binding var texto: String
     var capitalizacion: TextInputAutocapitalization = .sentences
+    var teclado: UIKeyboardType = .default
+    var contenido: UITextContentType?
 
     @FocusState private var propio: Bool
 
@@ -81,6 +83,9 @@ private struct CampoAlta: View {
                 .foregroundStyle(Color.white)
                 .tint(Color.white)
                 .textInputAutocapitalization(capitalizacion)
+                .keyboardType(teclado)
+                .textContentType(contenido)
+                .autocorrectionDisabled(teclado == .emailAddress)
                 .submitLabel(.done)
                 .focused($propio)
                 .padding(.horizontal, 16).frame(minHeight: 52)
@@ -97,8 +102,9 @@ struct PasoNombre: View {
     @Bindable var modelo: AltaModel
 
     var body: some View {
-        TituloPaso(titulo: "¿Cómo te llamas?", detalle: "Es la demo: firmas con tu nombre, sin Apple. Solo se lo enseñamos a quien te toque.")
-        CampoAlta(etiqueta: nil, placeholder: "Tu nombre", texto: $modelo.nombre, capitalizacion: .words)
+        TituloPaso(titulo: "¿Cómo te llamas?", detalle: "Tu nombre firma la carta. El correo es para avisarte de tu café; no se lo enseñamos a nadie.")
+        CampoAlta(etiqueta: "Nombre", placeholder: "Tu nombre", texto: $modelo.nombre, capitalizacion: .words, contenido: .name)
+        CampoAlta(etiqueta: "Correo", placeholder: "tu@correo.com", texto: $modelo.email, capitalizacion: .never, teclado: .emailAddress, contenido: .emailAddress)
     }
 }
 

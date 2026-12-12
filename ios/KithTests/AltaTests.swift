@@ -30,15 +30,18 @@ struct AltaFrasesTests {
         #expect(Frases.regla([]) == nil)
         #expect(Frases.regla(["Que vaya al grano", "Que sea breve y concreto"]) == "Que vaya al grano. Que sea breve y concreto.")
         let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
-        #expect(m.pasos == [.rol, .busca, .ofrece, .regla, .carta])
+        #expect(m.pasos == [.rol, .busca, .ofrece, .regla, .nombre, .carta])
         #expect(m.segmentosLlenos == 1)
         #expect(!m.puedeSeguir)
         m.pedirNombre()
         #expect(m.paso == .nombre)
-        #expect(m.segmentosLlenos == AltaModel.segmentos)
-        m.retroceder()
+        m.nombre = "Lucía Prado"
+        #expect(!m.puedeSeguir)
+        m.email = "lucia@ejemplo.com"
+        #expect(m.puedeSeguir)
+        m.avanzar()
         #expect(m.paso == .carta)
-        #expect(!m.pasos.contains(.nombre))
+        #expect(m.segmentosLlenos == AltaModel.segmentos)
     }
 
     @Test func losChipsSinAreaPidenAreaYLaMeten() {
@@ -50,7 +53,7 @@ struct AltaFrasesTests {
         #expect(m.necesitaArea)
         // El área es la pregunta siguiente, en su propia pantalla: busca ya deja seguir.
         #expect(m.puedeSeguir)
-        #expect(m.pasos == [.rol, .busca, .area, .ofrece, .regla, .carta])
+        #expect(m.pasos == [.rol, .busca, .area, .ofrece, .regla, .nombre, .carta])
         m.avanzar()
         #expect(m.paso == .area)
         #expect(!m.puedeSeguir)
@@ -98,7 +101,9 @@ struct AltaFrasesTests {
         a.buscaElegidas = [OpcionesAlta.busca[0]]
         a.buscaOtro = "socios para una cafetería"
         a.indice = 2
-        let b = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
+        let limpio = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
+        #expect(limpio.rol == "")
+        let b = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen, restaurarBorrador: true)
         #expect(b.rol == "Fundador/a")
         #expect(b.buscaElegidas == [OpcionesAlta.busca[0]])
         #expect(b.buscaOtro == "socios para una cafetería")
