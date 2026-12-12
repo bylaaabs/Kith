@@ -4,10 +4,10 @@
 // - Si una llamada al real falla o tarda más de MOTOR_TIMEOUT_MS, responde el stub y el servidor pasa a modo demo.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { crearMotorStub, type Fuente, type Motor } from "./motor-stub.ts";
+import { crearMotorStub, type Fuente, type Motor, type PerfilNova } from "./motor-stub.ts";
 
-export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, Cita } from "./motor-stub.ts";
-export type MotorConEstado = Motor & { origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
+export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, PerfilNova, Cita } from "./motor-stub.ts";
+export type MotorConEstado = Motor & { stub: Motor; novaCandidatos(consulta: string): Promise<PerfilNova[]>; novaPool(): PerfilNova[]; origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
 
 const INDICE = fileURLToPath(new URL("../agents/index.ts", import.meta.url));
 const FUNCIONES = ["etiquetar", "proponerSemana", "proponerPara", "turnoEntrevista", "importarNova", "registrarSenal"] as const;
@@ -24,9 +24,9 @@ async function cargarReal(): Promise<{ motor?: Motor; motivo: string }> {
   }
 }
 
-export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number }): Promise<MotorConEstado> {
+export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number; real?: Motor }): Promise<MotorConEstado> {
   const stub = crearMotorStub(opts.fuente);
-  const { motor: real, motivo: m0 } = opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
+  const { motor: real, motivo: m0 } = opts.real ? { motor: opts.real, motivo: "motor real (inyectado)" } : opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
   // El motor real conoce así a los usuarios reales (U…), que viven en SQLite.
   (real as { configurarFuente?: (f: Fuente) => void } | undefined)?.configurarFuente?.(opts.fuente);
   let degradado = !real;
@@ -55,14 +55,24 @@ export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutM
 
   console.log(`[motor] ${real ? "real" : "stub"} (${motivo})`);
   return {
+    stub,
     origen: real ? "real" : "stub",
     degradado: () => degradado,
     motivo: () => motivo,
     etiquetar: (p) => llamar("etiquetar", [p]),
     proponerSemana: (ids) => llamar("proponerSemana", [ids]),
-    proponerPara: (id) => llamar("proponerPara", [id]),
+    proponerPara: (id, opts) => llamar("proponerPara", [id, opts]),
     turnoEntrevista: (h, p) => llamar("turnoEntrevista", [h, p]),
-    importarNova: (c) => llamar("importarNova", [c]),
+    // Nova es independiente de Claude y tarda 45-100 s: ni cuenta para el timeout del motor ni lo degrada si falla.
+    importarNova: async (c) => {
+      if (!real) return stub.importarNova(c);
+      try { return await real.importarNova(c); } catch (e) { console.warn(`[motor] importarNova: ${(e as Error).message}`); return null; }
+    },
+    novaCandidatos: async (c) => {
+      if (!real?.novaCandidatos) return [];
+      try { return await real.novaCandidatos(c); } catch (e) { console.warn(`[motor] novaCandidatos: ${(e as Error).message}`); return []; }
+    },
+    novaPool: () => { try { return real?.novaPool?.() ?? []; } catch { return []; } },
     registrarSenal: (s) => {
       stub.registrarSenal(s);
       if (real && !degradado) try { real.registrarSenal(s); } catch (e) { console.warn(`[motor] registrarSenal: ${(e as Error).message}`); }

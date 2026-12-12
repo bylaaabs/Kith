@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import MultipeerConnectivity
 import NearbyInteraction
+import Speech
 
 /// Yo › "Preparar este iPhone para la demo": pide los permisos en orden, con la persona delante,
 /// para que no salten por sorpresa en Buscar delante del jurado.
@@ -67,7 +68,25 @@ final class PreparacionDemo {
         }
         marcar("cam", "Cámara (orientar la flecha)", camara)
 
-        // 4. Ubicación: para saber si estás en el sitio del evento.
+        // 4. Micrófono y reconocimiento de voz: la entrevista y el repaso por voz.
+        let microfono: String
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted: microfono = "Permitido."
+        case .undetermined: microfono = await AVAudioApplication.requestRecordPermission() ? "Permitido." : "Denegado: actívalo en Ajustes › Kith › Micrófono."
+        default: microfono = "Denegado: actívalo en Ajustes › Kith › Micrófono."
+        }
+        marcar("mic", "Micrófono (hablar con tu agente)", microfono)
+        let voz: String
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized: voz = "Permitido."
+        case .notDetermined:
+            let ok = await VoiceBridge.requestSpeechAuthorization()
+            voz = ok ? "Permitido." : "Denegado: actívalo en Ajustes › Kith › Reconocimiento de voz."
+        default: voz = "Denegado: actívalo en Ajustes › Kith › Reconocimiento de voz."
+        }
+        marcar("voz", "Reconocimiento de voz", voz)
+
+        // 5. Ubicación: para saber si estás en el sitio del evento.
         ubicacion.vigilar()
         try? await Task.sleep(for: .seconds(1))
         marcar("loc", "Ubicación (estás en el evento)", ubicacion.denegada ? "Denegada: usa Yo › Demo › «Estoy en el evento»." : "Pedida.")

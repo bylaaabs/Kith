@@ -1,0 +1,318 @@
+import AuthenticationServices
+import SwiftUI
+
+/// Entrada al alta: espera al usuario si hay sesión guardada (la app se reabrió a medias) y arranca el flujo.
+struct AltaRaiz: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if app.token != nil, app.usuario == nil {
+            ZStack {
+                Theme.azul.ignoresSafeArea()
+                ProgressView().tint(Theme.noche)
+            }
+            .task { app.usuario = await app.intentar { try await $0.yo() } }
+        } else {
+            AltaView(tieneSesion: app.token != nil, usuario: app.usuario)
+        }
+    }
+}
+
+/// Una pregunta por pantalla, sobre azul: la carta blanca se desliza de un paso al siguiente.
+struct AltaView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var modelo: AltaModel
+    @State private var enviando = false
+    @State private var trabajando = false
+    @State private var cartaFase: CartaFase = .reposo
+    @State private var toques = 0
+
+    enum CartaFase: Equatable { case reposo, saliendo(adelante: Bool), entrando(adelante: Bool) }
+
+    init(tieneSesion: Bool, usuario: Usuario?) {
+        _modelo = State(initialValue: AltaModel(tieneSesion: tieneSesion, usuario: usuario))
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.azul.ignoresSafeArea()
+            if enviando {
+                EnvioView(modelo: modelo) { paso in
+                    // Error del servidor en busca u ofrece: se vuelve a ese paso con el mensaje.
+                    enviando = false
+                    if let i = modelo.pasos.firstIndex(of: paso) { modelo.indice = i }
+                }
+                .transition(.opacity)
+            } else {
+                preguntas.transicionPaso()
+            }
+        }
+        .preferredColorScheme(.light)
+        .animation(.smooth(duration: 0.35), value: enviando)
+        .modifier(VibracionesAlta(modelo: modelo, toques: toques))
+        #if DEBUG
+        .task { await preparacionDebug() }
+        #endif
+    }
+
+    #if DEBUG
+    /// Solo en DEBUG, para capturas: `-kithAltaIndice N` salta al paso N con respuestas de muestra; con N = 99 va al sobre final (demo).
+    private func preparacionDebug() async {
+        guard let n = Int(UserDefaults.standard.string(forKey: "kithAltaIndice") ?? ""), n >= 0 else { return }
+        modelo.nombre = "Lucía Prado"
+        modelo.rol = "Product manager"
+        modelo.buscaElegidas = Array(OpcionesAlta.busca.prefix(2))
+        modelo.buscaArea = n == 1 ? "" : "producto"
+        modelo.ofreceElegidas = Array(OpcionesAlta.ofrece.prefix(1))
+        modelo.ofreceDetalle = "apps móviles de consumo"
+        modelo.reglaElegidas = [OpcionesAlta.regla[0]]
+        if n >= 99 {
+            if let sesion = await app.intentar({ try await $0.alta(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre, email: nil, novaPerfil: nil, identityToken: nil) }) {
+                app.guardarSesion(sesion)
+            }
+            enviando = true
+        } else if n >= 5 {
+            modelo.pedirNombre()
+        } else {
+            modelo.indice = n
+        }
+    }
+    #endif
+
+    // MARK: Preguntas
+
+    private var preguntas: some View {
+        VStack(spacing: 0) {
+            cabecera.padding(.horizontal, Theme.margin).padding(.top, 8)
+            ScrollView {
+                carta
+                    .padding(.horizontal, Theme.margin)
+                    .padding(.top, 20).padding(.bottom, Theme.buttonHeight + 16 + 24)
+                    .modifier(MovimientoCarta(fase: cartaFase, reduceMotion: reduceMotion))
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { pie }
+    }
+
+    private var cabecera: some View {
+        HStack(spacing: 14) {
+            Button {
+                cerrarTeclado()
+                Task { await moverse(adelante: false) }
+            } label: {
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold))
+                    .frame(width: Theme.minTouch, height: Theme.minTouch)
+            }
+            .buttonStyle(.softPlain)
+            .opacity(modelo.indice > 0 ? 1 : 0)
+            .disabled(modelo.indice == 0 || trabajando)
+            .accessibilityLabel("Volver al paso anterior")
+            ProgresoFino(llenos: modelo.segmentosLlenos, total: AltaModel.segmentos)
+        }
+        .foregroundStyle(Theme.noche)
+    }
+
+    @ViewBuilder private var carta: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            switch modelo.paso {
+            case .nombre: PasoNombre(modelo: modelo)
+            case .carta: PasoCarta(modelo: modelo)
+            case .rol: PasoRol(modelo: modelo)
+            case .busca: PasoOpciones(modelo: modelo, paso: .busca)
+            case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece)
+            case .regla: PasoRegla(modelo: modelo)
+            }
+            if let error = modelo.errorPaso[modelo.paso] {
+                Text(error)
+                    .font(.kithTexto(15, .medium, relativeTo: .subheadline))
+                    .foregroundStyle(Color(hex: 0xB4231B))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(24)
+        .background(Color.white, in: .rect(cornerRadius: 32))
+    }
+
+    private var pie: some View {
+        VStack(spacing: 6) {
+            if modelo.paso == .carta, app.token == nil {
+                firmaApple
+                Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await moverse(adelante: true, demo: true) } }
+                    .font(.kith(.subheadline, .semibold))
+                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                    .foregroundStyle(Theme.noche)
+            } else {
+                Button {
+                    cerrarTeclado()
+                    Task { await seguir() }
+                } label: {
+                    if trabajando { ProgressView().tint(.white) } else { Text(textoBoton) }
+                }
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+                .disabled(!modelo.puedeSeguir || trabajando)
+                .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
+                if modelo.paso == .regla {
+                    Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
+                        .font(.kith(.subheadline, .semibold))
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                        .foregroundStyle(Theme.noche)
+                }
+            }
+        }
+        .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
+        .background(Theme.azul)
+    }
+
+    /// El botón de Apple con la etiqueta de la carta: debajo va el de sistema (recibe el toque), encima solo la etiqueta.
+    private var firmaApple: some View {
+        ZStack {
+            SignInWithAppleButton(.signIn) { request in
+                request.requestedScopes = [.fullName, .email]
+            } onCompletion: { result in
+                Task { await firmarConApple(result) }
+            }
+            .signInWithAppleButtonStyle(.black)
+            Capsule().fill(Color.black)
+                .overlay {
+                    HStack(spacing: 8) {
+                        Image(systemName: "apple.logo")
+                        Text("Firmar con Apple")
+                    }
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                }
+                .allowsHitTesting(false)
+        }
+        .frame(height: Theme.buttonHeight)
+        .clipShape(.capsule)
+        .disabled(trabajando)
+    }
+
+    private var textoBoton: String {
+        switch modelo.paso {
+        case .rol: "Esto soy"
+        case .busca: "Esto busco"
+        case .ofrece: "Esto aporto"
+        case .regla: "Ver mi carta"
+        case .carta: "Enviar mi carta"
+        case .nombre: "Firmar y enviar"
+        }
+    }
+
+    // MARK: Movimiento entre cartas
+
+    private func seguir() async {
+        guard modelo.puedeSeguir, !trabajando else { return }
+        Haptics.confirmarAhora()
+        switch modelo.paso {
+        case .nombre:
+            // La demo es una cuenta nueva con el nombre que se ha escrito.
+            await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines), email: nil, identityToken: nil)
+        case .carta:
+            enviando = true  // la app se reabrió con sesión: solo falta mandar la carta
+        default:
+            await moverse(adelante: true)
+        }
+    }
+
+    private func firmarConApple(_ result: Result<ASAuthorization, any Error>) async {
+        switch result {
+        case .success(let auth):
+            guard let c = auth.credential as? ASAuthorizationAppleIDCredential else { return }
+            let nombre = [c.fullName?.givenName, c.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
+            let identityToken = c.identityToken.flatMap { String(data: $0, encoding: .utf8) }
+            await firmar(appleUser: c.user, nombre: nombre, email: c.email, identityToken: identityToken)
+        case .failure(let error):
+            if (error as? ASAuthorizationError)?.code == .canceled { return }
+            app.errorMessage = "No se ha podido firmar con Apple. Prueba con la demo."
+        }
+    }
+
+    /// Primero la cuenta (`/api/alta`); el envío de la carta (`/api/perfil`) lo hace la pantalla final.
+    private func firmar(appleUser: String, nombre: String, email: String?, identityToken: String?) async {
+        trabajando = true
+        defer { trabajando = false }
+        guard let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: nombre.isEmpty ? nil : nombre, identityToken: identityToken) })
+        else { return }
+        app.guardarSesion(sesion)
+        enviando = true
+    }
+
+    /// La carta sale girando, se cambia el contenido y la siguiente entra desde el otro lado.
+    private func moverse(adelante: Bool, demo: Bool = false) async {
+        if !adelante, modelo.indice == 0 { return }
+        let cambiar = { demo ? modelo.pedirNombre() : (adelante ? modelo.avanzar() : modelo.retroceder()) }
+        if reduceMotion { cambiar(); return }
+        withAnimation(.easeIn(duration: 0.16)) { cartaFase = .saliendo(adelante: adelante) }
+        try? await Task.sleep(for: .milliseconds(170))
+        cambiar()
+        toques += 1
+        var sinAnimar = Transaction(); sinAnimar.disablesAnimations = true
+        withTransaction(sinAnimar) { cartaFase = .entrando(adelante: adelante) }
+        try? await Task.sleep(for: .milliseconds(20))
+        withAnimation(.spring(duration: 0.5, bounce: 0.2)) { cartaFase = .reposo }
+    }
+}
+
+/// La carta se desliza y gira un poco sobre su eje: solo transform y opacidad.
+private struct MovimientoCarta: ViewModifier {
+    let fase: AltaView.CartaFase
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let (x, giro, opacidad): (CGFloat, Double, Double) = switch fase {
+        case .reposo: (0, 0, 1)
+        case .saliendo(let adelante): (adelante ? -70 : 70, adelante ? 14 : -14, 0)
+        case .entrando(let adelante): (adelante ? 70 : -70, adelante ? -14 : 14, 0)
+        }
+        content
+            .offset(x: reduceMotion ? 0 : x)
+            .rotation3DEffect(.degrees(reduceMotion ? 0 : giro), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+            .opacity(opacidad)
+    }
+}
+
+/// Una vibración ligera por cada cosa que cambia en pantalla: chips, carta que pasa, fila de áreas que se despliega.
+private struct VibracionesAlta: ViewModifier {
+    let modelo: AltaModel
+    let toques: Int
+
+    func body(content: Content) -> some View {
+        let a = content.sensoryFeedback(Haptics.elegir, trigger: modelo.buscaElegidas) { (x: [OpcionAlta], y: [OpcionAlta]) in x != y }
+        let b = a.sensoryFeedback(Haptics.elegir, trigger: modelo.ofreceElegidas) { (x: [OpcionAlta], y: [OpcionAlta]) in x != y }
+        let c = b.sensoryFeedback(Haptics.elegir, trigger: modelo.reglaElegidas) { (x: [String], y: [String]) in x != y }
+        let d = c.sensoryFeedback(Haptics.golpeSuave, trigger: toques)
+        return d.sensoryFeedback(Haptics.golpeSuave, trigger: modelo.necesitaArea) { (x: Bool, y: Bool) in x != y }
+            .animation(.spring(duration: 0.4, bounce: 0.15), value: modelo.necesitaArea)
+    }
+}
+
+/// Barra de 5 segmentos finos: noche sobre azul. Llega con el primero ya lleno y los llenos suben con un muelle.
+struct ProgresoFino: View {
+    let llenos: Int
+    let total: Int
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<total, id: \.self) { i in
+                Capsule().fill(Theme.noche.opacity(0.18))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Theme.noche)
+                            .scaleEffect(x: i < llenos ? 1 : 0, anchor: .leading)
+                            .animation(.spring(duration: 0.5, bounce: 0.15), value: llenos)
+                    }
+                    .frame(height: 4)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Progreso")
+        .accessibilityValue("\(llenos) de \(total)")
+    }
+}
+
+@MainActor func cerrarTeclado() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}

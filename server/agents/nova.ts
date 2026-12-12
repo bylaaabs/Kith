@@ -12,7 +12,9 @@
 // (base del modo demo). Los perfiles reales que devuelve search_execute son datos de Nova sin
 // anonimizar: van a estado/ (sin versionar); cache/nova-fuera-demo.json son inventados.
 import type { Persona } from "./personas.ts";
-import { leerJSON, escribirJSON, rutaCache, rutaEstado, esDemo } from "./comun.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado } from "./comun.ts";
+import { destino } from "./objetivo.ts";
+import { haySesionNova } from "../nova/sesion.ts";
 
 export type CriteriosNova = {
   roles: string[];
@@ -23,6 +25,7 @@ export type CriteriosNova = {
   claves: string[];
   fuente: "nova" | "reglas";
   searchId?: number;
+  texto?: string; // lo que buscaba la persona cuando se pidieron (usuarios reales)
 };
 
 // --- Normalizar la respuesta del agente de Nova --------------------------------------------
@@ -43,7 +46,8 @@ export function normalizarCriterios(raw: unknown, searchId?: number): CriteriosN
     if (v == null || typeof v === "boolean" || typeof v === "number") return;
     if (typeof v === "string") {
       const t = v.trim();
-      if (!t || t.length > 80) return;
+      // Valores de enum de Nova ("CURRENT_AND_PAST", "ANY"...) no son criterios.
+      if (!t || t.length > 80 || /^[A-Z]+(_[A-Z0-9]+)+$/.test(t)) return;
       const r = ruta.join(".");
       const clase = CLASES.find(([, re]) => re.test(r))?.[0] ?? "claves";
       if (!c[clase].includes(t)) c[clase].push(t);
@@ -83,7 +87,7 @@ const ROLES: [RegExp, string][] = [
 ];
 
 export function criteriosReglas(p: Persona): CriteriosNova {
-  const t = p.campos.p11_conexiones_que_buscas ?? "";
+  const t = destino(p.campos.p11_conexiones_que_buscas ?? "");
   const roles = ROLES.filter(([re]) => re.test(t)).map(([, r]) => r);
   const seniority = NIVELES.filter(([re]) => re.test(t)).map(([, n]) => n);
   const ubicaciones = CIUDADES.filter((c) => new RegExp(`\\b${c}\\b`, "i").test(t));
@@ -111,14 +115,23 @@ export function criteriosDe(p: Persona): CriteriosNova {
 
 // Al darse de alta: se pide a Nova en segundo plano (4-24 s). Mientras llega, cuentan las reglas;
 // la siguiente tirada ya usa los criterios de Nova.
-const pedidos = new Set<string>();
-export function pedirCriterios(p: Persona): void {
+// Clave = id + texto: si el usuario cambia lo que busca se vuelve a pedir. Tras un fallo se espera
+// REINTENTO_MS (la comunidad se recalcula en cada petición y no debe martillear a Nova si está caído).
+const REINTENTO_MS = 5 * 60_000;
+const pedidos = new Map<string, number>(); // clave -> cuándo se pidió
+export function _reiniciarPedidos() { pedidos.clear(); }
+export function pedirCriterios(p: Persona, pedir: (texto: string) => Promise<CriteriosNova> = criteriosDesdeNova): void {
   const texto = p.campos.p11_conexiones_que_buscas?.trim();
-  if (!texto || !hayNova() || pedidos.has(p.id) || tablaCriterios()[p.id] || tablaUsuarios()[p.id]) return;
-  pedidos.add(p.id);
-  criteriosDesdeNova(texto)
-    .then((c) => { tablaUsuarios()[p.id] = c; escribirJSON(RUTA_U(), tablaUsuarios()); console.error(`[nova] criterios de ${p.id}: ${c.roles.slice(0, 3).join(", ")}`); })
-    .catch((e) => { pedidos.delete(p.id); console.error(`[nova] sin criterios para ${p.id}: ${(e as Error).message.slice(0, 120)}`); });
+  if (!texto || !hayNova() || tablaCriterios()[p.id]) return;
+  const guardado = tablaUsuarios()[p.id];
+  if (guardado && guardado.texto === texto) return;
+  const clave = `${p.id}|${texto}`;
+  const antes = pedidos.get(clave);
+  if (antes !== undefined && Date.now() - antes < REINTENTO_MS) return;
+  pedidos.set(clave, Date.now());
+  pedir(texto)
+    .then((c) => { tablaUsuarios()[p.id] = { ...c, texto }; escribirJSON(RUTA_U(), tablaUsuarios()); console.error(`[nova] criterios de ${p.id}: ${c.roles.slice(0, 3).join(", ")}`); })
+    .catch((e) => console.error(`[nova] sin criterios para ${p.id}: ${(e as Error).message.slice(0, 120)}`));
 }
 
 // --- Encaje de B con los criterios de A ----------------------------------------------------
@@ -126,6 +139,9 @@ const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 const palabras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
 // Raíz de 6 letras: "arquitecta"/"arquitecto", "developer"/"developers".
 const raiz = (w: string) => w.slice(0, 6);
+// Palabras de cargo que no dicen de qué es: "product manager" no encaja con "store manager".
+const GENERICAS = new Set(["manager", "mánager", "director", "directora", "senior", "junior", "head", "lead", "jefe", "jefa", "responsable", "gerente", "engineer", "officer", "chief", "specialist"]);
+const distintivas = (s: string) => { const ps = palabras(s); const d = ps.filter((w) => !GENERICAS.has(w)); return d.length ? d : ps; };
 
 function nivelPersona(s: string): string {
   if (/junior|estudiante/i.test(s)) return "junior";
@@ -155,7 +171,7 @@ export function encajeNova(c: CriteriosNova, B: Persona): Encaje {
 
   if (c.roles.length) {
     // Un rol encaja si comparte alguna palabra significativa con lo que es o ha sido B.
-    const hit = c.roles.find((r) => palabras(r).some((w) => raicesB.has(raiz(w))));
+    const hit = c.roles.find((r) => distintivas(r).some((w) => raicesB.has(raiz(w))));
     dim(0.5, hit ? 1 : 0, hit ? `rol: ${hit}` : undefined);
   }
   if (c.sectores.length) {
@@ -182,7 +198,9 @@ export function encajeNova(c: CriteriosNova, B: Persona): Encaje {
 }
 
 // --- Nova en vivo (generar-nova.ts y "la persona que falta") --------------------------------
-export const hayNova = () => !esDemo() && process.env.KITH_NOVA !== "0";
+// Nova y Claude son independientes: con sesión de Nova guardada se usa Nova aunque no haya clave de Claude.
+// DEMO=1 o KITH_NOVA=0 la apagan.
+export const hayNova = () => process.env.DEMO !== "1" && process.env.KITH_NOVA !== "0" && haySesionNova();
 
 export async function criteriosDesdeNova(texto: string): Promise<CriteriosNova> {
   const { conectar, llamar } = await import("../nova/cliente.ts");
@@ -190,8 +208,8 @@ export async function criteriosDesdeNova(texto: string): Promise<CriteriosNova> 
   try {
     type R = { criteria: unknown; searchId: number };
     let r: R;
-    try { r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }); }
-    catch { r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }); }
+    r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }, { timeoutMs: 60_000, reintentos: 2 });
+    if (!r.criteria) throw new Error("Nova no devolvió criterios");
     // Respuesta en bruto (sale de texto anonimizado) para revisar el normalizador si Nova cambia la forma.
     const ruta = rutaEstado("nova-crudo.json");
     escribirJSON(ruta, [{ texto, criteria: r.criteria }, ...leerJSON<unknown[]>(ruta, [])].slice(0, 10));
@@ -208,7 +226,7 @@ export type Invitable = { profileId: string; nombre: string; cargo: string; empr
 export async function personaQueFalta(p: Persona, opts: { enVivo?: boolean } = {}): Promise<Invitable[]> {
   const guardado = leerJSON<Record<string, Invitable[]>>(rutaEstado("nova-fuera.json"), {});
   if (guardado[p.id]) return guardado[p.id];
-  const demo = (): Invitable[] => leerJSON<Record<string, Invitable[]>>(rutaCache("nova-fuera-demo.json"), {})[p.id] ?? [];
+  const demo = (): Invitable[] => []; // nada inventado: sin Nova no hay "persona que falta"
   if (!opts.enVivo || !hayNova()) return demo();
   try {
     const { conectar } = await import("../nova/cliente.ts");

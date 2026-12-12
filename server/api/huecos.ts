@@ -68,3 +68,18 @@ export function horaParaQuedada(a: string[], b: string[], ahora: number): { hora
   const hoy = diaEnMadrid(ahora);
   return { hora: new Date(enMadrid(hoy.y, hoy.m, hoy.d + 1, 18, 0)).toISOString(), comun: false };
 }
+
+// Ventanas de las franjas, en minutos desde medianoche (hora de Madrid): 9-12, 13-16 y 17-20.
+const VENTANAS_MIN: [number, number][] = [[9 * 60, 12 * 60], [13 * 60, 16 * 60], [17 * 60, 20 * 60]];
+const MAX_DIAS_ADELANTE = 30;
+
+// Una hora que se puede proponer para una quedada: ISO 8601, en el futuro, dentro de 30 días y dentro de una franja.
+export function horaValida(iso: unknown, ahora: number): boolean {
+  if (typeof iso !== "string" || iso.length > 40 || !/^\d{4}-\d{2}-\d{2}T/.test(iso)) return false;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t) || t < ahora || t > ahora + MAX_DIAS_ADELANTE * 86_400_000) return false;
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(t).map((x) => [x.type, x.value]));
+  const min = Number(p.hour) * 60 + Number(p.minute);
+  return VENTANAS_MIN.some(([desde, hasta]) => min >= desde && min < hasta);
+}

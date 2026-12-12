@@ -31,7 +31,7 @@ struct ContractDecodingTests {
         let json = """
         { "id": "Q1", "propuesta_id": "P1",
           "otro": { "rol": "r", "nivel": "Mid", "ciudad": "Madrid", "sector": "s" },
-          "locales": [{ "id": "L1", "nombre": "Café Comercial", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
+          "locales": [{ "id": "L1", "nombre": "Local A", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
                         "patrocinado": true, "oferta": "-20 %", "lat": 40.4, "lon": -3.7 }],
           "estado": "llegado", "yo_llegado": true, "otro_llegado": true, "otro_ni_token": "QUJD", "pregunta": "¿?" }
         """
@@ -47,19 +47,19 @@ struct ContractDecodingTests {
     @Test func tapYConexion() throws {
         let json = """
         { "estado": "conectados", "conexion": { "id": "C1",
-          "otra": { "id": "R112", "nombre": "Lucía Ferrer", "puesto": "Product Lead", "empresa": "Paack", "ciudad": "Madrid" },
-          "donde": "Café Comercial", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
+          "otra": { "id": "R112", "nombre": "Persona Revelada", "puesto": "Puesto", "empresa": "Empresa", "ciudad": "Madrid" },
+          "donde": "Local A", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
         """
         let r = try decode(RespuestaTap.self, json)
         #expect(r.estado == .conectados)
-        #expect(r.conexion?.otra.nombre == "Lucía Ferrer")
+        #expect(r.conexion?.otra.nombre == "Persona Revelada")
         #expect(r.conexion?.servido == nil)
         #expect(r.conexion?.origen == .quedada)
     }
 
     @Test func sesionYUsuario() throws {
         let json = """
-        { "token": "t", "usuario": { "id": "R007", "nombre": "Marta", "puesto": "PD", "empresa": "X", "ciudad": "Madrid",
+        { "token": "t", "usuario": { "id": "R007", "nombre": "Nombre", "puesto": "Puesto", "empresa": "Empresa", "ciudad": "Madrid",
           "busca": ["a"], "ofrece": ["b"], "regla": "c", "nova_importado": true } }
         """
         let s = try decode(Sesion.self, json)
@@ -255,24 +255,13 @@ struct TapDetectorTests {
     }
 }
 
-struct DemoServiceTests {
-    @Test func flujoCompletoSinServidor() async throws {
-        let demo = DemoService()
-        let semana = try await demo.propuestas()
-        #expect(semana.propuestas.count == 3)
-        let p = try await demo.responder(propuesta: "P1", acepta: true)
-        #expect(p.estado == .match)
-        let qid = try #require(p.quedadaId)
-        var q = try await demo.proponer(quedada: qid, localId: "L1", hora: "2026-12-13T09:00:00Z")
-        #expect(q.estado == .confirmada)
-        q = try await demo.llegado(quedada: qid, niToken: nil)
-        #expect(q.otroLlegado)
-        let tap = try await demo.tap(con: "R112")
-        #expect(tap.estado == .conectados)
-        #expect(tap.conexion?.otra.nombre == "Lucía Ferrer")
-        let red = try await demo.red()
-        #expect(red.first?.id == tap.conexion?.id)
-    }
+/// Quedada genérica para las pruebas: no es un dato de la app.
+private func quedadaDePrueba(estado: EstadoQuedada = .confirmada) -> Quedada {
+    Quedada(id: "Q-T1", propuestaId: "P-T1", otro: Ficha(rol: "Rol", nivel: "Nivel", ciudad: "Ciudad", sector: "Sector", distanciaKm: nil),
+            locales: [], local: Local(id: "L-T1", nombre: "Local A", barrio: "Barrio", minutosA: 5, minutosB: 5, patrocinado: false,
+                                     oferta: nil, fotoUrl: nil, lat: 40.0, lon: -3.0),
+            hora: "2026-12-13T09:00:00Z", propuestaPorMi: true, estado: estado, yoLlegado: false, otroLlegado: false,
+            otroNiToken: nil, pregunta: "¿Pregunta?")
 }
 
 struct QuedadaTests {
@@ -285,8 +274,15 @@ struct QuedadaTests {
         #expect(Formato.cuentaAtras(iso(-60), desde: ahora) == "ahora")
     }
 
+    @Test func diaDelRevelado() {
+        // El servidor manda el día suelto ("2026-12-13"): nunca debe salir crudo.
+        #expect(Formato.dia("2026-12-13") == "13 dic")
+        #expect(Formato.dia("2026-12-13T18:00:00Z") == "13 dic")
+        #expect(Formato.dia("sin fecha") == "sin fecha")
+    }
+
     @Test func pasoSegunEstado() {
-        var q = DemoData.quedadasDeEjemplo()[0]
+        var q = quedadaDePrueba()
         #expect(PasoQuedada(q) == .confirmada)
         q.estado = .eligiendo
         #expect(PasoQuedada(q) == .sitio)
@@ -295,7 +291,7 @@ struct QuedadaTests {
     }
 
     @Test func eventoDeCalendarioSinNombre() throws {
-        let q = DemoData.quedadasDeEjemplo()[0]
+        let q = quedadaDePrueba()
         let e = try #require(AccionesQuedada.evento(q, en: EKEventStore()))
         #expect(e.title == "Café a ciegas · Kith")
         #expect(e.alarms?.first?.relativeOffset == -1800)
@@ -346,19 +342,112 @@ struct FranjasTests {
         """.utf8))
         #expect(viejo.disponibilidad == nil)
     }
+}
 
-    @Test func demoMatchTraePropuestaDeKith() async throws {
-        let demo = DemoService()
-        let u = try await demo.guardarDisponibilidad(["lab-tarde", "zzz"])
-        #expect(u.disponibilidad == ["lab-tarde"])
-        let p = try await demo.responder(propuesta: "P1", acepta: true)
-        var q = try await demo.quedada(id: try #require(p.quedadaId))
-        #expect(q.estado == .propuesta)
-        #expect(q.propuestaPorKith)
-        #expect(q.local?.patrocinado == true)
-        #expect(q.hora != nil)
-        q = try await demo.confirmar(quedada: q.id)
-        #expect(q.estado == .confirmada)
-        #expect(q.yoAcepto == true)
+@MainActor
+struct SinServidorTests {
+    /// Estado limpio (UserDefaults y Llavero) antes de cada prueba; puerto cerrado: el servidor nunca responde.
+    private func modelo() -> AppModel {
+        Keychain.delete("kith.token")
+        let app = AppModel()
+        app.serverURL = "http://127.0.0.1:9"
+        return app
+    }
+
+    /// Quita la URL de prueba de UserDefaults (la app de pruebas comparte los del simulador).
+    private func limpiar() { UserDefaults.standard.removeObject(forKey: "kith.serverURL") }
+
+    @Test func sinServidorAvisaYNoInventaNada() async {
+        let app = modelo()
+        defer { limpiar() }
+        let q: Quedada? = await app.intentar(reintentos: 0) { try await $0.quedada(id: "Q-1") }
+        #expect(q == nil)
+        #expect(app.sinServidor)
+        #expect(app.errorMessage?.contains("No hay conexión con el servidor") == true)
+    }
+
+    @Test func arrancarSinServidorMarcaElAviso() async {
+        let app = modelo()
+        defer { limpiar() }
+        await app.arrancar()
+        #expect(app.sinServidor)
+        #expect(app.usuario == nil)
+    }
+
+    @Test func reintentarSigueSinServidor() async {
+        let app = modelo()
+        defer { limpiar() }
+        app.sinServidor = true
+        let volvio = await app.reprobarServidor(recargar: true, forzar: true)
+        #expect(!volvio)
+        #expect(app.sinServidor)
+        #expect(app.recargas == 0)
+    }
+
+    @Test func guardarSesionVaAlLlavero() {
+        let app = modelo()
+        defer { limpiar() }
+        app.guardarSesion(Sesion(token: "abc", usuario: Usuario(id: "U1", nombre: "A", puesto: "", empresa: "", ciudad: "", fotoUrl: nil,
+                                                              busca: [], ofrece: [], regla: nil, novaImportado: false)))
+        #expect(Keychain.read("kith.token") == "abc")
+        Keychain.delete("kith.token")
+    }
+
+    @Test func saludoNoLlevaNombre() throws {
+        let json = String(decoding: try JSONEncoder().encode(PeerHello(id: "R1", niToken: "x")), as: UTF8.self)
+        #expect(!json.contains("nombre"))
+    }
+}
+
+struct LatidoEncuentroTests {
+    private func cerca(_ a: Double, _ b: Double, tol: Double = 0.001) -> Bool { abs(a - b) < tol }
+
+    @Test func sinDistanciaNoLate() {
+        #expect(LatidoEncuentro.latido(distancia: nil) == nil)
+        #expect(LatidoEncuentro.latido(distancia: -1) == nil)
+        #expect(LatidoEncuentro.latido(distancia: .nan) == nil)
+        #expect(LatidoEncuentro.latido(distancia: .infinity) == nil)
+    }
+
+    @Test func lejosPulsoSuaveCadaDosSegundos() throws {
+        let l = try #require(LatidoEncuentro.latido(distancia: 18))
+        #expect(l.intervalo == 2.0)
+        #expect(l.intensidad < 0.3)
+    }
+
+    @Test func extremosDelTramo() throws {
+        let diez = try #require(LatidoEncuentro.latido(distancia: 10))
+        #expect(cerca(diez.intervalo, 1.2))
+        #expect(cerca(Double(diez.intensidad), 0.3))
+        let caraACara = try #require(LatidoEncuentro.latido(distancia: 1.5))
+        #expect(cerca(caraACara.intervalo, 0.4))
+        #expect(cerca(Double(caraACara.intensidad), 0.8))
+    }
+
+    @Test func mitadDelTramo() throws {
+        // 5,75 m es justo la mitad entre 10 y 1,5 m.
+        let l = try #require(LatidoEncuentro.latido(distancia: 5.75))
+        #expect(cerca(l.intervalo, 0.8))
+        #expect(cerca(Double(l.intensidad), 0.55))
+        #expect(cerca(Double(l.nitidez), 0.5))
+    }
+
+    @Test func cuantoMasCercaMasRapidoYMasFuerte() throws {
+        let distancias: [Float] = [12, 10, 8, 6, 4, 2, 1.5, 0.5, 0.1]
+        let latidos = try distancias.map { try #require(LatidoEncuentro.latido(distancia: $0)) }
+        for (a, b) in zip(latidos, latidos.dropFirst()) {
+            #expect(b.intervalo <= a.intervalo)
+            #expect(b.intensidad >= a.intensidad)
+        }
+    }
+
+    @Test func caraACaraSeQuedaEnElTope() {
+        #expect(LatidoEncuentro.latido(distancia: 0.2) == LatidoEncuentro.latido(distancia: 1.5))
+    }
+
+    @Test func elReveladoEncajaEnSuVentana() {
+        #expect(TiempoRevelado.pulsos == TiempoRevelado.pulsos.sorted())
+        #expect(TiempoRevelado.nombre > (TiempoRevelado.pulsos.last ?? 0))
+        #expect(TiempoRevelado.nombre + 6 * TiempoRevelado.escalon <= 1.6)
     }
 }

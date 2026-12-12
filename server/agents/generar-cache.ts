@@ -21,16 +21,7 @@ escribirJSON(rutaCache("semana.json"), {
 const sin = [...semana.values()].filter((l) => l.length === 0).length;
 console.log(`Semana: ${todas.length / 2} parejas, ${sin} personas sin propuesta, verificadas ${todas.filter((p) => p.verificada).length}/${todas.length}`);
 
-const nova: PerfilTexto[] = [
-  { id: "NOVA-DEMO-1", nombre: "Lucía Ferrer", rol: "Product Manager en una scaleup de movilidad", nivel: "Senior", ciudad: "Madrid", sector: "Movilidad",
-    trayectoria: "Ocho años en producto digital: empezó en consultoría y pasó a producto en una startup de movilidad urbana", empresa: "Movilia", busca: [], ofrece: [] },
-  { id: "NOVA-DEMO-2", nombre: "Marc Soler", rol: "Desarrollador backend", nivel: "Junior", ciudad: "Barcelona", sector: "Tecnología",
-    trayectoria: "Bootcamp de desarrollo web tras cinco años en hostelería; primer empleo como backend en una agencia", empresa: "Agencia Delta", busca: [], ofrece: [] },
-];
-escribirJSON(rutaCache("nova-demo.json"), nova);
-
 const ejemplos = [
-  { nova: nova[0], respuestas: ["Un head of product que haya escalado un equipo de 3 a 15 PMs y me cuente qué cambia.", "Puedo ayudar a quien venga de consultoría a pasar a producto. También reviso roadmaps.", "Que me digan en la primera línea por qué yo y qué quieren preguntarme."] },
   { nova: null, respuestas: ["Soy desarrolladora junior en Sevilla", "Alguien senior de backend que me revise proyectos y me diga si estoy lista.", "Tengo mirada fresca y tiempo: puedo probar productos y dar feedback honesto.", "Mensajes cortos y concretos, sin plantillas."] },
 ];
 const entrevistas = [];

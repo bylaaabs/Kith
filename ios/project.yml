@@ -13,7 +13,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targets:
@@ -30,6 +30,8 @@ targets:
       path: Kith/Info.plist
       properties:
         CFBundleDisplayName: Kith
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: es
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -42,7 +44,7 @@ targets:
         NSNearbyInteractionUsageDescription: "Kith usa la cercanía para guiarte hasta la persona con la que has quedado y detectar cuando juntáis los iPhone."
         NSLocalNetworkUsageDescription: "Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos."
         NSBonjourServices: [_kith-tap._tcp, _kith-tap._udp]
-        NSMicrophoneUsageDescription: "Kith usa el micrófono para la entrevista por voz con tu agente."
+        NSMicrophoneUsageDescription: "Kith usa el micrófono para que le cuentes a tu agente, por voz, si lo que buscas ha cambiado."
         NSSpeechRecognitionUsageDescription: "Kith transcribe en tu iPhone lo que le cuentas a tu agente."
         NSLocationWhenInUseUsageDescription: "Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí. No guarda tu ubicación."
         NSCalendarsWriteOnlyAccessUsageDescription: "Kith añade tu quedada al Calendario solo si se lo pides. No lee tus eventos."
@@ -51,7 +53,7 @@ targets:
           NSAllowsLocalNetworking: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.laaabs.kith
+        PRODUCT_BUNDLE_IDENTIFIER: $(KITH_BUNDLE_ID)
         PRODUCT_NAME: Kith
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -78,11 +80,26 @@ targets:
         CODE_SIGN_STYLE: Automatic
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Kith.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kith
+  KithUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: KithUITests
+    dependencies:
+      - target: Kith
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.laaabs.kith.uitests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: Kith
 schemes:
   Kith:
     build:
       targets:
         Kith: all
         KithTests: [test]
+        KithUITests: [test]
     test:
-      targets: [KithTests]
+      targets: [KithTests, KithUITests]

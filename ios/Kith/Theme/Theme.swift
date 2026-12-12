@@ -16,6 +16,15 @@ enum Theme {
     static let accentDeep = Color(hex: 0x0B4C8F)
     static let noche = Color(hex: 0x03192E)
     static let cielo = Color(hex: 0xAAD8FF)
+    // Nombres del tema de Antonio (ronda 3), que usan sus pantallas.
+    static let azul = accent
+    static let azul700 = Color(hex: 0x066ABD)
+    static let hielo = Color(hex: 0xE4F0FB)
+    static let niebla = Color(hex: 0xF6F8FB)
+    static let pizarra = Color(hex: 0x4A5F75)
+    static let bruma = Color(hex: 0xB4C6D9)
+    /// Borde de campos sobre blanco (3,37:1).
+    static let lineaFuerte = Color(hex: 0x7A8EA3)
     /// Colores de los avatares a ciegas: tonos del mismo azul.
     static let blindPalette: [Color] = [
         accent, Color(hex: 0x5FB4FF), cielo, Color(hex: 0x0B6FC4), Color(hex: 0x2E9BFF), Color(hex: 0x7FC4FF), accentDeep,
@@ -53,7 +62,7 @@ extension View {
 
 /// Allo (Josh Puckett, OFL) en toda la app, con Dynamic Type.
 extension Font {
-    static func kith(_ style: Font.TextStyle) -> Font {
+    static func kith(_ style: Font.TextStyle, _ peso: Font.Weight? = nil) -> Font {
         let (size, weight): (CGFloat, Font.Weight) = switch style {
         case .largeTitle: (34, .heavy)
         case .title: (28, .heavy)
@@ -67,7 +76,19 @@ extension Font {
         case .caption2: (11, .regular)
         default: (17, .regular)
         }
-        return .custom("Allo", size: size, relativeTo: style).weight(weight)
+        return .custom("Allo", size: size, relativeTo: style).weight(peso ?? weight)
+    }
+
+    /// API de las pantallas de Antonio: titulares, texto y datos, todo en Allo (sin monoespaciada).
+    static func kithDisplay(_ size: CGFloat, _ weight: Font.Weight = .heavy, relativeTo: Font.TextStyle = .title) -> Font {
+        .custom("Allo", size: size, relativeTo: relativeTo).weight(weight)
+    }
+    static func kithTexto(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo: Font.TextStyle = .body) -> Font {
+        .custom("Allo", size: size, relativeTo: relativeTo).weight(weight)
+    }
+    /// Cifras y datos: Allo con cifras tabulares (antes Martian Mono).
+    static func kithDato(_ size: CGFloat, _ weight: Font.Weight = .medium, relativeTo: Font.TextStyle = .body) -> Font {
+        .custom("Allo", size: size, relativeTo: relativeTo).weight(weight).monospacedDigit()
     }
 
     static func kith(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
@@ -88,14 +109,16 @@ extension Color {
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
+    /// Sobre fondos azules o claros el botón es noche con texto blanco; sobre noche, azul con texto noche.
+    var sobreClaro = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .foregroundStyle(Theme.onAccent)
-            .background(Theme.accent.opacity(isEnabled ? 1 : 0.4), in: .capsule)
+            .foregroundStyle(sobreClaro ? Color.white : Theme.onAccent)
+            .background((sobreClaro ? Theme.noche : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .contentShape(.capsule)
@@ -117,6 +140,8 @@ struct SecondaryButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var kithPrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    /// Botón principal sobre azul o fondo claro: noche con texto blanco.
+    static var kithPrimarySobreClaro: PrimaryButtonStyle { PrimaryButtonStyle(sobreClaro: true) }
 }
 
 extension ButtonStyle where Self == SecondaryButtonStyle {

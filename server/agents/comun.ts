@@ -2,8 +2,11 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import Anthropic from "@anthropic-ai/sdk";
 
 export const MODELO = "claude-opus-5-5";
+// Textos cortos (porqués, etiquetas): un modelo rápido y barato; KITH_MODELO_TEXTO lo cambia.
+export const MODELO_TEXTO = process.env.KITH_MODELO_TEXTO ?? "claude-haiku-5-5";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // cache/: versionado, base del modo demo. estado/: datos de uso (señales, usuarios reales), sin versionar.
@@ -26,6 +29,9 @@ export function escribirJSON(ruta: string, datos: unknown) {
 
 // Modo demo: DEMO=1 o sin credenciales de Claude. Todo sale de cache/.
 export const esDemo = () => process.env.DEMO === "1" || (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && process.env.KITH_CLAUDE !== "1");
+// Cliente de Claude con tope por llamada: el SDK cancela la petición al pasar el tiempo (AbortSignal interno)
+// y no reintenta, para que una petición del servidor no se quede colgada ni degrade el motor.
+export const clienteClaude = () => new Anthropic({ timeout: Number(process.env.KITH_CLAUDE_TIMEOUT_MS ?? 15_000), maxRetries: 0 });
 export const hayClaude = () => !esDemo() && quedaPresupuesto();
 
 // --- Presupuesto de la API de Claude --------------------------------------------------------

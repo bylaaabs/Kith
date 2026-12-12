@@ -19,16 +19,15 @@ struct MeetupsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Quedadas")
-                        .font(.kith(.largeTitle).weight(.bold))
-                    DemoBanner()
+                        .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                     if quedadas == nil {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+                        CargandoSobre(texto: "Buscando tus quedadas", tinta: Theme.textPrimary).frame(maxWidth: .infinity).padding(.top, 60)
                     } else if enCurso.isEmpty && anteriores.isEmpty {
                         vacio
                     } else {
                         if let proxima = enCurso.first {
                             QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] })
-                                .contentShape(.rect(cornerRadius: 28))
+                                .contentShape(.rect)
                                 .onTapGesture { path = [proxima.id] }
                         }
                         let resto = enCurso.dropFirst()
@@ -49,8 +48,6 @@ struct MeetupsView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .kithFondo(.red)
-            .defaultScrollAnchor(app.pantallaDebug == "quedadas-abajo" ? .bottom : .top)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
             .refreshable { await cargar() }
@@ -63,23 +60,18 @@ struct MeetupsView: View {
 
     private func seccion(_ titulo: String) -> some View {
         Text(titulo)
-            .font(.kith(.caption).weight(.semibold)).textCase(.uppercase)
+            .font(.kithTexto(14, .medium))
             .foregroundStyle(Theme.textSecondary)
             .padding(.top, 6)
     }
 
     private var vacio: some View {
         VStack(spacing: 18) {
-            Image("SimboloCristal")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 110, height: 118)
-                .shadow(color: Theme.accent.opacity(0.4), radius: 26, y: 8)
-            .accessibilityHidden(true)
+            DosTazas(size: 88)
             VStack(spacing: 6) {
-                Text("Aún no tienes quedadas").font(.kith(.title3).weight(.bold))
+                Text("Aún no tienes quedadas").font(.kithDisplay(22, .bold, relativeTo: .title3))
                 Text("Cuando os elijáis los dos, aparece aquí.")
-                    .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
+                    .font(.kithTexto(16)).foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
             }
             Button("Ver la tirada de esta semana") { app.selectedTab = .propuestas }
@@ -87,7 +79,7 @@ struct MeetupsView: View {
                 .padding(.horizontal, 24)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 70)
+        .padding(.top, 60)
     }
 
     private func orden(_ q: Quedada) -> Double {
@@ -104,6 +96,9 @@ struct MeetupsView: View {
         async let r = app.intentar { try await $0.red() }
         if let q = await q { quedadas = q }
         if let r = await r { anteriores = r.filter { $0.origen == .quedada } }
+        #if DEBUG
+        if ["quedada", "cambiar", "buscar", "juntos"].contains(DebugNav.abrir ?? ""), path.isEmpty, let q = enCurso.first { path = [q.id] }
+        #endif
     }
 
     private func abrirPendiente() {

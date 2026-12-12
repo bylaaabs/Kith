@@ -1,10 +1,9 @@
 import Foundation
 import MultipeerConnectivity
 
-/// Lo que cada iPhone manda al otro por MultipeerConnectivity.
+/// Lo que cada iPhone manda al otro por MultipeerConnectivity. Sin nombre: la identidad solo se revela con el tap.
 nonisolated struct PeerHello: Codable, Sendable, Equatable {
     var id: String
-    var nombre: String
     var niToken: String?
 }
 
@@ -13,7 +12,7 @@ nonisolated struct PeerTap: Codable, Sendable {
     var tap: Bool
 }
 
-/// Descubre iPhone cercanos con el servicio `kith-tap` y se intercambia `{id, nombre, niToken}`.
+/// Descubre iPhone cercanos con el servicio `kith-tap` y se intercambia `{id, niToken}`.
 /// Con `grupo` (el id de la quedada) solo conecta con el iPhone que anuncia el mismo grupo: en una sala
 /// llena no se empareja con un desconocido que también tenga Kith abierto.
 @Observable
@@ -37,7 +36,7 @@ final class PeerLink {
     @ObservationIgnored private var bridge: Bridge?
 
     /// `MCPeerID(displayName:)` lanza una excepción si el nombre está vacío o pasa de 63 bytes UTF-8:
-    /// se usa un nombre fijo en ASCII. El nombre de verdad va en el saludo.
+    /// se usa un nombre fijo en ASCII.
     nonisolated static func displayName(for id: String) -> String {
         let limpio = id.unicodeScalars.filter { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "-") }
         let corto = String(String.UnicodeScalarView(limpio).prefix(20))
@@ -51,11 +50,11 @@ final class PeerLink {
         let peer = MCPeerID(displayName: Self.displayName(for: hello.id))
         // `.optional`: entre dos iPhone con Kith la sesión se cifra igual (los dos lo soportan), pero no
         // falla la conexión si la negociación DTLS tarda o falla, que es el fallo más común de Multipeer.
-        // Lo que se manda (id, nombre y token de NearbyInteraction) no es secreto: el nombre se revela al tap.
+        // Lo que se manda (id opaco y token de NearbyInteraction) no lleva nombre: la identidad se revela al tap.
         let session = MCSession(peer: peer, securityIdentity: nil, encryptionPreference: .optional)
         let bridge = Bridge(owner: self, session: session, grupo: grupo)
         session.delegate = bridge
-        var info = ["id": String(hello.id.prefix(40)), "n": bridge.nonce]
+        var info = ["n": bridge.nonce]
         if let grupo { info["q"] = String(grupo.prefix(60)) }
         let advertiser = MCNearbyServiceAdvertiser(peer: peer, discoveryInfo: info, serviceType: Self.serviceType)
         advertiser.delegate = bridge
@@ -117,7 +116,8 @@ final class PeerLink {
         if let peer = try? JSONDecoder().decode(PeerHello.self, from: data) {
             connectedPeer = peer
             onHello?(peer)
-        } else if let t = try? JSONDecoder().decode(PeerTap.self, from: data), t.tap {
+        } else if connectedPeer != nil, let t = try? JSONDecoder().decode(PeerTap.self, from: data), t.tap {
+            // Solo el tap del par cuyo saludo usamos.
             onRemoteTap?()
         }
     }
@@ -140,6 +140,8 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
     /// Pares que vemos ahora mismo y que nos toca invitar a nosotros.
     private nonisolated(unsafe) var visibles: Set<MCPeerID> = []
     private nonisolated let lock = NSLock()
+    /// Un solo par por sesión: el primero que conecta (o al que aceptamos). Los demás se rechazan.
+    private nonisolated(unsafe) var elegido: MCPeerID?
 
     init(owner: PeerLink, session: MCSession, grupo: String?) {
         self.owner = owner
@@ -151,6 +153,7 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
         lock.withLock {
             session = nil
             visibles.removeAll()
+            elegido = nil
         }
     }
 
@@ -165,6 +168,10 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
 
     nonisolated func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
         let remaining = session.connectedPeers.count
+        if state == .connected, !adoptar(peerID) {
+            session.cancelConnectPeer(peerID)
+            return
+        }
         let connected = state == .connected
         let disconnected = state == .notConnected
         if disconnected {
@@ -176,7 +183,16 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
         }
     }
 
+    /// `true` si `peerID` es el par elegido (lo elige si aún no hay ninguno).
+    private nonisolated func adoptar(_ peerID: MCPeerID) -> Bool {
+        lock.withLock {
+            if elegido == nil { elegido = peerID }
+            return elegido == peerID
+        }
+    }
+
     nonisolated func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
+        guard lock.withLock({ elegido == peerID }) else { return }
         Task { @MainActor [weak self] in self?.owner?.received(data) }
     }
 
@@ -187,7 +203,8 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
         let s = lock.withLock { session }
         let suyo = context.flatMap { String(data: $0, encoding: .utf8) }
-        let acepta = s != nil && (grupo == nil || suyo == grupo)
+        let libre = lock.withLock { elegido == nil || elegido == peerID }
+        let acepta = s != nil && libre && (grupo == nil || suyo == grupo)
         invitationHandler(acepta, acepta ? s : nil)
     }
 
@@ -195,6 +212,7 @@ private final class Bridge: NSObject, MCSessionDelegate, MCNearbyServiceAdvertis
         if let grupo, info?["q"] != grupo { return }
         // Solo invita uno de los dos (el de nonce menor) para no cruzar invitaciones.
         if let other = info?["n"], other <= nonce { return }
+        if lock.withLock({ elegido != nil && elegido != peerID }) { return }
         lock.withLock {
             self.browser = browser
             visibles.insert(peerID)
