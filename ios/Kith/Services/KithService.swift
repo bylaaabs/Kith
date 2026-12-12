@@ -17,6 +17,8 @@ nonisolated protocol KithService: Sendable {
     func proponer(quedada id: String, localId: String, hora: String) async throws -> Quedada
     func confirmar(quedada id: String) async throws -> Quedada
     func llegado(quedada id: String, niToken: String?) async throws -> Quedada
+    /// `POST /api/quedadas/:id/cancelar`: "No puedo ir". Devuelve la quedada en `cancelada`.
+    func cancelar(quedada id: String) async throws -> Quedada
     func tap(con otroId: String) async throws -> RespuestaTap
     func red() async throws -> [Conexion]
     func valorar(conexion id: String, servido: Bool) async throws -> Conexion
@@ -47,6 +49,7 @@ nonisolated protocol KithService: Sendable {
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
 extension KithService {
     func presentaciones() async throws -> [Presentacion] { [] }
+    func cancelar(quedada id: String) async throws -> Quedada { throw KithError.servidor("No se ha podido cancelar.") }
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func pedir(presentacion id: String) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
@@ -66,12 +69,15 @@ nonisolated enum KithError: LocalizedError, Sendable {
     case servidor(String)
     case sinRespuesta
     case urlInvalida
+    /// 401 con token: el servidor ya no reconoce la sesión (por ejemplo, tras `npm run reset`).
+    case sesionCaducada
 
     var errorDescription: String? {
         switch self {
         case .servidor(let texto): texto
         case .sinRespuesta: "El servidor no responde."
         case .urlInvalida: "La URL del servidor no es válida."
+        case .sesionCaducada: "Tu sesión ha caducado. Vuelve a entrar."
         }
     }
 }

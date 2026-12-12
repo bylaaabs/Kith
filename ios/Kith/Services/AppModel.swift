@@ -18,7 +18,11 @@ final class AppModel {
         didSet { UserDefaults.standard.set(serverURL, forKey: Keys.server) }
     }
     /// El servidor no responde (último intento fallido): la app enseña el aviso con Reintentar, nunca datos de ejemplo.
+    /// Solo lo marcan las llamadas que ve la persona (no los sondeos silenciosos) y `arrancar`.
     var sinServidor = false
+    /// Alguna llamada ha llegado bien en esta sesión: las pestañas ya tienen datos que enseñar aunque se corte la red,
+    /// así que un corte breve no debe cambiarlas por el aviso de "sin servidor".
+    private(set) var tuvoDatos = false
     /// El servidor arrancó en modo demo (`DEMO=1` → `/api/salud` `demo: true`): un solo iPhone, el otro es del kit.
     /// No se activa porque el motor esté degradado (`motor_degradado`).
     var servidorDemo = false
@@ -110,11 +114,20 @@ final class AppModel {
         }
     }
 
-    func guardarSesion(_ sesion: Sesion) {
+    /// - Parameter persistir: `false` para una sesión de paso ("Ver como"): no se escribe en el Llavero,
+    ///   así que al volver a abrir la app sigues siendo tú.
+    func guardarSesion(_ sesion: Sesion, persistir: Bool = true) {
+        if persistir, cambiaDePersona(sesion) { Task { await Recordatorios.shared.olvidarTodo() } }
         token = sesion.token
-        Keychain.save(sesion.token, for: Keys.token)
+        if persistir { Keychain.save(sesion.token, for: Keys.token) }
         usuario = sesion.usuario
         sinServidor = false
+    }
+
+    /// Otra cuenta en este iPhone: los avisos de cafés de la anterior ya no son suyos.
+    private func cambiaDePersona(_ sesion: Sesion) -> Bool {
+        if let actual = usuario?.id { return actual != sesion.usuario.id }
+        return token != nil && token != sesion.token
     }
 
     /// Vuelve a probar `/api/salud`. Si responde, quita el aviso y, con `recargar`, recarga las pestañas.
@@ -127,11 +140,18 @@ final class AppModel {
         guard let salud = try? await APIClient(baseURL: baseURL, token: nil, timeout: forzar ? 3 : 2).salud() else { return false }
         servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
         sinServidor = false
-        if recargar { recargas += 1 }
+        // Si arrancó sin servidor, aún no sabemos quién eres (lo necesitan el encuentro y Yo).
+        if paso != .bienvenida, token != nil, usuario == nil {
+            usuario = await intentar(silencioso: true) { try await $0.yo() }
+        }
+        // Con un encuentro o un evento abiertos no se recarga todo: cerraría la búsqueda a mitad.
+        // Cada pantalla vuelve a pedir lo suyo en su siguiente sondeo.
+        if recargar, pantallaEncendida == 0 { recargas += 1 }
         return true
     }
 
     func cerrarSesion() {
+        Task { await Recordatorios.shared.olvidarTodo() }
         token = nil
         Keychain.delete(Keys.token)
         usuario = nil
@@ -154,18 +174,29 @@ final class AppModel {
             do {
                 let r = try await op(service)
                 if sinServidor { sinServidor = false }
+                tuvoDatos = true
                 return r
             } catch KithError.sinRespuesta {
-                if intento < reintentos, !Task.isCancelled {
+                if Task.isCancelled { return nil }
+                if intento < reintentos {
                     intento += 1
                     try? await Task.sleep(for: .milliseconds(600))
                     continue
                 }
-                sinServidor = true
-                if !silencioso { errorMessage = "No hay conexión con el servidor. Revisa la wifi y Yo › Servidor." }
+                // Un sondeo silencioso (cada 2 s en Buscar, el refresco de Quedadas) no tumba la pantalla:
+                // la siguiente vuelta reintenta. El aviso es solo para lo que la persona ha pedido.
+                if !silencioso {
+                    sinServidor = true
+                    errorMessage = "No hay conexión con el servidor. Revisa la wifi y Yo › Servidor."
+                }
+            } catch KithError.sesionCaducada {
+                // El servidor ya no conoce el token (se reinició o se borró): fuera la sesión y a entrar otra vez.
+                guard token != nil else { return nil }
+                cerrarSesion()
+                errorMessage = KithError.sesionCaducada.localizedDescription
             } catch is CancellationError {
             } catch {
-                if !silencioso { errorMessage = error.localizedDescription }
+                if !silencioso, !Task.isCancelled { errorMessage = error.localizedDescription }
             }
             return nil
         }
