@@ -274,3 +274,59 @@ private struct KithGlass<S: Shape>: ViewModifier {
         }
     }
 }
+
+// MARK: - Alta: sobre azul, papel, movimiento e isla (aditivo)
+
+extension Theme {
+    /// Chip o campo en reposo sobre el azul: con este velo el blanco sube a ~4,5:1.
+    static let veloSobreAzul = noche.opacity(0.24)
+    static let veloSobreAzulFoco = noche.opacity(0.34)
+    static let filoSobreAzul = Color.white.opacity(0.55)
+    /// Negro de hardware de la Dynamic Island.
+    static let isla = Color.black
+    /// La carta: un solo papel.
+    static let papelRadio: CGFloat = 22
+
+    enum Motion {
+        /// Entre preguntas.
+        static let paso = Animation.spring(duration: 0.45, bounce: 0.15)
+        /// Relleno de la barra de progreso.
+        static let barra = Animation.spring(duration: 0.5, bounce: 0.2)
+        /// Sobre que aterriza.
+        static let posar = Animation.spring(duration: 0.7, bounce: 0.18)
+        /// Isla que se abre y se cierra.
+        static let isla = Animation.spring(duration: 0.45, bounce: 0.3)
+        /// Con "Reducir movimiento".
+        static let fundido = Animation.easeInOut(duration: 0.2)
+        /// Milisegundos antes de pasar solo tras un chip de elección única.
+        static let autoUnico: Int = 400
+        /// Milisegundos antes de pasar solo en busca y ofrece.
+        static let autoMultiple: Int = 1100
+    }
+}
+
+/// Dónde sale el sobre en cada iPhone. Se lee de la ventana, no de la vista (el aviso sin servidor no la mueve).
+enum IslaGeometria: Equatable {
+    /// Dynamic Island: 126×37 a y = arriba − 48.
+    case isla(CGRect)
+    /// Muesca: corte en y.
+    case muesca(CGFloat)
+    /// SE, iPad: cae desde el borde.
+    case ninguna
+
+    static func actual(ancho: CGFloat) -> IslaGeometria {
+        let arriba = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets.top ?? 0
+        if arriba >= 51 { return .isla(CGRect(x: (ancho - 126) / 2, y: max(8, arriba - 48), width: 126, height: 37)) }
+        if arriba >= 40 { return .muesca(arriba - 16) }
+        return .ninguna
+    }
+
+    /// Línea de recorte: el borde del sobre siempre queda escondido bajo algo negro.
+    var corte: CGFloat {
+        switch self {
+        case .isla(let r): r.midY
+        case .muesca(let y): y
+        case .ninguna: 0
+        }
+    }
+}

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sello de Kith (antes Poso, la taza): disco blanco con filo noche y el símbolo de las dos gotas del kit (#57).
+/// Sello de Kith (antes Poso, la taza): disco blanco con filo noche y el símbolo de las dos gotas, en una sola tinta.
 /// Mantiene la API (`size`, `cafe`): con `cafe` el símbolo crece desde el centro, como antes el café.
 struct PosoView: View {
     var size: CGFloat = 120
@@ -12,7 +12,7 @@ struct PosoView: View {
             Circle().fill(Color.white).frame(width: 110 * k, height: 110 * k)
             Circle().stroke(Theme.noche, lineWidth: 5 * k).frame(width: 110 * k, height: 110 * k)
             KithArtwork(mark: .symbol)
-                .fill(LinearGradient(colors: [Theme.accent, Theme.noche], startPoint: .topTrailing, endPoint: .bottomLeading))
+                .fill(Theme.noche)
                 .frame(width: 62 * k, height: 66 * k)
                 .scaleEffect(max(cafe, 0.001))
         }
@@ -30,11 +30,13 @@ struct SobreView<Carta: View>: View, Animatable {
     var selloOpacidad: Double = 1
     /// 0 = lavado (sin wordmark, pliegues ni sello), 1 = nítido.
     var detalle: Double = 1
+    /// Giro en reposo (grados). 0 mientras sale de la isla: el canto queda plano contra ella, sin cuña azul.
+    var inclinacion: Double = -2
     @ViewBuilder var carta: () -> Carta
 
-    var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(abre, detalle) }
-        set { abre = newValue.first; detalle = newValue.second }
+    var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
+        get { AnimatablePair(AnimatablePair(abre, detalle), inclinacion) }
+        set { abre = newValue.first.first; detalle = newValue.first.second; inclinacion = newValue.second }
     }
 
     private let giro = 156.0
@@ -50,7 +52,7 @@ struct SobreView<Carta: View>: View, Animatable {
                 .opacity(abre >= canto ? 1 : 0)
             carta()
                 .frame(width: ancho * 0.86, height: alto * 0.58)
-                .background(Color.white, in: .rect(cornerRadius: 14))
+                .background(Color.white, in: .rect(cornerRadius: 12, style: .continuous))
                 .offset(x: ancho * 0.07, y: 8 - CGFloat(c) * ancho * 0.16)
             frente
             solapa(dentro: false)
@@ -62,12 +64,12 @@ struct SobreView<Carta: View>: View, Animatable {
                 .position(x: ancho / 2, y: altoSolapa * CGFloat(cos(s * giro * .pi / 180)))
         }
         .frame(width: ancho, height: alto, alignment: .topLeading)
-        .rotationEffect(.degrees(-2 * (1 - abre)))
+        .rotationEffect(.degrees(inclinacion * (1 - abre)))
     }
 
     /// Cuerpo blanco con el wordmark impreso en noche (sin ventanilla: el titular va fuera del sobre).
     private var frente: some View {
-        RoundedRectangle(cornerRadius: 20).fill(Color.white)
+        RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.white)
             .frame(width: ancho, height: alto)
             .overlay(alignment: .bottom) {
                 ZStack {
@@ -118,8 +120,8 @@ struct SobreView<Carta: View>: View, Animatable {
 }
 
 extension SobreView where Carta == CartaVacia {
-    init(ancho: CGFloat, abre: Double, selloEscala: CGFloat = 1, selloOpacidad: Double = 1, detalle: Double = 1) {
-        self.init(ancho: ancho, abre: abre, selloEscala: selloEscala, selloOpacidad: selloOpacidad, detalle: detalle) {
+    init(ancho: CGFloat, abre: Double, selloEscala: CGFloat = 1, selloOpacidad: Double = 1, detalle: Double = 1, inclinacion: Double = -2) {
+        self.init(ancho: ancho, abre: abre, selloEscala: selloEscala, selloOpacidad: selloOpacidad, detalle: detalle, inclinacion: inclinacion) {
             CartaVacia()
         }
     }
@@ -137,7 +139,7 @@ struct CartaVacia: View {
     }
 }
 
-/// Odómetro en Martian Mono: cada columna rueda con el valor (transform, sin redibujar nada grande).
+/// Odómetro en Allo (`kithDato`): cada columna rueda con el valor (transform, sin redibujar nada grande).
 struct OdometroView: View, Animatable {
     var valor: Double
     var digitos: Int
@@ -212,49 +214,5 @@ struct FlujoChips: Layout {
             maxX = max(maxX, x - espacio)
         }
         return (CGSize(width: maxX, height: y + fila), puntos)
-    }
-}
-
-// MARK: - Wordmark (logo.svg, viewBox 0 6 198 94)
-
-nonisolated private func logoPunto(_ r: CGRect, _ x: CGFloat, _ y: CGFloat) -> CGPoint {
-    CGPoint(x: (x) * r.width / 198, y: (y - 6) * r.height / 94)
-}
-
-/// Las letras K, t, h y n (el trazo monolínea de la marca; la i va aparte).
-nonisolated struct KithLogoForma: Shape {
-    func path(in r: CGRect) -> Path {
-        func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { logoPunto(r, x, y) }
-        var p = Path()
-        p.move(to: q(8, 28)); p.addLine(to: q(8, 92))
-        p.move(to: q(46, 28)); p.addLine(to: q(15, 59)); p.addLine(to: q(48, 92))
-        p.move(to: q(75, 52)); p.addLine(to: q(75, 92))
-        p.move(to: q(114, 28)); p.addLine(to: q(114, 75))
-        p.addCurve(to: q(129, 92), control1: q(114, 86), control2: q(119, 92))
-        p.move(to: q(101, 52)); p.addLine(to: q(129, 52))
-        p.move(to: q(156, 28)); p.addLine(to: q(156, 92))
-        p.move(to: q(156, 69))
-        p.addCurve(to: q(173, 52), control1: q(156, 58), control2: q(163, 52))
-        p.addCurve(to: q(190, 69), control1: q(183, 52), control2: q(190, 58))
-        p.addLine(to: q(190, 92))
-        return p
-    }
-}
-
-/// El café del punto de la i.
-nonisolated struct KithLogoPunto: Shape {
-    func path(in r: CGRect) -> Path {
-        let c = logoPunto(r, 75, 22), k = r.width / 198
-        return Path(ellipseIn: CGRect(x: c.x - 8 * k, y: c.y - 8 * k, width: 16 * k, height: 16 * k))
-    }
-}
-
-/// El borde y el asa de la taza del punto.
-nonisolated struct KithLogoTaza: Shape {
-    func path(in r: CGRect) -> Path {
-        let c = logoPunto(r, 75, 22), k = r.width / 198
-        var p = Path(ellipseIn: CGRect(x: c.x - 12.25 * k, y: c.y - 12.25 * k, width: 24.5 * k, height: 24.5 * k))
-        p.move(to: logoPunto(r, 88, 22)); p.addLine(to: logoPunto(r, 92, 22))
-        return p
     }
 }

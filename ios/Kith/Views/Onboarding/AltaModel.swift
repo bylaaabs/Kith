@@ -136,8 +136,8 @@ final class AltaModel {
     var ofreceElegidas: [OpcionAlta] = [] { didSet { guardar() } }
     var ofreceDetalle = "" { didSet { guardar() } }
     var reglaElegidas: [String] = [] { didSet { guardar() } }
-    /// La carta final ya se ha abierto (hasta entonces no salen los botones de firmar).
-    var cartaAbierta = false
+    /// Se está escribiendo con palabras propias ("Otro", "Otra", "+ Concretar"): sale el botón y no se pasa solo.
+    var escribiendoLibre = false
     /// Error del servidor que hay que enseñar en el paso que toca.
     var errorPaso: [Paso: String] = [:]
 
@@ -196,15 +196,30 @@ final class AltaModel {
     /// La demo pide el nombre justo antes de firmar.
     func pedirNombre() {
         pideNombre = true
+        escribiendoLibre = false
         indice = pasos.count - 1
     }
 
-    func avanzar() { if indice < pasos.count - 1 { indice += 1 } }
+    func avanzar() {
+        escribiendoLibre = false
+        if indice < pasos.count - 1 { indice += 1 }
+    }
     func retroceder() {
+        escribiendoLibre = false
         guard indice > 0 else { return }
         indice -= 1
         if paso == .carta { pideNombre = false }
     }
+
+    /// Barra continua: arranca con un trozo regalado (ya has empezado), los chips suman medio paso
+    /// y la carta se queda en 0,9 ("Último paso"): el 100 % es el envío.
+    func progreso(parcial: Double = 0) -> Double {
+        if esUltimoPaso { return 0.9 }
+        let n = Double(Self.segmentos)
+        let base = Double(segmentosLlenos - 1) / n + 0.06
+        return min(0.85, base + min(parcial, 0.6) / n)
+    }
+    var esUltimoPaso: Bool { paso == .carta || paso == .nombre }
 
     var areaLimpia: String { buscaArea.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Algún chip elegido necesita área: sale la fila de áreas, obligatoria.
