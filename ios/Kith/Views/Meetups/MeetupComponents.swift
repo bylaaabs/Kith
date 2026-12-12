@@ -494,15 +494,14 @@ struct QuedadaFila: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(quedada.otro.rol).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
-                Text(quedada.turno.esMio ? "Te toca · \(detalle)" : detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
+                Text(quedada.turno.esMio ? "Te toca · \(detalle)" : detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.blancoSuave).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.kith(.footnote, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.85))
         }
-        .padding(14)
-        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .kithFila(padding: 16)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre la quedada")

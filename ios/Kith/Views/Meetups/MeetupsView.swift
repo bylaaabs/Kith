@@ -88,6 +88,7 @@ struct MeetupsView: View {
             .scrollContentBackground(.hidden)
             .foregroundStyle(Theme.textPrimary)
             .tint(.white)
+            .safeAreaInset(edge: .top, spacing: 0) { CabeceraKith() }
             .kithFondo(.faro)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
