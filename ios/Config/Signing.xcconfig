@@ -1,4 +1,6 @@
 // Equipo de firma. Para usar otro sin tocar el repo, crea Config/Signing.local.xcconfig
-// con DEVELOPMENT_TEAM = <tu equipo> (está en .gitignore).
+// con DEVELOPMENT_TEAM = <tu equipo> y, si tu equipo usa otro App ID, KITH_BUNDLE_ID = <tu bundle id>
+// (está en .gitignore).
 DEVELOPMENT_TEAM = 3862GT8D5W
+KITH_BUNDLE_ID = com.laaabs.kith
 #include? "Signing.local.xcconfig"
