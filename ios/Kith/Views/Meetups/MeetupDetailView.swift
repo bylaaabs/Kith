@@ -82,8 +82,8 @@ struct MeetupDetailView: View {
         .task { await cargar() }
         .task(id: esperando) {
             while esperando, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(4))
-                guard !Task.isCancelled else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled, !busy else { continue }
                 await cargarSilencioso()
             }
         }
@@ -139,7 +139,7 @@ struct MeetupDetailView: View {
             .padding(.top, 6)
             PropuestaKithCard(
                 quedada: q, titulo: deKith ? "Kith os propone" : "Te propone", ocupado: busy,
-                onAceptar: { Task { await act { try await $0.confirmar(quedada: q.id) } } },
+                onAceptar: { Task { await act(optimista: q.aceptando()) { try await $0.confirmar(quedada: q.id) } } },
                 onCambiar: { withAnimation(Movimiento.cambio) { cambiando = true } })
             if deKith {
                 nota("Elegido con vuestra disponibilidad y a mitad de camino. Si aceptáis los dos, queda cerrado.")
@@ -214,7 +214,8 @@ struct MeetupDetailView: View {
     private func botonProponer(_ q: Quedada) -> some View {
         Button {
             guard let localId, let hora else { return }
-            Task { await act(aterriza: true) { try await $0.proponer(quedada: q.id, localId: localId, hora: hora) } }
+            let optimista = q.locales.first { $0.id == localId }.map { q.proponiendo(local: $0, hora: hora) }
+            Task { await act(aterriza: true, optimista: optimista) { try await $0.proponer(quedada: q.id, localId: localId, hora: hora) } }
         } label: {
             if busy { ProgressView().tint(.white) } else { Text(proposeTitle(q)).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16) }
         }
@@ -381,13 +382,22 @@ struct MeetupDetailView: View {
         await Recordatorios.shared.sincronizar(q)
     }
 
-    private func act(aterriza: Bool = false, _ op: @escaping @Sendable (any KithService) async throws -> Quedada) async {
+    /// Con `optimista`, la pantalla cambia al instante y el servidor confirma detrás; si falla, vuelve a como estaba.
+    private func act(aterriza: Bool = false, optimista: Quedada? = nil,
+                     _ op: @escaping @Sendable (any KithService) async throws -> Quedada) async {
         busy = true
         defer { busy = false }
-        if let q = await app.intentar(op) {
+        let antes = quedada
+        if let optimista, optimista != antes {
             if aterriza { aterrizajes += 1 }
-            aplicar(q)
+            aplicar(optimista)
+        }
+        if let q = await app.intentar(op) {
+            if aterriza, optimista == nil { aterrizajes += 1 }
+            if q != quedada { aplicar(q) }
             await Recordatorios.shared.sincronizar(q)
+        } else if optimista != nil, let antes {
+            withAnimation(reduceMotion ? Movimiento.fundido : Movimiento.cambio) { quedada = antes }
         }
     }
 
