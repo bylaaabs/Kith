@@ -92,7 +92,6 @@ struct ConexionDetalleView: View {
         .sensoryFeedback(.success, trigger: valoradoOK)
         .sensoryFeedback(.warning, trigger: falloValoracion) { _, nuevo in nuevo != nil }
         .sensoryFeedback(.success, trigger: copiado) { _, nuevo in nuevo != nil }
-        .sensoryFeedback(Haptics.pulsar, trigger: escribir) { _, abierto in abierto }
         .sheet(item: $verLinkedIn) { enlace in
             NavegadorEnApp(url: enlace.url).ignoresSafeArea()
         }

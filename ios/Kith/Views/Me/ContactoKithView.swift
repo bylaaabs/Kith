@@ -85,8 +85,7 @@ struct ContactoKithView: View {
                 .tint(.white)
                 .padding(.horizontal, 16)
                 .frame(minHeight: Theme.buttonHeight)
-                .background(Theme.velo, in: .capsule)
-                .kithGlass(in: Capsule())
+                .background(Color.white.opacity(0.16), in: .capsule)
                 .overlay(Capsule().strokeBorder(Color.white.opacity(foco == campo ? 0.8 : 0.3), lineWidth: 1))
                 .accessibilityLabel(titulo)
         }

@@ -101,7 +101,6 @@ struct NetworkView: View {
             .task { await prepararCaptura() }
             #endif
             .sensoryFeedback(Haptics.pulsar, trigger: verPresentaciones) { _, abierta in abierta }
-            .sensoryFeedback(Haptics.pulsar, trigger: detalle) { _, nuevo in nuevo != nil }
             .sensoryFeedback(.warning, trigger: avisoTap) { _, visible in visible }
             .sensoryFeedback(.error, trigger: carga) { _, ahora in if case .error = ahora { true } else { false } }
             .sensoryFeedback(.success, trigger: pendientes) { antes, ahora in ahora > antes }
