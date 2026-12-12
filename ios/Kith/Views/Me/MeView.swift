@@ -1,67 +1,68 @@
 import SwiftUI
 
-/// Yo: perfil (busca / ofrece), repaso semanal de 30 s, servidor y modo demo.
+/// Yo: tu ficha, el repaso semanal y cerrar sesión. Lo técnico (servidor, preparar el iPhone, demo)
+/// queda detrás de una pulsación larga sobre el wordmark.
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
-    @State private var serverDraft = ""
-    @State private var serverStatus: String?
+    @State private var ajustes = false
     @State private var preparacion = PreparacionDemo()
 
     var body: some View {
-        @Bindable var app = app
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack {
+                        KithWordmark()
+                            .contentShape(.rect)
+                            .onLongPressGesture(minimumDuration: 0.8) { ajustes = true }
+                            .accessibilityAction(named: "Ajustes") { ajustes = true }
+                        Spacer(minLength: 0)
+                    }
+                    Text("Yo").font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                    if let u = app.usuario { ProfileCard(usuario: u) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button { reviewing = true } label: {
+                            Text("Repaso semanal (30 s)")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 18)
+                                .frame(minHeight: Theme.buttonHeight)
+                                .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+                        }
+                        .buttonStyle(.plain)
+                        .font(.kith(.headline))
+                        Text("Tu agente te pregunta si sigue valiendo lo que buscas. Sin chat.")
+                            .font(.kithTexto(14)).foregroundStyle(Theme.textSecondary)
+                    }
+                    Button("Cerrar sesión") { app.cerrarSesion() }
+                        .font(.kith(.headline))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                }
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
+            .sheet(isPresented: $reviewing) {
+                WeeklyReviewView()
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground(Theme.background)
+            }
+            .sheet(isPresented: $ajustes) { ajustesDemo }
+        }
+    }
+
+    private var ajustesDemo: some View {
         NavigationStack {
             Form {
-                Section {
-                    if let u = app.usuario {
-                        ProfileCard(usuario: u)
-                            .listRowInsets(.init())
-                            .listRowBackground(Color.clear)
-                    }
-                }
-                Section {
-                    Button {
-                        reviewing = true
-                    } label: {
-                        Label("Repaso semanal (30 s)", systemImage: "waveform")
-                    }
-                } footer: {
-                    Text("Tu agente te pregunta si sigue valiendo lo que buscas. Nada más: sin chat.")
-                }
-                Section {
-                    LabeledContent("URL") {
-                        TextField(AppModel.defaultServerURL, text: $serverDraft)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .multilineTextAlignment(.trailing)
-                            .onSubmit(guardarServidor)
-                    }
-                    Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
-                    if serverDraft != AppModel.defaultServerURL {
-                        Button("Usar la del build (\(AppModel.defaultServerURL))") {
-                            serverDraft = AppModel.defaultServerURL
-                            guardarServidor()
-                        }
-                        .font(.kith(.footnote))
-                    }
-                    if let serverStatus {
-                        Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
-                    }
-                    Toggle("Modo demo", isOn: Binding(
-                        get: { app.demoMode },
-                        set: { app.demoMode = $0 }
-                    ))
-                } header: {
-                    Text("Servidor")
-                } footer: {
-                    Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. En modo demo la app usa datos de ejemplo guardados en el iPhone y no necesita red; se activa sola si el servidor no responde al abrir.")
-                }
+                ServidorSection()
                 Section {
                     Button {
                         Task { await preparacion.preparar(ubicacion: app.ubicacion) }
                     } label: {
-                        Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone para la demo", systemImage: "checklist")
+                        Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
                     }
                     .disabled(preparacion.preparando)
                     ForEach(preparacion.pasos) { paso in
@@ -70,25 +71,52 @@ struct MeView: View {
                         }
                     }
                 } footer: {
-                    Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demo. Acepta todos.")
+                    Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
                 }
                 DemoPairSection()
-                Section {
-                    Button("Cerrar sesión", role: .destructive) { app.cerrarSesion() }
-                }
             }
             .scrollContentBackground(.hidden)
-            .kithFondo(.red)
-            .scrollContentBackground(.hidden)
-            .navigationTitle("Yo")
-            .onAppear { serverDraft = app.serverURL }
-            .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
-            .sheet(isPresented: $reviewing) {
-                WeeklyReviewView()
-                    .presentationDetents([.medium, .large])
-                    .presentationBackground(Theme.background)
-            }
+            .background(Theme.background)
+            .navigationTitle("Ajustes")
+            .navigationBarTitleDisplayMode(.inline)
         }
+        .presentationDetents([.large])
+    }
+}
+
+/// URL del servidor y botón Probar (en Yo y en la hoja del aviso sin conexión).
+struct ServidorSection: View {
+    @Environment(AppModel.self) private var app
+    @State private var serverDraft = ""
+    @State private var serverStatus: String?
+
+    var body: some View {
+        Section {
+            LabeledContent("URL") {
+                TextField(AppModel.defaultServerURL, text: $serverDraft)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.trailing)
+                    .onSubmit(guardarServidor)
+            }
+            Button("Probar", systemImage: "antenna.radiowaves.left.and.right", action: guardarServidor)
+            if serverDraft != AppModel.defaultServerURL {
+                Button("Usar la del build (\(AppModel.defaultServerURL))") {
+                    serverDraft = AppModel.defaultServerURL
+                    guardarServidor()
+                }
+                .font(.kith(.footnote))
+            }
+            if let serverStatus {
+                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
+            }
+        } header: {
+            Text("Servidor")
+        } footer: {
+            Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. La app solo usa datos del servidor.")
+        }
+        .onAppear { serverDraft = app.serverURL }
     }
 
     private func guardarServidor() {
@@ -97,15 +125,18 @@ struct MeView: View {
             serverStatus = "La URL no es válida."
             return
         }
-        app.serverURL = url
         serverStatus = "Comprobando…"
         Task {
             do {
                 let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
+                app.serverURL = url
                 app.servidorDemo = salud.demo
                 let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
-                app.demoMode = false
+                if app.sinServidor {
+                    app.sinServidor = false
+                    app.recargas += 1
+                }
             } catch {
                 serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."
             }
@@ -124,7 +155,7 @@ struct WeeklyReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("¿Sigue valiendo lo que buscas?").font(.kith(.title2).weight(.bold)).padding(.top, 24)
+            Text("¿Sigue valiendo lo que buscas?").font(.kith(.title2, .bold)).padding(.top, 24)
             if let busca = app.usuario?.busca.first {
                 Text("Ahora mismo: «\(busca)»").font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
             }
@@ -191,11 +222,11 @@ struct DemoPairSection: View {
     var body: some View {
         @Bindable var app = app
         Section {
-            Toggle("Estoy en el evento", isOn: $app.simularEnEvento)
+            Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
             TextField("Id de la otra persona (U… o R…)", text: $otherId)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
-            Button("Emparejarnos con match") { Task { await pair() } }
+            Button("Emparejarnos") { Task { await pair() } }
                 .disabled(otherId.trimmingCharacters(in: .whitespaces).isEmpty || app.usuario == nil)
             if let result {
                 Text(result).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
@@ -203,7 +234,7 @@ struct DemoPairSection: View {
         } header: {
             Text("Demo")
         } footer: {
-            Text("«Estoy en el evento» simula que estás en el sitio del evento (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
+            Text("«Estoy en el sitio» simula que estás en el sitio (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
         }
     }
 

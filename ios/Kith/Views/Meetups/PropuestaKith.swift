@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// "Kith os propone: jueves 18:00 en <local>" con Aceptar y Cambiar (contrato v1.2).
+/// "Kith os propone: jueves 18:00 en <local>" como ticket, con Aceptar y Cambiar (contrato v1.2).
 struct PropuestaKithCard: View {
     let quedada: Quedada
     var ocupado = false
-    var alturaMapa: CGFloat = 128
     let onAceptar: () -> Void
     let onCambiar: () -> Void
 
@@ -14,60 +13,59 @@ struct PropuestaKithCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let local = quedada.local {
-                MapaLocal(local: local, distancia: 900)
-                    .frame(height: alturaMapa)
-            }
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label("Kith os propone", systemImage: "sparkles")
-                        .font(.kith(.caption).weight(.semibold)).textCase(.uppercase)
-                        .foregroundStyle(Theme.accent)
-                    Text(cuando)
-                        .font(.kith(.title).weight(.bold))
-                        .contentTransition(.numericText())
-                    if let local = quedada.local {
-                        HStack(spacing: 6) {
-                            Text("en \(local.nombre)").font(.kith(.headline)).lineLimit(1).minimumScaleFactor(0.8)
-                            if local.patrocinado { SponsoredTag().fixedSize() }
-                        }
-                        Label("\(local.barrio) · \(max(local.minutosA, local.minutosB)) min para los dos", systemImage: "figure.walk")
-                            .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).lineLimit(1)
-                        if let oferta = local.oferta {
-                            Label(oferta, systemImage: "tag").font(.kith(.footnote).weight(.semibold)).foregroundStyle(Theme.accent)
-                                .lineLimit(1).minimumScaleFactor(0.8)
-                        }
-                    }
+        TicketView {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Kith os propone").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
+                Text(cuando)
+                    .font(.kithDato(22, .medium, relativeTo: .title2))
+                    .foregroundStyle(Theme.noche)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+                if let local = quedada.local {
+                    Text(local.nombre)
+                        .font(.kithDisplay(20, .bold, relativeTo: .title3))
+                        .foregroundStyle(Theme.noche)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text("\(local.barrio) · \(max(local.minutosA, local.minutosB)) min para los dos")
+                        .font(.kithTexto(14))
+                        .foregroundStyle(Theme.pizarra)
+                        .lineLimit(1)
                 }
-                .accessibilityElement(children: .combine)
-
+                ConTapado().padding(.top, 4)
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 22)
+            .padding(.bottom, 20)
+            .accessibilityElement(children: .combine)
+        } abajo: {
+            VStack(alignment: .leading, spacing: 12) {
                 if quedada.yoAcepto == true {
-                    Label("Has aceptado. Falta que acepte la otra persona.", systemImage: "hourglass")
-                        .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
-                    Button("Cambiar sitio u hora", systemImage: "arrow.triangle.2.circlepath", action: onCambiar)
-                        .buttonStyle(.kithSecondary)
+                    Text("Has aceptado. Falta que acepte la otra persona.")
+                        .font(.kithTexto(15, .medium)).foregroundStyle(Theme.pizarra)
+                    Button("Cambiar sitio u hora", action: onCambiar)
+                        .buttonStyle(.kithSecundarioClaro)
                 } else {
                     if quedada.otroAcepto == true {
-                        Label("La otra persona ya ha aceptado", systemImage: "checkmark.circle.fill")
-                            .font(.kith(.footnote).weight(.semibold)).foregroundStyle(Theme.accent)
+                        Text("La otra persona ya ha aceptado")
+                            .font(.kithTexto(14, .semibold)).foregroundStyle(Theme.azul700)
                     }
                     HStack(spacing: 10) {
                         Button(action: onCambiar) { Text("Cambiar") }
-                            .buttonStyle(.kithSecondary)
+                            .buttonStyle(.kithSecundarioClaro)
                         Button(action: onAceptar) {
-                            if ocupado { ProgressView().tint(Theme.onAccent) } else { Text("Aceptar") }
+                            if ocupado { ProgressView().tint(.white) } else { Text("Aceptar") }
                         }
-                        .buttonStyle(.kithPrimary)
+                        .buttonStyle(.kithPrimarySobreClaro)
                     }
                     .disabled(ocupado)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 22)
+            .padding(.top, 20)
+            .padding(.bottom, 22)
         }
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
-        .clipShape(.rect(cornerRadius: Theme.cardRadius))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Theme.line))
         .sensoryFeedback(.success, trigger: quedada.yoAcepto == true)
     }
 }

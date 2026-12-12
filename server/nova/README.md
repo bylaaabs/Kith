@@ -16,3 +16,5 @@ NOVA_DEBUG=1 node buscar-cli.ts R007   # tiempos por paso
 - Buscar no gasta créditos de contacto (300 antes y después).
 
 **Ojo para la demo:** una búsqueda tarda unos 2 minutos. Hay que lanzarla en segundo plano al darse de alta y enseñar el resultado cuando llegue, o tenerla precalculada.
+
+**Staging lento (12 dic):** `search_execute` dio 43 s por la mañana y después `Search execution timed out` (~120 s) o `GET /me/searches/N failed: timeout`. La búsqueda termina igualmente en Nova: el cliente espera hasta 60 s más con `search_results`. Si aun así falla, `node server/agents/precalentar-nova.ts --rescatar <searchId> "texto"` recupera lo ya terminado. No lances varias búsquedas en paralelo: se satura. Algunas respuestas de `agent_search_criteria` no pasan la validación de `search_update`: se repite la petición (hasta 3 veces).

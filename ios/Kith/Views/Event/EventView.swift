@@ -21,12 +21,12 @@ struct EventView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 EventBanner(evento: evento).allowsHitTesting(false)
-                Text("Agita para descubrir").font(.kith(.largeTitle).weight(.bold))
+                Text("Agita para descubrir").font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                 if checkedIn {
                     shakeCard
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Di que estás aquí y te enseñamos a quién te conviene conocer en la sala, a ciegas.")
+                        Text("Di que estás aquí y te enseñamos a quién te conviene conocer, a ciegas.")
                             .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
                         Button("Estoy aquí", systemImage: "mappin.circle") { Task { await checkin() } }
                             .buttonStyle(.kithPrimary)
@@ -34,7 +34,7 @@ struct EventView: View {
                 }
                 if let match, let ficha = match.otro {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Habéis agitado a la vez").sectionLabel()
+                        Text("Habéis agitado a la vez").font(.kithDisplay(20, .bold, relativeTo: .title3))
                         BlindRow(ficha: ficha, detail: match.propuesta?.porqueParaTi)
                         if let p = match.propuesta {
                             Text("«\(p.pregunta)»").font(.kith(.callout))
@@ -52,7 +52,7 @@ struct EventView: View {
                         .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
                 }
                 if !sala.isEmpty {
-                    Text("Te conviene en esta sala").font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary)
+                    Text("Te conviene aquí").font(.kithTexto(14, .medium)).foregroundStyle(Theme.textSecondary)
                     ForEach(sala.prefix(3)) { p in
                         BlindRow(ficha: p.otro, detail: p.porqueParaTi)
                             .kithCard()
@@ -62,7 +62,6 @@ struct EventView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 24)
         }
-        .kithFondo(.faro)
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.impact(weight: .heavy), trigger: shakeCount)
         .onAppear {
@@ -95,9 +94,11 @@ struct EventView: View {
                     .font(.kith(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
+#if DEBUG
                 if !shake.isAvailable {
                     Text("Sin acelerómetro: toca aquí para simular").font(.kith(.caption)).foregroundStyle(Theme.textSecondary)
                 }
+#endif
             }
             .frame(maxWidth: .infinity, minHeight: 200)
             .kithCard()
@@ -110,7 +111,7 @@ struct EventView: View {
 
     private func checkin() async {
         let id = evento.id
-        guard await app.intentar(sinFallbackDemo: true, { try await $0.checkin(evento: id) }) != nil else { return }
+        guard await app.intentar({ try await $0.checkin(evento: id) }) != nil else { return }
         withAnimation { checkedIn = true }
         shake.start()
         if let s = await app.intentar({ try await $0.sala(evento: id) }) { sala = s.propuestas }
@@ -123,7 +124,7 @@ struct EventView: View {
         defer { shaking = false }
         let id = evento.id
         let now = Date.now
-        guard let r = await app.intentar(sinFallbackDemo: true, { try await $0.agitar(evento: id, en: now) }) else { return }
+        guard let r = await app.intentar({ try await $0.agitar(evento: id, en: now) }) else { return }
         withAnimation(.snappy) {
             match = r.otro == nil ? nil : r
             noMatch = r.otro == nil
@@ -141,7 +142,7 @@ extension EventView {
         }
         abriendo = true
         defer { abriendo = false }
-        if let q = await app.intentar(sinFallbackDemo: true, { try await $0.quedada(id: qid) }) {
+        if let q = await app.intentar({ try await $0.quedada(id: qid) }) {
             shake.stop()
             quedadaEncuentro = q
         }
@@ -161,7 +162,7 @@ private struct BlindRow: View {
             }
             Spacer(minLength: 0)
             if let d = Formato.distancia(km: ficha.distanciaKm) {
-                Text(d).font(.kith(.caption).weight(.semibold)).foregroundStyle(Theme.accent)
+                Text(d).font(.kith(.caption, .semibold)).foregroundStyle(Theme.accent)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(Theme.accent.opacity(0.14), in: .capsule)
             }

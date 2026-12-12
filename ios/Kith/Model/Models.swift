@@ -30,6 +30,10 @@ nonisolated struct Ficha: Codable, Hashable, Sendable {
 nonisolated struct Cita: Codable, Hashable, Sendable {
     var campo: String
     var texto: String
+    /// El servidor comprobó que el texto está literal en el perfil (dataset de Nova o Nova Recruiter).
+    var verificada: Bool? = nil
+    /// true = frase de la otra persona.
+    var delOtro: Bool? = nil
 }
 
 nonisolated enum EstadoPropuesta: String, Codable, Sendable {
@@ -43,6 +47,8 @@ nonisolated struct Propuesta: Codable, Hashable, Identifiable, Sendable {
     var porqueParaElOtro: String
     var pregunta: String
     var citas: [Cita]
+    /// De dónde viene la otra persona: "nova" (red de Nova Recruiter), "dataset" o "kith". Solo el origen.
+    var origen: String? = nil
     var estado: EstadoPropuesta
     var quedadaId: String?
     var semana: String
@@ -154,6 +160,8 @@ nonisolated struct Usuario: Codable, Hashable, Identifiable, Sendable {
     var disponibilidad: [String]? = nil
     /// v1.3: comunidades a las que pertenece. Vacío si el servidor no las manda.
     var comunidades: [String] = []
+    /// Cuenta entrada con "Entrar con la demo": solo ahí se pintan los sellos de verificación.
+    var demo: Bool? = nil
 }
 
 extension Usuario {
@@ -171,6 +179,7 @@ extension Usuario {
         novaImportado = try c.decode(Bool.self, forKey: .novaImportado)
         disponibilidad = try c.decodeIfPresent([String].self, forKey: .disponibilidad)
         comunidades = try c.decodeIfPresent([String].self, forKey: .comunidades) ?? []
+        demo = try c.decodeIfPresent(Bool.self, forKey: .demo)
     }
 }
 
@@ -223,16 +232,10 @@ nonisolated struct Sesion: Codable, Sendable {
     var usuario: Usuario
 }
 
-nonisolated struct TurnoEntrevista: Codable, Hashable, Sendable {
-    enum Quien: String, Codable, Sendable { case agente, yo }
-    var quien: Quien
-    var texto: String
-}
-
-nonisolated struct RespuestaTurno: Codable, Sendable {
-    var pregunta: String?
-    var terminado: Bool
-    var usuario: Usuario?
+nonisolated struct RespuestaPerfil: Codable, Sendable {
+    var usuario: Usuario
+    /// Personas del dataset y de Nova entre las que se busca.
+    var candidatos: Int
 }
 
 nonisolated struct PropuestasSemana: Codable, Sendable {
@@ -295,6 +298,13 @@ nonisolated enum Formato {
         return f.date(from: iso)
     }
 
+    private static func soloDia(_ iso: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: iso)
+    }
+
     static func hora(_ iso: String?) -> String {
         guard let date = fecha(iso) else { return iso ?? "" }
         let cal = Calendar.current
@@ -304,8 +314,9 @@ nonisolated enum Formato {
         return date.formatted(.dateTime.weekday(.abbreviated).day().hour().minute().locale(Locale(identifier: "es_ES")))
     }
 
+    /// "13 dic". Acepta fecha con hora ("2026-12-13T18:00:00Z") y solo día ("2026-12-13").
     static func dia(_ iso: String) -> String {
-        guard let date = fecha(iso) else { return iso }
+        guard let date = fecha(iso) ?? soloDia(iso) else { return iso }
         return date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "es_ES")))
     }
 }

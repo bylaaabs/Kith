@@ -54,19 +54,17 @@ nonisolated struct APIClient: KithService {
 
     func salud() async throws -> Salud { try await get("/api/salud") }
 
-    func entrarDemo(personaId: String) async throws -> Sesion {
-        struct In: Encodable { let personaId: String }
-        return try await post("/api/demo/entrar", In(personaId: personaId))
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion {
+        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String?; let identityToken: String? }
+        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil, identityToken: identityToken))
     }
 
-    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?) async throws -> Sesion {
-        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String? }
-        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil))
-    }
-
-    func turno(historial: [TurnoEntrevista]) async throws -> RespuestaTurno {
-        struct In: Encodable { let historial: [TurnoEntrevista] }
-        return try await post("/api/entrevista/turno", In(historial: historial))
+    func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil {
+        struct In: Encodable { let rol: String; let ciudad: String; let busca: [String]; let ofrece: [String]; let regla: String? }
+        // La búsqueda en Nova puede tardar: más margen que el resto de llamadas.
+        var largo = self
+        largo.timeout = max(timeout, 20)
+        return try await largo.post("/api/perfil", In(rol: rol, ciudad: ciudad, busca: busca, ofrece: ofrece, regla: regla))
     }
 
     func yo() async throws -> Usuario { try await get("/api/yo") }

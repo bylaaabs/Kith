@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// Icono de "a ciegas": antes del tap no hay foto.
+/// "A ciegas": antes del tap no hay foto, solo Poso.
 struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image("AvatarCiego")
-            .resizable()
-            .scaledToFit()
+        Theme.surface2.overlay { PosoView(size: size * 0.8) }
             .frame(width: size, height: size)
+            .clipShape(.circle)
             .accessibilityLabel("Perfil a ciegas")
     }
 }
@@ -42,10 +41,10 @@ struct PersonAvatar: View {
 
     private var initialsView: some View {
         Text(initials)
-            .font(.kith(size: size * 0.36, weight: .bold))
-            .foregroundStyle(Theme.onAccent)
+            .font(.kithDisplay(size * 0.38, .bold))
+            .foregroundStyle(Theme.noche)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.accent.gradient)
+            .background(Theme.cielo)
     }
 }
 
@@ -55,11 +54,11 @@ struct Chip: View {
 
     var body: some View {
         Text(text)
-            .font(.kith(.subheadline).weight(.medium))
+            .font(.kith(.subheadline, .medium))
             .padding(.horizontal, 16)
             .frame(minHeight: Theme.minTouch)
-            .foregroundStyle(selected ? Color.black : Theme.textPrimary)
-            .background(selected ? Color.white : Theme.surface, in: .capsule)
+            .foregroundStyle(selected ? Theme.noche : Theme.textPrimary)
+            .background(selected ? Theme.cielo : Theme.surface, in: .capsule)
             .overlay(Capsule().strokeBorder(selected ? .clear : Theme.line))
     }
 }
@@ -74,63 +73,28 @@ struct Pill: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .font(.kith(.footnote).weight(.medium))
-        .foregroundStyle(Theme.accent)
+        .font(.kith(.footnote, .medium))
+        .foregroundStyle(Theme.cielo)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Theme.accent.opacity(0.14), in: .capsule)
+        .background(Theme.azul.opacity(0.2), in: .capsule)
     }
 }
 
-struct SponsoredTag: View {
-    var body: some View {
-        Text("Patrocinado")
-            .font(.kith(.caption2).weight(.semibold))
-            .foregroundStyle(Theme.textSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(Theme.line))
-            .accessibilityLabel("Local patrocinado")
-    }
-}
-
-/// Aviso fijo cuando la app funciona con datos de ejemplo.
-struct DemoBanner: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        if app.demoMode {
-            Label(app.demoAutomatico ? "Sin servidor: modo demo con datos de ejemplo" : "Modo demo",
-                  systemImage: "theatermasks")
-                .font(.kith(.footnote))
-                .foregroundStyle(Theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Theme.surface, in: .rect(cornerRadius: 12))
-        }
-    }
-}
-
-struct EmptyStateView: View {
-    let title: String
-    let systemImage: String
-    let message: String
-
-    var body: some View {
-        ContentUnavailableView(title, systemImage: systemImage, description: Text(message))
-            .foregroundStyle(Theme.textPrimary)
-    }
-}
-
+/// Lockup de marca: "Kith" con "by Nova" pequeño.
 struct KithWordmark: View {
-    var height: CGFloat = 28
+    var tinta: Color = Theme.textPrimary
 
     var body: some View {
-        Image("KithInterfaz")
-            .resizable()
-            .scaledToFit()
-            .frame(height: height)
-            .accessibilityLabel("Kith")
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(Theme.appName)
+                .font(.kithDisplay(26, .heavy, relativeTo: .title2))
+            Text("by Nova")
+                .font(.kithTexto(12, .medium, relativeTo: .caption))
+                .opacity(0.75)
+        }
+        .foregroundStyle(tinta)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Kith by Nova")
     }
 }

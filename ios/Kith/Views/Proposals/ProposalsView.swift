@@ -22,8 +22,8 @@ struct ProposalsView: View {
         (semana?.propuestas ?? []).filter { $0.estado == .pendiente || $0.estado == .aceptada }
     }
 
-    /// "Estoy en el evento" es una simulación de ubicación en la app: si el servidor no tiene evento, usa el de la demo.
-    private var evento: Evento? { eventoServidor ?? (app.simularEnEvento ? DemoData.evento : nil) }
+    /// El evento viene siempre del servidor ("Estoy en el evento" solo simula la ubicación).
+    private var evento: Evento? { eventoServidor }
     private var enEvento: Bool { evento.map(app.estaEnEvento) ?? false }
 
     var body: some View {
@@ -45,15 +45,16 @@ struct ProposalsView: View {
                 }
                 contenido
             }
-            .kithFondo(.propuestas)
             .padding(.top, 8)
             .padding(.bottom, 12)
+            .foregroundStyle(Theme.noche)
+            .background(Theme.azul.ignoresSafeArea())
             .animation(.smooth, value: enEvento)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }
-            .sheet(item: $porQue) { PorQueSheet(propuesta: $0) }
+            .sheet(item: $porQue) { PorQueSheet(propuesta: $0, demo: app.usuario?.demo == true) }
             .fullScreenCover(item: $matchCon) { p in
                 MatchView(propuesta: p, onElegir: { matchCon = nil; abrir(p) },
                           onCambiar: { matchCon = nil; app.cambiarQuedada = true; abrir(p) }, onCerrar: { matchCon = nil })
@@ -69,34 +70,26 @@ struct ProposalsView: View {
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
             .onDisappear { app.ubicacion.parar() }
-            .sensoryFeedback(.impact(weight: .light), trigger: aceptadas)
+            .sensoryFeedback(.impact(weight: .medium), trigger: aceptadas)
         }
     }
 
     private var cabecera: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Esta semana")
-                .font(.kith(.largeTitle).weight(.bold))
+                .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            HStack(spacing: 6) {
-                Label(Tirada.textoCuentaAtras(), systemImage: "clock")
-                if app.demoMode {
-                    Text("·")
-                    Label("Demo", systemImage: "theatermasks")
-                        .accessibilityLabel("Modo demo con datos de ejemplo")
-                }
-            }
-            .font(.kith(.subheadline))
-            .foregroundStyle(Theme.textSecondary)
-            .lineLimit(1)
+            Text(Tirada.textoCuentaAtras())
+                .font(.kithTexto(15, .medium))
+                .lineLimit(1)
         }
     }
 
     @ViewBuilder
     private var contenido: some View {
         if semana == nil {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            CargandoSobre().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if baraja.isEmpty {
             final.frame(maxHeight: .infinity)
         } else {
@@ -117,13 +110,10 @@ struct ProposalsView: View {
             .scrollClipDisabled()
 
             let actual = baraja.firstIndex { $0.id == pagina } ?? 0
-            HStack(spacing: 10) {
-                PageIndicator(actual: actual, total: baraja.count)
-                Text("\(actual + 1) de \(baraja.count)")
-                    .font(.kith(.footnote).weight(.medium)).monospacedDigit()
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .frame(maxWidth: .infinity)
+            Text("\(actual + 1) de \(baraja.count)")
+                .font(.kithDato(13, .medium, relativeTo: .footnote))
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel("\(actual + 1) de \(baraja.count)")
         }
     }
 
@@ -134,6 +124,7 @@ struct ProposalsView: View {
         return ProposalCard(
             propuesta: p,
             busy: busy == p.id,
+            demo: app.usuario?.demo == true,
             onPorQue: { porQue = p },
             onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
             .offset(y: saliendo ? (arriba ? -1000 : 0) : dy)
@@ -143,7 +134,7 @@ struct ProposalsView: View {
             .simultaneousGesture(deslizarArriba(p))
     }
 
-    /// Deslizar la tarjeta hacia arriba = "Quiero conocerte".
+    /// Deslizar la tarjeta hacia arriba = "Aceptar el café".
     private func deslizarArriba(_ p: Propuesta) -> some Gesture {
         DragGesture(minimumDistance: 24)
             .onChanged { v in
@@ -161,24 +152,18 @@ struct ProposalsView: View {
     /// Fin de la tirada: empuja fuera de la app, no a seguir mirando.
     private var final: some View {
         VStack(spacing: 16) {
-            Image("SimboloCristal")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 96, height: 102)
-                .shadow(color: Theme.accent.opacity(0.4), radius: 24, y: 8)
-                .accessibilityHidden(true)
-            Text(huboMatch || tieneMatch ? "Ya está. Nos vemos en la quedada." : "Ya está por esta semana.")
-                .font(.kith(.title2).weight(.bold))
+            DosTazas(size: 96)
+            Text(huboMatch || tieneMatch ? "Café en marcha. Nos vemos en el bar." : "Ya está por esta semana.")
+                .font(.kithDisplay(24, .heavy, relativeTo: .title2))
                 .multilineTextAlignment(.center)
             Text(semana?.nadieEncaja == true && !(huboMatch || tieneMatch)
-                 ? "Prefiero no proponerte a nadie antes que hacerte perder el tiempo. Nuevas el lunes."
+                 ? "Esta semana no hay nadie que encaje. Te escribimos cuando lo haya."
                  : "Nuevas el lunes. Mientras, deja el móvil: lo bueno pasa en persona.")
-                .font(.kith(.callout))
-                .foregroundStyle(Theme.textSecondary)
+                .font(.kithTexto(16))
                 .multilineTextAlignment(.center)
             if huboMatch || tieneMatch {
-                Button("Ver mis quedadas", systemImage: "calendar") { app.selectedTab = .quedadas }
-                    .buttonStyle(.kithSecondary)
+                Button("Ver mis quedadas") { app.selectedTab = .quedadas }
+                    .buttonStyle(.kithPrimarySobreClaro)
                     .frame(maxWidth: 260)
             }
         }
@@ -196,27 +181,24 @@ struct ProposalsView: View {
         if pagina == nil { pagina = baraja.first?.id }
         if enEvento { avisarEvento() }
         #if DEBUG
-        switch app.pantallaDebug {
-        case "match": matchCon = baraja.first
-        case "match-propuesta":
-            if let id = baraja.first?.id { matchCon = await app.intentar { try await $0.responder(propuesta: id, acepta: true) } }
-        case "porque": porQue = baraja.first
-        case "evento": avisoEvento = true
-        case "final":
-            for i in (semana?.propuestas ?? []).indices { semana?.propuestas[i].estado = .match }
-        default: break
+        if DebugNav.abrir == "match", let m = semana?.propuestas.first(where: { $0.estado == .match }) {
+            try? await Task.sleep(for: .seconds(1)); matchCon = m
+        }
+        if let p = baraja.first {
+            if DebugNav.abrir == "porque" { try? await Task.sleep(for: .seconds(1)); porQue = p }
+            if DebugNav.abrir == "aceptar" { try? await Task.sleep(for: .seconds(1)); await responder(p, acepta: true) }
         }
         #endif
     }
 
     private func vigilarUbicacion() {
-        guard let evento, evento.lat != nil, !app.simularEnEvento, app.pantallaDebug == nil else { return }
+        guard let evento, evento.lat != nil, !app.simularEnEvento else { return }
         app.ubicacion.vigilar()
     }
 
     /// La hoja del evento sale una sola vez por evento.
     private func avisarEvento() {
-        guard let evento, app.pantallaDebug == nil else { return }
+        guard let evento else { return }
         let clave = "kith.eventoAvisado.\(evento.id)"
         guard !UserDefaults.standard.bool(forKey: clave) else { return }
         UserDefaults.standard.set(true, forKey: clave)
@@ -268,7 +250,7 @@ struct EventBanner: View {
         HStack(spacing: 10) {
             Circle().fill(Theme.accent).frame(width: 8, height: 8)
             Text("\(evento.lugar) · \(evento.nombre) · \(evento.asistentes) aquí")
-                .font(.kith(.footnote).weight(.medium))
+                .font(.kith(.footnote, .medium))
                 .lineLimit(2)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
@@ -276,6 +258,6 @@ struct EventBanner: View {
         .padding(.horizontal, 14)
         .frame(minHeight: Theme.minTouch)
         .background(Theme.surface, in: .capsule)
-        .accessibilityLabel("Modo evento: \(evento.nombre), \(evento.asistentes) personas")
+        .accessibilityLabel("\(evento.nombre), \(evento.asistentes) personas")
     }
 }
