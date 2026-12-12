@@ -115,6 +115,7 @@ export async function crearApp(o: Opciones = {}) {
       ...(u.foto_url ? { foto_url: u.foto_url } : {}),
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
       disponibilidad: disponibilidadDe(u.id),
+      comunidades: comunidadesDe(db, u.id).map(nombreComunidad),
     };
   }
   function ficha(otroId: string, yo: string) {
@@ -122,6 +123,7 @@ export async function crearApp(o: Opciones = {}) {
     return {
       rol: u.puesto || "Profesional", nivel: u.nivel || "", ciudad: u.ciudad || "", sector: u.sector || "",
       distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10,
+      ...(comunidadEnComun(db, yo, otroId) ? { comunidad: comunidadEnComun(db, yo, otroId) } : {}),
     };
   }
   function revelada(id: string) {
@@ -150,6 +152,7 @@ export async function crearApp(o: Opciones = {}) {
       id: p.id, otro: ficha(otro, yo),
       porque_para_ti: soyA ? p.porque_a : p.porque_b, porque_para_el_otro: soyA ? p.porque_b : p.porque_a,
       pregunta: p.pregunta, citas: json(p.citas), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
+      comunidad: comunidadEnComun(db, yo, otro) ?? "",
       encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
       ...aportes(misEtiquetas, suyas),
     };
@@ -179,7 +182,9 @@ export async function crearApp(o: Opciones = {}) {
   }
   function verConexion(c: Fila, yo: string) {
     const mio = c.a === yo ? c.servido_a : c.servido_b;
+    const comunidad = comunidadEnComun(db, yo, otroDe(c, yo));
     return {
+      ...(comunidad ? { comunidad } : {}),
       id: c.id, otra: revelada(otroDe(c, yo)), donde: c.donde, cuando: c.cuando,
       ...(c.pregunta ? { pregunta: c.pregunta } : {}), ...(mio === null || mio === undefined ? {} : { servido: !!mio }), origen: c.origen,
     };

@@ -63,6 +63,37 @@ test("propuestas: un usuario solo de claude-community-madrid nunca recibe a algu
   }
 });
 
+test("la comunidad sale en propuestas, en Mi red y en el usuario (nombres visibles)", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const ccm = await altaSoloCcm(llamar, "vista");
+    assert.deepEqual((await llamar("GET", "/api/yo", ccm.token)).json.comunidades, ["Claude Community Madrid"]);
+    assert.deepEqual(ccm.usuario, (await llamar("GET", "/api/yo", ccm.token)).json); // el alta devuelve lo mismo
+    const { json } = await llamar("GET", "/api/propuestas", ccm.token);
+    assert.ok(json.propuestas.length > 0);
+    for (const p of json.propuestas) assert.equal(p.comunidad, "Claude Community Madrid");
+
+    const nova = (await llamar("POST", "/api/alta", undefined, { apple_user: "ap-nv", nombre: "Nova", comunidad: "nova" })).json;
+    assert.deepEqual(nova.usuario.comunidades, ["Nova"]);
+    const pn = (await llamar("GET", "/api/propuestas", nova.token)).json.propuestas;
+    assert.ok(pn.length > 0);
+    for (const p of pn) assert.equal(p.comunidad, "Nova");
+
+    // Una persona del evento (nova + ccm) con otra del evento: gana Claude Community Madrid.
+    const kit = (await llamar("POST", "/api/demo/entrar", undefined, { persona_id: DEL_EVENTO })).json;
+    assert.deepEqual(kit.usuario.comunidades, ["Nova", "Claude Community Madrid"]);
+    app.db.prepare("INSERT INTO conexiones (id, a, b, donde, cuando, origen) VALUES ('C1', ?, ?, 'Café', ?, 'encuentro')")
+      .run(DEL_EVENTO, dataset.personas[1].id, new Date().toISOString());
+    app.db.prepare("INSERT INTO conexiones (id, a, b, donde, cuando, origen) VALUES ('C2', ?, ?, 'Café', ?, 'encuentro')")
+      .run(DEL_EVENTO, SOLO_NOVA, new Date().toISOString());
+    const red = (await llamar("GET", "/api/red", kit.token)).json as any[];
+    assert.equal(red.find((c) => c.id === "C1").comunidad, "Claude Community Madrid");
+    assert.equal(red.find((c) => c.id === "C2").comunidad, "Nova");
+  } finally {
+    await app.cerrar();
+  }
+});
+
 test("el stub solo propone dentro de la comunidad de la persona", async () => {
   const personas = dataset.personas.map((p, i) => ({ ...p, comunidades: i === 0 ? ["claude-community-madrid"] : i < 60 ? ["claude-community-madrid"] : ["nova"] }));
   const motor = crearMotorStub({ personas: () => personas as any, relaciones: dataset.relaciones });
