@@ -373,7 +373,7 @@ struct TrazaNovaView: View {
         withAnimation(reducir ? nil : .snappy) { sinNova = nuevo }
         let destino = nuevo ? c.rangoSinNova : c.rangoConNova
         if reducir { rangoMostrado = destino; return }
-        let desde = nuevo ? 1 : rangoMostrado
+        let desde = rangoMostrado
         Task { @MainActor in
             let pasos = Array(stride(from: desde, through: destino, by: desde <= destino ? 1 : -1))
             // Como mucho ~12 saltos: con puestos grandes se salta de varios en varios.

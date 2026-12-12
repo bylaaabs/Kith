@@ -38,6 +38,21 @@ export function limpiarCriterio(xs: string[] = [], max = 4): string[] {
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
+// Los dos órdenes (con y sin Nova) cuestan ~0,5 s cada uno (todos los pares de la comunidad) y bloquean el servidor:
+// se guardan 60 s por persona y tamaño de comunidad, así abrir la traza de otra propuesta de la misma semana es inmediato.
+type Pools = { con: ReturnType<typeof poolDe>; sin: ReturnType<typeof poolDe>; hasta: number };
+const POOLS = new Map<string, Pools>();
+function poolsDe(A: Parameters<typeof poolDe>[0], com: Parameters<typeof poolDe>[1]): Pools {
+  const k = `${A.persona.id}|${com.perfiles.size}`;
+  const ahora = Date.now();
+  const hit = POOLS.get(k);
+  if (hit && hit.hasta > ahora) return hit;
+  for (const [c, v] of POOLS) if (v.hasta <= ahora) POOLS.delete(c);
+  const nuevo = { con: poolDe(A, com), sin: poolDe(A, com, [], { ...CONFIG, pesoNova: 0 }), hasta: ahora + 60_000 };
+  POOLS.set(k, nuevo);
+  return nuevo;
+}
+
 export async function trazar(a: string, b: string, extra: PerfilTexto[] = []): Promise<Traza | null> {
   const com = await comunidadPara(extra);
   const A = com.perfiles.get(a), B = com.perfiles.get(b);
@@ -47,8 +62,7 @@ export async function trazar(a: string, b: string, extra: PerfilTexto[] = []): P
   const p = orientar(par, a);
 
   const crit = criteriosDe(A.persona);
-  const conNova = poolDe(A, com);
-  const sinNova = poolDe(A, com, [], { ...CONFIG, pesoNova: 0 });
+  const { con: conNova, sin: sinNova } = poolsDe(A, com);
   const rango = (pool: typeof conNova) => {
     const i = pool.findIndex((x) => x.b === b);
     return i >= 0 ? i + 1 : pool.length + 1;
