@@ -75,7 +75,7 @@ struct PropuestaKithCard: View {
             .padding(.top, 20)
             .padding(.bottom, 16)
         }
-        .shadow(color: Theme.sombraTarjeta, radius: 28, y: 14)
+        .shadow(color: Theme.noche.opacity(0.22), radius: 28, y: 14)
         .sensoryFeedback(Haptics.aterriza, trigger: quedada.yoAcepto) { _, nuevo in nuevo == true }
         .entradaKith()
     }

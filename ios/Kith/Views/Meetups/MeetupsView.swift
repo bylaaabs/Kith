@@ -94,7 +94,7 @@ struct MeetupsView: View {
             if let subtitulo {
                 Text(subtitulo)
                     .font(.kithTexto(16, .semibold))
-                    .foregroundStyle(Theme.tintaSobreAzulSuave)
+                    .foregroundStyle(Theme.textPrimary.opacity(0.88))
                     .contentTransition(.numericText())
                     .transition(.opacity)
             }
@@ -105,7 +105,7 @@ struct MeetupsView: View {
     private func seccion(_ titulo: String) -> some View {
         Text(titulo)
             .font(.kithTexto(15, .bold))
-            .foregroundStyle(Theme.tintaSobreAzul)
+            .foregroundStyle(Theme.textPrimary)
             .contentTransition(.numericText())
             .padding(.top, 10)
             .accessibilityAddTraits(.isHeader)
@@ -120,7 +120,7 @@ struct MeetupsView: View {
                     .multilineTextAlignment(.center)
                 Text("Cuando os elijáis los dos, aparece aquí con sitio y hora.")
                     .font(.kithTexto(17, .semibold))
-                    .foregroundStyle(Theme.tintaSobreAzulSuave)
+                    .foregroundStyle(Theme.textPrimary.opacity(0.88))
                     .multilineTextAlignment(.center)
             }
             Button("Ver tu tirada de esta semana") { app.selectedTab = .propuestas }

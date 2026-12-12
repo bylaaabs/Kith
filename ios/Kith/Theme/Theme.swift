@@ -304,21 +304,7 @@ extension View {
     }
 }
 
-// MARK: - Tinta y movimiento sobre el azul (Quedadas)
-
-extension Theme {
-    // Tinta sobre el azul Kith (#1193FF). El blanco da ~3,2:1: solo en semibold o mayor (≥15 pt) o sobre cristal.
-    static let tintaSobreAzul = Color.white
-    /// Secundarios sobre azul: siempre en .semibold.
-    static let tintaSobreAzulSuave = Color.white.opacity(0.88)
-    /// Pasos pendientes y bordes sobre azul.
-    static let trazoSobreAzul = Color.white.opacity(0.35)
-    static let trazoSobreAzulActivo = Color.white
-    /// Sombra de tickets y mapas sobre las burbujas.
-    static let sombraTarjeta = Theme.noche.opacity(0.22)
-    /// Degradado detrás de barras fijas abajo.
-    static let veloInferior = Theme.accent
-}
+// MARK: - Movimiento (Quedadas)
 
 /// Curvas de la marca: B para lo que aterriza, A (pico) solo para el momento cumbre.
 enum Movimiento {

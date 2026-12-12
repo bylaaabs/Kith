@@ -60,7 +60,7 @@ struct PasosQuedada: View {
                     if !compacta {
                         Text(paso.titulo)
                             .font(.kith(.caption2, paso == actual ? .bold : .semibold))
-                            .foregroundStyle(paso == actual ? Theme.tintaSobreAzul : Theme.tintaSobreAzulSuave)
+                            .foregroundStyle(paso == actual ? Theme.textPrimary : Theme.textPrimary.opacity(0.88))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .padding(.horizontal, 2)
@@ -78,12 +78,12 @@ struct PasosQuedada: View {
         let esActual = paso == actual
         let lado: CGFloat = compacta ? (esActual ? 12 : 8) : (esActual ? 28 : 20)
         return ZStack {
-            Circle().fill(hecho || esActual ? Theme.trazoSobreAzulActivo : Theme.trazoSobreAzul)
+            Circle().fill(hecho || esActual ? Theme.textPrimary : Theme.textPrimary.opacity(0.35))
             if !compacta {
                 Image(systemName: hecho ? "checkmark" : paso.icono)
                     .font(.kith(esActual ? .caption : .caption2, .bold))
                     .imageScale(esActual ? .medium : .small)
-                    .foregroundStyle(hecho || esActual ? Theme.accent : Theme.tintaSobreAzulSuave)
+                    .foregroundStyle(hecho || esActual ? Theme.accent : Theme.textPrimary.opacity(0.88))
             }
         }
         .frame(width: lado, height: lado)
@@ -104,7 +104,7 @@ struct PasosQuedada: View {
 
     private func linea(activa: Bool, visible: Bool) -> some View {
         Rectangle()
-            .fill(visible ? (activa ? Theme.trazoSobreAzulActivo : Theme.trazoSobreAzul) : .clear)
+            .fill(visible ? (activa ? Theme.textPrimary : Theme.textPrimary.opacity(0.35)) : .clear)
             .frame(height: 2)
             .frame(maxWidth: .infinity)
     }
@@ -318,10 +318,10 @@ struct QuedadaHero: View {
                     .padding(.top, 22)
                     .padding(.bottom, 22)
             }
-            .shadow(color: Theme.sombraTarjeta, radius: 28, x: 0, y: 14)
+            .shadow(color: Theme.noche.opacity(0.22), radius: 28, x: 0, y: 14)
             if mostrarPregunta {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Para romper el hielo").font(.kithTexto(15, .bold)).foregroundStyle(Theme.tintaSobreAzul)
+                    Text("Para romper el hielo").font(.kithTexto(15, .bold)).foregroundStyle(Theme.textPrimary)
                     Text("«\(quedada.pregunta)»")
                         .font(.kithDisplay(17, .bold, relativeTo: .headline))
                         .foregroundStyle(Theme.textPrimary)
@@ -490,7 +490,7 @@ struct QuedadaFila: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(quedada.otro.rol).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
-                Text(detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.tintaSobreAzulSuave).lineLimit(1)
+                Text(detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
             }
@@ -529,9 +529,9 @@ struct QuedadaAnterior: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(conexion.otra.nombre).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1)
                 Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.tintaSobreAzulSuave).lineLimit(1)
+                    .font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
                 Label("\(conexion.donde) · \(Formato.dia(conexion.cuando))", systemImage: "cup.and.saucer")
-                    .font(.kith(.footnote, .semibold)).foregroundStyle(Theme.tintaSobreAzulSuave).lineLimit(1)
+                    .font(.kith(.footnote, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
             }
             Spacer(minLength: 0)
             Image(systemName: "person.2.fill").font(.kith(.footnote)).foregroundStyle(Theme.textPrimary.opacity(0.85))

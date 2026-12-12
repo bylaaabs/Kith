@@ -107,14 +107,14 @@ struct MeetupDetailView: View {
     private func subtitulo(_ texto: String) -> some View {
         Text(texto)
             .font(.kithTexto(17, .semibold))
-            .foregroundStyle(Theme.tintaSobreAzulSuave)
+            .foregroundStyle(Theme.textPrimary.opacity(0.88))
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private func etiqueta(_ texto: String) -> some View {
         Text(texto)
             .font(.kithTexto(15, .bold))
-            .foregroundStyle(Theme.tintaSobreAzul)
+            .foregroundStyle(Theme.textPrimary)
             .padding(.top, 8)
             .accessibilityAddTraits(.isHeader)
     }
@@ -122,7 +122,7 @@ struct MeetupDetailView: View {
     private func nota(_ texto: String) -> some View {
         Text(texto)
             .font(.kithTexto(15, .semibold))
-            .foregroundStyle(Theme.tintaSobreAzulSuave)
+            .foregroundStyle(Theme.textPrimary.opacity(0.88))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -189,8 +189,8 @@ struct MeetupDetailView: View {
         .frame(height: 160)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-            .strokeBorder(Theme.trazoSobreAzulActivo.opacity(0.6), lineWidth: 1))
-        .shadow(color: Theme.sombraTarjeta, radius: 20, y: 10)
+            .strokeBorder(Theme.textPrimary.opacity(0.6), lineWidth: 1))
+        .shadow(color: Theme.noche.opacity(0.22), radius: 20, y: 10)
         etiqueta("Dónde, a mitad de camino")
         VStack(spacing: 10) {
             ForEach(q.locales) { local in
@@ -225,7 +225,7 @@ struct MeetupDetailView: View {
         .padding(.top, 18)
         .padding(.bottom, 8)
         .background {
-            LinearGradient(colors: [Theme.veloInferior.opacity(0), Theme.veloInferior.opacity(0.85)],
+            LinearGradient(colors: [Theme.accent.opacity(0), Theme.accent.opacity(0.85)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
         }
@@ -245,7 +245,7 @@ struct MeetupDetailView: View {
             if let falta = Formato.cuentaAtras(q.hora) {
                 Text("Os veis \(falta)")
                     .font(.kithDato(17, .semibold))
-                    .foregroundStyle(Theme.tintaSobreAzulSuave)
+                    .foregroundStyle(Theme.textPrimary.opacity(0.88))
                     .contentTransition(.numericText())
             }
             PasosQuedada(actual: PasoQuedada(q)).padding(.vertical, 4)
@@ -269,7 +269,7 @@ struct MeetupDetailView: View {
         PosoView(size: 64)
             .frame(width: 84, height: 84)
             .background(Color.white, in: Circle())
-            .shadow(color: Theme.sombraTarjeta, radius: 12, y: 6)
+            .shadow(color: Theme.noche.opacity(0.22), radius: 12, y: 6)
             .rotationEffect(.degrees(-8))
             .offset(x: 10, y: -18)
             .allowsHitTesting(false)
@@ -443,24 +443,24 @@ struct LocalCard: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Text(local.barrio)
                     .font(.kithTexto(15, .semibold))
-                    .foregroundStyle(selected ? Theme.pizarra : Theme.tintaSobreAzulSuave)
+                    .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
                     .lineLimit(1)
                 Text("\(max(local.minutosA, local.minutosB)) min para los dos")
                     .font(.kithDato(15, .semibold, relativeTo: .footnote))
-                    .foregroundStyle(selected ? Theme.pizarra : Theme.tintaSobreAzulSuave)
+                    .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
             Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                 .font(.kith(.title2))
-                .foregroundStyle(selected ? Theme.accent : Theme.trazoSobreAzulActivo.opacity(0.7))
+                .foregroundStyle(selected ? Theme.accent : Theme.textPrimary.opacity(0.7))
                 .symbolEffect(.bounce, value: selected)
         }
         .foregroundStyle(selected ? Theme.noche : Theme.textPrimary)
         .padding(16)
         .background { if selected { forma.fill(Color.white) } }
         .modifier(CristalSiNo(activo: !selected, forma: forma))
-        .shadow(color: selected ? Theme.sombraTarjeta : .clear, radius: 16, y: 8)
+        .shadow(color: selected ? Theme.noche.opacity(0.22) : .clear, radius: 16, y: 8)
         .scaleEffect(selected ? 1.02 : 1)
         .animation(Movimiento.cambio, value: selected)
         .contentShape(.rect)
@@ -483,7 +483,7 @@ struct HoraChip: View {
         let forma = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
         VStack(spacing: 2) {
             Text(dia).font(.kithTexto(15, .semibold))
-                .foregroundStyle(selected ? Theme.pizarra : Theme.tintaSobreAzulSuave)
+                .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
             Text(fecha.formatted(.dateTime.hour().minute().locale(es))).font(.kithDato(20, .semibold)).monospacedDigit()
         }
         .lineLimit(1)
@@ -491,7 +491,7 @@ struct HoraChip: View {
         .foregroundStyle(selected ? Theme.noche : Theme.textPrimary)
         .background { if selected { forma.fill(Color.white) } }
         .modifier(CristalSiNo(activo: !selected, forma: forma))
-        .shadow(color: selected ? Theme.sombraTarjeta : .clear, radius: 16, y: 8)
+        .shadow(color: selected ? Theme.noche.opacity(0.22) : .clear, radius: 16, y: 8)
         .scaleEffect(selected ? 1.02 : 1)
         .animation(Movimiento.cambio, value: selected)
         .sensoryFeedback(Haptics.elegir, trigger: selected) { _, ahora in ahora }
