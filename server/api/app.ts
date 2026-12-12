@@ -174,7 +174,8 @@ export async function crearApp(o: Opciones = {}) {
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
       disponibilidad: disponibilidadDe(u.id),
       // Cuenta entrada con "Entrar con la demo" (persona del kit): la app solo enseña los sellos de verificación en ese modo.
-      ...(u.kit ? { demo: true } : {}),
+      // Demo: persona del kit o cuenta creada con "Entrar con la demo" (apple_user "demo-…").
+      ...(u.kit || String(u.apple_user ?? "").startsWith("demo-") ? { demo: true } : {}),
     };
   }
   // Qué no puede verse de una persona antes del tap: su nombre, su empresa y las del historial (kit) o las del perfil (real).

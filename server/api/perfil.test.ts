@@ -35,6 +35,7 @@ test("POST /api/perfil guarda el perfil, devuelve el número de candidatos y dej
     assert.equal(r.json.usuario.regla, PERFIL.regla);
     assert.equal(r.json.usuario.puesto, PERFIL.rol);
     assert.equal(r.json.usuario.ciudad, "Madrid");
+    assert.equal(r.json.usuario.demo, true, "una cuenta demo-… es modo demo");
     const kit = (app.db.prepare("SELECT COUNT(*) AS n FROM usuarios WHERE kit > 0").get() as any).n;
     assert.ok(kit >= 200, `kit=${kit}`);
     assert.equal(r.json.candidatos, kit);
@@ -59,6 +60,14 @@ test("POST /api/perfil limpia datos personales y da 400 si busca u ofrece quedan
     assert.equal(sinBusca.status, 400);
     const malTipado = await llamar("POST", "/api/perfil", a.token, { ...PERFIL, busca: "texto suelto" });
     assert.equal(malTipado.status, 400);
+  } finally { await app.cerrar(); }
+});
+
+test("una cuenta con Apple no es modo demo", async () => {
+  const { app, alta } = await arrancar();
+  try {
+    const a = await alta("001234.apple.abc", "Ana Real");
+    assert.equal(a.usuario.demo, undefined);
   } finally { await app.cerrar(); }
 });
 
