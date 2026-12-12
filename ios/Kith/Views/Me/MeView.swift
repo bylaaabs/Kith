@@ -16,13 +16,6 @@ struct MeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            KithWordmark(tinta: .white)
-                                .contentShape(.rect)
-                                .onLongPressGesture(minimumDuration: 0.8) { ajustes = true }
-                                .accessibilityAction(named: "Ajustes") { ajustes = true }
-                            Spacer(minLength: 0)
-                        }
                         Text("Hola, \(nombrePila)")
                             .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                             .accessibilityAddTraits(.isHeader)
@@ -67,6 +60,8 @@ struct MeView: View {
                 .padding(.bottom, 24)
             }
             .kithFondo(.datos)
+            .cabeceraKith(alMantener: { ajustes = true })
+            .accessibilityAction(named: "Ajustes") { ajustes = true }
             .toolbar(.hidden, for: .navigationBar)
             .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
             .task { await cargarCifras() }

@@ -39,7 +39,7 @@ struct RootView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if app.paso != .listo { AvisoSinServidor() }
         }
-        .background((app.paso == .listo ? Theme.background : Theme.azul).ignoresSafeArea())
+        .background(Theme.azul.ignoresSafeArea())
         .animation(.smooth, value: app.paso)
         .task { await app.arrancar() }
         .task { await vigilarServidor() }
@@ -133,19 +133,20 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
-            ConServidor { ProposalsView() }
+            ConServidor { ProposalsView() }.cabeceraKith()
                 .tabItem { Label { Text("Hoy") } icon: { Image("KithPropuestas") } }
                 .tag(AppModel.Tab.propuestas)
-            ConServidor { MeetupsView() }
+            ConServidor { MeetupsView() }.cabeceraKith()
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
                 .tag(AppModel.Tab.quedadas)
-            ConServidor { NetworkView() }
+            ConServidor { NetworkView() }.cabeceraKith()
                 .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
                 .tag(AppModel.Tab.red)
             MeView()
                 .tabItem { Label { Text("Yo") } icon: { Image("KithYo") } }
                 .tag(AppModel.Tab.yo)
         }
+        .sensoryFeedback(.selection, trigger: app.selectedTab)
         #if DEBUG
         .onAppear {
             switch DebugNav.tab {
