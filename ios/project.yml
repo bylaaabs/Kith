@@ -32,7 +32,7 @@ targets:
         CFBundleDisplayName: Kith
         CFBundleDevelopmentRegion: es
         UILaunchScreen:
-          UIColorName: ""
+          UIColorName: LaunchAzul
         UIUserInterfaceStyle: Dark
         UIAppFonts: [Gabarito-Variable.ttf, Onest-Variable.ttf, MartianMono-Variable.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
