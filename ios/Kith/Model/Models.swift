@@ -183,15 +183,15 @@ extension Usuario {
     }
 }
 
-// MARK: - Presentaciones de tu red (v1.3)
+// MARK: - Presentaciones de tu red (v1.4)
 
 nonisolated enum PapelPresentacion: String, Codable, Sendable {
-    /// Ana: tiene el contacto (Carla) y decide si se la presenta a Bruno.
-    case recibes
-    /// Bruno: le presentan a alguien. Solo ve a Carla cuando ella acepta.
-    case tePresentan = "te_presentan"
-    /// Carla: la presentada. Acepta o pasa.
+    /// Ana: tiene a Carla en su red, quedó con Bruno y decide si se la presenta.
     case presentas
+    /// Bruno: a quien le interesa Carla. Solo ve el porqué; a Carla la ve cuando ella acepta.
+    case recibes
+    /// Carla: la presentada. Ve a Bruno y acepta o pasa.
+    case tePresentan = "te_presentan"
 }
 
 nonisolated enum EstadoPresentacion: String, Codable, Sendable {
@@ -204,10 +204,13 @@ nonisolated struct Presentacion: Codable, Hashable, Identifiable, Sendable {
     var papel: PapelPresentacion
     var estado: EstadoPresentacion
     var porque: String
-    /// Solo en `presentas` y `recibes`, y en `tePresentan` cuando `estado == .aceptada`.
+    /// `presentas` (Ana) ve a Carla; `tePresentan` (Carla) ve a Bruno; `recibes` (Bruno) ve a Carla solo con `estado == .aceptada`.
     var otra: PersonaRevelada? = nil
     var conCafe: Bool
     var quedadaId: String? = nil
+    /// v1.4: Bruno ya se lo ha pedido a Ana (tarjeta de Ana y de Bruno).
+    var pedida: Bool? = false
+    var estaPedida: Bool { pedida ?? false }
 }
 
 // MARK: - Respuestas y peticiones

@@ -29,6 +29,10 @@ final class AppModel {
     }
     var usuario: Usuario?
     var errorMessage: String?
+    /// v1.4: presentaciones de tu red según tu papel en cada una (ver `AppModelPresentaciones`).
+    var presentaciones: [Presentacion] = []
+    /// Papel con el que se enseña el trío cuando se usa "Ver como" (en Yo, botón oculto).
+    var papelVisto: PapelPresentacion?
     var selectedTab: Tab = .propuestas
     /// Quedada que hay que abrir (al hacer match desde Propuestas).
     var quedadaAbierta: String?
