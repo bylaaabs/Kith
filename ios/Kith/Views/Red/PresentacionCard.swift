@@ -1,24 +1,51 @@
 import SwiftUI
 
-/// Versión completa: la ficha del encuentro en Mi red. Sirve a los tres papeles y a los cuatro estados.
+/// Versión completa para la ficha del encuentro en Mi red: contenido y acciones en la misma tarjeta.
 /// No cambia el estado por su cuenta: avisa con `accion` y quien la use actualiza `vista`.
+/// En una hoja con botón fijo abajo se usan `PresentacionContenido` y `PresentacionAcciones` por separado.
 struct PresentacionCard: View {
     let vista: PresentacionVista
-    /// Con `false` la ficha de Carla ya aparece revelada, sin animación (para listas o previews estáticas).
-    var revelarAlAparecer = true
+    /// Con `true` el revelado de Bruno corre al aparecer la tarjeta (solo tiene sentido si se acaba de aceptar).
+    /// Por defecto la ficha ya sale revelada y quieta; el revelado se lanza solo cuando el estado cambia ante los ojos.
+    var revelarAlAparecer = false
+    var accion: (PresentacionAccion) -> Void = { _ in }
+
+    @State private var pedido = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            PresentacionContenido(vista: vista, pedido: pedido, revelarAlAparecer: revelarAlAparecer, accion: accion)
+            PresentacionAcciones(vista: vista, pedido: $pedido, accion: accion)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Red.tarjeta, in: .rect(cornerRadius: Red.cardRadius))
+    }
+}
+
+/// Cabecera de trío, titular y cuerpo según papel y estado. Sin botones.
+struct PresentacionContenido: View {
+    let vista: PresentacionVista
+    /// Bruno ya ha pedido que se lo digan a Ana (local, solo mientras no hay respuesta del servidor).
+    var pedido = false
+    var revelarAlAparecer = false
     var accion: (PresentacionAccion) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @State private var revelada = false
-    @State private var sello = 0
-    @State private var seleccion = 0
+    @State private var lanzar = 0
     @State private var exito = 0
 
     private var estado: PresentacionVista.Estado { vista.estadoVisible }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            cabecera.aparicion(0)
+            HStack(alignment: .top) {
+                CabeceraTrio(vista: vista, revelada: revelada)
+                Spacer(minLength: 0)
+                MenuSeguridad { accion($0) }
+            }
+            .aparicion(0)
             Text("Presentación de tu red")
                 .font(Red.rotulo)
                 .foregroundStyle(Red.accion)
@@ -30,136 +57,72 @@ struct PresentacionCard: View {
                 .accessibilityAddTraits(.isHeader)
                 .aparicion(2)
             cuerpo
-                .id(estado)
+                .id(CuerpoId(estado: estado, pedido: pedido))
                 .transition(reducirMovimiento ? AnyTransition.opacity : AnyTransition(.blurReplace))
                 .aparicion(3)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Red.tarjeta, in: .rect(cornerRadius: Theme.cardRadius))
         .animation(.smooth(duration: 0.35), value: estado)
-        .sensoryFeedback(.impact(weight: .medium), trigger: sello)
-        .sensoryFeedback(.selection, trigger: seleccion)
+        .animation(.smooth(duration: 0.35), value: pedido)
         .sensoryFeedback(.success, trigger: exito)
-        .onAppear(perform: prepararRevelado)
+        .onAppear {
+            guard vista.estaRevelada else { return }
+            if revelarAlAparecer { lanzar += 1 } else { revelada = true }
+        }
         .onChange(of: vista.estaRevelada) { _, ahora in
-            if ahora { lanzarRevelado(retraso: 0.35) } else { revelada = false }
+            if ahora { lanzar += 1 } else { revelada = false }
+        }
+        // `.task(id:)` se cancela si la tarjeta desaparece: no queda ningún Task suelto.
+        .task(id: lanzar) {
+            guard lanzar > 0 else { return }
+            try? await Task.sleep(for: .seconds(0.4))
+            revelada = true
+            // La vibración llega cuando la cara ya está casi nítida (muelle de 0,6 s).
+            try? await Task.sleep(for: .seconds(reducirMovimiento ? 0.1 : 0.6))
+            exito += 1
         }
     }
 
-    // MARK: Cabecera
-
-    private var cabecera: some View {
-        HStack(alignment: .top) {
-            avatar
-            Spacer()
-            if vista.papel == .presentas || vista.estaRevelada {
-                MenuSeguridad { accion($0) }
-            }
-        }
-    }
-
-    @ViewBuilder private var avatar: some View {
-        switch vista.papel {
-        case .presentas:
-            if let otra = vista.otra {
-                VStack(alignment: .leading, spacing: 8) {
-                    AvatarPresentacion(persona: otra, size: 64)
-                    Text(otra.nombre).font(Red.rotulo).foregroundStyle(Red.textoSecundario)
-                }
-                .accessibilityElement(children: .combine)
-            }
-        case .recibes:
-            avatarRevelable
-        case .tePresentan:
-            SiluetaCiega(size: 64, etiqueta: "\(vista.otra?.nombre ?? "La otra persona"), a ciegas hasta el café")
-        }
-    }
-
-    /// Bruno: silueta que se desenfoca y deja paso a Carla (borroso a nítido, con muelle).
-    private var avatarRevelable: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                SiluetaCiega(size: 64, etiqueta: "Persona a ciegas")
-                    .opacity(revelada ? 0 : 1)
-                if let otra = vista.otra, vista.estaRevelada {
-                    AvatarPresentacion(persona: otra, size: 64)
-                        .blur(radius: revelada || reducirMovimiento ? 0 : 24)
-                        .scaleEffect(revelada || reducirMovimiento ? 1 : 0.6)
-                        .opacity(revelada ? 1 : 0)
-                }
-            }
-            .animation(animacionRevelado, value: revelada)
-            if let otra = vista.otra, vista.estaRevelada {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(otra.nombre).font(Red.cuerpo.weight(.semibold)).foregroundStyle(Red.texto)
-                    if let puesto = otra.puesto {
-                        Text(puesto).font(Red.secundario).foregroundStyle(Red.textoSecundario)
-                    }
-                }
-                .opacity(revelada ? 1 : 0)
-                .offset(y: revelada || reducirMovimiento ? 0 : 12)
-                .animation(reducirMovimiento ? .easeIn(duration: 0.3) : .smooth(duration: 0.5).delay(0.75), value: revelada)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-
-    private var animacionRevelado: Animation {
-        reducirMovimiento ? .easeIn(duration: 0.3) : .spring(duration: 0.9, bounce: 0.3).delay(0.1)
+    private struct CuerpoId: Hashable {
+        let estado: PresentacionVista.Estado
+        let pedido: Bool
     }
 
     // MARK: Cuerpo por papel y estado
 
     @ViewBuilder private var cuerpo: some View {
+        let otra = vista.otra?.pila ?? "ella"
         switch (vista.papel, estado) {
-        case (.presentas, .sugerida):
-            porqueYPie(pie: "Solo se lo diremos si también quiere") {
-                Button("Presentar") { sello += 1; accion(.presentar) }.buttonStyle(.kithPrimary)
-                Button("Proponer un café entre los dos") { sello += 1; accion(.proponerCafe) }.buttonStyle(.kithSecondary)
-            }
-        case (.presentas, .aceptada):
-            cierre("Carla ha dicho que sí. Ya se lo hemos contado a \(vista.quien.nombre).")
-        case (.presentas, _):
-            espera("Se lo hemos preguntado a \(vista.otra?.nombre ?? "ella"). Te avisamos cuando haya respuesta.")
-
         case (.recibes, .sugerida):
-            porqueYPie(pie: "Solo se lo diremos si también quiere") {
-                Button("Pedírselo a \(vista.quien.nombre)") { sello += 1; accion(.pedirleAAna) }.buttonStyle(.kithPrimary)
-            }
-        case (.recibes, .aceptada) where vista.estaRevelada:
+            PorqueBloque(porque: vista.porque)
+        case (.recibes, .aceptada):
+            cierre("\(otra) ha dicho que sí. Ya se lo hemos contado a \(vista.quien.pila).")
+        case (.recibes, _):
+            espera("Se lo hemos preguntado a \(otra).\(plazoTexto(" Tiene hasta")) Te avisamos cuando haya respuesta.")
+
+        case (.tePresentan, .sugerida) where pedido:
+            espera("Se lo decimos a \(vista.quien.pila). Si lo ve bien, se lo pregunta a ella.")
+        case (.tePresentan, .sugerida):
+            PorqueBloque(porque: vista.porque)
+        case (.tePresentan, .aceptada) where vista.estaRevelada:
             VStack(alignment: .leading, spacing: 16) {
                 PorqueBloque(porque: vista.porque)
-                Text("Kith os propone un café a los dos.")
+                Text(vista.conCafe ? "Kith os propone un café a los dos." : "\(vista.quien.pila) os ha presentado.")
                     .font(Red.secundario).foregroundStyle(Red.textoSecundario)
             }
-        case (.recibes, _):
-            espera("\(vista.quien.nombre) se lo está pensando. Te avisamos cuando haya respuesta.")
-
-        case (.tePresentan, .aceptada):
-            cierre("Hecho. Kith os propone un café a los dos.")
-        case (.tePresentan, .rechazada):
-            cierre("Lo dejamos aquí. Nadie se entera.")
         case (.tePresentan, _):
-            porqueYPie(pie: "Sin tu sí no se comparte nada") {
-                Button("Aceptar") { sello += 1; accion(.aceptar) }.buttonStyle(.kithPrimary)
-                Button("Pasar") { seleccion += 1; accion(.pasar) }
-                    .font(.headline)
-                    .foregroundStyle(Red.textoSecundario)
-                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-            }
+            espera("\(vista.quien.pila) se lo está preguntando a ella. Te avisamos cuando haya respuesta.")
+
+        case (.presentas, .aceptada):
+            cierre(vista.conCafe ? "Hecho. Kith os propone un café a los dos." : "Hecho. Se lo contamos a \(vista.otra?.pila ?? "él").")
+        case (.presentas, .rechazada):
+            cierre("Lo dejamos aquí. Nadie se entera.")
+        case (.presentas, _):
+            PorqueBloque(porque: vista.porque)
         }
     }
 
-    private func porqueYPie<Botones: View>(pie: String, @ViewBuilder botones: () -> Botones) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PorqueBloque(porque: vista.porque)
-            VStack(spacing: 8) { botones() }.padding(.top, 8)
-            Text(pie)
-                .font(Red.rotulo)
-                .foregroundStyle(Red.textoTerciario)
-                .frame(maxWidth: .infinity)
-        }
+    private func plazoTexto(_ prefijo: String) -> String {
+        vista.plazo.map { "\(prefijo) \($0)." } ?? ""
     }
 
     private func espera(_ texto: String) -> some View {
@@ -178,20 +141,5 @@ struct PresentacionCard: View {
             .font(Red.cuerpo)
             .foregroundStyle(Red.texto)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    // MARK: Revelado
-
-    private func prepararRevelado() {
-        guard vista.estaRevelada else { return }
-        if revelarAlAparecer { lanzarRevelado(retraso: 0.5) } else { revelada = true }
-    }
-
-    private func lanzarRevelado(retraso: Double) {
-        Task {
-            try? await Task.sleep(for: .seconds(retraso))
-            revelada = true
-            exito += 1
-        }
     }
 }

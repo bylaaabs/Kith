@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// Versión compacta para destacar en Inicio: "Nueva presentación de tu red".
-/// Primero el porqué, luego el quién: solo Ana ve la cara de Carla; el resto, silueta.
+/// Primero el porqué, luego el quién: Ana ve a Carla, Carla ve a Ana (quien la presenta) y Bruno ve silueta hasta que Carla acepta.
 struct PresentacionCompacta: View {
     let vista: PresentacionVista
+    /// En Inicio va destacada (borde azul); en la lista, plana.
+    var destacada = false
     var abrir: () -> Void = {}
 
     @State private var toque = 0
@@ -38,9 +40,9 @@ struct PresentacionCompacta: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Red.tarjeta, in: .rect(cornerRadius: Theme.cardRadius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).strokeBorder(Red.accion, lineWidth: 1.5))
-            .contentShape(.rect(cornerRadius: Theme.cardRadius))
+            .background(Red.tarjeta, in: .rect(cornerRadius: Red.cardRadius))
+            .overlay { if destacada { RoundedRectangle(cornerRadius: Red.cardRadius).strokeBorder(Red.accion, lineWidth: 1.5) } }
+            .contentShape(.rect(cornerRadius: Red.cardRadius))
         }
         .buttonStyle(PulsadoSuave())
         .sensoryFeedback(.selection, trigger: toque)
@@ -58,8 +60,10 @@ struct PresentacionCompacta: View {
     }
 
     @ViewBuilder private var avatar: some View {
-        if vista.papel == .presentas, let otra = vista.otra {
+        if vista.papel == .recibes, let otra = vista.otra {
             AvatarPresentacion(persona: otra, size: 48)
+        } else if vista.papel == .presentas {
+            AvatarPresentacion(persona: vista.quien, size: 48)
         } else if vista.estaRevelada, let otra = vista.otra {
             AvatarPresentacion(persona: otra, size: 48)
         } else {
