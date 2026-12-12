@@ -72,7 +72,7 @@ struct AltaView: View {
                 app.guardarSesion(sesion)
             }
             enviando = true
-        } else if n >= 5 {
+        } else if n >= modelo.pasos.count {
             modelo.pedirNombre()
         } else {
             modelo.indice = n
@@ -85,14 +85,19 @@ struct AltaView: View {
     private var preguntas: some View {
         VStack(spacing: 0) {
             cabecera.padding(.horizontal, Theme.margin).padding(.top, 8)
-            ScrollView {
-                carta
-                    .padding(.horizontal, Theme.margin)
-                    .padding(.top, 20).padding(.bottom, Theme.buttonHeight + 16 + 24)
-                    .modifier(MovimientoCarta(fase: cartaFase, reduceMotion: reduceMotion))
+            ScrollViewReader { lector in
+                ScrollView {
+                    carta
+                        .id("arriba")
+                        .padding(.horizontal, Theme.margin)
+                        .padding(.top, 16).padding(.bottom, 16)
+                        .modifier(MovimientoCarta(fase: cartaFase, reduceMotion: reduceMotion))
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
+                // Cada paso empieza arriba del todo: sin esto heredaba el desplazamiento del anterior.
+                .onChange(of: modelo.indice) { lector.scrollTo("arriba", anchor: .top) }
             }
-            .scrollDismissesKeyboard(.interactively)
-            .scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { pie }
     }
@@ -115,13 +120,16 @@ struct AltaView: View {
         .foregroundStyle(Theme.noche)
     }
 
+    /// Las preguntas van en una tarjeta blanca; la carta final va suelta sobre el azul, con su sobre.
     @ViewBuilder private var carta: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let suelta = modelo.paso == .carta
+        VStack(alignment: .leading, spacing: 14) {
             switch modelo.paso {
             case .nombre: PasoNombre(modelo: modelo)
             case .carta: PasoCarta(modelo: modelo)
             case .rol: PasoRol(modelo: modelo)
             case .busca: PasoOpciones(modelo: modelo, paso: .busca)
+            case .area: PasoArea(modelo: modelo)
             case .ofrece: PasoOpciones(modelo: modelo, paso: .ofrece)
             case .regla: PasoRegla(modelo: modelo)
             }
@@ -132,28 +140,25 @@ struct AltaView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(24)
-        .background(Color.white, in: .rect(cornerRadius: 32))
+        .padding(suelta ? 0 : 20)
+        .background(suelta ? Color.clear : Color.white, in: .rect(cornerRadius: 32))
     }
 
     private var pie: some View {
         VStack(spacing: 6) {
             if modelo.paso == .carta, app.token == nil {
-                firmaApple
-                Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await moverse(adelante: true, demo: true) } }
-                    .font(.kith(.subheadline, .semibold))
-                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-                    .foregroundStyle(Theme.noche)
-            } else {
-                Button {
-                    cerrarTeclado()
-                    Task { await seguir() }
-                } label: {
-                    if trabajando { ProgressView().tint(.white) } else { Text(textoBoton) }
+                VStack(spacing: 6) {
+                    firmaApple
+                    Button("Entrar con la demo") { Haptics.confirmarAhora(); Task { await moverse(adelante: true, demo: true) } }
+                        .font(.kith(.subheadline, .semibold))
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                        .foregroundStyle(Theme.noche)
                 }
-                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
-                .disabled(!modelo.puedeSeguir || trabajando)
-                .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
+                .modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
+            } else if modelo.paso == .carta {
+                botonSeguir.modifier(TrasAbrirCarta(lista: modelo.cartaAbierta))
+            } else {
+                botonSeguir
                 if modelo.paso == .regla {
                     Button("Prefiero no decirlo") { modelo.reglaElegidas = []; Task { await seguir() } }
                         .font(.kith(.subheadline, .semibold))
@@ -164,6 +169,18 @@ struct AltaView: View {
         }
         .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
         .background(Theme.azul)
+    }
+
+    private var botonSeguir: some View {
+        Button {
+            cerrarTeclado()
+            Task { await seguir() }
+        } label: {
+            if trabajando { ProgressView().tint(.white) } else { Text(textoBoton) }
+        }
+        .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+        .disabled(!modelo.puedeSeguir || trabajando)
+        .animation(.smooth(duration: 0.2), value: modelo.puedeSeguir)
     }
 
     /// El botón de Apple con la etiqueta de la carta: debajo va el de sistema (recibe el toque), encima solo la etiqueta.
@@ -195,6 +212,7 @@ struct AltaView: View {
         switch modelo.paso {
         case .rol: "Esto soy"
         case .busca: "Esto busco"
+        case .area: "Esta es mi área"
         case .ofrece: "Esto aporto"
         case .regla: "Ver mi carta"
         case .carta: "Enviar mi carta"
@@ -275,7 +293,7 @@ private struct MovimientoCarta: ViewModifier {
     }
 }
 
-/// Una vibración ligera por cada cosa que cambia en pantalla: chips, carta que pasa, fila de áreas que se despliega.
+/// Una vibración ligera por cada cosa que cambia en pantalla: chips y carta que pasa.
 private struct VibracionesAlta: ViewModifier {
     let modelo: AltaModel
     let toques: Int
@@ -284,9 +302,20 @@ private struct VibracionesAlta: ViewModifier {
         let a = content.sensoryFeedback(Haptics.elegir, trigger: modelo.buscaElegidas) { (x: [OpcionAlta], y: [OpcionAlta]) in x != y }
         let b = a.sensoryFeedback(Haptics.elegir, trigger: modelo.ofreceElegidas) { (x: [OpcionAlta], y: [OpcionAlta]) in x != y }
         let c = b.sensoryFeedback(Haptics.elegir, trigger: modelo.reglaElegidas) { (x: [String], y: [String]) in x != y }
-        let d = c.sensoryFeedback(Haptics.golpeSuave, trigger: toques)
-        return d.sensoryFeedback(Haptics.golpeSuave, trigger: modelo.necesitaArea) { (x: Bool, y: Bool) in x != y }
-            .animation(.spring(duration: 0.4, bounce: 0.15), value: modelo.necesitaArea)
+        return c.sensoryFeedback(Haptics.golpeSuave, trigger: toques)
+    }
+}
+
+/// Los botones de firmar esperan a que se abra la carta: guardan su sitio (el sobre no salta) y suben al aparecer.
+private struct TrasAbrirCarta: ViewModifier {
+    let lista: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(lista ? 1 : 0)
+            .offset(y: lista ? 0 : 12)
+            .allowsHitTesting(lista)
+            .accessibilityHidden(!lista)
     }
 }
 

@@ -48,6 +48,11 @@ struct AltaFrasesTests {
         m.indice = 1
         m.alternar(mentor, en: .busca)
         #expect(m.necesitaArea)
+        // El área es la pregunta siguiente, en su propia pantalla: busca ya deja seguir.
+        #expect(m.puedeSeguir)
+        #expect(m.pasos == [.rol, .busca, .area, .ofrece, .regla, .carta])
+        m.avanzar()
+        #expect(m.paso == .area)
         #expect(!m.puedeSeguir)
         m.buscaArea = "producto"
         #expect(m.puedeSeguir)
@@ -59,7 +64,30 @@ struct AltaFrasesTests {
         m.buscaElegidas = []
         m.alternar(cofundador, en: .busca)
         #expect(!m.necesitaArea)
+        #expect(!m.pasos.contains(.area))
+    }
+
+    @Test func laBarraNoCuentaElPasoDelArea() {
+        let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
+        m.alternar(OpcionesAlta.busca.first { $0.texto == "Un mentor" }!, en: .busca)
+        m.indice = 2  // área
+        #expect(m.segmentosLlenos == 2)
+        m.indice = 3  // ofrece
+        #expect(m.segmentosLlenos == 3)
+    }
+
+    @Test func otroEnBuscaVaComoFraseYSeCortaEnDiezPalabras() {
+        let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
+        m.indice = 1
+        #expect(!m.puedeSeguir)
+        m.buscaOtro = "  socios para abrir una cafetería en Lavapiés  "
         #expect(m.puedeSeguir)
+        #expect(m.busca == ["socios para abrir una cafetería en Lavapiés"])
+        #expect(m.resumenBusca == "socios para abrir una cafetería en Lavapiés")
+        m.alternar(OpcionesAlta.busca[0], en: .busca)
+        #expect(m.busca == ["un cofundador técnico", "socios para abrir una cafetería en Lavapiés"])
+        #expect(AltaModel.recortarPalabras("uno dos tres cuatro cinco seis siete ocho nueve diez once doce") == "uno dos tres cuatro cinco seis siete ocho nueve diez")
+        #expect(AltaModel.recortarPalabras("uno dos ") == "uno dos ")
     }
 
     @Test func borradorSeGuardaYSeRestaura() {
@@ -68,10 +96,12 @@ struct AltaFrasesTests {
         let a = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
         a.rol = "Fundador/a"
         a.buscaElegidas = [OpcionesAlta.busca[0]]
+        a.buscaOtro = "socios para una cafetería"
         a.indice = 2
         let b = AltaModel(tieneSesion: false, usuario: nil, almacen: almacen)
         #expect(b.rol == "Fundador/a")
         #expect(b.buscaElegidas == [OpcionesAlta.busca[0]])
+        #expect(b.buscaOtro == "socios para una cafetería")
         #expect(b.indice == 2)
         b.olvidarBorrador()
         #expect(BorradorAlta.leer(almacen) == nil)
@@ -82,5 +112,26 @@ struct AltaFrasesTests {
         #expect(m.paso(paraError: "Cuéntanos qué buscas ahora: …") == .busca)
         #expect(m.paso(paraError: "Cuéntanos en qué puedes ofrecer ayuda: …") == .ofrece)
         #expect(m.paso(paraError: "Error 500") == nil)
+    }
+}
+
+struct OdometroTests {
+    /// Al acabar la cuenta, cada columna enseña su cifra entera: ninguna se queda a medio rodar.
+    @Test func alFinalCadaColumnaQuedaEntera() {
+        for n in [7, 48, 199, 1238, 4999, 12_389] {
+            let digitos = String(n).count
+            for i in 0..<digitos {
+                let potencia = pow(10, Double(digitos - 1 - i))
+                let esperado = Double((n / Int(potencia)) % 10)
+                #expect(OdometroView.posicion(valor: Double(n), potencia: potencia) == esperado, "n=\(n) columna \(i)")
+            }
+        }
+    }
+
+    /// Una columna solo rueda cuando la de su derecha pasa de 9 a 0.
+    @Test func lasDecenasRuedanSoloAlLlevarse() {
+        #expect(OdometroView.posicion(valor: 18.5, potencia: 10) == 1)
+        #expect(OdometroView.posicion(valor: 19.5, potencia: 10) == 1.5)
+        #expect(OdometroView.posicion(valor: 18.5, potencia: 1) == 8.5)
     }
 }

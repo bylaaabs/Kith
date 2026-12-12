@@ -175,15 +175,22 @@ struct OdometroView: View, Animatable {
         set { valor = newValue }
     }
 
+    /// Dónde está la tira de una columna (0 a 10). Las unidades ruedan siempre; las demás solo mientras la
+    /// parte de su derecha pasa de 9…9 a 0…0, como un odómetro de verdad. Con un valor entero, cada columna
+    /// queda en su cifra exacta (antes las decenas empezaban a rodar al 70 % y se quedaban a medias al acabar).
+    nonisolated static func posicion(valor: Double, potencia: Double) -> Double {
+        let v = max(valor, 0)
+        guard potencia > 1 else { return v.truncatingRemainder(dividingBy: 10) }
+        let cifra = (v / potencia).rounded(.down).truncatingRemainder(dividingBy: 10)
+        let resto = v.truncatingRemainder(dividingBy: potencia)
+        return cifra + max(0, resto - (potencia - 1))
+    }
+
     var body: some View {
         let alto = size * 1.25
         HStack(spacing: 2) {
             ForEach(0..<digitos, id: \.self) { i in
-                let potencia = pow(10, Double(digitos - 1 - i))
-                // Una columna solo rueda cuando la de su derecha está a punto de dar la vuelta (como un odómetro de verdad).
-                let q = max(valor, 0) / potencia
-                let base = q.rounded(.down)
-                let pos = base.truncatingRemainder(dividingBy: 10) + max(0, (q - base - 0.7) / 0.3)
+                let pos = Self.posicion(valor: valor, potencia: pow(10, Double(digitos - 1 - i)))
                 ZStack {
                     Text("0").hidden()
                     VStack(spacing: 0) {
