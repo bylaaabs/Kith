@@ -191,6 +191,7 @@ struct MeetupDetailView: View {
     private func cargar() async {
         guard let q = await app.intentar({ [quedadaId] in try await $0.quedada(id: quedadaId) }) else { return }
         quedada = q
+        await Recordatorios.shared.sincronizar(q)
         if app.cambiarQuedada {
             app.cambiarQuedada = false
             cambiando = true
@@ -213,6 +214,7 @@ struct MeetupDetailView: View {
         defer { busy = false }
         if let q = await app.intentar(op) {
             withAnimation(.snappy) { quedada = q }
+            await Recordatorios.shared.sincronizar(q)
         }
     }
 

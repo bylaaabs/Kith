@@ -3,6 +3,7 @@ import Foundation
 import MultipeerConnectivity
 import NearbyInteraction
 import Speech
+import UserNotifications
 
 /// Yo › "Preparar este iPhone para la demo": pide los permisos en orden, con la persona delante,
 /// para que no salten por sorpresa en Buscar delante del jurado.
@@ -90,6 +91,18 @@ final class PreparacionDemo {
         ubicacion.vigilar()
         try? await Task.sleep(for: .seconds(1))
         marcar("loc", "Ubicación (estás en el evento)", ubicacion.denegada ? "Denegada: usa Yo › Demo › «Estoy en el evento»." : "Pedida.")
+
+        // 6. Notificaciones: el recordatorio 1 h antes de la quedada. Si no, se pediría al confirmar la primera.
+        let centro = UNUserNotificationCenter.current()
+        let avisos: String
+        switch await centro.notificationSettings().authorizationStatus {
+        case .authorized, .provisional, .ephemeral: avisos = "Permitidas."
+        case .notDetermined:
+            let ok = (try? await centro.requestAuthorization(options: [.alert, .sound])) ?? false
+            avisos = ok ? "Permitidas." : "Denegadas: actívalas en Ajustes › Kith › Notificaciones."
+        default: avisos = "Denegadas: actívalas en Ajustes › Kith › Notificaciones."
+        }
+        marcar("avisos", "Notificaciones (recordatorio de la quedada)", avisos)
     }
 
     private func marcar(_ id: String, _ nombre: String, _ estado: String) {

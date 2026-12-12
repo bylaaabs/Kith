@@ -94,7 +94,10 @@ struct MeetupsView: View {
     private func cargar() async {
         async let q = app.intentar { try await $0.quedadas() }
         async let r = app.intentar { try await $0.red() }
-        if let q = await q { quedadas = q }
+        if let q = await q {
+            quedadas = q
+            await Recordatorios.shared.sincronizar(q)
+        }
         if let r = await r { anteriores = r.filter { $0.origen == .quedada } }
         #if DEBUG
         if ["quedada", "cambiar", "buscar", "juntos"].contains(DebugNav.abrir ?? ""), path.isEmpty, let q = enCurso.first { path = [q.id] }
