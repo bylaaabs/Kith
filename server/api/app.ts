@@ -6,6 +6,7 @@ import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
@@ -416,14 +417,16 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/alta$/, async ({ body }) => {
       if (!body.apple_user || !body.nombre) falla(400, "Faltan apple_user y nombre.");
+      if (body.comunidad !== undefined && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
       let u = q("SELECT * FROM usuarios WHERE apple_user = ?").get(body.apple_user) as Fila | undefined;
       if (!u) {
         const id = nuevoId("U");
         const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
         const disp = normalizarDisponibilidad(body.disponibilidad);
-        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado, disponibilidad, comunidades) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
-            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null);
+            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0, disp.length ? JSON.stringify(disp) : null,
+            JSON.stringify([body.comunidad ?? COMUNIDAD_POR_DEFECTO]));
         u = usuario(id)!;
       }
       const token = randomUUID();
