@@ -577,6 +577,7 @@ struct MeetupDetailView: View {
         }
         do {
             let q = try await op(app.service)
+            if app.sinServidor { app.sinServidor = false }
             if aterriza, optimista == nil { aterrizajes += 1 }
             if q != quedada { aplicar(q) }
             await Recordatorios.shared.sincronizar(q)
