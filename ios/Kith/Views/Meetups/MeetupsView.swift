@@ -111,7 +111,7 @@ struct MeetupsView: View {
             .barraKith()
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id, llegarAlAbrir: llegarEn == id) }
             .refreshable { await cargar() }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
             // Minutos andando de verdad: si Kith ya tiene permiso de ubicación, manda tu zona (~200 m) y recarga.
             .task { if await ZonaKith.shared.actualizar(app) { await cargar() } }
             .task(id: hayEspera && path.isEmpty) {

@@ -525,3 +525,20 @@ test("quedada: huecos del par, cambiar una confirmada, cancelar, hora pasada al 
     await app.cerrar();
   }
 });
+
+test("POST /api/salir: el token deja de valer y los demás de la cuenta siguen", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t1 = await entrar("R007");
+    const t2 = await entrar("R007");
+    assert.equal((await llamar("GET", "/api/yo", t1)).status, 200);
+    assert.equal((await llamar("POST", "/api/salir", undefined, {})).status, 401);
+    const r = await llamar("POST", "/api/salir", t1, {});
+    assert.equal(r.status, 200);
+    assert.equal(r.json.ok, true);
+    assert.equal((await llamar("GET", "/api/yo", t1)).status, 401);
+    assert.equal((await llamar("GET", "/api/yo", t2)).status, 200);
+  } finally {
+    await app.cerrar();
+  }
+});

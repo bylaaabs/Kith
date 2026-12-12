@@ -94,7 +94,7 @@ struct MeView: View {
             .kithFondo(.datos)
             .barraKith(alMantener: { ajustes = true }, ajustes: { ajustes = true })
             .accessibilityAction(named: "Ajustes") { ajustes = true }
-            .task { await recargar() }
+            .task(id: app.recargas) { await recargar() }
             #if DEBUG
             .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); ajustes = true } }
             #endif
@@ -415,6 +415,8 @@ struct ServidorSection: View {
     @Environment(AppModel.self) private var app
     /// Al guardar otra URL. Sin él, las pestañas se recargan en el momento.
     var alCambiar: (() -> Void)? = nil
+    /// Al conectar con éxito (la hoja de la franja se cierra sola).
+    var alConectar: (() -> Void)? = nil
     @State private var serverDraft = ""
     @State private var serverStatus: String?
     @State private var comprobando = false
@@ -428,16 +430,21 @@ struct ServidorSection: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .multilineTextAlignment(.trailing)
+                    .submitLabel(.go)
                     .onSubmit(guardarServidor)
             }
             Button(action: guardarServidor) {
                 HStack {
                     Label(comprobando ? "Comprobando…" : "Probar", systemImage: "antenna.radiowaves.left.and.right")
-                    if comprobando { Spacer(); ProgressView().tint(.white) }
+                    Spacer()
+                    if comprobando { ProgressView().tint(.white) }
+                    else if let resultado {
+                        Image(systemName: resultado ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .accessibilityLabel(resultado ? "Conectado" : "No responde")
+                    }
                 }
             }
             .disabled(comprobando)
-            .sensoryFeedback(Haptics.confirmar, trigger: comprobando) { _, ahora in ahora }
             if serverDraft != AppModel.defaultServerURL {
                 Button("Usar la del build (\(AppModel.defaultServerURL))") {
                     serverDraft = AppModel.defaultServerURL
@@ -450,9 +457,10 @@ struct ServidorSection: View {
                 Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.blancoSuave)
             }
         } header: {
-            Text("Servidor")
+            Text("Servidor").foregroundStyle(Theme.blancoSuave)
         } footer: {
             Text("Pon la IP del Mac con el servidor (p. ej. http://192.168.1.20:8787) y pulsa Probar: se guarda si responde. La app solo usa datos del servidor.")
+                .foregroundStyle(Theme.blancoSuave)
         }
         .sensoryFeedback(trigger: resultado) { _, ahora in
             guard let ahora else { return nil }
@@ -463,18 +471,18 @@ struct ServidorSection: View {
 
     private func guardarServidor() {
         let url = serverDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        resultado = nil
-        guard let parsed = URL(string: url), parsed.scheme?.hasPrefix("http") == true, parsed.host != nil else {
-            serverStatus = "La URL no es válida."
+        guard let parsed = URL(string: url), parsed.scheme?.hasPrefix("http") == true, parsed.host() != nil else {
+            serverStatus = "La URL no es válida. Empieza por http:// o https://."
             resultado = false
             return
         }
         serverStatus = nil
+        resultado = nil
         comprobando = true
         Task {
             defer { comprobando = false }
             do {
-                let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
+                let salud = try await APIClient(baseURL: parsed, token: nil, session: app.sesionHTTP, timeout: 4).salud()
                 let cambia = url != app.serverURL
                 app.serverURL = url
                 app.servidorDemo = salud.demo; app.atajosDemo = salud.atajos ?? salud.demo
@@ -482,7 +490,8 @@ struct ServidorSection: View {
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
                 resultado = true
                 let volvio = app.sinServidor
-                app.sinServidor = false
+                app.servidorRespondio(recargar: false)
+                AccessibilityNotification.Announcement("Conectado.").post()
                 if cambia {
                     // El token es del servidor de antes: si este no lo conoce, `intentar` cierra la sesión y lo dice.
                     if app.token != nil, let u = await app.intentar(silencioso: true, { try await $0.yo() }) { app.usuario = u }
@@ -490,6 +499,10 @@ struct ServidorSection: View {
                 }
                 if cambia || volvio {
                     if let alCambiar { alCambiar() } else { app.recargas += 1 }
+                }
+                if let alConectar {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    alConectar()
                 }
             } catch {
                 serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."

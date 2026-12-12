@@ -85,7 +85,7 @@ struct ProposalsView: View {
                     }
                 }
             }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
             .task(id: esperando) { await vigilarAceptadas() }
             .task(id: pasadaReciente?.id) { await caducarDeshacer() }
             .task { await vigilarCartasNuevas() }

@@ -128,7 +128,7 @@ struct PresentacionesHoja: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.3), value: app.presentaciones)
         .sensoryFeedback(.success, trigger: logros)
-        .task { await cargar() }
+        .task(id: app.recargas) { await cargar() }
         .refreshable { await cargar() }
         // En vivo, como Quedadas: mientras algo depende del otro iPhone (Ana presenta, Carla contesta, Bruno lo pide),
         // se vuelve a preguntar cada 2,5 s sin alertas. La ficha abierta recibe la vista nueva y corre el revelado.

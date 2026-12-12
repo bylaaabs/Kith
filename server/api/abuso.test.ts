@@ -247,7 +247,9 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "texto", "acepta", "local_id", "hora", "ni_token", "con", "servido", "en", "persona_id", "a", "b", "match", "lat", "lon"];
     const valores: unknown[] = [{ x: 1 }, [{ y: 2 }], 7, null, true, "z".repeat(5000), [null], ["a", 1, {}, null], -1e999];
     const mal: string[] = [];
-    for (const r of rutas) {
+    // /api/salir borra el token de Ana: va la última para no dejar sin sesión al resto del barrido.
+    const ultimaSalir = (r: { patron: string }) => (r.patron.includes("salir") ? 1 : 0);
+    for (const r of [...rutas].sort((x, y) => ultimaSalir(x) - ultimaSalir(y))) {
       const ruta = plantillas[r.patron];
       for (const t of [tokenDe(r), undefined]) {
         if (r.metodo === "GET") { const s = (await llamar("GET", ruta, t)).status; if (s >= 500) mal.push(`GET ${ruta} ${s}`); continue; }

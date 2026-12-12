@@ -134,7 +134,7 @@ struct MeetupDetailView: View {
         } message: {
             Text("Los dos veréis que esta vez no ha podido ser. Kith no dice quién lo ha cancelado.")
         }
-        .task { await cargar() }
+        .task(id: app.recargas) { await cargar() }
         .task { if await ZonaKith.shared.actualizar(app) { await cargarSilencioso() } }
         .task(id: sondeo) {
             guard let cada = sondeo else { return }

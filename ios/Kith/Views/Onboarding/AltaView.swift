@@ -2,16 +2,47 @@ import AuthenticationServices
 import SwiftUI
 
 /// Entrada al alta: espera al usuario si hay sesión guardada (la app se reabrió a medias) y arranca el flujo.
+/// Si `/api/yo` no responde, deja probar otra vez; un 401 borra el token (AppModel) y sigue el alta sin sesión.
 struct AltaRaiz: View {
     @Environment(AppModel.self) private var app
+    @State private var fallo = false
+    @State private var intento = 0
 
     var body: some View {
         if app.token != nil, app.usuario == nil {
             ZStack {
                 FondoKith(fondo: .bienvenida)
-                ProgressView().tint(Theme.noche)
+                if fallo {
+                    VStack(spacing: 16) {
+                        Text("No hemos podido abrir tu cuenta")
+                            .font(.kithDisplay(24, .heavy, relativeTo: .title2))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Revisa la conexión y prueba otra vez.")
+                            .font(.kithTexto(16, .semibold))
+                            .foregroundStyle(Theme.blancoSuave)
+                        Button("Probar otra vez") { intento += 1 }
+                            .buttonStyle(BotonBlancoKith())
+                            .padding(.top, 8)
+                    }
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, Theme.margin)
+                    .transition(.opacity)
+                } else {
+                    ProgressView().tint(.white).controlSize(.large)
+                        .accessibilityLabel("Abriendo tu cuenta")
+                }
             }
-            .task { app.usuario = await app.intentar { try await $0.yo() } }
+            .animation(.smooth, value: fallo)
+            // También al volver el servidor (`recargas`) y con Probar otra vez.
+            .task(id: "\(app.recargas)-\(intento)") {
+                fallo = false
+                if let u = await app.intentar(silencioso: intento == 0, { try await $0.yo() }) {
+                    app.usuario = u
+                } else if !Task.isCancelled {
+                    fallo = true
+                }
+            }
         } else {
             AltaView(tieneSesion: app.token != nil, usuario: app.usuario)
         }

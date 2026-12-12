@@ -7,12 +7,12 @@ nonisolated protocol KithService: Sendable {
     /// Alta sin chat: lo que busca, lo que ofrece, rol, ciudad y su regla para contestar a un desconocido.
     func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil
     func yo() async throws -> Usuario
+    /// `POST /api/salir`: el token deja de valer en el servidor.
+    func salir() async throws
     /// v1.2: `PUT /api/yo { disponibilidad }`.
     func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario
     /// El agente decide si sigue valiendo, si añade algo o si lo sustituye (`accion`).
     func repaso(texto: String) async throws -> RespuestaRepaso
-    /// Cerrar sesión: el token deja de valer en el servidor.
-    func salir() async throws
     /// Elimina la cuenta y todo lo suyo (`DELETE /api/yo`).
     func eliminarCuenta() async throws
     func propuestas() async throws -> PropuestasSemana
@@ -90,13 +90,12 @@ extension KithService {
 nonisolated enum KithError: LocalizedError, Sendable {
     case servidor(String)
     case sinRespuesta
-    case urlInvalida
-    /// 401 con token: el servidor ya no reconoce la sesión (por ejemplo, tras `npm run reset`).
+    /// 401 con sesión: el token ya no vale (base de datos nueva, otra instalación o cerró sesión en el servidor).
     case sesionCaducada
+    case urlInvalida
 
     var errorDescription: String? {
         switch self {
-        case .sesionCaducada: "Tu sesión ha caducado. Vuelve a entrar."
         case .servidor(let texto): texto
         case .sinRespuesta: "El servidor no responde."
         case .urlInvalida: "La URL del servidor no es válida."

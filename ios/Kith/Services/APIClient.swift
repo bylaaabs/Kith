@@ -9,8 +9,20 @@ nonisolated struct APIClient: KithService {
     /// Lo que puede esperar al motor (Nova + Claude): el servidor corta a los 45 s (`MOTOR_TIMEOUT_MS`) y responde
     /// con el motor de reserva, así que el cliente espera algo más para no dar por caído un servidor que trabaja.
     static let timeoutMotor: TimeInterval = 50
+    /// Reintentos si no hay respuesta. Los GET se repiten siempre; los POST y PUT solo si la petición
+    /// no llegó a salir (sin red, host que no resuelve o no acepta conexión): así nunca se duplica un alta o un sí.
+    var reintentos = 0
+    /// Lo último de cada GET, para enseñarlo si el servidor no responde (ver `CacheOffline`).
+    var cache: CacheOffline?
 
     private struct Empty: Codable {}
+
+    /// Errores de red en los que la petición no llegó al servidor: repetirla no duplica nada.
+    private static let nuncaSalio: Set<URLError.Code> = [
+        .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed,
+    ]
+    /// La pasarela (Cloudflare, proxy) responde por un servidor caído: para la app es "sin respuesta".
+    private static let pasarelaCaida: Set<Int> = [502, 503, 504, 520, 521, 522, 523, 524, 530]
 
     private func request<Body: Encodable, Out: Decodable>(
         _ method: String, _ path: String, body: Body?, as: Out.Type
@@ -24,28 +36,62 @@ nonisolated struct APIClient: KithService {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try KithJSON.encoder().encode(body)
         }
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: req)
-        } catch {
-            // Salir de una pantalla cancela su `.task`: eso no es "sin conexión" y no debe avisar.
-            if error is CancellationError || (error as? URLError)?.code == .cancelled || Task.isCancelled {
-                throw CancellationError()
+        let esGET = method == "GET"
+        let guardable = esGET && cache != nil && CacheOffline.guardable(path)
+        /// Sin servidor: lo último guardado de este GET (marcado) o `.sinRespuesta`.
+        func sinRespuesta() throws -> Out {
+            if guardable, let datos = cache?.leer(path), let out = try? KithJSON.decoder().decode(Out.self, from: datos) {
+                CacheOffline.marca?.usar()
+                return out
             }
             throw KithError.sinRespuesta
         }
+        var intento = 0
+        let data: Data
+        let response: URLResponse
+        while true {
+            do {
+                (data, response) = try await session.data(for: req)
+                break
+            } catch {
+                // Una vista que se va cancela su tarea: no es que el servidor no responda.
+                if Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+                let seguro = esGET || ((error as? URLError).map { Self.nuncaSalio.contains($0.code) } ?? false)
+                if seguro, intento < reintentos {
+                    intento += 1
+                    try await Task.sleep(for: .milliseconds(600))
+                    continue
+                }
+                return try sinRespuesta()
+            }
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            // Con token, un 401 es que la sesión ya no vale (se reinició el servidor): hay que volver a entrar.
-            // En el alta un 401 es otra cosa (la firma de Apple), y ahí no se cierra nada.
-            if status == 401, token != nil, path != "/api/alta" { throw KithError.sesionCaducada }
+            if Self.pasarelaCaida.contains(status) { return try sinRespuesta() }
+            if status == 401, token != nil, !path.hasPrefix("/api/alta"), !path.hasPrefix("/api/demo/entrar") {
+                throw KithError.sesionCaducada
+            }
             if let err = try? KithJSON.decoder().decode(ErrorServidor.self, from: data) {
                 throw KithError.servidor(err.error)
             }
+            // Un 5xx sin nuestro JSON de error lo da algo que no es Kith (proxy o portal): sin respuesta.
+            if status >= 500 { return try sinRespuesta() }
             throw KithError.servidor("Error \(status) del servidor.")
         }
-        return try KithJSON.decoder().decode(Out.self, from: data)
+        do {
+            let out = try KithJSON.decoder().decode(Out.self, from: data)
+            if guardable { cache?.guardar(data, para: path) }
+            return out
+        } catch {
+            // Un 200 con HTML (portal cautivo de la wifi del café) no es el servidor de Kith.
+            if !Self.pareceJSON(data) { return try sinRespuesta() }
+            throw error
+        }
+    }
+
+    private static func pareceJSON(_ data: Data) -> Bool {
+        guard let primero = data.first(where: { !" \n\r\t".utf8.contains($0) }) else { return false }
+        return "{[\"ntf-0123456789".utf8.contains(primero)
     }
 
     private func get<Out: Decodable>(_ path: String, as type: Out.Type = Out.self) async throws -> Out {
@@ -79,6 +125,10 @@ nonisolated struct APIClient: KithService {
 
     func yo() async throws -> Usuario { try await get("/api/yo") }
 
+    func salir() async throws {
+        _ = try await post("/api/salir", Empty(), as: OK.self)
+    }
+
     func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario {
         struct In: Encodable { let disponibilidad: [String] }
         return try await request("PUT", "/api/yo", body: In(disponibilidad: franjas), as: Usuario.self)
@@ -90,10 +140,6 @@ nonisolated struct APIClient: KithService {
         var largo = self
         largo.timeout = max(timeout, 20)
         return try await largo.post("/api/repaso", In(texto: texto))
-    }
-
-    func salir() async throws {
-        _ = try await post("/api/salir", Empty(), as: OK.self)
     }
 
     func eliminarCuenta() async throws {

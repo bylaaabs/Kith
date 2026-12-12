@@ -120,7 +120,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/yo/ubicacion` | `{ lat: number, lon: number }` (v1.4; la app la manda cuando ya tiene permiso de ubicación, como mucho cada 30 min) | `{ ok: true }`. Se guarda redondeada a una rejilla de ~200 m, nunca el punto exacto; sirve para `minutos_a`/`minutos_b` y `distancia_km`. 400 si no son números válidos |
 | `DELETE /api/yo/ubicacion` | | `{ ok: true }`: olvida la zona (sin zona no hay minutos) |
 | `DELETE /api/yo` | | `{ ok: true }`. Elimina la cuenta y todo lo suyo (propuestas, quedadas, conexiones, presentaciones, tokens). 409 para personas del kit |
-| `POST /api/salir` | | `{ ok: true }`. Cerrar sesión: el token deja de valer |
+| `POST /api/salir` | | `{ ok: true }`. Cerrar sesión: borra el token con el que se llama (deja de valer; 401 a partir de entonces). Los demás tokens de la cuenta siguen valiendo |
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). El agente (Claude; sin Claude o en `DEMO=1`, un guion) decide si **sigue** ("sí, sigue valiendo": no cambia nada), **añade** algo nuevo a `busca` o lo **sustituye** ("ya no busco…"). Sin duplicados, máximo 3. Se guarda sin URL, email, teléfono, edad, nombre ni empresa; si no queda nada que entender, 400. Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen | `Usuario & { repaso: { accion: "sigue"\|"anade"\|"sustituye" } }` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
 | `GET /api/propuestas/:id` | | `Propuesta`. Sin motor y sin el tope de propuestas: la app lo consulta mientras espera el sí de la otra persona. **404** si no es tuya |

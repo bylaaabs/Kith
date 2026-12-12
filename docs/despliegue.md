@@ -53,7 +53,7 @@ El token del túnel lo crea Ángel y va solo en el `.env` de laaabs-2, nunca en 
 Por qué el túnel y no el proxy de Cloudflare delante del puerto: con el proxy, todas las peticiones llegan desde IPs de Cloudflare y los límites de ritmo (10 altas por hora y por IP) se reparten entre todos los usuarios. Con el túnel, el servidor lee la IP real de cada persona de `CF-Connecting-IP`.
 
 ## 3. Apuntar la app (build de TestFlight)
-Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, comprueba que `curl https://api.kithbynova.com/api/salud` responde.
+Ya está en `ios/Config/Kith.xcconfig`: la configuración **Release** (la de TestFlight) usa `https://api.kithbynova.com`; **Debug** sigue en `localhost` o en lo que ponga tu `Server.local.xcconfig`. Con https no hace falta ninguna excepción de ATS (las IPs no se pueden poner como excepción: por eso hace falta un dominio). Antes de subir la build, ejecuta `scripts/comprobar-servidor-release.sh`: lee la URL de Release del xcconfig, comprueba que tiene DNS y que `/api/salud` responde, y sale con error si no (sin eso, todos los iPhone de TestFlight abren en «Sin conexión con Kith»).
 
 ## 4. Actualizar
 ```bash
