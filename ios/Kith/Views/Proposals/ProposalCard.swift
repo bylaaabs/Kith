@@ -164,6 +164,8 @@ struct PorQueSheet: View {
                 bloque("Para la otra persona", propuesta.porqueParaElOtro)
                 if let t = propuesta.teAporta, !t.isEmpty { bloque("Te aporta", t.joined(separator: " · ")) }
                 if let l = propuesta.leAportas, !l.isEmpty { bloque("Le aportas", l.joined(separator: " · ")) }
+                // v1.5: cómo ha llegado el motor a esta persona y cuánto ha decidido Nova (con el Con/Sin Nova).
+                BotonTrazaNova(propuestaId: propuesta.id)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Para romper el hielo").font(.kithTexto(14, .medium)).foregroundStyle(.white.opacity(0.9))
                     Text("«\(propuesta.pregunta)»")

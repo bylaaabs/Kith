@@ -1168,6 +1168,39 @@ export async function crearApp(o: Opciones = {}) {
       return verPropuesta(propuestaDe(p.id, yo), yo);
     }],
 
+    // v1.5 "Así te ha encontrado Nova": embudo, criterios de Nova, desglose y Con/Sin Nova de esta propuesta.
+    // Todo pasa por el filtro de anonimato; de las personas alternativas solo sale su ficha (rol, nivel, ciudad, sector).
+    ["GET", /^\/api\/propuestas\/([^/]+)\/traza$/, async ({ yo, params }) => {
+      const p = propuestaDe(params[0], yo);
+      const otro = otroDe(p, yo);
+      try {
+        // Import dinámico: sin las dependencias del motor el servidor sigue arrancando (motor stub).
+        const { trazar } = await import("../agents/traza.ts");
+        const t = await trazar(yo, otro, []);
+        if (!t) return { disponible: false };
+        const prohibidos = prohibidosDe(otro, yo);
+        const ok = (x: string) => problemas(x, prohibidos).length === 0;
+        const criterios = {
+          roles: t.criterios.roles.filter(ok), sectores: t.criterios.sectores.filter(ok),
+          seniority: t.criterios.seniority.filter(ok), ubicaciones: t.criterios.ubicaciones.filter(ok),
+        };
+        const sinNova = t.contrafactual.top_sin_nova.filter((id) => id !== yo && id !== otro).map((id) => {
+          const f = ficha(id, yo);
+          return { rol: f.rol, nivel: f.nivel, ciudad: f.ciudad, sector: f.sector };
+        });
+        const r3 = (x: number) => Math.round(x * 1000) / 1000;
+        return {
+          disponible: true, criterios, fuente_criterios: t.fuente_criterios, embudo: t.embudo,
+          nova: { e: t.nova.e, motivos: t.nova.motivos.filter(ok), peso: t.nova.peso },
+          desglose: { sin_nova: t.desglose.sin_nova, final: t.desglose.final, aporte_nova: r3(t.desglose.final - t.desglose.sin_nova) },
+          contrafactual: { rango_con_nova: t.contrafactual.rango_con_nova, rango_sin_nova: t.contrafactual.rango_sin_nova, sin_nova: sinNova },
+        };
+      } catch (e) {
+        console.warn(`[traza] ${params[0]}: ${(e as Error).message}`);
+        return { disponible: false };
+      }
+    }],
+
     ["GET", /^\/api\/quedadas$/, ({ yo }) =>
       (q("SELECT * FROM quedadas WHERE a = ? OR b = ? ORDER BY creada DESC").all(yo, yo) as Fila[]).map((x) => verQuedada(x, yo))],
 
