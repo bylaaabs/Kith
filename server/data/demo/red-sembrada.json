@@ -2685,7 +2685,7 @@
   ],
   "pareja": {
     "a": "R007",
-    "b": "R013",
+    "b": "R114",
     "hace_horas": 2,
     "donde": "Comunidad Nova",
     "sentidos": 1
@@ -2693,13 +2693,13 @@
   "presentaciones": [
     {
       "presenta": "R007",
-      "a_quien": "R013",
-      "presentado": "R182",
-      "puntos": 10.5,
-      "porque": "Dice «Diseñador de producto freelance» y Florencia R. busca «Y algún diseñador de producto senior que me revise el portfolio».",
+      "a_quien": "R114",
+      "presentado": "R032",
+      "puntos": 11.8,
+      "porque": "Dice «Llegar a una Big Four después de haber hecho de todo, sin el currículum típico» y Silvia N. busca «Gente de retail operations, expansión o visual merchandising en oficinas centrales de marcas de moda en Madrid, sobre todo quien haya hecho».",
       "cita": {
-        "campo": "rol_actual",
-        "texto": "Diseñador de producto freelance"
+        "campo": "p22_tema_mentoria",
+        "texto": "Llegar a una Big Four después de haber hecho de todo, sin el currículum típico"
       }
     }
   ]

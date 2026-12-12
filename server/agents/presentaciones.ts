@@ -2,7 +2,8 @@
 // con lo que ofrece la gente que el OTRO tiene en Mi red. Función pura: sin Claude, sin red, sin dependencias.
 // El porqué sale de plantilla con una cita literal del presentado, así funciona igual en DEMO=1.
 import type { Persona, CampoCitable } from "./personas.ts";
-import { palabras } from "./preseleccion.ts";
+import { palabras, compartenComunidad } from "./preseleccion.ts";
+import { identificables, esAnonimo } from "./match.ts";
 
 export type Sugerencia = {
   presenta: string; // id de quien tiene el contacto en su red (Ana)
@@ -28,8 +29,9 @@ const PUNTOS_EMPRESA_OBJETIVO = 3;
 const MIN_RAICES_COMUNES = 2; // una sola palabra en común es casualidad
 
 // Dónde puede encajar: lo que ofrece el presentado y lo que busca quien recibe, con su fiabilidad
-// (lo declarado pesa entero; la trayectoria y el reto profesional, la mitad).
-const CAMPOS_OFRECE: Partial<Record<CampoCitable, number>> = { p22_puede_ayudar: 1, p22_tema_mentoria: 1, rol_actual: 1, trayectoria: 0.5 };
+// (lo declarado pesa entero; el reto profesional, la mitad). El puesto y la trayectoria no entran: el puesto
+// no se ve hasta después del café y la cita se enseña antes de que el presentado diga sí.
+const CAMPOS_OFRECE: Partial<Record<CampoCitable, number>> = { p22_puede_ayudar: 1, p22_tema_mentoria: 1 };
 const CAMPOS_BUSCA: Partial<Record<CampoCitable, number>> = { p11_conexiones_que_buscas: 1, p09_reto_profesional: 0.5 };
 
 // Raíz tosca (quita plural) para que "startup" y "startups" cuenten como la misma palabra.
@@ -71,7 +73,7 @@ function evaluar(quien: Persona, presenta: Persona, candidata: Persona, pesos: P
       if (n > (mejor?.n ?? 0)) mejor = { campo, frase: recorta(frase), n };
     }
   }
-  if (!mejor) return null;
+  if (!mejor || !esAnonimo(mejor.frase, identificables(candidata))) return null;
 
   const objetivo = !!candidata.empresaActual && quien.empresasObjetivo.includes(candidata.empresaActual.empresa_id);
   const puntos = Math.round(([...comunes.values()].reduce((t, v) => t + v, 0) + (objetivo ? PUNTOS_EMPRESA_OBJETIVO : 0)) * 10) / 10;
@@ -104,7 +106,7 @@ export function sugerirPresentaciones({ a, b, personas, redDe, bloqueados = [], 
     [...redPresenta]
       .filter((id) => id !== a.id && id !== b.id && !bloq.has(id) && !redQuien.has(id))
       .map((id) => porId.get(id))
-      .filter((c): c is Persona => !!c)
+      .filter((c): c is Persona => !!c && compartenComunidad(quien, c))
       .map((c) => evaluar(quien, presenta, c, pesos, buscaDe(quien), umbral))
       .filter((s): s is Sugerencia => !!s);
 
