@@ -151,6 +151,14 @@ nonisolated struct APIClient: KithService {
 
     func red() async throws -> [Conexion] { try await get("/api/red") }
 
+    func puedoTap() async throws -> PuedoTap { try await get("/api/tap/puedo") }
+
+    func guardarContacto(linkedin: String?, email: String?) async throws -> Usuario {
+        struct Datos: Encodable { let linkedin: String?; let email: String? }
+        struct In: Encodable { let contacto: Datos }
+        return try await request("PUT", "/api/yo", body: In(contacto: Datos(linkedin: linkedin, email: email)), as: Usuario.self)
+    }
+
     func valorar(conexion id: String, servido: Bool) async throws -> Conexion {
         struct In: Encodable { let servido: Bool }
         return try await post("/api/conexiones/\(esc(id))/valoracion", In(servido: servido))

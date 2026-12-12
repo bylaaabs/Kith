@@ -61,10 +61,13 @@ type Quedada = {
   otro_sin_movil: boolean             // v1.5: la otra persona no lleva Kith en un iPhone (persona del kit). La app no la busca: pasa a cara a cara y el tap lo confirma quien está allí
   pregunta: string
 }
-type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: string, empresa: string, ciudad: string }
+type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: string, empresa: string, ciudad: string,
+                         contacto?: Contacto }  // v1.5: solo en Conexion.otra (tras el tap) y solo si esa persona lo dio en Yo
+type Contacto = { linkedin?: string, email?: string }  // v1.5: linkedin siempre como https://www.linkedin.com/in/<usuario>
 type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: string,
                   pregunta?: string, servido?: boolean, origen: "quedada" | "evento" | "encuentro" | "presentacion",
-                  comunidad?: string }   // v1.3
+                  comunidad?: string,    // v1.3; v1.5: la del encuentro, guardada al conectar (no la primera en común de hoy)
+                  presentada_por?: { id: string, nombre: string } }  // v1.5: solo con origen "presentacion": quién os presentó
 // v1.3, papeles corregidos en v1.4. Presentaciones de tu red, 24 h después de un encuentro. Ana (tiene a Carla en su red)
 // y Bruno (a quien le interesa) quedan; Ana ve a Carla, Bruno ve el porqué sin el nombre y Carla recibe la petición.
 // Sin el sí de Carla no se comparte nada de ella con Bruno.
@@ -87,6 +90,7 @@ type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ci
                  foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean,
                  disponibilidad: Franja[],   // v1.2
                  comunidades: string[],      // v1.3: nombres visibles
+                 contacto?: Contacto,        // v1.5: el que das a tus kith (opcional)
                  demo?: true }               // solo si la cuenta se creó con "Entrar con la demo" (persona del kit). La app pinta los sellos de verificación únicamente en ese modo
 // v1.2. Entre semana (lab) o fin de semana (fin) × mañana 9-12 / comida 13-16 / tarde 17-20, hora de Madrid.
 type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-comida" | "fin-tarde"
@@ -104,7 +108,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/entrevista/turno` | `{ historial: {quien:"agente"\|"yo", texto}[] }` (la voz se transcribe en el iPhone) | `{ pregunta?: string, terminado: boolean, usuario?: Usuario }` (al terminar guarda busca/ofrece/regla) |
 | `POST /api/perfil` | `{ rol: string, ciudad: string, busca: string[], ofrece: string[], regla?: string }` (alta sin chat, todo de una vez) | `{ usuario: Usuario, candidatos: number }` (candidatos = personas del dataset y de Nova entre las que se busca). 400 si busca u ofrece quedan vacíos tras quitar datos personales. Lanza la búsqueda en Nova en segundo plano |
 | `GET /api/yo` | | `Usuario` |
-| `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
+| `PUT /api/yo` | `{ disponibilidad?: Franja[], contacto?: Contacto \| null }` (v1.2; ids desconocidos se ignoran). v1.5: `contacto` es opcional y solo lo ven tus kith tras el tap; una clave con `""` la quita, `null` lo quita entero, una clave que no se manda se conserva. `linkedin` acepta el enlace o el usuario. 400 si falta todo, si el correo no es válido o el LinkedIn no lo parece | `Usuario` |
 | `DELETE /api/yo` | | `{ ok: true }`. Elimina la cuenta y todo lo suyo (propuestas, quedadas, conexiones, presentaciones, tokens). 409 para personas del kit |
 | `POST /api/salir` | | `{ ok: true }`. Cerrar sesión: el token deja de valer |
 | `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). El agente (Claude; sin Claude o en `DEMO=1`, un guion) decide si **sigue** ("sí, sigue valiendo": no cambia nada), **añade** algo nuevo a `busca` o lo **sustituye** ("ya no busco…"). Sin duplicados, máximo 3. Se guarda sin URL, email, teléfono, edad, nombre ni empresa; si no queda nada que entender, 400. Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen | `Usuario & { repaso: { accion: "sigue"\|"anade"\|"sustituye" } }` |
@@ -119,6 +123,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/quedadas/:id/llegado` | `{ ni_token?: string }` | `Quedada`. Fuera de `DEMO=1`/`ATAJOS_DEMO=1`, solo de 30 min antes a 3 h después de `hora` (si la tiene); si no, **409** "Aún no es la hora". El tap de una quedada sigue la misma ventana (403 fuera de ella). Con la quedada `conectados` devuelve la quedada sin cambios (la app puede subir un token tarde); `cancelada`, 409. La persona del kit solo «llega» sola con `DEMO=1`/`ATAJOS_DEMO=1` |
 | `POST /api/quedadas/:id/cancelar` | | `Quedada` con `estado: "cancelada"`. La puede cancelar cualquiera de los dos mientras no estén `conectados` (409 si ya lo están). Los dos ven solo "cancelada": no se dice quién, y se borran llegadas y tokens de NearbyInteraction. Cancelar otra vez es inocuo. La propuesta sigue en `match`, pero el par puede volver a quedar con otro match |
 | `POST /api/tap` | `{ con: string }`: id del otro (recibido por MultipeerConnectivity) o id de la quedada `Q…` (si el otro es del kit, `otro_sin_movil`, conecta al momento; fuera de la demo solo si ya has marcado «He llegado» o es la quedada del agitar en el evento, si no 409) | `{ estado: "esperando" \| "conectados", conexion?: Conexion }`. Conecta solo si los dos lo envían en menos de 30 s. Durante esos 30 s, cualquier tap del par (también de una pareja ya conectada en un ensayo) devuelve `conectados` con la misma conexión. En una quedada (también la del agitar) la app manda siempre el id de la quedada. Con el id de una quedada `cancelada` responde 409; con una ya `conectados` devuelve `conectados` con la conexión del par (al reabrir la pantalla). `con: "cerca"` (encuentro sin el otro iPhone): solo con `DEMO=1` o `KIT_AGITA=1` y con check-in en el evento actual, conecta con una persona del kit que está dentro (sin demo, 400) |
+| `GET /api/tap/puedo` | | `{ puede: boolean, motivo: "evento" \| "quedada" \| null }` (v1.5). `true` con una quedada `confirmada`/`llegado` o con check-in en el evento de hoy: la app solo abre "He conocido a alguien" entonces (si no, el tap daría 403) |
 | `GET /api/red` | | `Conexion[]` |
 | `POST /api/conexiones/:id/valoracion` | `{ servido: boolean }` | `Conexion`. Privada. Guarda el último valor; solo la primera valoración llega al motor como señal (repetir o cambiar no suma) |
 | `GET /api/eventos/actual` | | `{ id, nombre, lugar, asistentes, lat, lon, radio_m, dentro }` o `null` (geocerca del evento: centro y radio en metros; `dentro`: ya has hecho check-in, así que el tap sin quedada funciona) |

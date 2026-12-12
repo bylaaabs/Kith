@@ -8,6 +8,7 @@ struct MeView: View {
     @State private var reviewing = false
     @State private var editando = false
     @State private var eligiendoFranjas = false
+    @State private var editandoContacto = false
     @State private var ajustes = false
     @State private var confirmarSalida = false
     @State private var conexiones: [Conexion] = []
@@ -54,6 +55,10 @@ struct MeView: View {
                         reviewing = true
                     }
                     .entradaKith(0.18)
+                    fila(titulo: "Tu contacto para tus kith", detalle: resumenContacto, icono: "person.crop.circle.badge.checkmark") {
+                        editandoContacto = true
+                    }
+                    .entradaKith(0.2)
                     fila(titulo: "Ajustes", detalle: "Servidor, tu cuenta y preparar este iPhone", icono: "gearshape") {
                         ajustes = true
                     }
@@ -119,6 +124,13 @@ struct MeView: View {
             }) {
                 AjustesView(servidorCambiado: $servidorCambiado)
             }
+            .sheet(isPresented: $editandoContacto) {
+                ContactoKithView()
+                    .presentationDetents([.large])
+                    .presentationBackground { FondoKith(fondo: .datos) }
+                    .presentationCornerRadius(Theme.cardRadius)
+                    .presentationDragIndicator(.visible)
+            }
         }
     }
 
@@ -152,6 +164,13 @@ struct MeView: View {
         }
         .buttonStyle(.softPlain)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Qué compartes con tus kith tras el tap (LinkedIn, correo o nada).
+    private var resumenContacto: String {
+        let c = app.usuario?.contacto
+        let partes = [c?.linkedin.map { _ in "LinkedIn" }, c?.email.map { _ in "correo" }].compactMap { $0 }
+        return partes.isEmpty ? "Opcional. Solo lo ven tras el tap." : "Compartes \(partes.joined(separator: " y "))"
     }
 
     // MARK: Lo que has construido

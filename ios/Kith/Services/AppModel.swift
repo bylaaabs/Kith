@@ -131,6 +131,7 @@ final class AppModel {
     ///   así que al volver a abrir la app sigues siendo tú.
     func guardarSesion(_ sesion: Sesion, persistir: Bool = true) {
         if persistir, cambiaDePersona(sesion) { Task { await Recordatorios.shared.olvidarTodo() } }
+        if usuario?.id != sesion.usuario.id { RedGuardada.borrar() }
         token = sesion.token
         if persistir { Keychain.save(sesion.token, for: Keys.token) }
         usuario = sesion.usuario
@@ -173,6 +174,7 @@ final class AppModel {
         Task { await Recordatorios.shared.olvidarTodo() }
         token = nil
         Keychain.delete(Keys.token)
+        RedGuardada.borrar()
         usuario = nil
         presentaciones = []
         papelVisto = nil

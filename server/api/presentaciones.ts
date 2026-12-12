@@ -190,16 +190,18 @@ export function sembrarRedDemo(db: DB, ahora: () => number) {
   if (!existsSync(RUTA_RED_SEMBRADA)) return;
   if (db.prepare("SELECT 1 FROM conexiones WHERE id LIKE 'Cs%' LIMIT 1").get()) return;
   const red = JSON.parse(readFileSync(RUTA_RED_SEMBRADA, "utf8"));
-  const insC = db.prepare("INSERT OR IGNORE INTO conexiones (id, a, b, donde, cuando, origen) VALUES (?, ?, ?, ?, ?, 'encuentro')");
+  const insC = db.prepare("INSERT OR IGNORE INTO conexiones (id, a, b, donde, cuando, origen, comunidad) VALUES (?, ?, ?, ?, ?, 'encuentro', ?)");
+  // La comunidad del encuentro sale de dónde fue ("Comunidad Nova" → Nova), no de la primera que compartan.
+  const comunidadDe = (c: any): string | null => c.comunidad ?? (/nova/i.test(String(c.donde ?? "")) ? "Nova" : null);
   const hecha = db.prepare("INSERT OR IGNORE INTO presentaciones_hechas VALUES (?)");
   const hace = (ms: number) => new Date(ahora() - ms).toISOString();
   db.exec("BEGIN");
   red.conexiones.forEach((c: any, i: number) => {
     const id = `Cs${String(i + 1).padStart(4, "0")}`;
-    insC.run(id, c.a, c.b, c.donde, hace(c.hace_semanas * DIAS_SEMILLA * 86400000));
+    insC.run(id, c.a, c.b, c.donde, hace(c.hace_semanas * DIAS_SEMILLA * 86400000), comunidadDe(c));
     hecha.run(id);
   });
   const { pareja } = red;
-  insC.run("Cs-pareja", pareja.a, pareja.b, pareja.donde, hace(pareja.hace_horas * 3600000));
+  insC.run("Cs-pareja", pareja.a, pareja.b, pareja.donde, hace(pareja.hace_horas * 3600000), comunidadDe(pareja));
   db.exec("COMMIT");
 }

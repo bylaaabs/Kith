@@ -1,33 +1,31 @@
 import SwiftUI
 
-/// Tus kith: solo gente con la que ya te has tomado un café. El tap es la única forma de añadir a alguien:
-/// tras una quedada o, con el "+", en el evento donde ya has hecho check-in (sin él el servidor no conecta).
-/// Todo sobre el azul: filas de cristal con texto blanco. Tocar una fila abre su ficha.
+/// Tus kith: solo gente con la que ya te has tomado un café. El tap es la única forma de añadir a alguien.
+/// Todo sobre el azul: filas de cristal con texto blanco.
 struct NetworkView: View {
     @Environment(AppModel.self) private var app
     @State private var conexiones: [Conexion]?
+    /// Qué pasó en la última carga: el error se enseña en la propia lista, con Reintentar.
+    @State private var carga: Carga = .cargando
+    /// Si la lista que se ve es la copia guardada (sin red), cuándo se guardó.
+    @State private var copiaDe: Date?
     @State private var meeting = false
-    /// Sin quedada ni check-in no hay con quién conectar: se explica antes de abrir el encuentro.
-    @State private var sinEncuentro = false
-    @State private var comprobando = false
-    @State private var pulsaciones = 0
     @State private var rating: Conexion?
+    @State private var detalle: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
-    /// `/api/red` falló y no hay lista que enseñar: mensaje y "Reintentar" en vez de las filas fantasma.
-    @State private var fallo = false
-    @State private var cargando = false
-    /// Evento de hoy, para saber si el "+" puede conectar (hace falta check-in).
-    @State private var evento: Evento?
-    @State private var detalle: Conexion?
-    /// Lo que se abre al cerrar la ficha (dos hojas no pueden estar abiertas a la vez).
-    @State private var trasDetalle: AccionDetalle?
+    /// Si ahora un tap puede conectar (quedada confirmada o check-in en el evento). Sin ello, "+" explica cómo.
+    @State private var puedoTap: PuedoTap?
+    @State private var avisoTap = false
+    @State private var reintentando = false
     /// El kith recién revelado brilla un momento al llegar.
     @State private var resaltado: String?
     /// Hitos ya celebrados (una vez cada uno), separados por comas. Lo comparte con la unión de las presentaciones.
     @AppStorage("kith.celebrados") private var celebrados = ""
     @State private var hito: Hito?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Carga: Equatable { case cargando, listo, error(String), sinRed }
 
     var body: some View {
         NavigationStack {
@@ -46,60 +44,67 @@ struct NetworkView: View {
                     }
                     .padding(.trailing, Theme.minTouch + 8)
                     .padding(.bottom, 4)
+                    if avisoTap {
+                        AvisoTap(
+                            irAQuedadas: { avisoTap = false; app.selectedTab = .quedadas },
+                            cerrar: { withAnimation(.smooth(duration: 0.25)) { avisoTap = false } })
+                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
+                    }
                     if let hito {
                         TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
-                    PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
-                        .padding(.bottom, 8)
+                    if carga != .sinRed {
+                        PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
+                            .padding(.bottom, 8)
+                    }
+                    if let aviso = avisoCarga {
+                        aviso.transition(.opacity)
+                    }
                     if let conexiones {
                         if conexiones.isEmpty {
-                            vacio
+                            if carga == .listo { vacio }
                         } else {
                             ForEach(Array(conexiones.enumerated()), id: \.element.id) { indice, c in
-                                ConnectionRow(conexion: c, resaltada: resaltado == c.id, onAbrir: { detalle = c }) { rating = c }
+                                ConnectionRow(conexion: c, resaltada: resaltado == c.id, abrir: { detalle = c }, valorar: { rating = c })
                                     .entradaKith(min(0.06 * Double(indice), 0.3))
                             }
                         }
-                    } else if fallo {
-                        sinRed
-                    } else {
+                    } else if carga == .cargando {
                         ForEach(0..<2, id: \.self) { _ in FilaFantasma() }
                     }
                 }
                 .padding(.horizontal, Theme.margin)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
+                .animation(.smooth(duration: 0.3), value: carga)
             }
             .foregroundStyle(.white)
             .kithFondo(.red)
             .barraKith()
             .overlay(alignment: .topTrailing) {
                 Button { Task { await abrirEncuentro() } } label: {
-                    Group {
-                        if comprobando { ProgressView().tint(.white) } else { Image(systemName: "plus") }
-                    }
-                    .font(.kith(.headline, .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: Theme.minTouch, height: Theme.minTouch)
-                    .kithGlass(in: Circle())
+                    Image(systemName: "plus")
+                        .font(.kith(.headline, .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: Theme.minTouch, height: Theme.minTouch)
+                        .kithGlass(in: Circle())
                 }
                 .buttonStyle(.softPlain)
-                .disabled(comprobando)
-                .sensoryFeedback(Haptics.pulsar, trigger: pulsaciones)
+                .disabled(carga == .sinRed)
                 .accessibilityLabel("He conocido a alguien")
-                .accessibilityHint(evento?.dentro == true
-                    ? "En \(evento?.nombre ?? "el evento"): juntad los iPhone para añadirla a tus kith"
-                    : "Te explica cómo añadir a alguien a tus kith")
+                .accessibilityHint(puedoTap?.puede == true ? "Junta los iPhone para conectar" : "Te explica cómo añadir a alguien")
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 8)
             }
             .refreshable { await cargar() }
-            .task { await cargar() }
+            .task(id: app.recargas) { await cargar() }
             #if DEBUG
             .task { await prepararCaptura() }
             #endif
             .sensoryFeedback(Haptics.pulsar, trigger: verPresentaciones) { _, abierta in abierta }
+            .sensoryFeedback(.warning, trigger: avisoTap) { _, visible in visible }
+            .sensoryFeedback(.error, trigger: carga) { _, ahora in if case .error = ahora { true } else { false } }
             .sensoryFeedback(.success, trigger: pendientes) { antes, ahora in ahora > antes }
             .sensoryFeedback(Haptics.presentado, trigger: hito) { _, nuevo in nuevo != nil }
             .sensoryFeedback(.success, trigger: resaltado) { _, nuevo in nuevo != nil }
@@ -108,17 +113,6 @@ struct NetworkView: View {
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
                 EncounterFlowView(mode: .encuentro, encounter: encounter)
             }
-            .sensoryFeedback(Haptics.elegir, trigger: sinEncuentro) { _, abierta in abierta }
-            .sheet(isPresented: $sinEncuentro) {
-                ConectarEnPersonaHoja { tab in
-                    sinEncuentro = false
-                    app.selectedTab = tab
-                }
-                .presentationDetents([.medium])
-                .presentationBackground { FondoKith(fondo: .red) }
-                .presentationCornerRadius(Theme.cardRadius)
-                .presentationDragIndicator(.visible)
-            }
             .sheet(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
                 PresentacionesHoja(nombres: nombresPorConexion)
                     .presentationDetents([.large])
@@ -126,22 +120,42 @@ struct NetworkView: View {
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)
             }
-            .sheet(item: $detalle, onDismiss: seguirTrasDetalle) { c in
-                KithDetalle(conexion: c, presentaciones: app.presentaciones.filter { $0.conexionId == c.id }) { accion in
-                    trasDetalle = accion
-                    detalle = nil
-                }
-                .presentationDetents([.large])
-                .presentationBackground { FondoKith(fondo: .red) }
-                .presentationCornerRadius(Theme.cardRadius)
-                .presentationDragIndicator(.visible)
-            }
             .sheet(item: $rating, onDismiss: { Task { await cargar() } }) { c in
                 RatingView(conexion: c) { rating = nil }
                     .presentationDetents([.fraction(0.6), .large])
-                    .presentationDragIndicator(.visible)
                     .presentationBackground { FondoKith(fondo: .red) }
+                    .presentationCornerRadius(Theme.cardRadius)
+                    .presentationDragIndicator(.visible)
             }
+            .sheet(item: $detalle) { c in
+                ConexionDetalleView(
+                    conexion: c, sinRed: carga == .sinRed,
+                    actualizada: { nueva in actualizar(nueva) },
+                    abrirPresentaciones: {
+                        detalle = nil
+                        Task { try? await Task.sleep(for: .milliseconds(450)); verPresentaciones = true }
+                    })
+                    .presentationDetents([.large])
+                    .presentationBackground { FondoKith(fondo: .red) }
+                    .presentationCornerRadius(Theme.cardRadius)
+                    .presentationDragIndicator(.visible)
+            }
+        }
+    }
+
+    /// Error o falta de red, dentro de la lista: nunca esqueletos para siempre.
+    private var avisoCarga: AvisoCarga? {
+        switch carga {
+        case .error(let mensaje):
+            AvisoCarga(titulo: "No hemos podido cargar tus kith", detalle: mensaje, reintentando: reintentando) { Task { await reintentar() } }
+        case .sinRed:
+            AvisoCarga(
+                titulo: "Sin conexión",
+                detalle: copiaDe.map { "Tu lista guardada del \(Formato.dia($0.ISO8601Format())). Se actualiza al volver la red." }
+                    ?? "Cuando vuelva la red verás aquí a tus kith.",
+                reintentando: reintentando) { Task { await reintentar() } }
+        case .cargando, .listo:
+            nil
         }
     }
 
@@ -182,66 +196,41 @@ struct NetworkView: View {
         .padding(.top, 48)
     }
 
-    /// El servidor solo acepta un tap con alguien de tu quedada confirmada o de tu mismo evento. Desde aquí
-    /// no hay quedada: se abre el encuentro solo si has hecho check-in en el evento de hoy.
-    private func abrirEncuentro() async {
-        guard !comprobando else { return }
-        pulsaciones += 1
-        comprobando = true
-        defer { comprobando = false }
-        let evento = await app.intentar(reintentos: 1, silencioso: true) { try await $0.eventoActual() }
-        switch evento {
-        // Sin respuesta no se sabe si has hecho check-in: se abre el encuentro, que dice claro si no hay red.
-        case .none: meeting = true
-        case .some(.some(let e)) where e.dentro == true: meeting = true
-        default: sinEncuentro = true
-        }
-    }
-
-    /// Error del servidor (sin red sale `SinServidorView` en toda la pestaña): mensaje y reintentar.
-    private var sinRed: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.icloud")
-                .font(.kith(.largeTitle, .semibold))
-                .accessibilityHidden(true)
-            Text("No hemos podido cargar tus kith.")
-                .font(.kithDisplay(22, .heavy, relativeTo: .title2))
-                .multilineTextAlignment(.center)
-            Text("Tu red está a salvo. Prueba otra vez en un momento.")
-                .font(.kithTexto(16, .semibold))
-                .foregroundStyle(Theme.blancoSuave)
-                .multilineTextAlignment(.center)
-            Button {
-                Task { await cargar() }
-            } label: {
-                if cargando { ProgressView().tint(Theme.noche).accessibilityLabel("Cargando") } else { Text("Reintentar") }
-            }
-            .buttonStyle(BotonBlancoKith())
-            .disabled(cargando)
-            .padding(.horizontal, 24)
-            .padding(.top, 6)
-        }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
-        .transition(.opacity)
-    }
-
     private func cargar() async {
-        guard !cargando else { return }
-        cargando = true
-        defer { cargando = false }
-        async let ev = app.intentar(reintentos: 0, silencioso: true) { try await $0.eventoActual() }
-        if let c = await app.intentar(silencioso: true, { try await $0.red() }) {
-            withAnimation(.smooth(duration: 0.25)) {
-                conexiones = c
-                fallo = false
-            }
-            app.anotarRed(c)
-        } else if conexiones == nil {
-            withAnimation(.smooth(duration: 0.25)) { fallo = true }
+        if conexiones == nil, let copia = RedGuardada.leer(usuario: app.usuario?.id) {
+            conexiones = copia.conexiones // se ve al instante; la del servidor la sustituye al llegar
         }
-        if let e = await ev { evento = e }
+        if app.sinServidor, !(await app.reprobarServidor(recargar: false)) {
+            mostrarSinRed()
+            return
+        }
+        var intento = 0
+        while true {
+            do {
+                let c = try await app.service.red()
+                if app.sinServidor { app.sinServidor = false }
+                withAnimation(.smooth(duration: 0.3)) { conexiones = c; carga = .listo; copiaDe = nil }
+                if let id = app.usuario?.id { RedGuardada.guardar(c, usuario: id) }
+                app.anotarRed(c)
+                break
+            } catch KithError.sinRespuesta {
+                if intento == 0, !Task.isCancelled {
+                    intento += 1
+                    try? await Task.sleep(for: .milliseconds(600))
+                    continue
+                }
+                app.sinServidor = true
+                mostrarSinRed()
+                return
+            } catch is CancellationError {
+                return
+            } catch {
+                if Task.isCancelled { return }
+                withAnimation(.smooth(duration: 0.3)) { carga = .error(error.localizedDescription) }
+                return
+            }
+        }
+        puedoTap = await app.intentar(reintentos: 0, silencioso: true) { try await $0.puedoTap() }
         await app.cargarPresentaciones()
         revisarHitos()
         abrirPendientes()
@@ -267,13 +256,45 @@ struct NetworkView: View {
         }
     }
 
-    private func seguirTrasDetalle() {
-        guard let accion = trasDetalle else { return }
-        trasDetalle = nil
-        switch accion {
-        case .valorar(let c): rating = c
-        case .presentaciones: verPresentaciones = true
+    private func mostrarSinRed() {
+        let copia = RedGuardada.leer(usuario: app.usuario?.id)
+        withAnimation(.smooth(duration: 0.3)) {
+            if let copia { conexiones = copia.conexiones }
+            copiaDe = copia?.guardada
+            carga = .sinRed
         }
+    }
+
+    private func reintentar() async {
+        guard !reintentando else { return }
+        reintentando = true
+        defer { reintentando = false }
+        if app.sinServidor { await app.reprobarServidor(recargar: false, forzar: true) }
+        if case .error = carga { carga = .cargando }
+        await cargar()
+    }
+
+    /// "+": solo abre el encuentro si un tap puede conectar ahora (si no, el servidor daría 403 al final del flujo).
+    private func abrirEncuentro() async {
+        if puedoTap?.puede != true {
+            puedoTap = await app.intentar(reintentos: 0, silencioso: true) { try await $0.puedoTap() }
+        }
+        if puedoTap?.puede == true {
+            avisoTap = false
+            meeting = true
+        } else {
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.2)) { avisoTap = true }
+        }
+    }
+
+    /// Cambio de una conexión desde la ficha (valoración): la lista y la copia guardada lo reflejan ya.
+    private func actualizar(_ nueva: Conexion) {
+        guard var lista = conexiones, let i = lista.firstIndex(where: { $0.id == nueva.id }) else { return }
+        lista[i] = nueva
+        conexiones = lista
+        if let id = app.usuario?.id { RedGuardada.guardar(lista, usuario: id) }
+        app.anotarRed(lista)
+        if nueva.servido != nil { Recordatorios.shared.quitarValoracion(nueva.id) }
     }
 
     /// Presentaciones que esperan algo de ti (presentar, responder o ver la respuesta).
@@ -382,34 +403,42 @@ private struct FilaFantasma: View {
     }
 }
 
-/// Fila de un kith: nombre, puesto y empresa (si los hay), dónde y cuándo. Blanco sobre cristal. Tocarla abre la ficha.
+/// Fila de un kith: nombre, puesto y empresa, dónde y cuándo. Un toque abre su ficha. Blanco sobre cristal.
 private struct ConnectionRow: View {
     let conexion: Conexion
     var resaltada = false
-    let onAbrir: () -> Void
-    let onRate: () -> Void
+    let abrir: () -> Void
+    let valorar: () -> Void
 
-    private var papel: String {
-        [conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · ")
+    /// Puesto y empresa; si aún no los ha rellenado, su ciudad; si tampoco, cómo os conocisteis.
+    private var subtitulo: String {
+        let o = conexion.otra
+        let trabajo = [o.puesto, o.empresa].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " · ")
+        if !trabajo.isEmpty { return trabajo }
+        let ciudad = o.ciudad.trimmingCharacters(in: .whitespaces)
+        return ciudad.isEmpty ? conexion.origen.etiqueta : ciudad
     }
 
     var body: some View {
         HStack(spacing: 12) {
-            Button(action: onAbrir) {
+            Button(action: abrir) {
                 HStack(spacing: 12) {
                     PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(conexion.otra.nombre)
                             .font(.kithDisplay(17, .bold, relativeTo: .headline))
                             .foregroundStyle(.white)
-                        if !papel.isEmpty {
-                            Text(papel)
-                                .font(.kithTexto(15, .semibold)).foregroundStyle(Theme.blancoSuave)
-                        }
+                        Text(subtitulo)
+                            .font(.kithTexto(15, .semibold)).foregroundStyle(Theme.blancoSuave)
                         Text("\(conexion.donde) · \(Formato.dia(conexion.cuando))")
                             .font(.kithDato(13, .semibold, relativeTo: .caption)).foregroundStyle(Theme.blancoSuave)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        ComunidadChip(comunidad: conexion.comunidad, prefijo: "Os conocisteis en").padding(.top, 4)
+                        if let quien = conexion.presentadaPor?.nombre {
+                            Label("Te lo presentó \(quien)", systemImage: "arrow.triangle.branch")
+                                .font(.kithTexto(13, .semibold, relativeTo: .caption))
+                                .foregroundStyle(.white)
+                        }
+                        ComunidadChip(comunidad: conexion.comunidad, prefijo: "Vía", sobreAzul: true).padding(.top, 4)
                     }
                     Spacer(minLength: 0)
                 }
@@ -417,8 +446,9 @@ private struct ConnectionRow: View {
             }
             .buttonStyle(.softPlain)
             .accessibilityHint("Abre su ficha")
-            if conexion.servido == nil {
-                Button(action: onRate) {
+            switch conexion.servido {
+            case nil:
+                Button(action: valorar) {
                     Text("Valorar")
                         .font(.kithTexto(15, .semibold))
                         .foregroundStyle(Theme.noche)
@@ -428,10 +458,15 @@ private struct ConnectionRow: View {
                 }
                 .buttonStyle(.softPlain)
                 .accessibilityLabel("Valorar el café con \(conexion.otra.nombre)")
-            } else if conexion.servido == true {
+            case true?:
                 Label("Os sirvió", systemImage: "checkmark.seal.fill")
                     .font(.kithTexto(14, .semibold))
                     .foregroundStyle(.white)
+            case false?:
+                Image(systemName: "chevron.right")
+                    .font(.kith(.subheadline, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+                    .accessibilityHidden(true)
             }
         }
         .kithFila()
@@ -447,127 +482,74 @@ private struct ConnectionRow: View {
     }
 }
 
-/// Qué abrir al cerrar la ficha de un kith.
-private enum AccionDetalle {
-    case valorar(Conexion)
-    case presentaciones
-}
-
-/// Ficha de un kith: quién es, dónde os conocisteis, por dónde empezasteis, tu valoración y sus presentaciones.
-private struct KithDetalle: View {
-    let conexion: Conexion
-    let presentaciones: [Presentacion]
-    let cerrar: (AccionDetalle?) -> Void
-
-    private var papel: String {
-        [conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
+/// Aviso en la lista cuando "+" no puede conectar todavía: el tap solo vale con una quedada o en un evento.
+private struct AvisoTap: View {
+    let irAQuedadas: () -> Void
+    let cerrar: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 96)
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                    .padding(.top, 28)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "hand.tap.fill")
+                    .font(.kith(.title3, .semibold))
                     .accessibilityHidden(true)
-                VStack(spacing: 6) {
-                    Text(conexion.otra.nombre)
-                        .font(.kithDisplay(32, .heavy, relativeTo: .largeTitle))
-                        .multilineTextAlignment(.center)
-                        .accessibilityAddTraits(.isHeader)
-                    if !papel.isEmpty {
-                        Text(papel)
-                            .font(.kithTexto(17, .semibold))
-                            .foregroundStyle(Theme.blancoSuave)
-                            .multilineTextAlignment(.center)
-                    }
-                    if !conexion.otra.ciudad.isEmpty {
-                        Label(conexion.otra.ciudad, systemImage: "mappin")
-                            .font(.kithDato(14, .semibold))
-                            .foregroundStyle(Theme.blancoSuave)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Os conocisteis")
-                        .font(.kithTexto(15, .bold))
-                        .foregroundStyle(Theme.blancoSuave)
-                    Label("\(conexion.donde) · \(Formato.dia(conexion.cuando))", systemImage: "cup.and.saucer.fill")
-                        .font(.kithTexto(17, .semibold))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Para añadir a alguien, quedad con Kith o coincidid en un evento")
+                        .font(.kithDisplay(17, .bold, relativeTo: .headline))
                         .fixedSize(horizontal: false, vertical: true)
-                    ComunidadChip(comunidad: conexion.comunidad, prefijo: "En")
+                    Text("Con una quedada confirmada o con el check-in hecho en el evento, juntad los iPhone y quedáis conectados.")
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.blancoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                .accessibilityElement(children: .combine)
-                if let pregunta = conexion.pregunta {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Empezasteis por aquí")
-                            .font(.kithTexto(15, .bold))
-                            .foregroundStyle(Theme.blancoSuave)
-                        Text("«\(pregunta)»")
-                            .font(.kithDisplay(20, .bold, relativeTo: .headline))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(18)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                Button(action: cerrar) {
+                    Image(systemName: "xmark")
+                        .font(.kith(.footnote, .bold))
+                        .frame(width: Theme.minTouch, height: Theme.minTouch)
+                        .contentShape(.rect)
                 }
-                VStack(spacing: 10) {
-                    if conexion.servido == nil {
-                        Button("Valorar el café") { cerrar(.valorar(conexion)) }
-                            .buttonStyle(BotonBlancoKith())
-                        Text("Es privado: solo lo ves tú.")
-                            .font(.kithTexto(14, .semibold))
-                            .foregroundStyle(Theme.blancoSuave)
-                    } else {
-                        Label(conexion.servido == true ? "Te sirvió este café" : "Este café no te sirvió tanto",
-                              systemImage: conexion.servido == true ? "checkmark.seal.fill" : "hand.thumbsdown")
-                            .font(.kithTexto(16, .semibold))
-                            .frame(minHeight: Theme.minTouch)
-                    }
-                    if !presentaciones.isEmpty {
-                        Button(presentaciones.count == 1 ? "Ver la presentación de este café" : "Ver las \(presentaciones.count) presentaciones de este café") {
-                            cerrar(.presentaciones)
-                        }
-                        .buttonStyle(.kithSecundarioClaro)
-                    }
-                }
-                .padding(.top, 4)
+                .buttonStyle(.softPlain)
+                .accessibilityLabel("Cerrar")
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, Theme.margin)
-            .padding(.bottom, 24)
-        }
-    }
-}
-
-/// Lo que se ve al pulsar «+» sin quedada ni evento: cómo se añade a alguien a Tus kith, y a dónde ir.
-private struct ConectarEnPersonaHoja: View {
-    let ir: (AppModel.Tab) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "iphone.radiowaves.left.and.right")
-                .font(.kith(.title, .semibold))
-                .accessibilityHidden(true)
-            Text("Conectar en persona")
-                .font(.kithDisplay(28, .heavy, relativeTo: .title))
-                .accessibilityAddTraits(.isHeader)
-            Text("A Tus kith solo llega gente con la que te has visto. Juntad los iPhone en una quedada confirmada, o haz check-in en el evento y conecta con quien esté dentro.")
-                .font(.kithTexto(16, .semibold))
-                .foregroundStyle(Theme.blancoSuave)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Button("Ver mis quedadas") { ir(.quedadas) }
+            Button("Ver mis quedadas", action: irAQuedadas)
                 .buttonStyle(BotonBlancoKith())
-            Button("Ir a Hoy") { ir(.propuestas) }
-                .buttonStyle(.kithSecondary)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, Theme.margin)
-        .padding(.top, 28)
-        .padding(.bottom, 12)
+        .kithFila(padding: 16)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Error de carga o sin red, en la lista: texto blanco sobre cristal y Reintentar.
+private struct AvisoCarga: View {
+    let titulo: String
+    let detalle: String
+    let reintentando: Bool
+    let reintentar: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.kith(.title3, .semibold))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(titulo).font(.kithDisplay(17, .bold, relativeTo: .headline))
+                    Text(detalle)
+                        .font(.kithTexto(15, .semibold))
+                        .foregroundStyle(Theme.blancoSuave)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button(action: reintentar) {
+                if reintentando { ProgressView().tint(Theme.noche) } else { Text("Reintentar") }
+            }
+            .buttonStyle(BotonBlancoKith())
+            .disabled(reintentando)
+        }
+        .foregroundStyle(.white)
+        .kithFila(padding: 16)
+        .accessibilityElement(children: .contain)
     }
 }

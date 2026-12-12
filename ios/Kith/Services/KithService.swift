@@ -30,6 +30,10 @@ nonisolated protocol KithService: Sendable {
     func cancelar(quedada id: String) async throws -> Quedada
     func tap(con otroId: String) async throws -> RespuestaTap
     func red() async throws -> [Conexion]
+    /// v1.5: si ahora mismo un tap puede conectar.
+    func puedoTap() async throws -> PuedoTap
+    /// v1.5: guarda el contacto que das a tus kith; `nil` en un campo lo deja igual, "" lo quita.
+    func guardarContacto(linkedin: String?, email: String?) async throws -> Usuario
     func valorar(conexion id: String, servido: Bool) async throws -> Conexion
     func eventoActual() async throws -> Evento?
     func checkin(evento id: String) async throws

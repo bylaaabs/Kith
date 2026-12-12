@@ -322,6 +322,7 @@ struct RatingView: View {
         }
     }
 
+    /// Solo da las gracias cuando el servidor lo ha guardado; si falla, lo dice y deja volver a probar.
     private func valorar(_ servido: Bool) async {
         guard enviando == nil, guardado == nil else { return }
         enviando = servido
@@ -340,5 +341,23 @@ struct RatingView: View {
         AccessibilityNotification.Announcement("Gracias. Guardado.").post()
         try? await Task.sleep(for: .milliseconds(reduceMotion ? 900 : 700))
         onDone()
+    }
+}
+
+/// Respuesta secundaria sobre el azul: cápsula de cristal con texto blanco (la principal es `BotonBlancoKith`).
+private struct RespuestaCristal: ButtonStyle {
+    @Environment(\.isEnabled) private var activo
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.kith(.headline))
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .foregroundStyle(.white)
+            .background(Color.white.opacity(0.16), in: .capsule)
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.5), lineWidth: 1))
+            .opacity(activo ? 1 : 0.6)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
+            .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, p in p }
+            .contentShape(.capsule)
     }
 }
