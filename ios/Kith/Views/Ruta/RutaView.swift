@@ -5,6 +5,7 @@ import SwiftUI
 struct RutaView: View {
     let local: Local
 
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var guia = GuiaRuta()
@@ -14,6 +15,12 @@ struct RutaView: View {
     /// Ángulo acumulado de la flecha, para girar siempre por el camino corto.
     @State private var angulo: Double = 0
     @State private var rutasListas = 0
+    // Relevo: del café a la persona sin salir de aquí (Features/Rumbo).
+    @State private var relevo: Relevo.Fase = .cafe
+    @State private var quedadas: [Quedada] = []
+    @State private var buscando: Quedada?
+    @State private var encounter = Encounter()
+    @State private var buscandoAhora = false
 
     init(local: Local) {
         self.local = local
@@ -43,6 +50,16 @@ struct RutaView: View {
 
     private var hasLlegado: Bool { (distancia ?? .infinity) < 30 }
 
+    /// La quedada de hoy en este sitio, si la hay: con ella la ruta ofrece buscar a la persona al llegar.
+    private var quedadaAqui: Quedada? {
+        quedadas.first { $0.local?.id == local.id && [.confirmada, .llegado].contains($0.estado) }
+    }
+
+    private var siguienteRelevo: Relevo.Fase {
+        Relevo.fase(anterior: relevo, distanciaCafe: distancia, otroLlegado: quedadaAqui?.otroLlegado ?? false,
+                    parConectado: encounter.link.isConnected, uwb: encounter.finder.distance)
+    }
+
     var body: some View {
         mapa
             .safeAreaInset(edge: .top, spacing: 0) { cabecera }
@@ -67,6 +84,20 @@ struct RutaView: View {
             .sensoryFeedback(Haptics.aterriza, trigger: rutasListas)
             .sensoryFeedback(Haptics.elegir, trigger: alineado) { _, a in a }
             .sensoryFeedback(Haptics.confirmar, trigger: hasLlegado) { _, l in l }
+            // Relevo: carga las quedadas y, ya en el sitio, las refresca para saber si el otro ha llegado.
+            .task(id: relevo == .cafe) {
+                repeat {
+                    if let todas = await app.intentar(silencioso: true, { try await $0.quedadas() }) { quedadas = todas }
+                    guard relevo != .cafe else { return }
+                    try? await Task.sleep(for: .seconds(6))
+                } while !Task.isCancelled
+            }
+            .onChange(of: siguienteRelevo) { _, nueva in
+                if reduceMotion { relevo = nueva } else { withAnimation(Movimiento.llegada) { relevo = nueva } }
+            }
+            .fullScreenCover(item: $buscando) { q in
+                EncounterFlowView(mode: .quedada(q), encounter: encounter)
+            }
     }
 
     // MARK: - Mapa
@@ -135,6 +166,21 @@ struct RutaView: View {
 
     @ViewBuilder
     private var panel: some View {
+        VStack(spacing: 12) {
+            if let q = quedadaAqui, relevo != .cafe, guia.permiso == .concedido {
+                RelevoBanner(quedada: q, fase: relevo, distancia: distancia, ocupado: buscandoAhora) {
+                    Task { await buscar(q) }
+                }
+                .padding(.horizontal, Theme.margin)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+            panelRuta
+        }
+        .animation(reduceMotion ? nil : Movimiento.llegada, value: relevo)
+    }
+
+    @ViewBuilder
+    private var panelRuta: some View {
         VStack(spacing: 14) {
             switch guia.permiso {
             case .denegado: sinPermiso
@@ -179,16 +225,7 @@ struct RutaView: View {
 
     private var brujula: some View {
         HStack(spacing: 18) {
-            ZStack {
-                Circle().fill(alineado || hasLlegado ? Theme.accent : Theme.hielo)
-                Image(systemName: hasLlegado ? "cup.and.saucer.fill" : "location.north.fill")
-                    .font(.kith(.largeTitle, .bold))
-                    .foregroundStyle(alineado || hasLlegado ? Theme.textPrimary : Theme.azul700)
-                    .rotationEffect(.degrees(hasLlegado ? 0 : angulo))
-            }
-            .frame(width: 84, height: 84)
-            .animation(reduceMotion ? nil : Movimiento.cambio, value: alineado)
-            .accessibilityHidden(true)
+            BrujulaRelevo(fase: quedadaAqui == nil ? .cafe : relevo, angulo: angulo, alineado: alineado, llegado: hasLlegado)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(titular)
@@ -224,12 +261,29 @@ struct RutaView: View {
     }
 
     private var nota: String {
-        if hasLlegado { return "Abre la quedada y pulsa «He llegado»." }
+        if hasLlegado {
+            return quedadaAqui == nil ? "Abre la quedada y pulsa «He llegado»." : "Desde aquí te llevamos hasta tu kith."
+        }
         var partes: [String] = []
         if sinRuta { partes.append("No encontramos un camino a pie: la flecha te lleva en línea recta.") }
         if !guia.hayBrujula { partes.append("Este dispositivo no tiene brújula: la flecha marca el rumbo respecto al norte.") }
         else if guia.orientacion == nil { partes.append("Calibrando la brújula: mueve el móvil haciendo un ocho.") }
         return partes.isEmpty ? "La flecha apunta al sitio desde donde estás." : partes.joined(separator: " ")
+    }
+
+    // MARK: - Relevo
+
+    /// Como «He llegado» en la quedada: avisa al servidor con el token de NearbyInteraction y abre el buscador aquí mismo.
+    private func buscar(_ q: Quedada) async {
+        guard !buscandoAhora else { return }
+        buscandoAhora = true
+        defer { buscandoAhora = false }
+        encounter.finder.prepare()
+        let token = encounter.finder.myTokenBase64
+        guard let actualizada = await app.intentar({ try await $0.llegado(quedada: q.id, niToken: token) }) else { return }
+        if let i = quedadas.firstIndex(where: { $0.id == actualizada.id }) { quedadas[i] = actualizada }
+        await Recordatorios.shared.sincronizar(actualizada)
+        buscando = actualizada
     }
 
     // MARK: - Ruta
