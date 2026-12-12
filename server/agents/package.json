@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
-    "match": "node cli.ts"
+    "match": "node cli.ts",
+    "precalentar:charla": "node precalentar-charla.ts"
   },
   "keywords": [],
   "author": "",
