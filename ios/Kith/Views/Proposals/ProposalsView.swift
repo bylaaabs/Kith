@@ -279,7 +279,7 @@ struct ProposalsView: View {
         }
         if DebugNav.abrir == "guion" { await guion() }
         if let p = baraja.first {
-            if DebugNav.abrir == "porque" || DebugNav.abrir == "aceptar" { sobres.abrir(p.id); try? await Task.sleep(for: .seconds(1.2)) }
+            if ["porque", "aceptar", "abrir"].contains(DebugNav.abrir ?? "") { sobres.abrir(p.id); try? await Task.sleep(for: .seconds(1.2)) }
             if DebugNav.abrir == "porque" { porQue = p }
             if DebugNav.abrir == "aceptar" { try? await Task.sleep(for: .seconds(1)); await responder(p, acepta: true) }
         }

@@ -49,10 +49,13 @@ struct EleccionSeisView: View {
             guard DebugNav.abrir == "guion", candidatas.count >= 4 else { return }
             func espera(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
             await espera(2.5)
-            for i in [0, 1, 2] { tocar(candidatas[i].id); await espera(1.2) }
-            tocar(candidatas[3].id); await espera(2)
-            tocar(candidatas[1].id); await espera(1.5)
-            tocar(candidatas[3].id)
+            // La confirmación sale 0,7 s después del tercero: el cuarto y el desmarcar van antes.
+            for i in [0, 1] { tocar(candidatas[i].id); await espera(1.0) }
+            tocar(candidatas[2].id); await espera(0.3)
+            tocar(candidatas[3].id); await espera(0.3)
+            tocar(candidatas[2].id); await espera(1.5)
+            guard !Task.isCancelled else { return }
+            tocar(candidatas[4].id)
         }
         #endif
         .onChange(of: candidatas.map(\.id)) { _, ids in
