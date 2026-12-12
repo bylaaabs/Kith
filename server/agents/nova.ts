@@ -1,0 +1,226 @@
+// Nova Recruiter en el centro del matching.
+//
+// 1. Lo que busca cada persona (P11, texto libre) lo estructura el agente de búsqueda de Nova
+//    (agent_search_criteria): roles, seniority, ubicaciones, sectores, empresas. Es la misma
+//    interpretación con la que Nova encuentra talento en 800M de perfiles.
+// 2. encajeNova(A, B) mide cuánto encaja B con esos criterios de A. Entra en s(A←B) con peso
+//    CONFIG.pesoNova (puntuacion.ts), así que Nova decide a quién se propone, no solo lo adorna.
+// 3. "La persona que falta": si nadie de la comunidad pasa τ para alguien, se busca fuera con
+//    search_execute (buscarFuera) y se sugiere invitarla.
+//
+// Los criterios salen del texto anonimizado del kit, así que cache/nova-criterios.json se versiona
+// (base del modo demo). Los perfiles reales que devuelve search_execute son datos de Nova sin
+// anonimizar: van a estado/ (sin versionar); cache/nova-fuera-demo.json son inventados.
+import type { Persona } from "./personas.ts";
+import { leerJSON, escribirJSON, rutaCache, rutaEstado, esDemo } from "./comun.ts";
+
+export type CriteriosNova = {
+  roles: string[];
+  seniority: string[];
+  ubicaciones: string[];
+  sectores: string[];
+  empresas: string[];
+  claves: string[];
+  fuente: "nova" | "reglas";
+  searchId?: number;
+};
+
+// --- Normalizar la respuesta del agente de Nova --------------------------------------------
+// La forma exacta de `criteria` puede cambiar: se recorre entera y cada texto se clasifica por la
+// ruta de claves donde aparece. Lo que no se reconoce va a `claves`.
+const IGNORAR = /searchname|^id$|ids?$|weight|operator|mode|type|boolean|required|exclude|negat/i;
+const CLASES: [keyof Omit<CriteriosNova, "fuente" | "searchId">, RegExp][] = [
+  ["seniority", /senior|level|nivel|experience/i],
+  ["ubicaciones", /locat|city|cities|country|region|ubicac/i],
+  ["sectores", /industr|sector/i],
+  ["empresas", /compan|employer|organi/i],
+  ["roles", /role|title|job|position|function|puesto/i],
+];
+
+export function normalizarCriterios(raw: unknown, searchId?: number): CriteriosNova {
+  const c: CriteriosNova = { roles: [], seniority: [], ubicaciones: [], sectores: [], empresas: [], claves: [], fuente: "nova", searchId };
+  const visitar = (v: unknown, ruta: string[]) => {
+    if (v == null || typeof v === "boolean" || typeof v === "number") return;
+    if (typeof v === "string") {
+      const t = v.trim();
+      if (!t || t.length > 80) return;
+      const r = ruta.join(".");
+      const clase = CLASES.find(([, re]) => re.test(r))?.[0] ?? "claves";
+      if (!c[clase].includes(t)) c[clase].push(t);
+      return;
+    }
+    if (Array.isArray(v)) return v.forEach((x) => visitar(x, ruta));
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if (IGNORAR.test(k) && typeof x !== "object") continue;
+      // {value: "..."} y {name: "..."} heredan la ruta del padre.
+      visitar(x, /^(value|name|label|values|items|include|included)$/i.test(k) ? ruta : [...ruta, k]);
+    }
+  };
+  visitar(raw, []);
+  return c;
+}
+
+// --- Sin Nova: mismos criterios, sacados con reglas del texto (modo demo / sin sesión) -------
+const CIUDADES = ["Madrid", "Barcelona", "Valencia", "Sevilla", "Bilbao", "Málaga", "Zaragoza", "Granada", "Andalucía", "España", "remoto"];
+const NIVELES: [RegExp, string][] = [
+  [/\b(junior|júnior|primer empleo|empezando|recién)/i, "junior"],
+  [/\b(senior|sénior|experiencia|veteran|con años)/i, "senior"],
+  [/\b(responsable|manager|mánager|lead|jef[ae])/i, "manager"],
+  [/\b(director|directora|head|vp|ceo|cto|cfo|socio|socia|fundador)/i, "director"],
+];
+// Roles frecuentes en el kit (P11): raíz → rol.
+const ROLES: [RegExp, string][] = [
+  [/arquitect/i, "arquitecto"], [/project manager|jef[ae] de proyecto/i, "project manager"],
+  [/desarroll|developer|ingenier[oa] de software|backend|frontend/i, "desarrollador"],
+  [/diseñ|ux|ui\b/i, "diseñador"], [/product manager|producto/i, "product manager"],
+  [/recruiter|reclut|selección|rrhh|recursos humanos|talento/i, "recursos humanos"],
+  [/invers|inversor|business angel|vc\b|capital riesgo/i, "inversor"], [/abogad|jurídic|legal/i, "abogado"],
+  [/médic|enfermer|sanitari|clínic/i, "sanitario"], [/periodist|comunicaci/i, "comunicación"],
+  [/marketing|growth|redes sociales/i, "marketing"], [/ventas|comercial|sales/i, "ventas"],
+  [/dato|data|analista/i, "datos"], [/profesor|docente|educa/i, "educación"],
+  [/fundador|emprendedor|startup/i, "fundador"], [/investigador|científic/i, "investigador"],
+  [/entrevistador|hiring manager/i, "entrevistador"], [/consultor/i, "consultor"],
+];
+
+export function criteriosReglas(p: Persona): CriteriosNova {
+  const t = p.campos.p11_conexiones_que_buscas ?? "";
+  const roles = ROLES.filter(([re]) => re.test(t)).map(([, r]) => r);
+  const seniority = NIVELES.filter(([re]) => re.test(t)).map(([, n]) => n);
+  const ubicaciones = CIUDADES.filter((c) => new RegExp(`\\b${c}\\b`, "i").test(t));
+  return { roles, seniority, ubicaciones, sectores: [], empresas: [], claves: [], fuente: "reglas" };
+}
+
+// --- Caché de criterios -------------------------------------------------------------------
+const RUTA = () => rutaCache("nova-criterios.json");
+let tabla: Record<string, CriteriosNova> | null = null;
+export const tablaCriterios = () => (tabla ??= leerJSON<Record<string, CriteriosNova>>(RUTA(), {}));
+export function guardarCriterios(id: string, c: CriteriosNova) {
+  tablaCriterios()[id] = c;
+  escribirJSON(RUTA(), tablaCriterios());
+}
+export function _reiniciarCache() { tabla = null; tablaU = null; }
+
+// Usuarios reales (U…): sus criterios van a estado/ (sin versionar), no a cache/.
+const RUTA_U = () => rutaEstado("nova-criterios-usuarios.json");
+let tablaU: Record<string, CriteriosNova> | null = null;
+const tablaUsuarios = () => (tablaU ??= leerJSON<Record<string, CriteriosNova>>(RUTA_U(), {}));
+
+export function criteriosDe(p: Persona): CriteriosNova {
+  return tablaCriterios()[p.id] ?? tablaUsuarios()[p.id] ?? criteriosReglas(p);
+}
+
+// Al darse de alta: se pide a Nova en segundo plano (4-24 s). Mientras llega, cuentan las reglas;
+// la siguiente tirada ya usa los criterios de Nova.
+const pedidos = new Set<string>();
+export function pedirCriterios(p: Persona): void {
+  const texto = p.campos.p11_conexiones_que_buscas?.trim();
+  if (!texto || !hayNova() || pedidos.has(p.id) || tablaCriterios()[p.id] || tablaUsuarios()[p.id]) return;
+  pedidos.add(p.id);
+  criteriosDesdeNova(texto)
+    .then((c) => { tablaUsuarios()[p.id] = c; escribirJSON(RUTA_U(), tablaUsuarios()); console.error(`[nova] criterios de ${p.id}: ${c.roles.slice(0, 3).join(", ")}`); })
+    .catch((e) => { pedidos.delete(p.id); console.error(`[nova] sin criterios para ${p.id}: ${(e as Error).message.slice(0, 120)}`); });
+}
+
+// --- Encaje de B con los criterios de A ----------------------------------------------------
+const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const palabras = (s: string) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+// Raíz de 6 letras: "arquitecta"/"arquitecto", "developer"/"developers".
+const raiz = (w: string) => w.slice(0, 6);
+
+function nivelPersona(s: string): string {
+  if (/junior|estudiante/i.test(s)) return "junior";
+  if (/intermedio/i.test(s)) return "mid";
+  if (/m[aá]nager/i.test(s)) return "manager";
+  if (/director|c-level/i.test(s)) return "director";
+  return "senior";
+}
+const NIVEL_NOVA: [RegExp, string[]][] = [
+  [/junior|entry|intern|trainee|pr[aá]ctic/i, ["junior"]],
+  [/mid|intermedi|associate/i, ["mid", "senior"]],
+  [/senior|s[eé]nior|experienced/i, ["senior", "manager"]],
+  [/manager|lead|responsable|head|jef/i, ["manager", "director"]],
+  [/director|vp|chief|c-level|cxo|executive|owner|partner|founder|socio/i, ["director"]],
+];
+const nivelesAceptados = (crit: string[]) => new Set(crit.flatMap((s) => NIVEL_NOVA.filter(([re]) => re.test(s)).flatMap(([, n]) => n)));
+
+export type Encaje = { e: number; motivos: string[]; dimensiones: number };
+
+// e ∈ [0,1] sobre las dimensiones que Nova rellenó. Sin criterios útiles: dimensiones = 0 y no cuenta.
+export function encajeNova(c: CriteriosNova, B: Persona): Encaje {
+  const textoB = [B.campos.rol_actual, B.empresaActual?.puesto, B.area, B.sector, B.campos.trayectoria, B.campos.p22_puede_ayudar, ...B.historial.map((h) => h.puesto)].filter(Boolean).join(" ");
+  const raicesB = new Set(palabras(textoB).map(raiz));
+  const motivos: string[] = [];
+  let peso = 0, total = 0, n = 0;
+  const dim = (w: number, ok: number, motivo?: string) => { peso += w; n++; total += w * ok; if (ok > 0 && motivo) motivos.push(motivo); };
+
+  if (c.roles.length) {
+    // Un rol encaja si comparte alguna palabra significativa con lo que es o ha sido B.
+    const hit = c.roles.find((r) => palabras(r).some((w) => raicesB.has(raiz(w))));
+    dim(0.5, hit ? 1 : 0, hit ? `rol: ${hit}` : undefined);
+  }
+  if (c.sectores.length) {
+    const hit = c.sectores.find((s) => palabras(s).some((w) => raicesB.has(raiz(w))));
+    dim(0.2, hit ? 1 : 0, hit ? `sector: ${hit}` : undefined);
+  }
+  if (c.seniority.length) {
+    const ok = nivelesAceptados(c.seniority);
+    if (ok.size) dim(0.15, ok.has(nivelPersona(B.seniority)) ? 1 : 0, ok.has(nivelPersona(B.seniority)) ? `nivel: ${B.seniority}` : undefined);
+  }
+  if (c.ubicaciones.length) {
+    const u = c.ubicaciones.map(norm);
+    const remoto = u.some((x) => /remot|spain|espana/.test(x));
+    const hit = remoto || u.some((x) => x.includes(norm(B.ciudad)) || norm(B.ciudad).includes(x));
+    dim(0.15, hit ? 1 : 0.3, hit ? `ubicación: ${B.ciudad}` : undefined);
+  }
+  if (c.empresas.length) {
+    const emp = norm(B.empresaActual?.empresa ?? "");
+    const hit = emp && c.empresas.some((x) => norm(x) === emp);
+    if (hit) { total += 0.2; motivos.push(`empresa: ${B.empresaActual?.empresa}`); }
+  }
+  if (!peso) return { e: 0, motivos: [], dimensiones: 0 };
+  return { e: Math.min(1, Math.round((total / peso) * 1000) / 1000), motivos, dimensiones: n };
+}
+
+// --- Nova en vivo (generar-nova.ts y "la persona que falta") --------------------------------
+export const hayNova = () => !esDemo() && process.env.KITH_NOVA !== "0";
+
+export async function criteriosDesdeNova(texto: string): Promise<CriteriosNova> {
+  const { conectar, llamar } = await import("../nova/cliente.ts");
+  const cliente = await conectar({ interactivo: false });
+  try {
+    type R = { criteria: unknown; searchId: number };
+    let r: R;
+    try { r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }); }
+    catch { r = await llamar<R>(cliente, "agent_search_criteria", { message: texto }); }
+    return normalizarCriterios(r.criteria, r.searchId);
+  } finally {
+    await cliente.close().catch(() => {});
+  }
+}
+
+export type Invitable = { profileId: string; nombre: string; cargo: string; empresa: string | null; ciudad: string; encaje: number | null; url?: string; fuente: "nova" | "demo" };
+
+// Para alguien sin pareja en la comunidad: perfiles de Nova que encajan con lo que busca.
+// Tarda ~2 min (search_execute): se lanza en segundo plano y se guarda en estado/nova-fuera.json.
+export async function personaQueFalta(p: Persona, opts: { enVivo?: boolean } = {}): Promise<Invitable[]> {
+  const guardado = leerJSON<Record<string, Invitable[]>>(rutaEstado("nova-fuera.json"), {});
+  if (guardado[p.id]) return guardado[p.id];
+  const demo = (): Invitable[] => leerJSON<Record<string, Invitable[]>>(rutaCache("nova-fuera-demo.json"), {})[p.id] ?? [];
+  if (!opts.enVivo || !hayNova()) return demo();
+  try {
+    const { conectar } = await import("../nova/cliente.ts");
+    const { buscarFuera } = await import("../nova/buscar.ts");
+    const cliente = await conectar({ interactivo: false });
+    try {
+      const r = await buscarFuera(cliente, p.campos.p11_conexiones_que_buscas, 3, 50);
+      const lista = r.perfiles.map((n): Invitable => ({ profileId: n.profileId, nombre: n.nombre, cargo: n.cargo || n.titular, empresa: n.empresa, ciudad: n.ciudad, encaje: n.encaje, url: n.url, fuente: "nova" }));
+      escribirJSON(rutaEstado("nova-fuera.json"), { ...guardado, [p.id]: lista });
+      return lista;
+    } finally {
+      await cliente.close().catch(() => {});
+    }
+  } catch (e) {
+    console.error(`[nova] persona que falta sin Nova (${(e as Error).message})`);
+    return demo();
+  }
+}

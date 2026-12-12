@@ -8,10 +8,11 @@ import { etiquetar as etiquetarPersona, etiquetasRapidas, type Etiquetas, type E
 import { CONFIG, crearComunidad, todosLosPares, mutuo, orientar, type Comunidad, type Par, type Perfil, type Pesos } from "./puntuacion.ts";
 import { repartir, calcularDemanda, pesoAjustado } from "./reparto.ts";
 import { propuestaPlantilla, explicarConClaude, verificarPar, type PropuestaMotor } from "./match.ts";
+import { pedirCriterios, personaQueFalta, criteriosDe } from "./nova.ts";
 import { leerJSON, escribirJSON, rutaCache, rutaEstado, hayClaude, conPresupuesto, esDemo, MODELO } from "./comun.ts";
 
 export type { PropuestaMotor, PerfilTexto, Etiquetas };
-export { CONFIG, esDemo };
+export { CONFIG, esDemo, personaQueFalta, criteriosDe };
 
 type Opciones = { extra?: PerfilTexto[]; usarClaude?: boolean; sinCache?: boolean };
 
@@ -45,6 +46,7 @@ function personasDe(extra: PerfilTexto[] = []): Persona[] {
 async function comunidad(extra: PerfilTexto[] = [], usarClaude = false): Promise<Comunidad> {
   const personas = personasDe(extra);
   const perfiles: Perfil[] = [];
+  for (const p of personas) if (!/^R\d+$/.test(p.id)) pedirCriterios(p);
   for (const p of personas) perfiles.push({ persona: p, et: usarClaude ? await etiquetarPersona(p, { usarClaude }) : etiquetasRapidas(p) });
   return crearComunidad(perfiles, relaciones(), pesos());
 }

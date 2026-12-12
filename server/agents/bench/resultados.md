@@ -1,13 +1,13 @@
 # Banco de pruebas del motor (#33)
 
-Generado con `node bench.ts` · 200 personas del kit · etiquetas: reglas (sin IA) · τ = 0.25 · capacidad 3/semana.
+Generado con `node bench.ts` · 200 personas del kit · etiquetas: Claude (caché) · τ = 0.25 · capacidad 3/semana.
 
 | Motor | Propuestas | Dos lados ≥ τ | Lado peor (media) | Cobertura | Cobertura útil | Gini recibidas | Máx. recibidas |
 |---|---|---|---|---|---|---|---|
-| aleatorio | 600 | 35 % | 0.21 | 100 % | 70 % | 0.34 | 8 |
-| un_lado | 600 | 77 % | 0.47 | 100 % | 98 % | 0.69 | 32 |
-| voraz_dos_lados | 600 | 100 % | 0.68 | 100 % | 100 % | 0.53 | 24 |
-| nuestro | 572 | 100 % | 0.63 | 100 % | 100 % | 0.04 | 3 |
+| aleatorio | 600 | 33 % | 0.20 | 100 % | 68 % | 0.34 | 8 |
+| un_lado | 600 | 75 % | 0.42 | 100 % | 98 % | 0.66 | 25 |
+| voraz_dos_lados | 600 | 100 % | 0.63 | 100 % | 100 % | 0.50 | 15 |
+| nuestro | 572 | 100 % | 0.59 | 99 % | 99 % | 0.04 | 3 |
 
 - **Dos lados ≥ τ**: % de propuestas en las que los dos ganan algo (min(s(A←B), s(B←A)) ≥ τ).
 - **Lado peor**: media de min(s(A←B), s(B←A)); mide si el que menos gana gana algo.
