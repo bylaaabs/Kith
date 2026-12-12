@@ -60,3 +60,8 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
   - Sin atajos el número no hace nada. Pedir la tirada otra vez no duplica la carta.
   - Hoy mira cada 4 s si hay cartas nuevas (solo con atajos), así que al primero le llega la carta del segundo sin recargar.
   - Pruebas: `demo-dos-iphone.test.ts` (servidor 93/93).
+- Ruta sin red y en el escenario (subagente de un workflow, rama `feat/ruta-demo-offline`): es la regla de "siempre hay un modo demo con datos precargados", aplicada a la ruta. Dentro de Builderbase, sin red o en el simulador, la ruta se quedaba en «Buscando dónde estás…» o en una línea recta, y el mapa no giraba.
+  - Cada ruta buena de MapKit se guarda en Caches (`AlmacenRutas`). Si MapKit falla, se pinta la guardada solo si pasa a menos de 150 m de ti, para no enseñar un camino falso.
+  - `Resources/rutas-demo.json` siembra una ruta por café (L000–L010). Son polilíneas en L hechas a mano por la cuadrícula de calles, no calculadas con MKDirections.
+  - En Yo › Ajustes › Demo, «Paseo simulado en la ruta» activa `PaseoSimulado`, que anda la ruta a 1,4 m/s. La cámara le sigue con el mapa girado hacia donde va y la flecha gira con él. Arriba sale la cápsula «Paseo de demo», para que en el escenario se vea que es simulado.
+  - Pruebas: `PaseoSimuladoTests`, 7 pruebas que cubren avance, rumbo, llegada, caché y que haya una ruta por café.
