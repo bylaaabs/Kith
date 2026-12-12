@@ -95,6 +95,10 @@ struct EditarPerfilView: View {
         xs.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
+    /// Con el perfil importado, el servidor conserva el puesto (si lo hay) y la ciudad: no se ofrecen para editar.
+    private var rolFijo: Bool { usuario.novaImportado && !usuario.puesto.isEmpty }
+    private var ciudadFija: Bool { usuario.novaImportado }
+
     private var valido: Bool { !limpia(busca).isEmpty && !limpia(ofrece).isEmpty }
     private var cambiado: Bool {
         rol.trimmingCharacters(in: .whitespacesAndNewlines) != usuario.puesto
@@ -120,11 +124,18 @@ struct EditarPerfilView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             RotuloYo(texto: "Rol")
                             CampoYo(placeholder: "Qué haces", texto: $rol)
+                                .disabled(rolFijo).opacity(rolFijo ? 0.6 : 1)
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             RotuloYo(texto: "Ciudad")
                             CampoYo(placeholder: "Madrid", texto: $ciudad)
+                                .disabled(ciudadFija).opacity(ciudadFija ? 0.6 : 1)
                         }
+                    }
+                    if rolFijo || ciudadFija {
+                        Text("Tu rol y tu ciudad vienen de tu perfil importado y no se cambian aquí.")
+                            .font(.kithTexto(14, .semibold))
+                            .foregroundStyle(Theme.blancoSuave)
                     }
                     if let fallo {
                         Text(fallo).font(.kithTexto(15, .semibold)).foregroundStyle(Theme.blancoSuave)

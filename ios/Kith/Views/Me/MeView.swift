@@ -519,7 +519,11 @@ struct WeeklyReviewView: View {
         .sensoryFeedback(Haptics.pulsar, trigger: voice.isListening)
         .sensoryFeedback(.success, trigger: hecho != nil) { _, ahora in ahora }
         .sensoryFeedback(.error, trigger: fallo) { _, ahora in ahora != nil }
-        .onDisappear { voice.stopListening(); voice.stopSpeaking() }
+        .onDisappear {
+            voice.stopListening(); voice.stopSpeaking()
+            // Si cambió lo que buscas, el servidor rehízo las propuestas sin tocar: Hoy no puede enseñar las de antes.
+            if let hecho, hecho.accion != .sigue { app.recargas += 1 }
+        }
     }
 
     private var formulario: some View {
