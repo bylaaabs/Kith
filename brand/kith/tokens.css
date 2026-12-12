@@ -1,0 +1,385 @@
+/* Kith: variables de marca
+   Guía viva: marca.html. Objetos de la marca (sobre, ticket, brújula, servilleta): objetos.css y objetos.js. Logo: logo.svg. Personaje Poso: simbolo.svg. Voz: voz.md.
+   Las landings solo tienen que importar este archivo: trae las fuentes, los tokens y los componentes base.
+   <link rel="stylesheet" href="../tokens.css">
+
+   Fuentes (Google Fonts, 3 familias):
+   - Gabarito 600/700/800: titulares y cifras grandes. Geometría redonda, como el wordmark.
+   - Onest 400/500/600: texto de lectura y de interfaz.
+   - Martian Mono 400/500: solo datos que se leen como datos (horas, distancias, minutos, hex). */
+@import url("https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&family=Onest:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap");
+
+:root {
+  /* ── Color: paleta fija ─────────────────────────────────────────
+     Ratios WCAG 2.x recalculados en la ronda 2 sobre los hex exactos.
+     AA texto normal >= 4.5:1, AA texto grande (>= 24 px, o >= 18.66 px en negrita) >= 3:1.
+     Fondos de sección: solo tres, y se alternan. Butano, blanco y espresso. Nunca crema. */
+  --k-butano: #FF5A1F;        /* marca y fondo a sangre. Sobre butano: espresso 5.66:1. Blanco 3.12:1, solo titulares de 24 px o más.
+                                 Tueste (2.18:1) y poso (2.08:1) NO van sobre butano: ahí el texto secundario también es espresso */
+  --k-espresso: #2A120A;      /* tinta y fondo oscuro. 17.66:1 sobre blanco, 5.66:1 sobre butano */
+  --k-blanco: #FFFFFF;        /* fondo claro, taza y relleno de campos y chips */
+  --k-tueste: #A8300A;        /* enlaces y acentos en texto sobre blanco: 6.79:1 */
+  --k-poso: #6E5A50;          /* texto secundario sobre blanco: 6.48:1 */
+  --k-linea: #F0D6C8;         /* bordes, separadores y barras de datos ocultos (no es texto; espresso encima 12.74:1) */
+  --k-butano-claro: #FF8A5C;  /* butano sobre espresso cuando hace falta texto: 7.60:1. Butano puro sobre espresso: 5.66:1 */
+  --k-leche: #D9C6BC;         /* texto secundario sobre espresso: 10.72:1 */
+  --k-espuma: #FFFFFF;        /* RETIRADA en la ronda 2. Era #FFF1EA (crema) y no vuelve como fondo.
+                                 Se queda como alias de blanco para que nada que la use pinte crema. Usa --k-blanco */
+
+  /* Estados: solo el punto del aviso y el texto de error sobre blanco. Sin fondos suaves (eran tintes fuera del sistema) */
+  --k-ok: #1E7A4C;            /* 5.33:1 sobre blanco */
+  --k-aviso: #875400;         /* 6.37:1 sobre blanco */
+  --k-error: #B4231B;         /* 6.57:1 sobre blanco */
+
+  /* ── Color: roles semánticos ─────────────────────────────────
+     Una sección oscura o butano puede reescribir estos roles en local (ver marca.css: .seccion--espresso, .seccion--butano). */
+  --k-fondo: var(--k-blanco);
+  --k-superficie: var(--k-blanco);
+  --k-superficie-2: var(--k-blanco);   /* antes espuma: ya no hay segunda superficie crema */
+  --k-texto: var(--k-espresso);
+  --k-texto-2: var(--k-poso);
+  --k-enlace: var(--k-tueste);
+  --k-borde: var(--k-linea);
+  --k-accion: var(--k-espresso);        /* botón principal: blanco sobre espresso, 17.66:1 */
+  --k-accion-texto: var(--k-blanco);
+  --k-accion-hover: #4A2416;            /* blanco sobre hover: 13.50:1 */
+  --k-foco: var(--k-espresso);          /* anillo de foco: visible sobre butano (5.66:1) y sobre blanco */
+  --k-marca: var(--k-butano);
+
+  /* ── Tipografía ────────────────────────────────────────────── */
+  --k-font-display: "Gabarito", "Avenir Next", system-ui, sans-serif;
+  --k-font-texto: "Onest", system-ui, -apple-system, sans-serif;
+  --k-font-dato: "Martian Mono", ui-monospace, "SF Mono", monospace;
+
+  /* Escala (rem sobre 16 px). Sigue la escala clásica 12-14-16-18-21-24-36-48-60-72 */
+  --k-text-hero: clamp(3rem, 9vw, 7.5rem);  /* 48 a 120: lema de portada, Gabarito 800, -0.035em */
+  --k-text-h1: clamp(2.25rem, 5vw, 3.75rem); /* 36 a 60: Gabarito 800, -0.03em, interlineado 1.02 */
+  --k-text-h2: clamp(1.75rem, 3.4vw, 2.25rem); /* 28 a 36: Gabarito 700, -0.02em */
+  --k-text-h3: 1.5rem;        /* 24: Gabarito 700 */
+  --k-text-entrada: 1.3125rem; /* 21: Onest 400, entradillas, interlineado 1.45 */
+  --k-text-cuerpo: 1.0625rem; /* 17: Onest 400, interlineado 1.6, máximo 68 caracteres por línea */
+  --k-text-ui: 1rem;          /* 16: Onest 500, botones y campos */
+  --k-text-pequeno: 0.875rem; /* 14: Onest 400/500 */
+  --k-text-dato: 0.8125rem;   /* 13: Martian Mono 400 (la familia es ancha: 13 se lee como 15) */
+  --k-text-dato-grande: 2.5rem; /* 40: Martian Mono 500, distancia en la brújula */
+
+  --k-peso-titular: 800;
+  --k-tracking-titular: -0.03em;
+  --k-tracking-dato: 0.02em;
+  --k-interlineado-titular: 1.02;
+  --k-interlineado-texto: 1.6;
+  --k-medida: 68ch;           /* largo máximo de línea de lectura */
+
+  /* ── Espacio (base 4 px) ───────────────────────────────────── */
+  --k-space-1: 4px;
+  --k-space-2: 8px;
+  --k-space-3: 12px;
+  --k-space-4: 16px;
+  --k-space-5: 24px;
+  --k-space-6: 32px;
+  --k-space-7: 48px;
+  --k-space-8: 64px;
+  --k-space-9: 96px;
+  --k-space-10: 128px;
+  --k-tactil: 44px;           /* objetivo táctil mínimo */
+
+  /* ── Forma: redonda como una taza ──────────────────────────── */
+  --k-radio-chip: 8px;
+  --k-radio-campo: 14px;
+  --k-radio-tarjeta: 24px;
+  --k-radio-lamina: 32px;     /* portadas y bloques a sangre con esquina */
+  --k-radio-pill: 999px;      /* botones: siempre píldora */
+  --k-radio-icono: 22.5%;     /* icono de app */
+  --k-trazo-logo: 16;         /* grosor del trazo del wordmark en su viewBox */
+
+  /* ── Rejilla ────────────────────────────────────────────────
+     12 columnas desde 900 px, 4 por debajo. A 1440: margen 80, medianil 32, columna 77.3 px. */
+  --k-rejilla-max: 1280px;
+  --k-margen: clamp(20px, 5.5vw, 80px);
+  --k-medianil: clamp(12px, 2.2vw, 32px);
+
+  /* ── Sombras: ninguna en reposo ───────────────────────────────
+     Solo existe la sombra de contacto: sólida, sin desenfoque, 10 px hacia abajo y del color hondo del fondo.
+     Aparece cuando un objeto se eleva o cae. Las sombras con desenfoque de la ronda 2 quedan retiradas. */
+  --k-hondo-butano: #DB4614;   /* contacto sobre butano (no lleva texto) */
+  --k-hondo-blanco: #F0D6C8;   /* contacto sobre blanco: es la línea */
+  --k-hondo-espresso: #170803; /* contacto sobre espresso y ranura del ticket (no lleva texto) */
+  --k-contacto: 10px;          /* desplazamiento de la sombra de contacto */
+  --k-sombra-1: 0 1px 0 rgba(42, 18, 10, 0.10);
+  --k-sombra-2: 0 var(--k-contacto) 0 var(--k-hondo-blanco);   /* RETIRADA: era difusa. Ahora alias del contacto sobre blanco */
+  --k-sombra-butano: 0 var(--k-contacto) 0 var(--k-hondo-butano); /* RETIRADA: era difusa. Ahora alias del contacto sobre butano */
+
+  /* ── Movimiento: GOMA CON PESO ─────────────────────────────────
+     Es el único kit con rebote y gravedad. Las cosas tienen masa: se aplastan al pulsar,
+     caen acelerando, rebotan una vez y se paran.
+     Qué se mueve: botones (aplastar y volver), piezas que caen, Poso (parpadea, se bebe, asoma).
+     Qué no: líneas que se dibujan, barridos lineales, respiraciones lentas, fundidos al hacer scroll.
+     Solo se anima transform (y opacity para la cara de Poso). Único bucle: el parpadeo de Poso. */
+  --k-ease-muelle: cubic-bezier(0.34, 1.56, 0.64, 1);  /* llegadas y respuesta al soltar: se pasa un 10 % y vuelve */
+  --k-ease-caida: cubic-bezier(0.55, 0, 1, 0.45);      /* caída con aceleración: sale despacio, llega rápido */
+  --k-ease-aplastar: cubic-bezier(0.3, 0, 0.4, 1);     /* el dedo aprieta: firme, sin rebote */
+  --k-ease-sorbo: cubic-bezier(0.55, 0, 0.35, 1);      /* cada sorbo: empieza lento, como inclinar la taza */
+  --k-ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);     /* solo para color y fondo (hover, foco). Nunca para mover */
+  --k-ease-bisagra: cubic-bezier(0.45, 0, 0.15, 1.25); /* solapa y servilleta: gira, se pasa un 4 % y asienta */
+  --k-ease-back: var(--k-ease-muelle);                 /* OBSOLETO: nombre de la ronda 1. Usa --k-ease-muelle */
+
+  --k-dur-aplastar: 90ms;     /* el botón se aplasta mientras lo pulsas */
+  --k-dur-rebote: 420ms;      /* vuelve con muelle al soltar; también llegadas y la cara de Poso */
+  --k-dur-caida: 360ms;       /* una pieza cae 40 px acelerando */
+  --k-dur-rebote-corto: 280ms; /* el bote único después de la caída */
+  --k-dur-caer: 640ms;        /* caída completa: 360 de caída + 280 de bote */
+  --k-dur-sorbo: 400ms;       /* un sorbo. OJO: en la ronda 1 era el total de 3000 ms */
+  --k-dur-sorbo-pausa: 250ms; /* pausa entre sorbos */
+  --k-dur-beber: 1700ms;      /* tres sorbos y dos pausas: 3 x 400 + 2 x 250 */
+  --k-dur-rellenar: 700ms;    /* otro café: la taza se llena con muelle y se pasa un poco */
+  --k-dur-parpadeo: 200ms;    /* Poso parpadea: cierra en 70 ms, abre en 130 ms */
+  --k-dur-parpadeo-ciclo: 6s; /* cada cuánto parpadea Poso en reposo con la cara a la vista. Único bucle */
+  --k-dur-revelar: 420ms;     /* algo sale de debajo (ficha, cara). Igual que el rebote */
+  --k-dur-rapida: 160ms;      /* cambios de color: hover, foco, chips */
+  --k-dur-base: 240ms;        /* cambios de color de paneles y avisos */
+  --k-dur-escalon: 50ms;      /* retraso entre elementos de una entrada escalonada */
+  --k-dur-solapa: 520ms;      /* abrir o cerrar la solapa del sobre */
+  --k-dur-carta: 620ms;       /* la carta sube con muelle */
+  --k-dur-imprimir: 520ms;    /* el ticket nuevo sale de la ranura */
+  --k-dur-paso: 640ms;        /* cada paso de la brújula con el botón Acercarse */
+  --k-dur-digito: 280ms;      /* una cifra rueda a la siguiente */
+  --k-dur-desplegar: 560ms;   /* la servilleta se despliega */
+  --k-dur-onda: 480ms;        /* onda única al llegar */
+  --k-dur-campo: 70ms;        /* escalón entre campos que se escriben en la servilleta */
+  --k-elevar: -6px;           /* lo que levantas al pasar por encima */
+
+  --k-caida-altura: 40px;     /* desde dónde cae una pieza */
+  --k-aplastar-x: 0.94;       /* botón pulsado: más estrecho... */
+  --k-aplastar-y: 1.04;       /* ...y un poco más alto, como goma apretada por los lados */
+}
+
+/* Reducir movimiento: todo a 0 ms. Las animaciones con fill "both" saltan a su estado final. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --k-dur-aplastar: 0ms;
+    --k-dur-rebote: 0ms;
+    --k-dur-caida: 0ms;
+    --k-dur-rebote-corto: 0ms;
+    --k-dur-caer: 0ms;
+    --k-dur-sorbo: 0ms;
+    --k-dur-sorbo-pausa: 0ms;
+    --k-dur-beber: 0ms;
+    --k-dur-rellenar: 0ms;
+    --k-dur-parpadeo: 0ms;
+    --k-dur-revelar: 0ms;
+    --k-dur-rapida: 0ms;
+    --k-dur-base: 0ms;
+    --k-dur-escalon: 0ms;
+    --k-dur-solapa: 0ms;
+    --k-dur-carta: 0ms;
+    --k-dur-imprimir: 0ms;
+    --k-dur-paso: 0ms;
+    --k-dur-digito: 0ms;
+    --k-dur-desplegar: 0ms;
+    --k-dur-onda: 0ms;
+    --k-dur-campo: 0ms;
+    --k-elevar: 0px;
+    --k-caida-altura: 0px;
+    --k-aplastar-x: 1;
+    --k-aplastar-y: 1;
+  }
+}
+
+/* ── Componentes base ──────────────────────────────────────────
+   Pocos y sobrios: botón, campo, chip, aviso y dato. El resto se construye con los tokens. */
+
+.k-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--k-space-2);
+  min-height: var(--k-tactil);
+  padding: 0 var(--k-space-5);
+  border: 2px solid var(--k-accion);
+  border-radius: var(--k-radio-pill);
+  background: var(--k-accion);
+  color: var(--k-accion-texto);
+  font: 600 var(--k-text-ui)/1 var(--k-font-texto);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* al soltar: vuelve con muelle */
+  transition: background-color var(--k-dur-rapida) var(--k-ease-out),
+    border-color var(--k-dur-rapida) var(--k-ease-out),
+    color var(--k-dur-rapida) var(--k-ease-out),
+    transform var(--k-dur-rebote) var(--k-ease-muelle);
+}
+.k-btn:hover { background: var(--k-accion-hover); border-color: var(--k-accion-hover); }
+/* al pulsar: se aplasta por los lados en 90 ms. .es-pulsado lo pone marca.js cuando se pulsa con teclado */
+.k-btn:active,
+.k-btn.es-pulsado,
+.k-chip:active,
+.k-chip.es-pulsado {
+  transform: scale(var(--k-aplastar-x), var(--k-aplastar-y));
+  transition-duration: var(--k-dur-rapida), var(--k-dur-rapida), var(--k-dur-rapida), var(--k-dur-aplastar);
+  transition-timing-function: var(--k-ease-out), var(--k-ease-out), var(--k-ease-out), var(--k-ease-aplastar);
+}
+.k-btn:disabled,
+.k-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.k-btn:disabled { transform: none; }
+.k-btn--sec { background: transparent; color: var(--k-accion); }
+.k-btn--sec:hover { background: var(--k-espresso); color: var(--k-blanco); }
+.k-btn--claro { background: var(--k-blanco); border-color: var(--k-blanco); color: var(--k-espresso); }
+.k-btn--claro:hover { background: var(--k-linea); border-color: var(--k-linea); }
+
+.k-campo {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--k-space-4);
+  border: 2px solid var(--k-linea);
+  border-radius: var(--k-radio-campo);
+  background: var(--k-blanco);
+  color: var(--k-texto);
+  font: 400 var(--k-text-ui)/1.2 var(--k-font-texto);
+  transition: border-color var(--k-dur-rapida) var(--k-ease-out);
+}
+.k-campo::placeholder { color: var(--k-poso); }
+.k-campo:hover { border-color: #E2B9A4; }
+.k-campo:focus { border-color: var(--k-espresso); outline: none; }
+.k-campo[aria-invalid="true"] { border-color: var(--k-error); }
+
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--k-space-2);
+  min-height: var(--k-tactil);
+  padding: 0 var(--k-space-4);
+  border: 2px solid var(--k-linea);
+  border-radius: var(--k-radio-pill);
+  background: var(--k-blanco);
+  color: var(--k-espresso);
+  font: 500 var(--k-text-pequeno)/1 var(--k-font-texto);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color var(--k-dur-rapida) var(--k-ease-out),
+    border-color var(--k-dur-rapida) var(--k-ease-out),
+    color var(--k-dur-rapida) var(--k-ease-out),
+    transform var(--k-dur-rebote) var(--k-ease-muelle);
+}
+.k-chip:hover { border-color: var(--k-espresso); }
+.k-chip[aria-pressed="true"] { background: var(--k-espresso); border-color: var(--k-espresso); color: var(--k-blanco); }
+
+.k-aviso {
+  display: flex;
+  gap: var(--k-space-3);
+  align-items: flex-start;
+  padding: var(--k-space-4) var(--k-space-5);
+  border-radius: var(--k-radio-campo);
+  background: var(--k-espresso);
+  color: var(--k-blanco);
+  font: 500 var(--k-text-pequeno)/1.45 var(--k-font-texto);
+}
+/* El estado lo dice un punto sólido de 10 px con aro blanco; el texto sigue en su color. Sin fondos de color nuevos */
+.k-aviso::before {
+  content: ""; flex: none; width: 10px; height: 10px; margin-top: 0.4em; border-radius: 50%;
+  background: var(--k-estado, var(--k-butano)); box-shadow: 0 0 0 2px var(--k-blanco);
+}
+.k-aviso--ok { --k-estado: var(--k-ok); }
+.k-aviso--aviso { --k-estado: var(--k-aviso); }
+.k-aviso--error { --k-estado: var(--k-error); }
+
+.k-dato {
+  font-family: var(--k-font-dato);
+  font-size: var(--k-text-dato);
+  font-weight: 400;
+  letter-spacing: var(--k-tracking-dato);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--k-foco);
+  outline-offset: 3px;
+}
+
+/* ── Movimiento: piezas reutilizables ──────────────────────────
+   Todas parten de un estado de reposo legible: sin opacity 0 inicial y sin esperar al scroll.
+   Se disparan con una clase o un atributo desde JS, nunca al entrar en pantalla. */
+
+/* Caer: la pieza cae 40 px acelerando (360 ms), se aplasta al tocar suelo y bota una vez con muelle (280 ms).
+   Uso: añade .k-cae al elemento (y quítala y vuelve a ponerla para repetir). Pon transform-origin abajo. */
+@keyframes k-caer {
+  0%   { transform: translateY(calc(-1 * var(--k-caida-altura))); animation-timing-function: var(--k-ease-caida); }
+  56%  { transform: translateY(0) scale(1.1, 0.86); animation-timing-function: var(--k-ease-muelle); }
+  80%  { transform: translateY(-6px) scale(0.97, 1.04); animation-timing-function: var(--k-ease-caida); }
+  100% { transform: none; }
+}
+.k-cae { transform-origin: 50% 100%; animation: k-caer var(--k-dur-caer) linear both; }
+
+/* Llegar: algo aparece desde abajo y se pasa un poco (avisos, mensajes, ficha revelada). Sin fundido largo. */
+@keyframes k-llegar {
+  from { transform: translateY(14px) scale(0.96); }
+  to   { transform: none; }
+}
+.k-llega { animation: k-llegar var(--k-dur-rebote) var(--k-ease-muelle) both; }
+
+/* ── Poso animado ──────────────────────────────────────────────
+   Marcado (ver simbolo.svg): <svg class="k-poso" data-estado="lleno"> con
+   .k-poso__cafe (café y brillo), .k-poso__cara (cara del fondo) y dentro .k-poso__ojos.
+   Estados que pone JS:
+   lleno      taza llena, la cara no se ve (reposo por defecto)
+   bebiendo   3 sorbos de 400 ms con 250 ms de pausa (1700 ms)
+   vacio      la cara asoma con muelle y parpadea cada 6 s (el único bucle del kit)
+   rellenando el café vuelve con muelle y se pasa un poco (700 ms) */
+.k-poso__cafe, .k-poso__cara, .k-poso__ojos { transform-box: fill-box; transform-origin: center; }
+/* La cara no se ve hasta que se acaba el café: así nunca asoma a medias */
+.k-poso[data-estado="lleno"] .k-poso__cara,
+.k-poso[data-estado="bebiendo"] .k-poso__cara { opacity: 0; }
+.k-poso[data-estado="bebiendo"] .k-poso__cafe { animation: k-sorbos var(--k-dur-beber) linear both; }
+.k-poso[data-estado="vacio"] .k-poso__cafe { transform: scale(0); }
+.k-poso[data-estado="vacio"] .k-poso__cara { animation: k-asomar var(--k-dur-rebote) var(--k-ease-muelle) both; }
+.k-poso[data-estado="vacio"] .k-poso__ojos { animation: k-parpadeo-ciclo var(--k-dur-parpadeo-ciclo) linear -4.9s infinite; }
+.k-poso[data-estado="rellenando"] .k-poso__cafe { animation: k-rellenar var(--k-dur-rellenar) var(--k-ease-muelle) both; }
+.k-poso.es-parpadeo .k-poso__ojos { animation: k-parpadeo var(--k-dur-parpadeo) linear; }
+
+/* 3 x 400 ms de sorbo + 2 x 250 ms de pausa = 1700 ms. Offsets: 400/1700, 650/1700, 1050/1700, 1300/1700 */
+@keyframes k-sorbos {
+  0%     { transform: scale(1);    animation-timing-function: var(--k-ease-sorbo); }
+  23.53% { transform: scale(0.72); animation-timing-function: linear; }
+  38.24% { transform: scale(0.72); animation-timing-function: var(--k-ease-sorbo); }
+  61.76% { transform: scale(0.42); animation-timing-function: linear; }
+  76.47% { transform: scale(0.42); animation-timing-function: var(--k-ease-sorbo); }
+  100%   { transform: scale(0); }
+}
+@keyframes k-asomar {
+  from { opacity: 0; transform: scale(0.55); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes k-rellenar {
+  from { transform: scale(0); }
+  to   { transform: scale(1); }
+}
+/* Parpadeo suelto: 70 ms cierra, 130 ms abre */
+@keyframes k-parpadeo {
+  0%   { transform: scaleY(1); animation-timing-function: var(--k-ease-aplastar); }
+  35%  { transform: scaleY(0.1); animation-timing-function: var(--k-ease-muelle); }
+  100% { transform: scaleY(1); }
+}
+/* El mismo parpadeo al final de un ciclo de 6 s: 70 ms = 1.17 %, 130 ms = 2.17 % */
+@keyframes k-parpadeo-ciclo {
+  0%, 96.66% { transform: scaleY(1); animation-timing-function: var(--k-ease-aplastar); }
+  97.83%     { transform: scaleY(0.1); animation-timing-function: var(--k-ease-muelle); }
+  100%       { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-poso__ojos, .k-poso.es-parpadeo .k-poso__ojos,
+  .k-poso[data-estado="vacio"] .k-poso__ojos { animation: none; }
+}
+
+
+/* landing */
+/* La landing (kith/landing/) usa los tokens de arriba: rejilla, color hondo, bisagra, duraciones de los objetos y --k-elevar.
+   Añade uno: el muelle largo. */
+:root {
+  /* Muelle para recorridos de más de 100 px (el ticket que sale de la ranura, el disco que se llena):
+     se pasa un 3 o 4 %, no un 10. El muelle completo queda para piezas pequeñas (botones, chips, Poso, el nombre) */
+  --k-ease-muelle-largo: cubic-bezier(0.3, 1.15, 0.5, 1);
+}

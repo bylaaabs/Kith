@@ -1,0 +1,269 @@
+/* Kith: los objetos de la marca. Sobre, ticket, brújula y servilleta.
+   Superficies planas sin contorno, un solo grosor de trazo dentro de cada objeto y ninguna sombra en reposo.
+   Necesita tokens.css. El comportamiento vive en objetos.js (sin dependencias).
+   <link rel="stylesheet" href="tokens.css"> <link rel="stylesheet" href="objetos.css"> <script src="objetos.js"></script>
+
+   Regla de color por fondo (el contenedor pone --k-hondo con el color hondo de su fondo):
+   butano   objeto blanco, texto espresso, pliegues en línea 3 px
+   blanco   objeto espresso o butano
+   espresso objeto blanco, divisores en línea 2 px */
+
+@property --abre { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --entreabre { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+/* ── Sombra de contacto: sólida, sin desenfoque, del color hondo del fondo ──
+   Vive dentro del objeto que se eleva, así que baja 10 px más lo que sube el objeto: queda en la mesa. */
+.k-contacto {
+  position: absolute; inset: 0; z-index: 0;
+  border-radius: inherit;
+  background: var(--k-hondo, var(--k-hondo-blanco));
+  opacity: 0;
+  transform: translateY(calc(var(--k-contacto) - var(--k-elevar))) scaleX(0.92);
+  transition: opacity var(--k-dur-rapida) var(--k-ease-out), transform var(--k-dur-rebote) var(--k-ease-muelle);
+  pointer-events: none;
+}
+
+/* ═══ El sobre del porqué ═══════════════════════════════════════
+   --abre va de 0 (cerrado) a 1 (abierto). Primera mitad: la solapa se levanta hasta 156° (no 180: el forro queda
+   inclinado, con escorzo). Segunda mitad: la carta sube 40 px. Medidas en cqw: el sobre crece si el porqué es largo.
+   data-abre="scroll": lo mueve el scroll (animation-timeline con @supports, y objetos.js si no hay soporte).
+   data-abre="control": lo mueve un deslizador (guía de marca). */
+.k-sobre { --abre: 0; --giro: 156deg; --canto: 0.2885; position: relative; width: min(100%, 560px); margin: 0; container-type: inline-size; }
+.k-sobre__alza { transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
+.k-sobre__cuerpo {
+  --s: min(1, calc(var(--abre) * 2));
+  --c: max(0, calc(var(--abre) * 2 - 1));
+  position: relative; display: grid; min-height: calc(100cqw * 9 / 14); border-radius: 20px;
+  transform: rotate(calc(-2deg * (1 - var(--abre))));
+  transition: --entreabre var(--k-dur-rebote) var(--k-ease-muelle);
+}
+/* El frente va en el flujo: deja sitio a la solapa y al sello (35cqw) y pone la ventanilla abajo */
+.k-sobre__frente {
+  position: relative; z-index: 4; grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 35cqw 7cqw 6cqw; border-radius: 20px; background: var(--k-blanco);
+}
+.k-sobre__ventanilla {
+  padding: 4.4cqw 5cqw; border-radius: 14px;
+  background: var(--k-espresso); color: var(--k-blanco);
+}
+.k-sobre__ventanilla p { margin: 0; }
+.k-sobre__porque { font: 700 clamp(1rem, 3.7cqw, 1.375rem)/1.3 var(--k-font-display); letter-spacing: -0.01em; text-wrap: pretty; }
+.k-sobre__cita {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
+  margin-top: clamp(12px, 3cqw, 18px); padding-top: clamp(10px, 2.6cqw, 16px);
+  border-top: 2px solid rgba(255, 255, 255, 0.2);
+  font: 500 clamp(0.8125rem, 2.4cqw, 0.875rem)/1.3 var(--k-font-texto); color: var(--k-leche);
+}
+.k-sobre__hora { font-family: var(--k-font-dato); font-variant-numeric: tabular-nums; letter-spacing: var(--k-tracking-dato); color: var(--k-blanco); }
+.k-sobre__solapa {
+  position: absolute; left: 0; top: 0; width: 100%; height: 27cqw; overflow: visible;
+  transform-origin: 50% 0;
+  transform: perspective(1600px) rotateX(calc(var(--s) * var(--giro) + var(--entreabre) * 14deg * (1 - var(--s))));
+}
+.k-sobre__solapa--fuera { z-index: 5; opacity: clamp(0, calc((var(--canto) - var(--abre)) * 1000), 1); }
+.k-sobre__solapa--dentro { z-index: 2; opacity: clamp(0, calc((var(--abre) - var(--canto)) * 1000), 1); }
+.k-sobre__solapa path { vector-effect: non-scaling-stroke; }
+/* La carta: dentro va el nombre, tapado. Asoma 40 px cuando la solapa ya está abierta */
+.k-sobre__carta {
+  position: absolute; left: 7cqw; right: 7cqw; top: 8px; height: 58%; z-index: 3;
+  padding: 14px 18px; border-radius: 14px; background: var(--k-blanco);
+  transform: translateY(calc(var(--c) * -40px));
+}
+.k-sobre__tapado { display: block; width: 56%; height: 12px; border-radius: var(--k-radio-pill); background: var(--k-espresso); }
+.k-sobre__raya { display: block; width: 32%; height: 6px; margin-top: 10px; border-radius: var(--k-radio-pill); background: var(--k-linea); }
+.k-sobre__sello {
+  position: absolute; left: 50%; top: 27cqw; z-index: 6; width: max(48px, 12.9cqw); height: auto; overflow: visible;
+  transform: translate(-50%, -50%)
+             translateY(calc((cos(var(--s) * var(--giro)) - 1) * 27cqw))
+             rotate(calc(var(--s) * 14deg));
+}
+.k-sobre .k-contacto { border-radius: 20px; }
+/* Tapado: una barra, nunca un nombre */
+.k-tapado { display: inline-block; width: var(--w, 62%); height: 14px; border-radius: var(--k-radio-pill); background: currentColor; vertical-align: middle; transform-origin: 0 50%; }
+
+@supports (animation-timeline: view()) {
+  .k-sobre[data-abre="scroll"] {
+    animation: k-sobre-abrir linear both;
+    animation-timeline: view();
+    animation-range: cover 30% cover 55%;
+  }
+}
+@keyframes k-sobre-abrir { from { --abre: 0; } to { --abre: 1; } }
+
+@media (hover: hover) and (pointer: fine) {
+  .k-sobre:hover .k-sobre__alza { transform: translateY(var(--k-elevar)); }
+  .k-sobre:hover .k-sobre__cuerpo { --entreabre: 1; }
+  .k-sobre:hover .k-contacto { opacity: 1; transform: translateY(calc(var(--k-contacto) - var(--k-elevar))) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-sobre[data-abre="scroll"] { animation: none; --abre: 0; }
+}
+
+/* ═══ El ticket de la cita ══════════════════════════════════════
+   Blanco sobre espresso. Sale de la ranura de una impresora y cuelga girado 2°.
+   Arriba día, hora y sitio en Martian Mono; abajo, tras el corte, el porqué y «con quién: al acabar el café». */
+.k-impresora { position: relative; display: grid; justify-items: center; width: min(100%, 380px); }
+.k-impresora__ranura { position: relative; z-index: 2; width: 100%; height: 10px; border-radius: var(--k-radio-pill); background: var(--k-hondo-espresso); }
+/* Recorta solo por arriba, justo en el borde de la ranura */
+.k-impresora__boca { width: min(100%, 340px); margin-top: -5px; padding-top: 5px; clip-path: inset(0 -80px -120px -80px); }
+.k-ticket {
+  --muesca-y: 216px;
+  position: relative; border-radius: 22px;
+  background: var(--k-blanco); color: var(--k-espresso);
+  transform-origin: 50% 0; transform: rotate(2deg);
+  transition: transform var(--k-dur-rebote) var(--k-ease-muelle);
+  -webkit-mask: radial-gradient(circle at 0 var(--muesca-y), #0000 14px, #000 14.5px) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% var(--muesca-y), #0000 14px, #000 14.5px) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle at 0 var(--muesca-y), #0000 14px, #000 14.5px) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% var(--muesca-y), #0000 14px, #000 14.5px) right / 51% 100% no-repeat;
+}
+.k-ticket__arriba { position: relative; height: var(--muesca-y); padding: 26px 26px 0; }
+.k-ticket__arriba::after {
+  content: ""; position: absolute; left: 22px; right: 22px; bottom: -1px; height: 2px;
+  background: repeating-linear-gradient(90deg, var(--k-linea) 0 6px, #0000 6px 12px);
+}
+.k-ticket__titulo { margin: 0 0 14px; font: 700 1.5rem/1.15 var(--k-font-display); letter-spacing: -0.015em; color: var(--k-espresso); }
+.k-ticket__filas { margin: 0; }
+.k-ticket__filas div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-top: 2px solid var(--k-linea); }
+.k-ticket__filas dt { flex: none; font: 500 var(--k-text-pequeno)/1.2 var(--k-font-texto); color: var(--k-poso); }
+.k-ticket__filas dd { margin: 0; text-align: right; font: 500 0.9375rem/1.2 var(--k-font-dato); letter-spacing: var(--k-tracking-dato); font-variant-numeric: tabular-nums; }
+.k-ticket__abajo { padding: 22px 26px 26px; }
+.k-ticket__porque { margin: 0 0 14px; font: 500 0.9375rem/1.45 var(--k-font-texto); text-wrap: pretty; }
+.k-ticket__etq { display: block; margin-bottom: 4px; font-size: var(--k-text-pequeno); color: var(--k-poso); }
+.k-ticket__con { margin: 0; font: 400 var(--k-text-pequeno)/1.45 var(--k-font-texto); color: var(--k-poso); }
+.k-ticket.es-cae { animation: k-ticket-cae var(--k-dur-caida) var(--k-ease-caida) both; }
+.k-ticket.es-sale { animation: k-ticket-sale var(--k-dur-imprimir) var(--k-ease-muelle) both; }
+@keyframes k-ticket-cae {
+  0% { transform: rotate(2deg); opacity: 1; }
+  66% { opacity: 1; }
+  100% { transform: translateY(40px) rotate(2deg); opacity: 0; }
+}
+@keyframes k-ticket-sale { from { transform: translateY(-105%) rotate(2deg); } to { transform: rotate(2deg); } }
+@media (hover: hover) and (pointer: fine) {
+  .k-impresora:hover .k-ticket:not(.es-cae):not(.es-sale) { transform: translateY(4px) rotate(0deg); }
+}
+
+/* ═══ La brújula ════════════════════════════════════════════════
+   Disco espresso sobre blanco. Un punto caliente al azar en la sección: la aguja apunta del puntero
+   a ese punto y los metros bajan al acercarte. El contenedor con [data-brujula-campo] es el campo de juego. */
+[data-brujula-campo] { position: relative; }
+.k-brujula { display: grid; justify-items: center; gap: 20px; width: 100%; }
+.k-brujula__disco {
+  position: relative; width: min(100%, 320px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--k-espresso); touch-action: none; cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+}
+.k-brujula__esfera { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.k-brujula__marcas line { stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; stroke-linecap: round; }
+.k-brujula__aro { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 2; }
+.k-brujula__lleno { position: absolute; inset: 0; border-radius: 50%; background: var(--k-butano); transform: scale(0); transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
+.k-brujula__aguja { position: absolute; inset: 0; transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
+.k-brujula__aguja svg { width: 100%; height: 100%; overflow: visible; }
+.k-brujula__flecha { fill: var(--k-butano); stroke: var(--k-butano); stroke-width: 6; stroke-linejoin: round; transition: fill var(--k-dur-rapida) var(--k-ease-out), stroke var(--k-dur-rapida) var(--k-ease-out); }
+.k-brujula__punto { fill: var(--k-blanco); }
+.k-brujula__onda { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--k-butano); opacity: 0; pointer-events: none; }
+.k-brujula__onda.es-onda { animation: k-onda var(--k-dur-onda) var(--k-ease-out) both; }
+@keyframes k-onda { from { transform: scale(1); opacity: 0.6; } to { transform: scale(1.35); opacity: 0; } }
+.k-brujula.es-aqui .k-brujula__lleno { transform: scale(1); }
+.k-brujula.es-aqui .k-brujula__flecha { fill: var(--k-espresso); stroke: var(--k-espresso); }
+.k-brujula.es-aqui .k-brujula__punto { fill: var(--k-espresso); }
+.k-brujula.es-aqui .k-brujula__disco { animation: k-sacudir 320ms var(--k-ease-aplastar), k-aplastar-disco var(--k-dur-rebote) var(--k-ease-muelle); }
+@keyframes k-sacudir { 0%, 100% { translate: 0; } 20% { translate: -6px; } 45% { translate: 5px; } 70% { translate: -3px; } }
+@keyframes k-aplastar-disco { 0% { scale: 1.06 0.94; } 100% { scale: 1; } }
+/* La lectura: metros y «misma mesa» comparten celda, así el cambio no mueve la pista ni los botones */
+.k-brujula__lectura { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.k-brujula__lectura > .k-brujula__metros, .k-brujula__lectura > .k-brujula__aqui { grid-area: 1 / 1; }
+.k-brujula__metros {
+  display: inline-flex; align-items: baseline; gap: 8px; overflow: clip; height: 1.05em;
+  font: 500 clamp(3.5rem, 2.5rem + 3vw, 4.5rem)/1 var(--k-font-dato); letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--k-espresso);
+}
+.k-brujula__cifra { display: inline-block; }
+.k-brujula__cifra.es-rueda { animation: k-rodar var(--k-dur-digito) var(--k-ease-muelle) both; }
+@keyframes k-rodar { from { transform: translateY(100%); } to { transform: none; } }
+.k-brujula__unidad { font: 400 1.5rem/1 var(--k-font-dato); }
+.k-brujula__aqui {
+  display: grid; align-items: center; min-height: calc(clamp(3.5rem, 2.5rem + 3vw, 4.5rem) * 1.05); margin: 0;
+  font: 800 clamp(1.5rem, 1.1rem + 1.2vw, 2.125rem)/1.05 var(--k-font-display); letter-spacing: -0.03em; color: var(--k-espresso);
+  white-space: nowrap;
+}
+.k-brujula__metros[hidden], .k-brujula__aqui[hidden], .k-brujula__botones [hidden] { display: none; }
+.k-brujula.es-aqui .k-brujula__aqui { animation: k-llegar var(--k-dur-rebote) var(--k-ease-muelle) both; }
+.k-brujula__pista { margin: 0; max-width: 30ch; font: 400 1rem/1.45 var(--k-font-texto); color: var(--k-poso); }
+.k-brujula__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.k-brujula__cursor {
+  position: absolute; left: 0; top: 0; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%; border: 3px solid var(--k-espresso); background: var(--k-blanco);
+  opacity: 0; pointer-events: none; transition: opacity var(--k-dur-rapida) var(--k-ease-out);
+}
+.k-brujula__cursor.es-visible { opacity: 1; }
+.k-brujula__cursor.es-paso { transition: opacity var(--k-dur-rapida) var(--k-ease-out), transform var(--k-dur-paso) var(--k-ease-muelle); }
+.k-brujula__caliente {
+  position: absolute; left: 0; top: 0; z-index: 2; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  border-radius: 50%; background: var(--k-butano); box-shadow: inset 0 0 0 6px var(--k-blanco), inset 0 0 0 8px var(--k-butano);
+  transform: scale(0); pointer-events: none; transition: transform var(--k-dur-rebote) var(--k-ease-muelle);
+}
+.k-brujula__caliente.es-visible { transform: scale(1); }
+
+/* ═══ La servilleta del fin del café ════════════════════════════
+   Blanca sobre butano, doblada por la mitad. La mitad de abajo está vacía y oculta (hidden) hasta el fin del café. */
+.k-servilleta { --k-hondo: var(--k-hondo-butano); position: relative; width: min(100%, 440px); perspective: 1400px; transform: rotate(-1.5deg); transform-origin: 50% 0; container-type: inline-size; }
+.k-servilleta__arriba {
+  position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 16px;
+  min-height: 220px; padding: 24px; border-radius: 12px 12px 0 0;
+  background: var(--k-blanco); color: var(--k-espresso); border-bottom: 3px solid var(--k-linea);
+}
+.k-servilleta.es-doblada .k-servilleta__arriba { border-radius: 12px 12px 4px 4px; }
+.k-servilleta__tazas { display: flex; gap: 120px; }
+.k-servilleta__taza { display: block; width: clamp(72px, 20cqw, 88px); }
+.k-servilleta__taza svg { width: 100%; height: auto; overflow: visible; }
+.k-servilleta__taza .k-poso__cafe.sigue-reloj { transition: transform var(--k-dur-rapida) var(--k-ease-out); }
+.k-servilleta__tapado { margin: 0; max-width: 24ch; text-align: center; font: 700 1.25rem/1.25 var(--k-font-display); letter-spacing: -0.01em; }
+.k-servilleta__abajo {
+  position: relative; display: grid; gap: 14px; padding: 24px 28px 28px; border-radius: 0 0 12px 12px;
+  background: var(--k-blanco); color: var(--k-espresso);
+  transform-origin: 50% 0; transform: rotateX(-180deg); backface-visibility: hidden;
+}
+.k-servilleta__abajo[hidden], .k-servilleta [data-campo][hidden], .k-servilleta__nombre[hidden] { display: none; }
+/* La mitad de abajo tiene su tamaño desde que se despliega: se escribe dentro, no crece. El hueco del nombre está reservado */
+.k-servilleta__abajo { min-height: 360px; align-content: start; }
+.k-servilleta__hueco { min-height: clamp(2rem, 1.5rem + 2vw, 2.75rem); }
+.k-servilleta__nombre { margin: 0; font: 800 clamp(2rem, 1.5rem + 2vw, 2.75rem)/1 var(--k-font-display); letter-spacing: -0.035em; color: var(--k-espresso); transform-origin: 50% 100%; }
+.k-servilleta__rol { margin: 0; font: 500 1.0625rem/1.4 var(--k-font-texto); }
+.k-servilleta__porque { margin: 0; font: 400 1rem/1.5 var(--k-font-texto); color: var(--k-poso); }
+.k-servilleta__enlaces { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.k-servilleta__enlaces a { display: inline-flex; align-items: center; min-height: 44px; color: var(--k-tueste); font: 600 0.9375rem/1.2 var(--k-font-texto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.k-servilleta__contacto { margin: 0; display: grid; grid-template-columns: 5.5em 1fr; gap: 8px 12px; align-items: center; padding-top: 12px; border-top: 2px solid var(--k-linea); }
+.k-servilleta__contacto dt { font: 500 var(--k-text-pequeno)/1.3 var(--k-font-texto); color: var(--k-poso); }
+.k-servilleta__contacto dd { margin: 0; color: var(--k-linea); }
+.k-servilleta__nota { margin: 0; font: 500 var(--k-text-pequeno)/1.45 var(--k-font-texto); color: var(--k-poso); }
+.k-servilleta .es-parpadea .k-poso__ojos { animation: k-parpadeo-ciclo var(--k-dur-parpadeo-ciclo) linear -4.9s infinite; }
+@media (hover: hover) and (pointer: fine) {
+  .k-servilleta.es-doblada:hover .k-servilleta__arriba { transform: translateY(var(--k-elevar)); }
+}
+.k-servilleta__arriba { transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
+@media (prefers-reduced-motion: reduce) {
+  .k-servilleta .es-parpadea .k-poso__ojos { animation: none; }
+}
+
+/* El reloj del café */
+.k-reloj { display: grid; gap: 8px; width: min(100%, 440px); }
+.k-reloj__fila { display: flex; justify-content: space-between; align-items: baseline; }
+.k-reloj label { font: 500 var(--k-text-pequeno)/1.3 var(--k-font-texto); }
+.k-reloj output { font: 500 1.25rem/1 var(--k-font-dato); font-variant-numeric: tabular-nums; }
+.k-rango {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer;
+  --lleno: 80%;
+}
+.k-rango::-webkit-slider-runnable-track { height: 6px; border-radius: var(--k-radio-pill); background: linear-gradient(90deg, var(--k-espresso) var(--lleno), rgba(42, 18, 10, 0.25) var(--lleno)); }
+.k-rango::-moz-range-track { height: 6px; border-radius: var(--k-radio-pill); background: rgba(42, 18, 10, 0.25); }
+.k-rango::-moz-range-progress { height: 6px; border-radius: var(--k-radio-pill); background: var(--k-espresso); }
+.k-rango::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--k-blanco); border: 3px solid var(--k-espresso); cursor: grab; }
+.k-rango::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--k-blanco); border: 3px solid var(--k-espresso); cursor: grab; }
+.k-rango:active::-webkit-slider-thumb { cursor: grabbing; }
+.k-rango:disabled { opacity: 0.4; cursor: not-allowed; }
+.k-btn.es-listo { animation: k-listo var(--k-dur-rebote) var(--k-ease-muelle); }
+@keyframes k-listo { 0% { transform: scale(1.06); } 100% { transform: none; } }
+
+/* Solo para lectores de pantalla */
+.k-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
