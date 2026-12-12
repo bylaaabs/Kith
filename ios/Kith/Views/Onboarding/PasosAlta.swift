@@ -262,8 +262,8 @@ struct PasoRegla: View {
 struct PasoCarta: View {
     @Bindable var modelo: AltaModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var abre = 0.0
-    @State private var latido = false
+    /// El mismo sobre de la bienvenida: sellado, sin sello, solapa de canto, abierta y con la carta fuera.
+    @State private var faseSobre = CartaKith.Fase.sellada
     @State private var fuera = false
     @State private var abriendo = false
     @State private var golpeSello = 0
@@ -283,8 +283,7 @@ struct PasoCarta: View {
                         .transition(.asymmetric(insertion: .offset(y: 240).combined(with: .opacity), removal: .opacity))
                 } else {
                     Button(action: abrir) {
-                        SobreView(ancho: 300, abre: abre, selloEscala: latido ? 1.1 : 1) { lineas }
-                            .shadow(color: Theme.noche.opacity(0.15), radius: 16, y: 8)
+                        CartaKith(ancho: 300, fase: faseSobre)
                     }
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity)
@@ -309,36 +308,27 @@ struct PasoCarta: View {
         }
     }
 
-    /// Renglones de la carta que asoman al abrir la solapa.
-    private var lineas: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Capsule().fill(Theme.noche).frame(width: 90, height: 6)
-            Capsule().fill(Theme.hielo).frame(height: 6)
-            Capsule().fill(Theme.hielo).frame(width: 140, height: 6)
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
     private func abrir() {
         guard !abriendo, !fuera else { return }
         abriendo = true
         golpeSello += 1
-        withAnimation(.easeOut(duration: 0.12)) { latido = false }
         if reduceMotion {
             fuera = true
             modelo.cartaAbierta = true
             return
         }
         Task {
-            // El sello late, la solapa se abre despacio y la carta sube con calma: se tiene que poder leer el gesto.
-            withAnimation(.spring(duration: 0.3, bounce: 0.5)) { latido = true }
+            // Las mismas fases que la bienvenida, más despacio: se tiene que poder leer el gesto.
+            withAnimation(.easeOut(duration: 0.35)) { faseSobre = .sinSello }
             try? await Task.sleep(for: .milliseconds(320))
-            withAnimation(.easeOut(duration: 0.2)) { latido = false }
-            withAnimation(.easeInOut(duration: 1.3)) { abre = 1 }
-            try? await Task.sleep(for: .milliseconds(1400))
+            withAnimation(.easeIn(duration: 0.45)) { faseSobre = .vertical }
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.easeOut(duration: 0.55)) { faseSobre = .abierta }
+            try? await Task.sleep(for: .milliseconds(500))
             golpeSale += 1
-            withAnimation(.spring(duration: 1.3, bounce: 0.12)) { fuera = true }
+            withAnimation(.spring(duration: 0.9, bounce: 0.12)) { faseSobre = .conCarta }
+            try? await Task.sleep(for: .milliseconds(1000))
+            withAnimation(.spring(duration: 1.1, bounce: 0.12)) { fuera = true }
             try? await Task.sleep(for: .milliseconds(1200))
             withAnimation(.smooth(duration: 0.6)) { modelo.cartaAbierta = true }
         }
