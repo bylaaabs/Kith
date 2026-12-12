@@ -65,9 +65,9 @@ struct ProposalCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Nivel y, si vivís en la misma ciudad, la distancia; si no, su ciudad.
+    /// Nivel y distancia, como en la build 135. Su ciudad no: antes del café, lo mínimo (decisión 3b).
     private var subtitulo: String {
-        [propuesta.otro.nivel, Formato.distancia(km: propuesta.otro.distanciaKm) ?? propuesta.otro.ciudad]
+        [propuesta.otro.nivel, Formato.distancia(km: propuesta.otro.distanciaKm)]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

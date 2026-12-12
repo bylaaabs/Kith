@@ -10,7 +10,8 @@ final class QuedadaSinServidorUITests: XCTestCase {
     @MainActor
     func testSinServidorMuestraAvisoYNingunaPersona() {
         let app = XCUIApplication()
-        app.launchArguments = sinServidor + ["-kith.paso", "listo"]
+        // Con sesión (sin ella la app vuelve a la bienvenida, que es lo correcto) y sin servidor.
+        app.launchArguments = sinServidor + ["-kith.paso", "listo", "-kithTokenPrueba", "token-de-prueba"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["No hemos podido cargar tu café"].waitForExistence(timeout: 15))

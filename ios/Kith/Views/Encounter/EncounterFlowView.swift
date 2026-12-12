@@ -168,7 +168,8 @@ struct EncounterFlowView: View {
         anunciar("Estáis a un paso. Juntad los iPhone.")
         Task {
             try? await Task.sleep(for: .milliseconds(1200))
-            guard !Task.isCancelled else { return }
+            // Si en ese 1,2 s llegó el tap (revelado) o se canceló, no se pisa la fase.
+            guard !Task.isCancelled, phase == .buscar else { llegando = false; return }
             withAnimation(.smooth) { phase = .caraACara }
             llegando = false
         }
@@ -236,7 +237,8 @@ struct EncounterFlowView: View {
         encounter.start(
             myId: u?.id ?? "yo",
             grupo: qid,
-            peerTokenFromServer: quedada?.otroNiToken)
+            peerTokenFromServer: quedada?.otroNiToken,
+            simulate: app.encuentroSimulado)
     }
 
     /// Consulta la quedada cada 2 s: llegada del otro, su token de NearbyInteraction, si ya ha pulsado,
