@@ -85,7 +85,7 @@ struct FondoKith: View {
                     let phase = Float(seconds.truncatingRemainder(dividingBy: ciclo) / ciclo) * 2 * .pi
                     Theme.accent.colorEffect(ShaderLibrary.cristalKith(
                         .float2(geo.size), .float(phase), .float(indice)))
-                        .blur(radius: Self.desenfoque, opaque: true)
+                        // Sin blur por fotograma: desenfocar el shader a pantalla completa 30 veces por segundo hacía la app lenta.
                 }
             }
         }
