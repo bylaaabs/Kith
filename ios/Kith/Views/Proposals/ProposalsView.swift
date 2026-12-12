@@ -54,6 +54,7 @@ struct ProposalsView: View {
             .barraKith()
             .onChange(of: abrirEvento) { _, abierto in
                 guard !abierto else { return }
+                vigilarUbicacion() // EventView la para al salir: Hoy sigue mirando la geocerca.
                 Task { if let e = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventoActual() }) { eventoServidor = e } }
             }
             .navigationDestination(isPresented: $abrirEvento) {
