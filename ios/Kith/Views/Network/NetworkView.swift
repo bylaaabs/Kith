@@ -156,8 +156,13 @@ struct NetworkView: View {
         guard !comprobando else { return }
         comprobando = true
         defer { comprobando = false }
-        let evento = await app.intentar(reintentos: 0, silencioso: true) { try await $0.eventoActual() }
-        if case .some(.some(let e)) = evento, e.dentro == true { meeting = true } else { sinEncuentro = true }
+        let evento = await app.intentar(reintentos: 1, silencioso: true) { try await $0.eventoActual() }
+        switch evento {
+        // Sin respuesta no se sabe si has hecho check-in: se abre el encuentro, que dice claro si no hay red.
+        case .none: meeting = true
+        case .some(.some(let e)) where e.dentro == true: meeting = true
+        default: sinEncuentro = true
+        }
     }
 
     private func cargar() async {
