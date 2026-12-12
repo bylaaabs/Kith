@@ -9,6 +9,7 @@ import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
 import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
+import { charlaSegura, plantillaCharla, type Charla } from "../agents/charla-plantilla.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, horaValida, normalizarDisponibilidad } from "./huecos.ts";
 import { configLimites, crearLimites, ipDe, textoEspera, type ConfigLimites, type Veredicto } from "./limites.ts";
 import { crearPresupuesto, lectorGastoAgentes, TOPE_USUARIO_USD } from "./gasto.ts";
@@ -352,6 +353,33 @@ export async function crearApp(o: Opciones = {}) {
     if (!x || (x.a !== yo && x.b !== yo)) falla(404, "No encuentro esa quedada.");
     return x!;
   };
+
+  // ---------- Antes del café (v1.5): tres temas y tu aporte ----------
+  // charla.ts trae el SDK de Claude: se carga al primer uso y, si no está (sin dependencias del motor), va la plantilla.
+  type Preparar = (yo: Persona, otro: Persona, o?: { usarClaude?: boolean }) => Promise<Charla>;
+  let preparar: Promise<Preparar> | null = null;
+  const cargarCharla = () => (preparar ??= import("../agents/charla.ts")
+    .then((m) => m.prepararCharla as Preparar)
+    .catch((e) => { console.warn(`[charla] sin motor (${(e as Error).message.split("\n")[0]}): plantilla`); return async (a: Persona, b: Persona) => plantillaCharla(a, b); }));
+  const charlasEnMemoria = new Map<string, Charla>(); // usuarios reales: no van a la caché versionada
+  const personaDe = (id: string): Persona | undefined => kitPorId.get(id) ?? (usuario(id) ? personaDeUsuario(usuario(id)!) : undefined);
+  async function charlaDe(x: Fila, yo: string): Promise<Charla> {
+    const otro = otroDe(x, yo);
+    const yoP = personaDe(yo), otroP = personaDe(otro);
+    if (!yoP || !otroP) falla(404, "No encuentro a las personas de esta quedada.");
+    const plantilla = plantillaCharla(yoP!, otroP!);
+    const clave = `${x.id}|${yo}`;
+    let c = charlasEnMemoria.get(clave);
+    if (!c) {
+      // Demo o tope diario de Claude agotado: caché precalentada o plantilla, sin llamar a Claude.
+      const usarClaude = !cfg.demo && process.env.KITH_MOTOR !== "stub" && !presupuesto.agotado(yo);
+      try { c = await presupuesto.medir(yo, async () => (await cargarCharla())(yoP!, otroP!, usarClaude ? {} : { usarClaude: false })); }
+      catch { c = plantilla; }
+      if (c.origen === "claude") charlasEnMemoria.set(clave, c);
+    }
+    // Siempre a ciegas: cada texto pasa el filtro con los nombres y empresas de los dos; si no, el de la plantilla.
+    return charlaSegura(c, plantilla, prohibidosDe(otro, yo));
+  }
 
   // ---------- Propuestas ----------
   function insertarPropuesta(pm: PropuestaMotor, extra: { evento?: string; resp?: number } = {}) {
@@ -800,6 +828,12 @@ export async function crearApp(o: Opciones = {}) {
       (q("SELECT * FROM quedadas WHERE a = ? OR b = ? ORDER BY creada DESC").all(yo, yo) as Fila[]).map((x) => verQuedada(x, yo))],
 
     ["GET", /^\/api\/quedadas\/([^/]+)$/, ({ yo, params }) => verQuedada(quedadaDe(params[0], yo), yo)],
+
+    ["GET", /^\/api\/quedadas\/([^/]+)\/charla$/, async ({ yo, params }) => {
+      const x = quedadaDe(params[0], yo);
+      if (x.estado === "cancelada") falla(409, "Esta quedada está cancelada.");
+      return charlaDe(x, yo);
+    }],
 
     ["POST", /^\/api\/quedadas\/([^/]+)\/proponer$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);

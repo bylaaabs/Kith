@@ -130,6 +130,28 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 
 `MultipeerConnectivity`: servicio `kith-tap`; `displayName` fijo `kith-<id>`, `discoveryInfo` `{ id, n, q }` (`q` = id de la quedada: en una quedada solo se conecta con el iPhone que anuncia la misma). Por la sesión van `{ id, nombre, ni_token }` (se reenvía en cada reconexión y cuando cambia el token) y `{ "tap": true }` cuando un iPhone detecta el tap: el otro dispara también. El tap se detecta con dos lecturas de NearbyInteraction < 0,20 m seguidas (o si se pierde al otro estando a < 0,30 m), o al pulsar "Estamos juntos", siempre visible si hay quedada o par conectado. El token NI que llega por Multipeer manda sobre el del servidor; al reabrir Buscar se sube el nuevo con `/llegado`.
 
+## v1.5 Charla ("Antes del café")
+
+Tres temas de conversación sacados de las propias palabras de la otra persona y "Lo que tú le aportas", para las 24-48 h antes de un café a ciegas.
+
+```ts
+Charla = {
+  temas: { titulo: string, pregunta: string, por_que: string }[], // siempre 3; cada texto ≤ 120 caracteres
+  tu_aporte: string,   // ≤ 160
+  llevate: string,     // ≤ 120 ("Una idea concreta para tu reto de este trimestre")
+  origen: "claude" | "plantilla"
+}
+```
+
+| Método y ruta | Entrada | Salida |
+|---|---|---|
+| `GET /api/quedadas/:id/charla` | | `Charla`. 404 si la quedada no existe o no es tuya, 409 si está `cancelada`. Nunca falla por Claude: sin Claude sale la plantilla |
+
+- **Qué lee.** Solo los campos citables de los dos: `p09_reto_profesional`, `p11_conexiones_que_buscas`, `p22_puede_ayudar`, `p22_tema_mentoria`. Nunca nombre, empresa, rol ni trayectoria.
+- **Siempre a ciegas.** Cada texto pasa `problemas()` con los nombres y empresas de los dos (y las del kit); el que falla se cambia por el de la plantilla. Las preguntas de relleno ("¿a qué te dedicas?", "¿qué tal el trabajo?"…) no pasan.
+- **Orden.** Caché `server/agents/cache/charlas.json` (clave `yo|otro|hash` de esos campos; `npm --prefix server/agents run precalentar:charla` la llena para las parejas de la demo), luego Claude (`MODELO_TEXTO`, herramienta forzada `dar_charla`, presupuesto `charla`) y, si no, la plantilla. Con `DEMO=1` o el tope diario de la persona agotado no se llama a Claude.
+- **Lo que te gustaría llevarte** lo escribe cada persona en la app y se queda en el iPhone: no se envía.
+
 ## Motor (`server/agents/index.ts`) que usa el servidor
 
 ```ts
