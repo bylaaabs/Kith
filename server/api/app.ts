@@ -7,6 +7,7 @@ import { crearMotor, type Motor, type MotorConEstado, type PropuestaMotor } from
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, zona, type LocalFila, type Punto } from "./locales.ts";
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
+import { montarGrafo } from "./grafo.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
 import { montarGracias } from "./gracias.ts";
 import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
@@ -141,6 +142,14 @@ export async function crearApp(o: Opciones = {}) {
   const esEquipo = (u: Fila | undefined) => !!u && !u.kit && cfg.atajosDemo && (correosEquipo.size
     ? correosEquipo.has(String(u.email ?? "").trim().toLowerCase())
     : NOMBRES_EQUIPO.has(normalizarDemo(u.nombre)));
+  // Modo ultra demo: los del equipo solo se emparejan entre sí (cartas, sala del evento, agitar y tap), nunca con el kit.
+  const soloEquipo = (yo: string) => esEquipo(usuario(yo));
+  // Posición en el equipo por orden de alta: decide qué red del kit le presta el grafo (server/api/grafo.ts).
+  const indiceEquipo = (id: string) => {
+    if (!soloEquipo(id)) return undefined;
+    const i = (q("SELECT * FROM usuarios WHERE kit = 0 ORDER BY rowid").all() as Fila[]).filter(esEquipo).findIndex((f) => f.id === id);
+    return i < 0 ? undefined : i;
+  };
   // Con dos iPhone reales, agitar solo empareja a quien agita: el kit entra solo en demo o con KIT_AGITA=1.
   cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
@@ -611,6 +620,7 @@ export async function crearApp(o: Opciones = {}) {
 
   async function asegurarSemana(yo: string) {
     await parejaDemo(yo);
+    if (soloEquipo(yo)) return; // ultra demo: solo las cartas del equipo, sin relleno del motor
     const semana = semanaISO(ahora());
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
@@ -764,7 +774,7 @@ export async function crearApp(o: Opciones = {}) {
   // Demo con un solo iPhone en un evento (DEMO=1 o KIT_AGITA=1): sin el otro iPhone, el tap de "alguien cerca"
   // conecta con una persona del kit que también está dentro, como el agitar. En modo real no existe.
   function tapCerca(yo: string) {
-    if (!cfg.kitAgita) falla(400, "Aún no veo el otro iPhone. Acercaos un poco más.");
+    if (!cfg.kitAgita || soloEquipo(yo)) falla(400, "Aún no veo el otro iPhone. Acercaos un poco más.");
     const ev = q(`SELECT e.id FROM eventos e JOIN checkins c ON c.evento = e.id AND c.usuario = ? WHERE e.actual = 1`).get(yo) as Fila | undefined;
     if (!ev) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
     const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(ev!.id, yo) as Fila[])
@@ -856,6 +866,16 @@ export async function crearApp(o: Opciones = {}) {
     const ultima = salaCalculada.get(clave);
     if (ultima != null && !q("SELECT 1 FROM checkins WHERE evento = ? AND usuario != ? AND en > ? LIMIT 1").get(ev, yo, ultima)) return;
     salaCalculada.set(clave, ahora());
+    if (soloEquipo(yo)) { // ultra demo: en la sala solo te salen los del equipo que han entrado
+      const ya = new Set([...todas.map((p) => otroDe(p, yo)), ...conectadosCon(yo)]);
+      const companeros = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(ev, yo) as Fila[])
+        .map((r) => r.usuario as string).filter((id) => !ya.has(id) && soloEquipo(id));
+      for (const otro of companeros) {
+        if (vivas.length >= POR_SEMANA) break;
+        vivas.push({ id: insertarPropuesta(await contenidoPar(yo, otro), { evento: ev }) });
+      }
+      return;
+    }
     // A quien ya conoces (Tus kith) no te lo propone la sala: el motor elige solo entre el resto.
     const ya = new Set([...todas.map((p) => otroDe(p, yo)), ...conectadosCon(yo)]);
     const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string).filter((id) => !ya.has(id) || id === yo);
@@ -923,7 +943,7 @@ export async function crearApp(o: Opciones = {}) {
     const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
     const par = (q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(recibido - ?) <= ? AND recibido >= ?
                    ORDER BY ABS(recibido - ?)`).all(evento, yo, ahora(), cfg.ventanaAgitar, ahora() - 15000, ahora()) as Fila[])
-      .find((f) => compartenComunidad(db, yo, f.usuario));
+      .find((f) => (soloEquipo(yo) || soloEquipo(f.usuario) ? soloEquipo(yo) && soloEquipo(f.usuario) : compartenComunidad(db, yo, f.usuario)));
     if (par) await emparejarAgitados(evento, fila, yo, par.usuario, par.id);
     else {
       const fin = Date.now() + cfg.esperaAgitar;
@@ -933,7 +953,7 @@ export async function crearApp(o: Opciones = {}) {
         await dormir(50);
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
-      if (!f.con && cfg.kitAgita) {
+      if (!f.con && cfg.kitAgita && !soloEquipo(yo)) {
         const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id) && !conectadosCon(yo).includes(id));
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
@@ -951,6 +971,7 @@ export async function crearApp(o: Opciones = {}) {
     return {};
   }
 
+  const grafo = montarGrafo({ db, personas: fuente.personas, usuario, indiceEquipo });
   const presentaciones = montarPresentaciones({
     db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada, controlado,
     personas: fuente.personas, insertarPropuesta, crearQuedada, aceptarKith, programar,
@@ -1373,6 +1394,8 @@ export async function crearApp(o: Opciones = {}) {
       const evento = !!q(`SELECT 1 FROM eventos e JOIN checkins c ON c.evento = e.id AND c.usuario = ? WHERE e.actual = 1`).get(yo);
       return { puede: quedada || evento, motivo: evento ? "evento" : quedada ? "quedada" : null };
     }],
+
+    ["GET", /^\/api\/grafo$/, ({ yo }) => grafo.ver(yo)],
 
     ["GET", /^\/api\/red$/, ({ yo }) =>
       (q("SELECT * FROM conexiones WHERE a = ? OR b = ? ORDER BY cuando DESC").all(yo, yo) as Fila[]).map((c) => verConexion(c, yo))],
