@@ -22,20 +22,20 @@ struct PropuestaKithCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Kith os propone", systemImage: "sparkles")
-                        .font(.caption.weight(.semibold)).textCase(.uppercase)
+                        .font(.kith(.caption, .semibold)).textCase(.uppercase)
                         .foregroundStyle(Theme.accent)
                     Text(cuando)
-                        .font(.title.weight(.bold))
+                        .font(.kith(.title, .bold))
                         .contentTransition(.numericText())
                     if let local = quedada.local {
                         HStack(spacing: 6) {
-                            Text("en \(local.nombre)").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                            Text("en \(local.nombre)").font(.kith(.headline)).lineLimit(1).minimumScaleFactor(0.8)
                             if local.patrocinado { SponsoredTag().fixedSize() }
                         }
                         Label("\(local.barrio) · \(max(local.minutosA, local.minutosB)) min para los dos", systemImage: "figure.walk")
-                            .font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                            .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                         if let oferta = local.oferta {
-                            Label(oferta, systemImage: "tag").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                            Label(oferta, systemImage: "tag").font(.kith(.footnote, .semibold)).foregroundStyle(Theme.accent)
                                 .lineLimit(1).minimumScaleFactor(0.8)
                         }
                     }
@@ -44,13 +44,13 @@ struct PropuestaKithCard: View {
 
                 if quedada.yoAcepto == true {
                     Label("Has aceptado. Falta que acepte la otra persona.", systemImage: "hourglass")
-                        .font(.callout).foregroundStyle(Theme.textSecondary)
+                        .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
                     Button("Cambiar sitio u hora", systemImage: "arrow.triangle.2.circlepath", action: onCambiar)
                         .buttonStyle(.kithSecondary)
                 } else {
                     if quedada.otroAcepto == true {
                         Label("La otra persona ya ha aceptado", systemImage: "checkmark.circle.fill")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                            .font(.kith(.footnote, .semibold)).foregroundStyle(Theme.accent)
                     }
                     HStack(spacing: 10) {
                         Button(action: onCambiar) { Text("Cambiar") }

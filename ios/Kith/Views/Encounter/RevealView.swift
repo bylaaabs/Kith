@@ -23,7 +23,7 @@ struct RevealView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("Conexión hecha")
-                .font(.subheadline.weight(.semibold))
+                .font(.kith(.subheadline, .semibold))
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 24)
             ZStack {
@@ -38,19 +38,19 @@ struct RevealView: View {
             .frame(width: Self.tamano, height: Self.tamano)
             VStack(spacing: 4) {
                 Text(conexion.otra.nombre)
-                    .font(.largeTitle.weight(.bold))
+                    .font(.kith(.largeTitle, .bold))
                     .multilineTextAlignment(.center)
                     .aparece(visible, orden: 1, reduceMotion: reduceMotion)
                 if !conexion.otra.puesto.isEmpty {
                     Text(conexion.otra.puesto)
-                        .font(.body)
+                        .font(.kith(.body))
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.center)
                         .aparece(visible, orden: 2, reduceMotion: reduceMotion)
                 }
                 if !conexion.otra.empresa.isEmpty {
                     Text(conexion.otra.empresa)
-                        .font(.body.weight(.semibold))
+                        .font(.kith(.body, .semibold))
                         .multilineTextAlignment(.center)
                         .aparece(visible, orden: 3, reduceMotion: reduceMotion)
                 }
@@ -59,7 +59,7 @@ struct RevealView: View {
             if let pregunta = conexion.pregunta {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Empieza por aquí").sectionLabel()
-                    Text("«\(pregunta)»").font(.title3.weight(.semibold))
+                    Text("«\(pregunta)»").font(.kith(.title3, .semibold))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .kithCard()
@@ -159,7 +159,7 @@ private struct InfoTile: View {
         VStack(spacing: 6) {
             Image(systemName: systemImage).foregroundStyle(Theme.textSecondary)
             Text(text)
-                .font(.caption)
+                .font(.kith(.caption))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
@@ -184,9 +184,9 @@ struct RatingView: View {
             Spacer()
             PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 72)
             Text("¿Os ha servido?")
-                .font(.largeTitle.weight(.bold))
+                .font(.kith(.largeTitle, .bold))
             Text("Es privado: \(conexion.otra.nombre.split(separator: " ").first.map(String.init) ?? "la otra persona") no lo verá. Sirve para afinar tus próximas propuestas.")
-                .font(.callout)
+                .font(.kith(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
             HStack(spacing: 12) {

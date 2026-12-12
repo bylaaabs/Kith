@@ -49,10 +49,10 @@ struct MeetupDetailView: View {
         if q.estado == .propuesta, q.propuestaPorKith, !cambiando {
             VStack(alignment: .leading, spacing: 10) {
                 PasosQuedada(actual: .sitio)
-                Text("Ya tenéis plan").font(.largeTitle.weight(.bold)).padding(.top, 6)
+                Text("Ya tenéis plan").font(.kith(.largeTitle, .bold)).padding(.top, 6)
                 HStack(spacing: 8) {
                     BlindArt(semilla: q.propuestaId).frame(width: 24, height: 24).clipShape(.circle)
-                    Text("Con \(q.otro.rol)").font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    Text("Con \(q.otro.rol)").font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 }
             }
             PropuestaKithCard(
@@ -60,7 +60,7 @@ struct MeetupDetailView: View {
                 onAceptar: { Task { await act { try await $0.confirmar(quedada: q.id) } } },
                 onCambiar: { withAnimation(.snappy) { cambiando = true } })
             Text("Elegido con vuestra disponibilidad y a mitad de camino. Si aceptáis los dos, queda confirmada.")
-                .font(.footnote).foregroundStyle(Theme.textSecondary)
+                .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
         } else {
             picker(q)
         }
@@ -72,14 +72,14 @@ struct MeetupDetailView: View {
             PasosQuedada(actual: .sitio)
             if q.propuestaPorKith, cambiando {
                 Button("Volver a la propuesta de Kith", systemImage: "chevron.left") { withAnimation(.snappy) { cambiando = false } }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.kith(.subheadline, .semibold))
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: Theme.minTouch)
             }
-            Text("¿Dónde os veis?").font(.largeTitle.weight(.bold)).padding(.top, 6)
+            Text("¿Dónde os veis?").font(.kith(.largeTitle, .bold)).padding(.top, 6)
             HStack(spacing: 8) {
                 BlindArt(semilla: q.propuestaId).frame(width: 24, height: 24).clipShape(.circle)
-                Text("Con \(q.otro.rol)").font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text("Con \(q.otro.rol)").font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
             }
         }
 
@@ -87,25 +87,25 @@ struct MeetupDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Te propone").sectionLabel()
                 LocalCard(local: local, selected: true)
-                Label(Formato.cuando(q.hora) ?? Formato.hora(q.hora), systemImage: "clock").font(.headline)
+                Label(Formato.cuando(q.hora) ?? Formato.hora(q.hora), systemImage: "clock").font(.kith(.headline))
                 Button("Confirmar") { Task { await act { try await $0.confirmar(quedada: q.id) } } }
                     .buttonStyle(.kithPrimary)
                     .disabled(busy)
-                Text("O propón otra cosa:").font(.footnote).foregroundStyle(Theme.textSecondary)
+                Text("O propón otra cosa:").font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
             }
         } else if q.estado == .propuesta, q.propuestaPorMi == true {
             Label("Has propuesto \(q.local?.nombre ?? "un sitio") · \(Formato.cuando(q.hora) ?? Formato.hora(q.hora)). Esperando a que confirme.", systemImage: "hourglass")
-                .font(.callout).foregroundStyle(Theme.textSecondary)
+                .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
         }
 
-        Text("Sitio · a mitad de camino").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
+        Text("Sitio · a mitad de camino").font(.kith(.caption, .semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
         VStack(spacing: 12) {
             ForEach(q.locales) { local in
                 Button { withAnimation(.snappy) { localId = local.id } } label: { LocalCard(local: local, selected: localId == local.id) }
                     .buttonStyle(.plain)
             }
         }
-        Text("Hora").font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
+        Text("Hora").font(.kith(.caption, .semibold)).textCase(.uppercase).foregroundStyle(Theme.textSecondary)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(Self.horas(), id: \.iso) { h in
                 Button { withAnimation(.snappy) { hora = h.iso } } label: { HoraChip(iso: h.iso, selected: hora == h.iso) }
@@ -135,7 +135,7 @@ struct MeetupDetailView: View {
         QuedadaHero(quedada: q, mostrarPregunta: true, onAbrir: {}, onLlegado: { llegar(q) }, ocupado: busy)
         if Formato.esHoy(q.hora) {
             Text("Cuando estés en el sitio, pulsa «He llegado». Os guiaremos el uno al otro con una flecha.")
-                .font(.footnote).foregroundStyle(Theme.textSecondary)
+                .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
         } else {
             Button { llegar(q) } label: { Label("Ya estoy allí: he llegado", systemImage: "mappin.and.ellipse") }
                 .buttonStyle(.kithSecondary)
@@ -161,8 +161,8 @@ struct MeetupDetailView: View {
     @ViewBuilder
     private func connected(_ q: Quedada) -> some View {
         PasosQuedada(actual: .conectados)
-        Text("Ya os conocéis").font(.largeTitle.weight(.bold))
-        Text("La encontrarás en Mi red.").font(.callout).foregroundStyle(Theme.textSecondary)
+        Text("Ya os conocéis").font(.kith(.largeTitle, .bold))
+        Text("La encontrarás en Mi red.").font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
         Button("Ir a Mi red") { app.selectedTab = .red }
             .buttonStyle(.kithSecondary)
     }
@@ -215,20 +215,20 @@ struct LocalCard: View {
                 .clipShape(.rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(local.nombre).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(local.nombre).font(.kith(.headline)).lineLimit(1).minimumScaleFactor(0.8)
                     if local.patrocinado { SponsoredTag().fixedSize() }
                 }
-                Text(local.barrio).font(.subheadline).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text(local.barrio).font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 Label("\(max(local.minutosA, local.minutosB)) min para los dos", systemImage: "figure.walk")
-                    .font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 if let oferta = local.oferta {
-                    Label(oferta, systemImage: "tag").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Label(oferta, systemImage: "tag").font(.kith(.footnote, .semibold)).foregroundStyle(Theme.accent)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             Spacer(minLength: 0)
             Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                .font(.title2)
+                .font(.kith(.title2))
                 .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
         }
         .padding(10)
@@ -252,9 +252,9 @@ struct HoraChip: View {
         let dia = cal.isDateInToday(fecha) ? "Hoy" : cal.isDateInTomorrow(fecha) ? "Mañana"
             : fecha.formatted(.dateTime.weekday(.abbreviated).day().locale(es))
         VStack(spacing: 2) {
-            Text(dia).font(.caption.weight(.semibold)).textCase(.uppercase)
+            Text(dia).font(.kith(.caption, .semibold)).textCase(.uppercase)
                 .foregroundStyle(selected ? Theme.onAccent.opacity(0.8) : Theme.textSecondary)
-            Text(fecha.formatted(.dateTime.hour().minute().locale(es))).font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit()
+            Text(fecha.formatted(.dateTime.hour().minute().locale(es))).font(.kithDato(20, .semibold)).monospacedDigit()
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, minHeight: 60)

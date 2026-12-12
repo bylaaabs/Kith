@@ -50,10 +50,10 @@ struct EncajeRing: View {
             arco(valor: Double(paraElOtro) / 100, color: Theme.accentAlt, inset: grosor * 1.6, grosor: grosor)
             VStack(spacing: -2) {
                 Text("\(mutuo)")
-                    .font(.system(size: size * 0.3, weight: .bold, design: .rounded))
+                    .font(.kithDato(size * 0.26, .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text("%").font(.caption2.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+                Text("%").font(.kith(.caption2, .semibold)).foregroundStyle(Theme.textSecondary)
             }
         }
         .frame(width: size, height: size)
@@ -87,7 +87,7 @@ struct AporteChip: View {
         } icon: {
             Image(systemName: Self.icono(texto)).foregroundStyle(color)
         }
-        .font(.footnote.weight(.semibold))
+        .font(.kith(.footnote, .semibold))
         .padding(.horizontal, 11)
         .frame(minHeight: 32)
         .background(color.opacity(0.14), in: .capsule)
@@ -148,12 +148,12 @@ struct EventHeroCard: View {
             HStack(spacing: 8) {
                 LiveDot()
                 Text(evento.nombre)
-                    .font(.headline)
+                    .font(.kith(.headline))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 Label("\(evento.asistentes) aquí", systemImage: "person.2.fill")
-                    .font(.caption.weight(.semibold))
+                    .font(.kith(.caption, .semibold))
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 10).padding(.vertical, 5)
@@ -161,7 +161,7 @@ struct EventHeroCard: View {
             }
             Button(action: onEntrar) {
                 Label("Agita para descubrir", systemImage: "iphone.radiowaves.left.and.right")
-                    .font(.headline)
+                    .font(.kith(.headline))
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .foregroundStyle(Theme.onAccent)
                     .background(.white, in: .capsule)
@@ -189,7 +189,7 @@ struct EventChip: View {
             Text(evento.nombre).lineLimit(1)
             if let distancia { Text("· \(Formato.distancia(km: distancia / 1000) ?? "")").foregroundStyle(Theme.textSecondary) }
         }
-        .font(.footnote.weight(.medium))
+        .font(.kith(.footnote, .medium))
         .padding(.horizontal, 12)
         .frame(minHeight: 32)
         .background(Theme.surface, in: .capsule)

@@ -64,7 +64,7 @@ struct EncounterFlowView: View {
             if !isFinal {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.headline)
+                        .font(.kith(.headline))
                         .frame(width: Theme.minTouch, height: Theme.minTouch)
                         .background(Theme.surface, in: .circle)
                 }
@@ -223,33 +223,33 @@ private struct FindView: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(header)
-                .font(.caption.weight(.semibold))
+                .font(.kith(.caption, .semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.accent)
                 .multilineTextAlignment(.center)
             Text(quedada?.otro.rol ?? "Buscando")
-                .font(.title3.weight(.semibold))
+                .font(.kith(.title3, .semibold))
                 .multilineTextAlignment(.center)
             Spacer()
             ArrowRadar(angle: encounter.angle, latido: latido, fuerza: fuerza)
                 .frame(width: 260, height: 260)
             Spacer()
             Text(distanceText)
-                .font(.system(size: 76, weight: .bold, design: .rounded))
+                .font(.kithDato(52, .medium))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(.smooth, value: distanceText)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
             Text(detail)
-                .font(.body)
+                .font(.kith(.body))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
             Spacer()
             Button("Ya nos vemos", action: onClose)
                 .buttonStyle(.kithSecondary)
             Text("Cuando estéis cara a cara, acercad los iPhone")
-                .font(.footnote)
+                .font(.kith(.footnote))
                 .foregroundStyle(Theme.textSecondary)
         }
         .padding(.horizontal, Theme.margin)
@@ -380,7 +380,7 @@ private struct FaceToFaceView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("Estáis cara a cara")
-                .font(.largeTitle.weight(.bold))
+                .font(.kith(.largeTitle, .bold))
                 .multilineTextAlignment(.center)
                 .padding(.top, 56)
             Spacer()
@@ -401,7 +401,7 @@ private struct FaceToFaceView: View {
             Spacer()
             peerStatus
             if let status {
-                Text(status).font(.footnote).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
+                Text(status).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
             }
             if hasQuedada || encounter.link.isConnected || encounter.simulated {
                 Button {
@@ -413,7 +413,7 @@ private struct FaceToFaceView: View {
                 .disabled(tapping)
             }
             Text("Acercad la parte de arriba de los dos iPhone. Como AirDrop: al tocaros, os veréis las caras. Si no salta solo, basta con que uno pulse «Estamos juntos».")
-                .font(.footnote)
+                .font(.kith(.footnote))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
         }
@@ -431,7 +431,7 @@ private struct FaceToFaceView: View {
             Pill(text: "Demo: pulsa «Estamos juntos»", systemImage: "theatermasks")
         } else {
             Label("Buscando el otro iPhone…", systemImage: "antenna.radiowaves.left.and.right")
-                .font(.footnote).foregroundStyle(Theme.textSecondary)
+                .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
         }
     }
 }

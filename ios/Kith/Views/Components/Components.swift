@@ -43,10 +43,10 @@ struct PersonAvatar: View {
 
     private var initialsView: some View {
         Text(initials)
-            .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
+            .font(.kithDisplay(size * 0.38, .bold))
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.accent.gradient)
+            .background(Theme.accent)
     }
 }
 
@@ -56,11 +56,11 @@ struct Chip: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline.weight(.medium))
+            .font(.kith(.subheadline, .medium))
             .padding(.horizontal, 16)
             .frame(minHeight: Theme.minTouch)
-            .foregroundStyle(selected ? Color.black : Theme.textPrimary)
-            .background(selected ? Color.white : Theme.surface, in: .capsule)
+            .foregroundStyle(selected ? Theme.noche : Theme.textPrimary)
+            .background(selected ? Theme.cielo : Theme.surface, in: .capsule)
             .overlay(Capsule().strokeBorder(selected ? .clear : Theme.line))
     }
 }
@@ -75,18 +75,18 @@ struct Pill: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(Theme.accent)
+        .font(.kith(.footnote, .medium))
+        .foregroundStyle(Theme.cielo)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Theme.accent.opacity(0.14), in: .capsule)
+        .background(Theme.azul.opacity(0.2), in: .capsule)
     }
 }
 
 struct SponsoredTag: View {
     var body: some View {
         Text("Patrocinado")
-            .font(.caption2.weight(.semibold))
+            .font(.kith(.caption2, .semibold))
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -106,15 +106,20 @@ struct EmptyStateView: View {
     }
 }
 
+/// Lockup de marca: "Kith" con "by Nova" pequeño.
 struct KithWordmark: View {
+    var tinta: Color = Theme.textPrimary
+
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "circle.circle")
-                .foregroundStyle(Theme.accent)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(Theme.appName)
-                .font(.title3.weight(.bold))
+                .font(.kithDisplay(26, .heavy, relativeTo: .title2))
+            Text("by Nova")
+                .font(.kithTexto(12, .medium, relativeTo: .caption))
+                .opacity(0.75)
         }
+        .foregroundStyle(tinta)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Kith")
+        .accessibilityLabel("Kith by Nova")
     }
 }

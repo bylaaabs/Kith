@@ -1,30 +1,77 @@
 import SwiftUI
 
-/// Único sitio con la marca. Para rebrandear (o para que Nova lo adopte) se cambia este archivo.
+/// Único sitio con la marca (azul Nova, ronda 3: `brand/kith/tokens.css`). Para rebrandear se cambia este archivo.
+/// Sobre azul la tinta es noche (5,62:1); blanco sobre azul no pasa (3,16:1). Sobre noche: blanco, cielo o bruma.
 enum Theme {
-    static let appName = "kith"
+    static let appName = "Kith"
 
-    static let background = Color(hex: 0x000000)
-    static let surface = Color(hex: 0x1C1C1E)
-    static let surface2 = Color(hex: 0x2C2C2E)
-    static let line = Color(hex: 0x38383A)
-    static let accent = Color(hex: 0x0EB0A4)
-    static let onAccent = Color(hex: 0x02221F)
+    // MARK: Paleta de marca
+    static let azul = Color(hex: 0x1193FF)
+    static let azul700 = Color(hex: 0x066ABD)
+    static let noche = Color(hex: 0x03192E)
+    static let cielo = Color(hex: 0xAAD8FF)
+    static let hielo = Color(hex: 0xE4F0FB)
+    static let niebla = Color(hex: 0xF6F8FB)
+    static let pizarra = Color(hex: 0x4A5F75)
+    static let bruma = Color(hex: 0xB4C6D9)
+    /// Borde de campos sobre blanco (3,37:1).
+    static let lineaFuerte = Color(hex: 0x7A8EA3)
+
+    // MARK: Roles de la app (fondo noche)
+    static let background = noche
+    /// Superficies sobre noche: dos pasos hacia el azul oscuro de Nova (blue-900).
+    static let surface = Color(hex: 0x0A2A47)
+    static let surface2 = Color(hex: 0x123C60)
+    static let line = Color(hex: 0x1F4D78)
+    static let accent = azul
+    static let onAccent = noche
     /// Segundo lado del encaje ("lo que gana la otra persona").
-    static let accentAlt = Color(hex: 0xFF8A5B)
-    static let accentDeep = Color(hex: 0x0B5E8C)
-    /// Colores de los avatares a ciegas (derivados del acento).
-    static let blindPalette: [Color] = [
-        accent, Color(hex: 0x2E6BFF), Color(hex: 0x7A5CFF), accentAlt, Color(hex: 0xF5C451), Color(hex: 0x3DDC97), accentDeep,
-    ]
+    static let accentAlt = cielo
+    static let accentDeep = azul700
+    /// Colores de los avatares a ciegas (todos de la paleta).
+    static let blindPalette: [Color] = [azul, cielo, azul700, bruma, hielo, Color(hex: 0x003B6C)]
     static let textPrimary = Color.white
-    static let textSecondary = Color(white: 0.62)
+    static let textSecondary = bruma
 
     static let margin: CGFloat = 20
     static let buttonHeight: CGFloat = 50
     static let minTouch: CGFloat = 44
     static let cornerRadius: CGFloat = 16
     static let cardRadius: CGFloat = 20
+}
+
+// MARK: - Tipografía
+
+extension Font {
+    /// Gabarito (titulares, 700/800).
+    static func kithDisplay(_ size: CGFloat, _ weight: Font.Weight = .heavy, relativeTo: Font.TextStyle = .title) -> Font {
+        .custom("Gabarito", size: size, relativeTo: relativeTo).weight(weight)
+    }
+    /// Onest (texto y interfaz, 400-600).
+    static func kithTexto(_ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo: Font.TextStyle = .body) -> Font {
+        .custom("Onest", size: size, relativeTo: relativeTo).weight(weight)
+    }
+    /// Martian Mono (cifras y datos).
+    static func kithDato(_ size: CGFloat, _ weight: Font.Weight = .medium, relativeTo: Font.TextStyle = .body) -> Font {
+        .custom("Martian Mono", size: size, relativeTo: relativeTo).weight(weight)
+    }
+
+    /// Los estilos de sistema, en la tipografía de la marca: títulos en Gabarito, el resto en Onest.
+    static func kith(_ estilo: Font.TextStyle, _ peso: Font.Weight? = nil) -> Font {
+        switch estilo {
+        case .largeTitle: .kithDisplay(34, peso ?? .heavy, relativeTo: estilo)
+        case .title: .kithDisplay(28, peso ?? .heavy, relativeTo: estilo)
+        case .title2: .kithDisplay(22, peso ?? .bold, relativeTo: estilo)
+        case .title3: .kithDisplay(20, peso ?? .bold, relativeTo: estilo)
+        case .headline: .kithTexto(17, peso ?? .semibold, relativeTo: estilo)
+        case .callout: .kithTexto(16, peso ?? .regular, relativeTo: estilo)
+        case .subheadline: .kithTexto(15, peso ?? .regular, relativeTo: estilo)
+        case .footnote: .kithTexto(13, peso ?? .regular, relativeTo: estilo)
+        case .caption: .kithTexto(12, peso ?? .regular, relativeTo: estilo)
+        case .caption2: .kithTexto(11, peso ?? .regular, relativeTo: estilo)
+        default: .kithTexto(17, peso ?? .regular, relativeTo: .body)
+        }
+    }
 }
 
 extension Color {
@@ -40,14 +87,16 @@ extension Color {
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
+    /// Sobre fondos azules o claros el botón es noche con texto blanco; sobre noche, azul con texto noche.
+    var sobreClaro = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-            .foregroundStyle(Theme.onAccent)
-            .background(Theme.accent.opacity(isEnabled ? 1 : 0.4), in: .capsule)
+            .foregroundStyle(sobreClaro ? Color.white : Theme.onAccent)
+            .background((sobreClaro ? Theme.noche : Theme.accent).opacity(isEnabled ? 1 : 0.35), in: .capsule)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(.capsule)
     }
@@ -56,7 +105,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.textPrimary)
             .background(Theme.surface2, in: .capsule)
@@ -68,6 +117,8 @@ struct SecondaryButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var kithPrimary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    /// Botón principal sobre azul o fondo claro: noche con texto blanco.
+    static var kithPrimarySobreClaro: PrimaryButtonStyle { PrimaryButtonStyle(sobreClaro: true) }
 }
 
 extension ButtonStyle where Self == SecondaryButtonStyle {
@@ -94,8 +145,8 @@ extension View {
     }
 
     func sectionLabel() -> some View {
-        font(.caption.weight(.semibold))
+        font(.kith(.caption, .semibold))
             .textCase(.uppercase)
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.cielo)
     }
 }

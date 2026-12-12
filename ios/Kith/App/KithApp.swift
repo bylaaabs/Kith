@@ -69,7 +69,7 @@ struct AvisoSinServidor: View {
         if app.sinServidor {
             VStack(spacing: 8) {
                 Label("No hay conexión con el servidor", systemImage: "wifi.exclamationmark")
-                    .font(.footnote.weight(.semibold))
+                    .font(.kith(.footnote, .semibold))
                 HStack(spacing: 16) {
                     Button(probando ? "Probando…" : "Reintentar") {
                         Task { probando = true; await app.reprobarServidor(recargar: true, forzar: true); probando = false }
@@ -77,7 +77,7 @@ struct AvisoSinServidor: View {
                     .disabled(probando)
                     Button("Servidor") { ajustes = true }
                 }
-                .font(.footnote.weight(.bold))
+                .font(.kith(.footnote, .bold))
             }
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)

@@ -16,7 +16,7 @@ struct NetworkView: View {
                         meeting = true
                     } label: {
                         Label("He conocido a alguien", systemImage: "iphone.radiowaves.left.and.right")
-                            .font(.headline)
+                            .font(.kith(.headline))
                             .frame(minHeight: Theme.minTouch)
                     }
                     .listRowBackground(Theme.surface)
@@ -69,16 +69,16 @@ private struct ConnectionRow: View {
         HStack(spacing: 12) {
             PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl)
             VStack(alignment: .leading, spacing: 2) {
-                Text(conexion.otra.nombre).font(.headline)
+                Text(conexion.otra.nombre).font(.kith(.headline))
                 Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(Theme.textSecondary)
+                    .font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary)
                 Label("\(conexion.donde) · \(Formato.dia(conexion.cuando))", systemImage: origenIcon)
-                    .font(.caption).foregroundStyle(Theme.textSecondary)
+                    .font(.kith(.caption)).foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 0)
             if conexion.servido == nil {
                 Button("Valorar", action: onRate)
-                    .font(.footnote.weight(.semibold))
+                    .font(.kith(.footnote, .semibold))
                     .buttonStyle(.bordered)
                     .frame(minHeight: Theme.minTouch)
             } else if conexion.servido == true {

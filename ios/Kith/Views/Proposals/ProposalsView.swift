@@ -75,11 +75,11 @@ struct ProposalsView: View {
     private var cabecera: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Esta semana")
-                .font(.largeTitle.weight(.bold))
+                .font(.kith(.largeTitle, .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Label(Tirada.textoCuentaAtras(), systemImage: "clock")
-                .font(.subheadline)
+                .font(.kith(.subheadline))
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
         }
@@ -112,7 +112,7 @@ struct ProposalsView: View {
             HStack(spacing: 10) {
                 PageIndicator(actual: actual, total: baraja.count)
                 Text("\(actual + 1) de \(baraja.count)")
-                    .font(.footnote.weight(.medium)).monospacedDigit()
+                    .font(.kith(.footnote, .medium)).monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             }
             .frame(maxWidth: .infinity)
@@ -159,12 +159,12 @@ struct ProposalsView: View {
             }
             .accessibilityHidden(true)
             Text(huboMatch || tieneMatch ? "Ya está. Nos vemos en la quedada." : "Ya está por esta semana.")
-                .font(.title2.weight(.bold))
+                .font(.kith(.title2, .bold))
                 .multilineTextAlignment(.center)
             Text(semana?.nadieEncaja == true && !(huboMatch || tieneMatch)
                  ? "Prefiero no proponerte a nadie antes que hacerte perder el tiempo. Nuevas el lunes."
                  : "Nuevas el lunes. Mientras, deja el móvil: lo bueno pasa en persona.")
-                .font(.callout)
+                .font(.kith(.callout))
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
             if huboMatch || tieneMatch {
@@ -247,10 +247,10 @@ struct EventBanner: View {
         HStack(spacing: 10) {
             Circle().fill(Theme.accent).frame(width: 8, height: 8)
             Text("\(evento.lugar) · \(evento.nombre) · \(evento.asistentes) aquí")
-                .font(.footnote.weight(.medium))
+                .font(.kith(.footnote, .medium))
                 .lineLimit(2)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.textSecondary)
+            Image(systemName: "chevron.right").font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
         }
         .padding(.horizontal, 14)
         .frame(minHeight: Theme.minTouch)

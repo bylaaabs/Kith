@@ -15,7 +15,7 @@ struct ImportedProfileView: View {
             OnboardingProgress(step: 1)
                 .entradaSuave(aparecido, orden: 0)
             Text("Tu perfil")
-                .font(.largeTitle.weight(.bold))
+                .font(.kith(.largeTitle, .bold))
                 .entradaSuave(aparecido, orden: 1)
             if let u = app.usuario {
                 ProfileCard(usuario: u, revelados: bloques)
@@ -23,7 +23,7 @@ struct ImportedProfileView: View {
                 Text(u.novaImportado
                      ? "Lo hemos importado de Nova para que tu agente te conozca sin formularios. Nadie lo ve hasta que os juntéis en persona."
                      : "No hemos encontrado tu perfil en Nova. Tu agente te preguntará lo necesario.")
-                    .font(.callout)
+                    .font(.kith(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .entradaSuave(aparecido, orden: 3)
             } else {
@@ -113,9 +113,9 @@ struct ProfileCard: View {
             HStack(spacing: 12) {
                 PersonAvatar(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(usuario.nombre).font(.headline)
+                    Text(usuario.nombre).font(.kith(.headline))
                     Text([usuario.puesto, usuario.empresa, usuario.ciudad].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.subheadline)
+                        .font(.kith(.subheadline))
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer(minLength: 0)
@@ -129,21 +129,21 @@ struct ProfileCard: View {
             if !usuario.busca.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Busca").sectionLabel()
-                    Text(usuario.busca.joined(separator: " · ")).font(.callout)
+                    Text(usuario.busca.joined(separator: " · ")).font(.kith(.callout))
                 }
                 .modifier(bloque(iBusca))
             }
             if !usuario.ofrece.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Ofrece").sectionLabel()
-                    Text(usuario.ofrece.joined(separator: " · ")).font(.callout)
+                    Text(usuario.ofrece.joined(separator: " · ")).font(.kith(.callout))
                 }
                 .modifier(bloque(iOfrece))
             }
             if let regla = usuario.regla, !regla.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Cómo escribirte").sectionLabel()
-                    Text(regla).font(.callout)
+                    Text(regla).font(.kith(.callout))
                 }
                 .modifier(bloque(iRegla))
             }

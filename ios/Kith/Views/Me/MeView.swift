@@ -36,7 +36,7 @@ struct MeView: View {
                     .disabled(preparacion.preparando)
                     ForEach(preparacion.pasos) { paso in
                         LabeledContent(paso.nombre) {
-                            Text(paso.estado).font(.footnote).multilineTextAlignment(.trailing)
+                            Text(paso.estado).font(.kith(.footnote)).multilineTextAlignment(.trailing)
                         }
                     }
                 } footer: {
@@ -81,10 +81,10 @@ struct ServidorSection: View {
                     serverDraft = AppModel.defaultServerURL
                     guardarServidor()
                 }
-                .font(.footnote)
+                .font(.kith(.footnote))
             }
             if let serverStatus {
-                Text(serverStatus).font(.footnote).foregroundStyle(Theme.textSecondary)
+                Text(serverStatus).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
             }
         } header: {
             Text("Servidor")
@@ -130,9 +130,9 @@ struct WeeklyReviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("¿Sigue valiendo lo que buscas?").font(.title2.weight(.bold)).padding(.top, 24)
+            Text("¿Sigue valiendo lo que buscas?").font(.kith(.title2, .bold)).padding(.top, 24)
             if let busca = app.usuario?.busca.first {
-                Text("Ahora mismo: «\(busca)»").font(.callout).foregroundStyle(Theme.textSecondary)
+                Text("Ahora mismo: «\(busca)»").font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
             }
             TextField("Cuéntaselo a tu agente", text: $text, axis: .vertical)
                 .lineLimit(3...6)
@@ -204,7 +204,7 @@ struct DemoPairSection: View {
             Button("Emparejarnos con match") { Task { await pair() } }
                 .disabled(otherId.trimmingCharacters(in: .whitespaces).isEmpty || app.usuario == nil)
             if let result {
-                Text(result).font(.footnote).foregroundStyle(Theme.textSecondary)
+                Text(result).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
             }
         } header: {
             Text("Demo")
