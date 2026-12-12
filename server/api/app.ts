@@ -746,14 +746,15 @@ export async function crearApp(o: Opciones = {}) {
       // En modo real hace falta el sí de los dos: se crea una propuesta que tú ya aceptas y la otra persona decide.
       // Cuenta en las 3 semanales de cada uno; match: true solo con DEMO=1 o ATAJOS_DEMO=1.
       const real = !cfg.atajosDemo, otro = yo === a ? b! : a!;
-      // Idempotente: si ya hay quedada viva o propuesta sin cerrar entre los dos, se devuelve esa.
-      const viva = q(`SELECT id, propuesta_id FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
+      // Con DEMO=1 o ATAJOS_DEMO=1 es idempotente: si ya hay quedada viva o propuesta sin cerrar entre los dos,
+      // se devuelve esa (doble toque). En modo real manda la regla de QA: repetirla da 409.
+      const viva = real ? undefined : q(`SELECT id, propuesta_id FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
                       ORDER BY creada DESC LIMIT 1`).get(a, b, b, a) as Fila | undefined;
       if (viva) return { propuesta_id: viva.propuesta_id, quedada_id: viva.id };
-      const pendiente = q(`SELECT * FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL AND quedada_id IS NULL
+      const pendiente = real ? undefined : q(`SELECT * FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL AND quedada_id IS NULL
                            AND COALESCE(resp_a, 1) = 1 AND COALESCE(resp_b, 1) = 1 ORDER BY creada DESC LIMIT 1`).get(a, b, b, a, semanaISO(ahora())) as Fila | undefined;
       if (pendiente) {
-        if (real || !body.match) return { propuesta_id: pendiente.id };
+        if (!body.match) return { propuesta_id: pendiente.id };
         q("UPDATE propuestas SET resp_a = 1, resp_b = 1 WHERE id = ?").run(pendiente.id);
         return { propuesta_id: pendiente.id, quedada_id: crearQuedada(q("SELECT * FROM propuestas WHERE id = ?").get(pendiente.id) as Fila) };
       }

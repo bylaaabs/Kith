@@ -454,10 +454,14 @@ export async function turnoEntrevista(historial: Turno[], nova?: PerfilTexto | R
 
 // --- Repaso semanal ---------------------------------------------------------------------------
 // "¿Sigue valiendo lo que buscas?": Claude decide si confirma, añade o sustituye. Sin Claude, el guion de repaso.ts.
-const SalidaRepaso = z.object({
-  accion: z.enum(["sigue", "anade", "sustituye"]),
-  nuevos: z.array(z.string()),
-});
+// zod solo se carga si se llama a Claude (como en la entrevista).
+async function salidaRepaso() {
+  const { z } = await sdk();
+  return z.object({
+    accion: z.enum(["sigue", "anade", "sustituye"]),
+    nuevos: z.array(z.string()),
+  });
+}
 const SISTEMA_REPASO = `Eres el agente de Kith en el repaso semanal. Has preguntado a la persona "¿Sigue valiendo lo que buscas?" y te contesta (a menudo dictado por voz, con muletillas).
 Decide qué hacer con su lista de lo que busca:
 - "sigue": confirma lo que ya busca ("sí", "todo igual", "sigue valiendo") o no dice nada concreto. nuevos vacío.
@@ -468,7 +472,8 @@ En nuevos: frases cortas (máximo 12 palabras) con las palabras de la persona, s
 export async function interpretarRepaso(texto: string, actual: string[]): Promise<ResultadoRepaso | null> {
   if (esAfirmacion(texto) || !hayClaude()) return repasoGuion(texto, actual);
   try {
-    const r = await conPresupuesto("repaso", () => clienteClaude().messages.parse({
+    const [cliente, { zodOutputFormat }, SalidaRepaso] = await Promise.all([clienteClaude(), sdk(), salidaRepaso()]);
+    const r = await conPresupuesto("repaso", () => cliente.messages.parse({
       model: MODELO_TEXTO,
       max_tokens: 1000,
       ...(MODELO_TEXTO.includes("haiku") ? { thinking: { type: "disabled" as const } } : {}),
