@@ -83,3 +83,12 @@ En el simulador, «Estoy en el evento» (Yo › Demo) viene activado: simula est
 ## TestFlight
 
 `ios/scripts/testflight.sh` (o `--export` para sacar el `.ipa`). Antes hace falta: el certificado Apple Distribution en el llavero, la app `com.laaabs.kith` en App Store Connect y el perfil App Store `kith appstore`. El script dice qué falta si no lo encuentra.
+
+Con la cuenta de Antonio (equipo `59C2VPGX5S`, app `com.antonioriveroto.kith`), crea `ios/Config/Signing.local.xcconfig` con:
+
+```
+DEVELOPMENT_TEAM = 59C2VPGX5S
+KITH_BUNDLE_ID = com.antonioriveroto.kith
+```
+
+Sin el perfil `kith appstore` de ese equipo, el script firma en automático con la cuenta de Xcode (`-allowProvisioningUpdates`); basta con tenerla en Xcode › Settings › Accounts. El número de build es el número de commits de HEAD y la versión sale de `MARKETING_VERSION` en `project.yml`.
