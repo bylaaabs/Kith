@@ -48,21 +48,36 @@ struct PersonAvatar: View {
     }
 }
 
+/// El chip único sobre el azul. No tiene acción: la vibración (`Haptics.elegir`) va en quien lo usa.
 struct Chip: View {
     let text: String
     var selected = false
+    @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
-        Text(text)
-            .font(.kith(.subheadline, .medium))
-            .padding(.horizontal, 16)
-            .frame(minHeight: Theme.minTouch)
-            .foregroundStyle(selected ? Theme.noche : Theme.textPrimary)
-            .background(selected ? Theme.cielo : Theme.surface, in: .capsule)
-            .overlay(Capsule().strokeBorder(selected ? .clear : Theme.line))
+        HStack(spacing: 6) {
+            if selected {
+                Image(systemName: "checkmark")
+                    .font(.kith(.footnote, .bold))
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            Text(text)
+        }
+        .font(.kith(.subheadline, .semibold))
+        .padding(.horizontal, 16)
+        .frame(minHeight: Theme.minTouch)
+        .foregroundStyle(selected ? Theme.azul700 : Theme.sobreAzul)
+        .background(selected ? Color.white : Theme.cristalSobreAzul, in: .capsule)
+        .overlay {
+            if !selected { Capsule().strokeBorder(Theme.lineaSobreAzul, lineWidth: 1) }
+        }
+        .animation(.kith(Theme.Movimiento.pulsar, reducir: reducir), value: selected)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
+/// Etiqueta pequeña sobre azul: negrita blanca sobre un velo noche (el blanco normal sobre azul no pasa).
 struct Pill: View {
     let text: String
     var systemImage: String?
@@ -73,29 +88,58 @@ struct Pill: View {
         } icon: {
             if let systemImage { Image(systemName: systemImage) }
         }
-        .font(.kith(.footnote, .medium))
-        .foregroundStyle(Theme.cielo)
+        .font(.kith(.footnote, .bold))
+        .foregroundStyle(Theme.sobreAzul)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Theme.azul.opacity(0.2), in: .capsule)
+        .background(Theme.veloNoche, in: .capsule)
     }
 }
 
 /// Lockup de marca: el logo de Kith (vector del kit, #57), todo en una tinta. Sin "by Nova": Kith es un SaaS propio.
+/// El wordmark ya lleva la gota: una sola forma, una sola tinta (nunca una i de otro color).
 struct KithWordmark: View {
     var tinta: Color = Theme.textPrimary
     var alto: CGFloat = 30
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            ZStack {
-                KithArtwork(mark: .wordmark).fill(tinta)
-                KithArtwork(mark: .drop).fill(tinta)
-            }
+        KithArtwork(mark: .wordmark).fill(tinta)
             .frame(width: alto * 976 / 383, height: alto)
+            .accessibilityElement()
+            .accessibilityLabel("Kith")
+    }
+}
+
+/// Estado vacío o de cierre sobre azul: icono, titular blanco y una línea con plan concreto.
+/// Ej.: "Esta semana, hecho." / "Tu próxima carta llega el lunes a las 9:00."
+struct EstadoKith: View {
+    let titulo: String
+    let linea: String
+    /// Símbolo SF opcional; sin él se pinta el símbolo de Kith.
+    var simbolo: String? = nil
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Group {
+                if let simbolo {
+                    Image(systemName: simbolo).font(.system(size: 28, weight: .semibold))
+                } else {
+                    KithArtwork(mark: .symbol).fill(Theme.sobreAzul).frame(width: 28, height: 28)
+                }
+            }
+            .foregroundStyle(Theme.sobreAzul)
+            .padding(.bottom, 4)
+            Text(titulo)
+                .font(.kithDisplay(24, .heavy, relativeTo: .title2))
+                .foregroundStyle(Theme.sobreAzul)
+            Text(linea)
+                .font(.kithTexto(17, .semibold))
+                .foregroundStyle(Theme.sobreAzulSuave)
         }
-        .foregroundStyle(tinta)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(Theme.margin)
+        .entradaKith()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Kith")
     }
 }

@@ -34,7 +34,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: es
         UILaunchScreen:
-          UIColorName: LaunchBackground
+          UIColorName: LaunchAzul
         UIUserInterfaceStyle: Dark
         UIAppFonts: [Allo-Regular.ttf, Allo-Medium.ttf, Allo-SemiBold.ttf, Allo-Bold.ttf, Allo-ExtraBold.ttf, Allo-Black.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
