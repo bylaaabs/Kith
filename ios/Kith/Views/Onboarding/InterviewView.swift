@@ -18,6 +18,7 @@ struct InterviewView: View {
     @State private var franjas: Set<String> = []
     @State private var guardando = false
     @FocusState private var typing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,7 +33,7 @@ struct InterviewView: View {
                             Burbuja(turno: turno, dictado: dictados.contains(i), conAvatar: siguiente != turno.quien)
                                 .padding(.top, anterior == nil ? 0 : (anterior == turno.quien ? 3 : 14))
                                 .id(i)
-                                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+                                .transition(entradaMensaje(turno.quien))
                         }
                         if voice.isListening {
                             Burbuja(turno: TurnoEntrevista(quien: .yo, texto: voice.transcript.isEmpty ? "Escuchando…" : voice.transcript),
@@ -40,7 +41,7 @@ struct InterviewView: View {
                                 .opacity(0.65)
                                 .padding(.top, 14)
                         }
-                        if thinking { Escribiendo().padding(.top, 14) }
+                        if thinking { Escribiendo().padding(.top, 14).transition(.opacity) }
                         if terminado {
                             DisponibilidadChips(seleccion: $franjas)
                                 .padding(.top, 12)
@@ -61,8 +62,11 @@ struct InterviewView: View {
             }
             barra
         }
-        .animation(.smooth(duration: 0.3), value: historial.count)
+        .animation(reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.45, bounce: 0.15), value: historial.count)
         .animation(.smooth(duration: 0.3), value: terminado)
+        .animation(.smooth(duration: 0.25), value: thinking)
+        .transicionPaso()
+        .modifier(vibraciones)
         .task { await empezar() }
         .onDisappear {
             voice.stopListening()
@@ -95,6 +99,7 @@ struct InterviewView: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .accessibilityLabel(vozActiva ? "Silenciar la voz del agente" : "Activar la voz del agente")
+                .sensoryFeedback(.selection, trigger: vozActiva)
             }
         }
         .padding(.horizontal, Theme.margin)
@@ -109,11 +114,13 @@ struct InterviewView: View {
         if terminado {
             VStack(spacing: 6) {
                 Button {
+                    // Cierre del alta: los dos anillos que se juntan.
+                    PatronAnillos.shared.reproducir()
                     Task { await guardarDisponibilidad() }
                 } label: {
                     if guardando { ProgressView().tint(Theme.onAccent) } else { Text(franjas.isEmpty ? "Elige al menos una franja" : "Listo, ver mis propuestas") }
                 }
-                .buttonStyle(.kithPrimary)
+                .buttonStyle(SoftPressStyle(base: .kithPrimary))
                 .disabled(franjas.isEmpty || guardando)
                 Button("Lo decido luego") { app.paso = .listo }
                     .font(.subheadline)
@@ -134,6 +141,7 @@ struct InterviewView: View {
                         .background(Theme.accent, in: .circle)
                         .contentShape(.circle)
                 }
+                .buttonStyle(.softPlain)
                 .disabled(thinking)
                 .opacity(thinking ? 0.5 : 1)
                 .accessibilityLabel("Responder con la voz")
@@ -221,7 +229,23 @@ struct InterviewView: View {
                 .frame(minWidth: tamano < Theme.minTouch ? tamano : Theme.minTouch, minHeight: tamano)
                 .contentShape(.circle)
         }
+        .buttonStyle(.softPlain)
         .accessibilityLabel(etiqueta)
+    }
+
+    /// Vibraciones de la entrevista (separadas del `body` para que el compilador lo tipe a tiempo).
+    private var vibraciones: VibracionesEntrevista {
+        VibracionesEntrevista(historial: historial, dictados: dictados, terminado: terminado, grabando: voice.isListening)
+    }
+
+    /// Burbuja que sube desde abajo con fade y nace de su esquina. Con "Reducir movimiento", solo fade.
+    private func entradaMensaje(_ quien: TurnoEntrevista.Quien) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let esquina: UnitPoint = quien == .yo ? .bottomTrailing : .bottomLeading
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 14)).combined(with: .scale(scale: 0.96, anchor: esquina)),
+            removal: .opacity
+        )
     }
 
     // MARK: - Lógica
@@ -314,6 +338,29 @@ struct InterviewView: View {
 
 // MARK: - Piezas del chat
 
+private struct VibracionesEntrevista: ViewModifier {
+    let historial: [TurnoEntrevista]
+    let dictados: Set<Int>
+    let terminado: Bool
+    let grabando: Bool
+
+    func body(content: Content) -> some View {
+        content
+            // Mensaje nuevo del agente: tick muy suave. El último (el de la disponibilidad) lo cubre el "éxito".
+            .sensoryFeedback(Haptics.mensajeAgente, trigger: historial.count) { antes, ahora in
+                ahora > antes && historial.last?.quien == .agente && !terminado
+            }
+            // Enviar una respuesta escrita. La dictada ya vibra al parar de grabar.
+            .sensoryFeedback(Haptics.enviar, trigger: historial.count) { antes, ahora in
+                ahora > antes && historial.last?.quien == .yo && !dictados.contains(ahora - 1)
+            }
+            .sensoryFeedback(trigger: grabando) { _, empieza in
+                empieza ? Haptics.grabarEmpieza : Haptics.grabarPara
+            }
+            .sensoryFeedback(.success, trigger: terminado) { _, ahora in ahora }
+    }
+}
+
 private struct AvatarAgente: View {
     var tamano: CGFloat = 28
 
@@ -368,6 +415,7 @@ private struct Burbuja: View {
 /// Tres puntos, como en Mensajes.
 private struct Escribiendo: View {
     @State private var fase = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
@@ -376,7 +424,8 @@ private struct Escribiendo: View {
                 ForEach(0..<3) { i in
                     Circle().fill(Theme.textSecondary).frame(width: 7, height: 7)
                         .opacity(fase ? 1 : 0.35)
-                        .animation(.easeInOut(duration: 0.5).repeatForever().delay(Double(i) * 0.15), value: fase)
+                        .offset(y: fase && !reduceMotion ? -2 : 0)
+                        .animation(.easeInOut(duration: 0.55).repeatForever().delay(Double(i) * 0.15), value: fase)
                 }
             }
             .padding(.horizontal, 14)
