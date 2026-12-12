@@ -1,0 +1,12 @@
+# HTTPS directo en laaabs-2, sin Cloudflare (el túnel y el proxy de Cloudflare se bloquean en España en horario de LaLiga).
+# Caddy saca solo los certificados de Let's Encrypt. Hace falta: registros A del dominio hacia la IP pública de laaabs-2
+# y los puertos 80 y 443 abiertos. Arranque: docker compose --profile https up -d --build (guía: docs/despliegue.md).
+api.{$KITH_DOMINIO} {
+	encode gzip
+	reverse_proxy kith:8787
+}
+
+{$KITH_DOMINIO}, www.{$KITH_DOMINIO} {
+	encode gzip
+	reverse_proxy landing:8788
+}

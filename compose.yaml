@@ -1,4 +1,5 @@
 # Despliegue en laaabs-2 (API de Kith + landing): `docker compose up -d --build`. Guía completa en docs/despliegue.md.
+# HTTPS directo con Caddy (recomendado para la demo): `docker compose --profile https up -d --build`.
 # Con el túnel de Cloudflare (https, sin abrir puertos): `docker compose --profile tunel up -d --build`.
 services:
   kith:
@@ -32,6 +33,24 @@ services:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
     depends_on:
       - kith
+
+  # HTTPS directo (sin Cloudflare): Caddy en 80/443 con certificados de Let's Encrypt. Ver Caddyfile.
+  https:
+    profiles: ["https"]
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      KITH_DOMINIO: ${KITH_DOMINIO:-kithbynova.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./datos/caddy:/data
+    depends_on:
+      - kith
+      - landing
 
   tunel:
     profiles: ["tunel"]
