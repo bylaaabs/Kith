@@ -1,0 +1,104 @@
+import Foundation
+import Testing
+@testable import Kith
+
+/// Centro de avisos falso: guarda lo programado por identificador, como hace el sistema.
+final class CentroFalso: CentroAvisos {
+    var pendientes: [String: AvisoQuedada] = [:]
+    var pendientePermiso = true
+    var concede = true
+    var permisosPedidos = 0
+
+    func permisoPendiente() async -> Bool { pendientePermiso }
+    func pedirPermiso() async -> Bool {
+        permisosPedidos += 1
+        pendientePermiso = false
+        return concede
+    }
+    func programar(_ aviso: AvisoQuedada) async { pendientes[aviso.id] = aviso }
+    func quitar(_ ids: [String]) { ids.forEach { pendientes[$0] = nil } }
+}
+
+struct RecordatoriosTests {
+    private let ahora = Date(timeIntervalSince1970: 1_797_000_000)
+    private let madrid = TimeZone(identifier: "Europe/Madrid")!
+
+    private func quedada(_ id: String = "Q1", estado: EstadoQuedada = .confirmada, dentro: TimeInterval = 3 * 3600,
+                         aCiegas: Bool? = nil) -> Quedada {
+        let local = Local(id: "L1", nombre: "Café Pepe", barrio: "Chamberí", minutosA: 5, minutosB: 7,
+                          patrocinado: false, oferta: nil, fotoUrl: nil, lat: 40.43, lon: -3.70)
+        let hora = ISO8601DateFormatter().string(from: ahora.addingTimeInterval(dentro))
+        return Quedada(id: id, propuestaId: "P1",
+                       otro: Ficha(rol: "Diseñadora sénior", nivel: "Senior", ciudad: "Madrid", sector: "Fintech", distanciaKm: nil),
+                       locales: [local], local: local, hora: hora, propuestaPorMi: nil, estado: estado,
+                       yoLlegado: false, otroLlegado: false, otroNiToken: nil, pregunta: "¿Qué te trajo aquí?", aCiegas: aCiegas)
+    }
+
+    private func servicio(_ centro: CentroFalso) -> Recordatorios {
+        Recordatorios(centro: centro, ahora: { [ahora] in ahora }, zona: madrid)
+    }
+
+    @Test func unaHoraAntesYSinDatosDelOtro() throws {
+        let q = quedada()
+        let a = try #require(Recordatorios.aviso(para: q, ahora: ahora, zona: madrid))
+        let inicio = try #require(Formato.fecha(q.hora))
+        #expect(a.fecha == inicio.addingTimeInterval(-3600))
+        #expect(a.id == "kith.recordatorio.Q1")
+        let f = DateFormatter()
+        f.timeZone = madrid
+        f.dateFormat = "HH:mm"
+        #expect(a.cuerpo == "Tu café a ciegas en Café Pepe a las \(f.string(from: inicio))")
+        for dato in ["Diseñadora", "Senior", "Fintech", "Madrid", "¿Qué te trajo"] {
+            #expect(!a.cuerpo.contains(dato) && !a.titulo.contains(dato))
+        }
+    }
+
+    @Test func cafeDirectoNoEsACiegas() throws {
+        let a = try #require(Recordatorios.aviso(para: quedada(aCiegas: false), ahora: ahora, zona: madrid))
+        #expect(a.cuerpo.hasPrefix("Tu café en Café Pepe"))
+    }
+
+    @Test func menosDeUnaHoraAvisaAlMinutoYCasiYaNoAvisa() throws {
+        let pronto = try #require(Recordatorios.aviso(para: quedada(dentro: 30 * 60), ahora: ahora, zona: madrid))
+        #expect(pronto.fecha == ahora.addingTimeInterval(60))
+        #expect(Recordatorios.aviso(para: quedada(dentro: 4 * 60), ahora: ahora, zona: madrid) == nil)
+        #expect(Recordatorios.aviso(para: quedada(dentro: -600), ahora: ahora, zona: madrid) == nil)
+    }
+
+    @Test func soloConfirmadasConSitioYHora() {
+        for estado in [EstadoQuedada.eligiendo, .propuesta, .llegado, .conectados, .cancelada] {
+            #expect(Recordatorios.aviso(para: quedada(estado: estado), ahora: ahora) == nil)
+        }
+        var sinSitio = quedada()
+        sinSitio.local = nil
+        #expect(Recordatorios.aviso(para: sinSitio, ahora: ahora) == nil)
+    }
+
+    @Test func idempotentePorQuedadaYSeQuitaAlCancelar() async {
+        let centro = CentroFalso()
+        let r = servicio(centro)
+        await r.sincronizar([quedada("Q1"), quedada("Q2", estado: .propuesta)])
+        await r.sincronizar(quedada("Q1", dentro: 5 * 3600))
+        #expect(Array(centro.pendientes.keys) == ["kith.recordatorio.Q1"])
+        #expect(centro.pendientes["kith.recordatorio.Q1"]?.fecha == ahora.addingTimeInterval(4 * 3600))
+        await r.sincronizar(quedada("Q1", estado: .cancelada))
+        #expect(centro.pendientes.isEmpty)
+    }
+
+    @Test func permisoSoloConLaPrimeraConfirmada() async {
+        let centro = CentroFalso()
+        let r = servicio(centro)
+        await r.sincronizar(quedada(estado: .propuesta))
+        #expect(centro.permisosPedidos == 0)
+        await r.sincronizar(quedada())
+        await r.sincronizar(quedada())
+        #expect(centro.permisosPedidos == 1)
+    }
+
+    @Test func sinPermisoNoProgramaNada() async {
+        let centro = CentroFalso()
+        centro.concede = false
+        await servicio(centro).sincronizar(quedada())
+        #expect(centro.pendientes.isEmpty)
+    }
+}

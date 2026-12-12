@@ -197,7 +197,7 @@ enum AccionesQuedada {
     static func evento(_ q: Quedada, en store: EKEventStore) -> EKEvent? {
         guard let local = q.local, let inicio = Formato.fecha(q.hora) else { return nil }
         let e = EKEvent(eventStore: store)
-        e.title = "Café a ciegas · Kith"
+        e.title = q.esACiegas ? "Café a ciegas (Kith)" : "Café (Kith)"
         e.startDate = inicio
         e.endDate = inicio.addingTimeInterval(45 * 60)
         e.location = "\(local.nombre), \(local.barrio), Madrid"
@@ -254,6 +254,8 @@ struct QuedadaHero: View {
 
     @State private var calendario = false
     @State private var enCalendario = false
+    /// Sube cada vez que se guarda el evento: vibra solo al guardar, no al abrir una quedada que ya estaba.
+    @State private var guardados = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -300,11 +302,13 @@ struct QuedadaHero: View {
             }
         }
         .onAppear { enCalendario = AccionesQuedada.enCalendario(quedada) }
+        .sensoryFeedback(Haptics.confirmar, trigger: guardados)
         .sheet(isPresented: $calendario) {
             EditorEventoCalendario(quedada: quedada) { guardado in
                 if guardado {
                     AccionesQuedada.marcarEnCalendario(quedada)
                     enCalendario = true
+                    guardados += 1
                 }
                 calendario = false
             }

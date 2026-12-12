@@ -293,7 +293,7 @@ struct QuedadaTests {
     @Test func eventoDeCalendarioSinNombre() throws {
         let q = quedadaDePrueba()
         let e = try #require(AccionesQuedada.evento(q, en: EKEventStore()))
-        #expect(e.title == "Café a ciegas · Kith")
+        #expect(e.title == "Café a ciegas (Kith)")
         #expect(e.alarms?.first?.relativeOffset == -1800)
         #expect(e.structuredLocation?.geoLocation != nil)
         #expect(e.notes?.contains(q.pregunta) == true)
