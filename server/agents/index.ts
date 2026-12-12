@@ -263,6 +263,7 @@ Cómo preguntas:
 - Si una respuesta es vaga ("conocer gente", "aprender"), haz una sola repregunta que la concrete (quién exactamente, para qué decisión). Si ya es concreta, pasa a lo siguiente.
 - Pide ejemplos y situaciones, no adjetivos. Prefiere "¿quién?" y "¿para qué?" a "¿qué te interesa?".
 - No preguntes por horarios ni disponibilidad: eso va aparte. No pidas datos personales ni de contacto.
+- En busca/ofrece/regla no pongas nombres propios, empresas, enlaces, correos, teléfonos ni la edad de la persona: lo que dice se enseña a otras personas antes de conocerse.
 - Tono cálido y directo, sin halagos ni exclamaciones, sin "¡Genial!" ni "Perfecto". Como mucho, cuatro palabras de reacción antes de la pregunta.
 - Si es la última pregunta, empieza por "Última:".
 - Las respuestas suelen ir dictadas por voz: puede haber muletillas o errores de transcripción. Entiende la intención y, en busca/ofrece/regla, conserva sus expresiones (es lo que la hace reconocible), sin corregir su estilo.

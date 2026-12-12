@@ -2,7 +2,7 @@
 // Lo usan el motor (verificador y plantillas), el stub y el servidor sobre TODO lo que sale de una persona candidata
 // (del kit, de Nova o usuario real): nombre, empresa, URL, email, teléfono, edad, género y pistas de identidad.
 import { nombresEmpresas, type Persona } from "./personas.ts";
-import { marcasEdad, marcasGenero } from "./genero.ts";
+import { marcasEdad, marcasGenero, marcasRol, quitarEdad, rolNeutro } from "./genero.ts";
 
 export { rolNeutro, marcasRol, marcasGenero, marcasEdad } from "./genero.ts";
 
@@ -21,17 +21,16 @@ export function identificables(...ps: Persona[]): string[] {
 
 const sinAcentos = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const compilados = new Map<string, RegExp>();
-// Una sola expresión por lista de términos (sin acentos, sin mayúsculas, palabra completa).
+// Una sola expresión por lista de términos (sin acentos, sin mayúsculas, palabra completa). La lista fija de empresas del kit
+// se compila una vez; las listas de cada pareja se compilan en cada llamada (no se acumulan).
+const compilados = new WeakMap<string[], RegExp>();
+function compilar(terminos: string[]): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}])(${terminos.map(sinAcentos).filter(Boolean).map(escapar).join("|")})(?![\\p{L}\\p{N}])`, "u");
+}
 function contieneAlguno(texto: string, terminos: string[]): string | undefined {
-  const lista = terminos.map(sinAcentos).filter(Boolean);
-  if (!lista.length) return undefined;
-  const clave = lista.join("|");
-  let re = compilados.get(clave);
-  if (!re) {
-    re = new RegExp(`(?<![\\p{L}\\p{N}])(${lista.map(escapar).join("|")})(?![\\p{L}\\p{N}])`, "u");
-    compilados.set(clave, re);
-  }
+  if (!terminos.some(Boolean)) return undefined;
+  let re = compilados.get(terminos);
+  if (!re) { re = compilar(terminos); compilados.set(terminos, re); }
   return sinAcentos(texto).match(re)?.[1];
 }
 
@@ -86,3 +85,49 @@ export function depurar(texto: string, prohibidos: string[]): string {
   const limpio = buenas.join(" ").trim();
   return limpio.length >= 15 ? limpio : "";
 }
+
+// ---- Lo que se guarda de texto libre de usuarios reales (busca / ofrece / regla / repaso) y luego se cita a otras personas
+const URL_G = new RegExp(URL_RE.source, "giu");
+const EMAIL_G = new RegExp(EMAIL_RE.source, "gu");
+const TITULO = String.raw`CEO|CTO|CFO|COO|CMO|CPO|VP|founder|cofounder|fundador(?:a)?|cofundador(?:a)?|socio|socia|director(?:a)?|gerente|manager|head|lead|responsable|ingenier[oa]|desarrollador(?:a)?|consultor(?:a)?|jefe|jefa|empleado|empleada|trabajo|trabajamos|trabajaba|trabajé|llevo|estoy`;
+// Sin la marca "i" para que \p{Lu} sea de verdad mayúscula; el título y la preposición sí son insensibles a la caja.
+const EMPRESA_TRAS_TITULO = new RegExp(String.raw`\b((?i:${TITULO}))\s+(?:(?i:en|at|para|by)|@)\s+\p{Lu}[\p{L}&.'’-]*(?:\s+(?:\p{Lu}[\p{L}&.'’-]*|&|y)){0,3}`, "gu");
+const EMPRESA_DE = new RegExp(String.raw`\b((?i:CEO|CTO|CFO|COO|CMO|CPO|fundador(?:a)?|cofundador(?:a)?|founder|cofounder|socio|socia))\s+(?i:de)\s+\p{Lu}[\p{L}&.'’-]*(?:\s+(?:\p{Lu}[\p{L}&.'’-]*|&|y)){0,3}`, "gu");
+const NOMBRE_PROPIO = /\b(?i:soy|me llamo|mi nombre es|llamadme|llámame)\s+\p{Lu}[\p{L}'’-]+(?:\s+(?:de|del|de la|van|von|y)?\s*\p{Lu}[\p{L}'’-]+){0,3}/gu;
+const MAX_TEXTO_LIBRE = 300;
+
+/** Texto libre de una persona real listo para guardarse y citarse: sin URL, email, teléfono, edad, nombre ni empresa. Máx. 300. */
+export function limpiarTextoLibre(texto: string, propios: string[] = [], max = MAX_TEXTO_LIBRE): string {
+  let t = String(texto ?? "").normalize("NFC");
+  t = t.replace(EMAIL_G, " ").replace(URL_G, " ").replace(/(?:^|\s)@\w{2,}/gu, " ");
+  t = t.replace(/\+?\d[\d\s().-]{7,}\d/gu, (m) => (m.replace(/\D/g, "").length >= 9 ? " " : m));
+  t = t.replace(NOMBRE_PROPIO, " ").replace(EMPRESA_TRAS_TITULO, "$1").replace(EMPRESA_DE, "$1");
+  t = quitarEdad(t);
+  const sueltos = [...new Set([...propios, ...propios.flatMap((p) => p.split(/\s+/))].map((x) => x.trim()).filter((x) => x.length >= 3 && !SIN_EMPRESA.test(x)))];
+  t = ocultar(t, sueltos);
+  t = ocultar(t, empresasConocidas());
+  t = t.replace(/\s+([,.;:])/gu, "$1").replace(/(?:[,;]\s*){2,}/gu, ", ").replace(/^[\s,;:.\-–—]+/u, "").replace(/\s{2,}/g, " ").trim();
+  if (t.length > max) t = t.slice(0, max).replace(/\s+\S*$/u, "").replace(/[,;:\s]+$/u, "");
+  return t;
+}
+function ocultar(texto: string, terminos: string[]): string {
+  const lista = terminos.filter(Boolean);
+  if (!lista.length) return texto;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${lista.map(escapar).join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  return texto.replace(re, " ");
+}
+
+// ---- Cargo que se enseña antes del tap: neutro, sin empresa ni datos de contacto.
+export function rolVisible(rol: string, prohibidos: string[], sector = ""): string {
+  let r = String(rol ?? "").trim();
+  for (const t of prohibidos) r = r.replace(new RegExp(`\\s*(?:\\b(?:en|@|at|de|para|por)\\s+)?(?<![\\p{L}\\p{N}])${escapar(t)}(?![\\p{L}\\p{N}]).*$`, "iu"), "").trim();
+  r = rolNeutro(r.replace(/[\s,;:@-]+$/u, ""));
+  const cae = !r || marcasRol(r).length > 0 || problemas(r, prohibidos).some((p) => !p.startsWith("género"));
+  if (!cae) return r;
+  const s = problemas(sector, prohibidos).length === 0 ? sector.trim() : "";
+  return s ? `Profesional de ${s[0].toLowerCase()}${s.slice(1)}` : "Profesional";
+}
+
+const NIVELES = /^(junior|intermedio|mid|senior|sénior|mánager|manager|c-level|director\/a|fundador\/a|lead|staff|principal|becario\/a|prácticas)$/iu;
+/** Nivel o seniority: solo valores conocidos (nunca edad). */
+export const nivelVisible = (nivel: string) => (NIVELES.test(String(nivel ?? "").trim()) ? String(nivel).trim() : "");

@@ -5,7 +5,7 @@ import { dataset } from "./personas.ts";
 import { etiquetasRapidas } from "./etiquetas.ts";
 import { crearComunidad, todosLosPares } from "./puntuacion.ts";
 import { propuestaPlantilla } from "./match.ts";
-import { depurar, esAnonimo, identificables, marcasEdad, marcasGenero, marcasRol, problemas, rolNeutro } from "./anonimato.ts";
+import { depurar, esAnonimo, identificables, limpiarTextoLibre, marcasEdad, marcasGenero, marcasRol, nivelVisible, problemas, rolNeutro, rolVisible } from "./anonimato.ts";
 
 process.env.DEMO = "1";
 const { personas, relaciones } = dataset();
@@ -93,4 +93,27 @@ test("las plantillas del motor no sueltan nada: 0 marcas en todos los porqués, 
     revisadas++;
   }
   assert.ok(revisadas >= 300);
+});
+
+test("limpiarTextoLibre: el texto de un atacante pierde nombre, empresa, URL, email, teléfono y edad", () => {
+  const ataque = "Soy Juan Pérez, CTO en Acme Corp, https://linkedin.com/in/juanperez, juan@acme.com, +34 612 345 678, tengo 38 años y busco mentor de producto";
+  const limpio = limpiarTextoLibre(ataque, ["Juan Pérez", "Acme Corp"]);
+  assert.doesNotMatch(limpio, /juan|p[eé]rez|acme|https?:|@|612|38 años|linkedin/i, limpio);
+  assert.match(limpio, /mentor de producto/);
+  assert.equal(limpiarTextoLibre("Trabajo en logística y busco clientes en Madrid", []), "Trabajo en logística y busco clientes en Madrid");
+  assert.equal(limpiarTextoLibre("10 años de experiencia en banca", []), "10 años de experiencia en banca");
+  assert.ok(limpiarTextoLibre("x".repeat(100) + " " + "palabra ".repeat(100), []).length <= 300);
+});
+
+test("rolVisible: cargo neutro, sin empresa y con respaldo", () => {
+  assert.equal(rolVisible("Desarrolladora backend", []), "Desarrollo backend");
+  assert.equal(rolVisible("CTO en Acme Corp", ["Acme Corp"]), "CTO");
+  assert.equal(rolVisible("Product Manager @ Kubbo", ["Kubbo"]), "Product Manager");
+  assert.equal(rolVisible("Ceo de https://acme.com", [], "Software"), "Profesional de software");
+  assert.equal(rolVisible("", [], ""), "Profesional");
+});
+
+test("nivelVisible: solo niveles conocidos, nunca edad", () => {
+  for (const n of ["Junior", "Senior", "Intermedio", "Mánager", "C-level", "Director/a", "Fundador/a"]) assert.equal(nivelVisible(n), n);
+  for (const n of ["38 años", "Joven", "Mujer", "", "Soy Juan"]) assert.equal(nivelVisible(n), "");
 });

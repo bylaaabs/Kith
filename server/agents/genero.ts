@@ -186,6 +186,7 @@ export function marcasGenero(texto: string): string[] {
   for (const re of PATRON_FIJO) { const m = texto.match(re); if (m && m[0] !== "El") hallazgos.push(m[0].toLowerCase()); }
   const toks = [...texto.matchAll(PALABRA)].map((m) => ({ w: m[0], n: sinAcentos(m[0]), i: m.index ?? 0 }));
   toks.forEach((t, k) => {
+    if (/^\/(a|o|as|os|ora|ra|na)(?![\p{L}])/u.test(texto.slice(t.i + t.w.length))) return; // "Cofundador/a": forma inclusiva
     const previo = texto.slice(0, t.i).replace(/\s+$/, "");
     const inicioFrase = previo === "" || /[.;:(«"¿¡\n—]$/.test(previo);
     const marca = toks.slice(Math.max(0, k - 3), k).some((a) => MARCADORES.has(a.n) && !/[.;:]/.test(texto.slice(a.i + a.w.length, t.i)));
@@ -210,4 +211,9 @@ const EDAD = [
 /** Marcas de edad: años de edad, año de nacimiento, "joven"… ("10 años de experiencia" y Junior/Senior no cuentan). */
 export function marcasEdad(texto: string): string[] {
   return EDAD.map((re) => texto.match(re)?.[0]).filter((x): x is string => !!x).map((x) => x.toLowerCase());
+}
+
+/** Quita del texto las frases que dicen la edad. */
+export function quitarEdad(texto: string): string {
+  return EDAD.reduce((t, re) => t.replace(new RegExp(re.source, `${re.flags.replace("g", "")}g`), " "), texto);
 }
