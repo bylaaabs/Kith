@@ -31,7 +31,7 @@ struct ContractDecodingTests {
         let json = """
         { "id": "Q1", "propuesta_id": "P1",
           "otro": { "rol": "r", "nivel": "Mid", "ciudad": "Madrid", "sector": "s" },
-          "locales": [{ "id": "L1", "nombre": "Café Comercial", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
+          "locales": [{ "id": "L1", "nombre": "Café Tilde", "barrio": "Bilbao", "minutos_a": 6, "minutos_b": 7,
                         "patrocinado": true, "oferta": "-20 %", "lat": 40.4, "lon": -3.7 }],
           "estado": "llegado", "yo_llegado": true, "otro_llegado": true, "otro_ni_token": "QUJD", "pregunta": "¿?" }
         """
@@ -48,7 +48,7 @@ struct ContractDecodingTests {
         let json = """
         { "estado": "conectados", "conexion": { "id": "C1",
           "otra": { "id": "R112", "nombre": "Lucía Ferrer", "puesto": "Product Lead", "empresa": "Paack", "ciudad": "Madrid" },
-          "donde": "Café Comercial", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
+          "donde": "Café Tilde", "cuando": "2026-12-12T10:00:00Z", "origen": "quedada" } }
         """
         let r = try decode(RespuestaTap.self, json)
         #expect(r.estado == .conectados)

@@ -1,4 +1,5 @@
-// Locales cerca de Nova House (C/ de Aranjuez, Tetuán). Coordenadas aproximadas: revisar antes de enseñarlas en un mapa.
+// Locales DE EJEMPLO cerca de Nova House (C/ de Aranjuez, Tetuán): nombres inventados, ningún bar real ha aceptado nada.
+// No poner aquí negocios reales como "patrocinados" sin su acuerdo (brand/BRIEF.md). Coordenadas aproximadas.
 // Negocio: los patrocinados pujan por salir primero, pero solo dentro de DISTANCIA_MAX_KM (si no, el usuario deja de fiarse).
 
 export type Punto = { lat: number; lon: number };
@@ -15,17 +16,17 @@ export const NOVA_HOUSE: Punto = { lat: 40.459, lon: -3.7 };
 export const DISTANCIA_MAX_KM = 1.8;
 
 export const LOCALES: LocalFila[] = [
-  { id: "L001", nombre: "Hotel Meliá Castilla (bar)", barrio: "Cuzco", lat: 40.458, lon: -3.6915, patrocinado: true, puja: 80, oferta: "Segundo café gratis enseñando Kith" },
-  { id: "L002", nombre: "Rodilla Cuzco", barrio: "Castellana", lat: 40.459, lon: -3.6905, patrocinado: true, puja: 50, oferta: "Café + sándwich 4,50 €" },
-  { id: "L003", nombre: "Panaria Bravo Murillo", barrio: "Tetuán", lat: 40.4605, lon: -3.6985, patrocinado: true, puja: 30 },
-  { id: "L004", nombre: "Mercado de Tetuán", barrio: "Tetuán", lat: 40.463, lon: -3.699, patrocinado: false, puja: 0 },
-  { id: "L005", nombre: "Mercado de Maravillas", barrio: "Cuatro Caminos", lat: 40.4497, lon: -3.703, patrocinado: false, puja: 0 },
-  { id: "L006", nombre: "NH Collection Eurobuilding (bar)", barrio: "Cuzco", lat: 40.459, lon: -3.6865, patrocinado: false, puja: 0 },
-  { id: "L007", nombre: "VIPS Orense", barrio: "Azca", lat: 40.4505, lon: -3.6945, patrocinado: false, puja: 0 },
-  { id: "L008", nombre: "Starbucks Castellana", barrio: "Castellana", lat: 40.464, lon: -3.689, patrocinado: false, puja: 0 },
-  { id: "L009", nombre: "Cafetería El Corte Inglés Castellana", barrio: "Azca", lat: 40.447, lon: -3.693, patrocinado: false, puja: 0 },
+  { id: "L001", nombre: "Café Tilde", barrio: "Cuzco", lat: 40.458, lon: -3.6915, patrocinado: true, puja: 80, oferta: "Segundo café gratis enseñando Kith" },
+  { id: "L002", nombre: "La Taza Lenta", barrio: "Castellana", lat: 40.459, lon: -3.6905, patrocinado: true, puja: 50, oferta: "Café + sándwich 4,50 €" },
+  { id: "L003", nombre: "Obrador Brote", barrio: "Tetuán", lat: 40.4605, lon: -3.6985, patrocinado: true, puja: 30 },
+  { id: "L004", nombre: "Bar Tres Sillas", barrio: "Tetuán", lat: 40.463, lon: -3.699, patrocinado: false, puja: 0 },
+  { id: "L005", nombre: "Café Remanso", barrio: "Cuatro Caminos", lat: 40.4497, lon: -3.703, patrocinado: false, puja: 0 },
+  { id: "L006", nombre: "Barra Cuarzo", barrio: "Cuzco", lat: 40.459, lon: -3.6865, patrocinado: false, puja: 0 },
+  { id: "L007", nombre: "Café Andén", barrio: "Azca", lat: 40.4505, lon: -3.6945, patrocinado: false, puja: 0 },
+  { id: "L008", nombre: "Tostadero Ámbar", barrio: "Castellana", lat: 40.464, lon: -3.689, patrocinado: false, puja: 0 },
+  { id: "L009", nombre: "Café Mirlo", barrio: "Azca", lat: 40.447, lon: -3.693, patrocinado: false, puja: 0 },
   // Puja más alta, pero lejos: nunca sale (demuestra la distancia máxima).
-  { id: "L010", nombre: "Café de Oriente", barrio: "Palacio", lat: 40.4182, lon: -3.7128, patrocinado: true, puja: 200 },
+  { id: "L010", nombre: "Café Lejano", barrio: "Palacio", lat: 40.4182, lon: -3.7128, patrocinado: true, puja: 200 },
 ];
 
 // Sitio de las quedadas que nacen al agitar en el evento. No sale en las sugerencias.

@@ -192,12 +192,13 @@ nonisolated enum DemoData {
         "Última: ¿cómo te gusta que te escriban y cuándo te viene bien quedar?",
     ]
 
+    // Locales inventados, de ejemplo: ningún bar real es patrocinador.
     static let locales = [
-        Local(id: "L1", nombre: "Café Comercial", barrio: "Glorieta de Bilbao", minutosA: 6, minutosB: 6,
+        Local(id: "L1", nombre: "Café Tilde", barrio: "Glorieta de Bilbao", minutosA: 6, minutosB: 6,
               patrocinado: true, oferta: "Primera consumición −20 %", fotoUrl: nil, lat: 40.4290, lon: -3.7020),
-        Local(id: "L2", nombre: "La Bicicleta", barrio: "Malasaña", minutosA: 8, minutosB: 9,
+        Local(id: "L2", nombre: "La Taza Lenta", barrio: "Malasaña", minutosA: 8, minutosB: 9,
               patrocinado: false, oferta: nil, fotoUrl: nil, lat: 40.4262, lon: -3.7048),
-        Local(id: "L3", nombre: "Federal Café", barrio: "Pl. Comendadoras", minutosA: 11, minutosB: 10,
+        Local(id: "L3", nombre: "Café Remanso", barrio: "Pl. Comendadoras", minutosA: 11, minutosB: 10,
               patrocinado: false, oferta: nil, fotoUrl: nil, lat: 40.4275, lon: -3.7090),
     ]
 
@@ -247,7 +248,7 @@ nonisolated enum DemoData {
 
     static let conexiones = [
         Conexion(id: "C1", otra: PersonaRevelada(id: "R045", nombre: "Diego Martín", fotoUrl: nil, puesto: "Engineering Manager", empresa: "Cabify", ciudad: "Madrid"),
-                 donde: "La Bicicleta", cuando: "2026-12-03T09:30:00Z", pregunta: "¿Cómo montas un equipo de cero?", servido: true, origen: .quedada),
+                 donde: "La Taza Lenta", cuando: "2026-12-03T09:30:00Z", pregunta: "¿Cómo montas un equipo de cero?", servido: true, origen: .quedada),
         Conexion(id: "C2", otra: PersonaRevelada(id: "R088", nombre: "Irene Sanz", fotoUrl: nil, puesto: "UX Researcher", empresa: "Idealista", ciudad: "Madrid"),
                  donde: "South Summit", cuando: "2026-11-20T17:00:00Z", pregunta: nil, servido: nil, origen: .evento),
     ]
