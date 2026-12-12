@@ -139,7 +139,7 @@ struct MainTabView: View {
             ConServidor { MeetupsView() }.cabeceraKith()
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
                 .tag(AppModel.Tab.quedadas)
-            ConServidor { NetworkView() }.cabeceraKith()
+            NetworkView().cabeceraKith() // sin red enseña su copia guardada y el aviso dentro de la lista
                 .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
                 .tag(AppModel.Tab.red)
             MeView()

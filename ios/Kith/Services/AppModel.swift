@@ -111,6 +111,7 @@ final class AppModel {
     }
 
     func guardarSesion(_ sesion: Sesion) {
+        if usuario?.id != sesion.usuario.id { RedGuardada.borrar() }
         token = sesion.token
         Keychain.save(sesion.token, for: Keys.token)
         usuario = sesion.usuario
@@ -134,6 +135,7 @@ final class AppModel {
     func cerrarSesion() {
         token = nil
         Keychain.delete(Keys.token)
+        RedGuardada.borrar()
         usuario = nil
         presentaciones = []
         papelVisto = nil
