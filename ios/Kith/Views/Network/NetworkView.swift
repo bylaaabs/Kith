@@ -6,6 +6,10 @@ struct NetworkView: View {
     @Environment(AppModel.self) private var app
     @State private var conexiones: [Conexion]?
     @State private var meeting = false
+    /// «He conocido a alguien» sin check-in en un evento: se explica antes de abrir el tap (el servidor lo rechazaría).
+    @State private var avisoEncuentro: AvisoEncuentro?
+    @State private var comprobando = false
+    @State private var pulsaciones = 0
     @State private var rating: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
@@ -58,14 +62,18 @@ struct NetworkView: View {
             .kithFondo(.red)
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) {
-                Button { meeting = true } label: {
-                    Image(systemName: "plus")
-                        .font(.kith(.headline, .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: Theme.minTouch, height: Theme.minTouch)
-                        .kithGlass(in: Circle())
+                Button { Task { await abrirEncuentro() } } label: {
+                    Group {
+                        if comprobando { ProgressView().tint(.white) } else { Image(systemName: "plus") }
+                    }
+                    .font(.kith(.headline, .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: Theme.minTouch, height: Theme.minTouch)
+                    .kithGlass(in: Circle())
                 }
                 .buttonStyle(.softPlain)
+                .disabled(comprobando)
+                .sensoryFeedback(Haptics.pulsar, trigger: pulsaciones)
                 .accessibilityLabel("He conocido a alguien")
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 8)
@@ -87,6 +95,15 @@ struct NetworkView: View {
                     .presentationBackground { FondoKith(fondo: .match) }
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)
+            }
+            .sheet(item: $avisoEncuentro) { aviso in
+                AvisoEncuentroHoja(aviso: aviso) { destino in
+                    avisoEncuentro = nil
+                    app.selectedTab = destino
+                }
+                .presentationDetents([.medium])
+                .presentationBackground { FondoKith(fondo: .red) }
+                .presentationDragIndicator(.visible)
             }
             .sheet(item: $rating, onDismiss: { Task { await cargar() } }) { c in
                 RatingView(conexion: c) { rating = nil }
@@ -131,6 +148,19 @@ struct NetworkView: View {
         .frame(maxWidth: .infinity)
         .entradaKith(0.08)
         .padding(.top, 48)
+    }
+
+    /// El tap en persona solo conecta con check-in en el evento de hoy (o en una quedada, que va desde Quedadas).
+    private func abrirEncuentro() async {
+        pulsaciones += 1
+        comprobando = true
+        defer { comprobando = false }
+        let evento = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventoActual() }) ?? nil
+        if let evento, UserDefaults.standard.bool(forKey: "kith.checkin.\(evento.id)") {
+            meeting = true
+        } else {
+            avisoEncuentro = AvisoEncuentro(evento: evento)
+        }
     }
 
     private func cargar() async {
@@ -283,5 +313,47 @@ private struct ConnectionRow: View {
         }
         .kithFila()
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Por qué no se abre el tap: sin check-in en el evento de hoy el servidor no deja conectar.
+struct AvisoEncuentro: Identifiable {
+    let evento: Evento?
+    var id: String { evento?.id ?? "-" }
+}
+
+private struct AvisoEncuentroHoja: View {
+    let aviso: AvisoEncuentro
+    let ir: (AppModel.Tab) -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            DosTazas(size: 72)
+                .accessibilityHidden(true)
+            Text("Conectar en persona")
+                .font(.kithDisplay(26, .heavy, relativeTo: .title2))
+                .accessibilityAddTraits(.isHeader)
+            Text(texto)
+                .font(.kithTexto(17, .semibold))
+                .foregroundStyle(Theme.blancoSuave)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button(aviso.evento == nil ? "Ver mis cafés" : "Ir al evento") {
+                ir(aviso.evento == nil ? .quedadas : .propuestas)
+            }
+            .buttonStyle(BotonBlancoKith())
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
+    }
+
+    private var texto: String {
+        if let e = aviso.evento {
+            return "En \(e.nombre), pulsa «Estoy aquí» y podréis conectar juntando los iPhone. En tus cafés, el tap se hace desde la quedada."
+        }
+        return "Kith conecta con quien has quedado: el día del café, abre la quedada, pulsa «He llegado» y juntad los iPhone."
     }
 }
