@@ -166,3 +166,32 @@ test("entradas con tipo equivocado dan 400 y no 500", async () => {
     assert.equal((await llamar("POST", "/api/tap", t, { con: { x: 1 } })).status, 400);
   } finally { await app.cerrar(); }
 });
+
+test("kit: una persona usada una vez como login vuelve a contestar sola cuando pasan unos minutos sin actividad", async () => {
+  let reloj = Date.parse("2026-12-12T12:00:00Z");
+  const { app, llamar, entrar, alta } = await arrancar({ ahora: () => reloj });
+  try {
+    const a = await alta("ap-act", "Ana Real");
+    const tk = await entrar("R030");
+    reloj += 10 * 60_000; // nadie usa el token de R030 desde hace 10 minutos
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: "R030", match: true })).json;
+    await esperar(100); // la persona del kit acepta lo que propone Kith
+    const q = (await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json;
+    assert.equal(q.otro_acepto, true, "R030 aceptó sola la propuesta de Kith");
+    assert.equal((await llamar("POST", `/api/quedadas/${par.quedada_id}/confirmar`, a.token)).json.estado, "confirmada");
+    assert.equal((await llamar("POST", "/api/tap", a.token, { con: par.quedada_id })).json.estado, "conectados");
+    assert.ok(tk);
+  } finally { await app.cerrar(); }
+});
+
+test("kit: una persona con el token en uso (otro iPhone) no contesta sola", async () => {
+  const { app, llamar, entrar, alta } = await arrancar();
+  try {
+    const a = await alta("ap-act2", "Ana Real");
+    const tk = await entrar("R030");
+    await llamar("GET", "/api/yo", tk); // actividad reciente
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: "R030", match: true })).json;
+    await esperar(100);
+    assert.equal((await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json.otro_acepto, false);
+  } finally { await app.cerrar(); }
+});

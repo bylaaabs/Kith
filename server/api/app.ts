@@ -33,6 +33,7 @@ export const VERSION = "1.2";
 const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 const MAX_CUERPO = 64 * 1024;
+const ACTIVO_MS = 3 * 60_000; // un token usado en los últimos 3 min cuenta como "alguien lo maneja"
 
 export function semanaISO(ms: number): string {
   const d = new Date(ms);
@@ -94,7 +95,11 @@ export async function crearApp(o: Opciones = {}) {
 
   // ---------- Vistas ----------
   const usuario = (id: string): Fila | undefined => q("SELECT * FROM usuarios WHERE id = ?").get(id) as Fila | undefined;
-  const controlado = (id: string) => !!q("SELECT 1 FROM tokens WHERE usuario = ? LIMIT 1").get(id);
+  // Controlada = alguien usó su token hace poco (un login de hace una hora no la deja muda).
+  // Último uso por usuario, en memoria: al reiniciar vale la fecha de creación del token.
+  const ultimoUso = new Map<string, number>();
+  const controlado = (id: string) =>
+    (ultimoUso.get(id) ?? 0) > ahora() - ACTIVO_MS || !!q("SELECT 1 FROM tokens WHERE usuario = ? AND creado > ? LIMIT 1").get(id, ahora() - ACTIVO_MS);
   // Persona del kit que nadie maneja desde un móvil: contesta sola.
   const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
 
@@ -636,6 +641,7 @@ export async function crearApp(o: Opciones = {}) {
           const fila = token ? (q("SELECT usuario FROM tokens WHERE token = ?").get(token) as Fila | undefined) : undefined;
           if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
           yo = fila.usuario;
+          ultimoUso.set(yo, ahora());
         }
         const body = req.method === "POST" || req.method === "PUT" ? await leerCuerpo(req) : {};
         return enviar(200, await fn({ yo, body, params: m.slice(1).map(decodeURIComponent), query: url.searchParams }));
