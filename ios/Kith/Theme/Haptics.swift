@@ -37,14 +37,8 @@ enum Haptics {
     static let avanzar = SensoryFeedback.impact(flexibility: .soft, intensity: 0.5)
 
     // MARK: Tiers de recompensa.
-    /// Tier B: aceptar, tarjeta que aterriza.
-    static let aterriza = SensoryFeedback.impact(weight: .light, intensity: 0.6)
     /// Evento físico: el sobre toca la isla, el sello.
     static let contacto = SensoryFeedback.impact(weight: .medium, intensity: 0.8)
-    /// Solo Tier S/A: 100 % del alta, valor revelado, match mutuo, choque de iPhone. Nunca dos en <1 s.
-    static let pico = SensoryFeedback.success
-    /// Fallos suaves (nunca `.error` en flujos de usuario).
-    static let aviso = SensoryFeedback.warning
 
     /// Versión imperativa de `confirmar` para botones que cambian de pantalla (la vista se va antes de vibrar).
     static func confirmarAhora() {
