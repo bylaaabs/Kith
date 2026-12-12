@@ -776,7 +776,8 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/propuestas\/([^/]+)\/deshacer$/, ({ yo, params }) => {
       const p = propuestaDe(params[0], yo);
       const v = verPropuesta(p, yo);
-      if (v.estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
+      // "pasada" gana a "caducada" en verPropuesta: la semana se mira aparte para no revivir una de otra semana.
+      if (p.semana !== semanaISO(ahora()) || v.estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
       if (v.estado !== "pasada") falla(409, "Solo se puede deshacer un «Pasar».");
       q(`UPDATE propuestas SET ${p.a === yo ? "resp_a" : "resp_b"} = NULL WHERE id = ?`).run(p.id);
       return verPropuesta(propuestaDe(p.id, yo), yo);

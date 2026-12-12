@@ -425,6 +425,11 @@ test("GET /api/propuestas/:id: una sola propuesta sin motor; ve el match, 404 si
     assert.equal((await llamar("POST", `/api/propuestas/${q.id}/deshacer`, t)).json.estado, "pendiente");
     assert.equal((await llamar("POST", `/api/propuestas/${q.id}/responder`, t, { acepta: true })).json.estado, "aceptada");
     assert.equal((await llamar("POST", `/api/propuestas/${p.id}/deshacer`, t)).status, 409, "con match no se deshace");
+    // Un «Pasar» de otra semana no revive: sigue siendo 409.
+    const r = (await llamar("GET", "/api/propuestas", t)).json.propuestas.find((x: any) => x.estado === "pendiente");
+    assert.equal((await llamar("POST", `/api/propuestas/${r.id}/responder`, t, { acepta: false })).json.estado, "pasada");
+    app.db.prepare("UPDATE propuestas SET semana = '2020-W01' WHERE id = ?").run(r.id);
+    assert.equal((await llamar("POST", `/api/propuestas/${r.id}/deshacer`, t)).status, 409, "de otra semana no se deshace");
   } finally {
     await app.cerrar();
   }
