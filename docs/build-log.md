@@ -31,3 +31,13 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
   - Con Claude, el prompt obliga a enganchar con lo que acaba de decir, a repreguntar si la respuesta es vaga y a conservar sus expresiones cuando dicta.
   - Probado con Claude real: 4 turnos, unos 0,04 $.
   - Álvaro pidió priorizar la voz ("sale más tu personalidad"): el micro es el botón principal y escribir queda como "Prefiero escribir".
+- Demo con datos reales y sin esperas (sesión principal; Álvaro pidió que en el modo demo no hubiera nada inventado y que todo cargara al momento).
+  - Revisión de lo que usaba la demo:
+    - los criterios de Nova eran reales para las 200 personas (MCP, ejecución de Antonio);
+    - solo 50 de 200 tenían etiquetas de Claude;
+    - todos los porqués salían de la plantilla («se dedica a associate de inversiones»).
+  - Etiquetas de Claude para las 150 que faltaban: 3,94 $.
+  - `precalentar-textos.ts` escribe con Claude los porqués de las 10 primeras parejas de cada persona en `cache/textos.json`: 1.237 parejas, 779 aprobadas por el verificador, unos 0,70 $.
+  - Corrección: la demo enseñaba con texto de plantilla parejas que Claude había puntuado como encaje flojo (2-2,5 sobre 5). Ahora el camino sin Claude elige primero, entre las 10 primeras, las parejas con porqué de Claude aprobado (las mismas que elegiría el camino con Claude) y usa la plantilla solo de relleno.
+  - Resultado: 591 de 600 propuestas de la demo con porqué de Claude; unos 0,5 s la primera carga y luego instantáneo.
+  - Tests: motor 84/84 y servidor 88/88; bench sin cambios de calidad (lado peor 0,62, Gini 0,05). Gasto total de Claude: 7,34 $ de 25 $.
