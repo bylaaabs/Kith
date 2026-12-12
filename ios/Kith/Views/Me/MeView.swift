@@ -60,7 +60,7 @@ struct MeView: View {
                 .padding(.bottom, 24)
             }
             .kithFondo(.datos)
-            .barraKith(alMantener: { ajustes = true })
+            .barraKith(alMantener: { ajustes = true }, ajustes: { ajustes = true })
             .accessibilityAction(named: "Ajustes") { ajustes = true }
             .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
             .task { await cargarCifras() }
