@@ -1,4 +1,4 @@
-# Contrato app iOS ↔ servidor ↔ motor (v1.2)
+# Contrato app iOS ↔ servidor ↔ motor (v1.3)
 
 Una sola fuente de verdad. Si hay que cambiarlo, se cambia aquí primero y se avisa.
 
@@ -17,6 +17,7 @@ type Ficha = {            // lo que se ve ANTES del tap: nada que identifique
   ciudad: string
   sector: string
   distancia_km?: number
+  comunidad?: string      // v1.3: nombre visible de la primera comunidad en común ("Claude Community Madrid", "Nova")
 }
 type Cita = { campo: string, texto: string }   // campo del perfil, texto literal
 type Propuesta = {
@@ -29,6 +30,7 @@ type Propuesta = {
   estado: "pendiente" | "aceptada" | "pasada" | "match" | "caducada"
   quedada_id?: string                 // cuando estado = "match"
   semana: string                      // "2026-W50"
+  comunidad: string                   // v1.3: nombre visible de la primera comunidad en común (Claude Community Madrid va antes que Nova)
   encaje_para_ti: number              // 0-100: cuánto te aporta esta persona (puntuacion_a del motor escalada; si falta, estimado con las etiquetas)
   encaje_para_el_otro: number         // 0-100: cuánto le aportas tú (siempre presente)
   te_aporta?: string[]                // 2-3 etiquetas cortas (≤3 palabras), p. ej. ["Mentoría", "Producto"]
@@ -50,10 +52,21 @@ type Quedada = {
 }
 type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: string, empresa: string, ciudad: string }
 type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: string,
-                  pregunta?: string, servido?: boolean, origen: "quedada" | "evento" | "encuentro" }
+                  pregunta?: string, servido?: boolean, origen: "quedada" | "evento" | "encuentro" | "presentacion",
+                  comunidad?: string }   // v1.3
+// v1.3. Presentaciones de tu red, 24 h después de un encuentro. Ana (tiene a Carla en su red) y Bruno quedan;
+// Ana ve a Carla, Bruno ve el porqué sin el nombre y Carla recibe la petición. Sin el sí de Carla no se comparte nada.
+type Presentacion = {
+  id: string, conexion_id: string,
+  papel: "presentas" | "te_presentan" | "recibes",   // presentas = Carla; te_presentan = Bruno; recibes = Ana
+  estado: "sugerida" | "propuesta" | "aceptada" | "rechazada",
+  porque: string, con_cafe: boolean, quedada_id?: string,
+  otra?: PersonaRevelada   // solo en "presentas" (Carla ve a Bruno), "recibes" (Ana ve a Carla) y en "te_presentan" cuando estado = "aceptada"
+}
 type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ciudad: string,
                  foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean,
-                 disponibilidad: Franja[] }   // v1.2
+                 disponibilidad: Franja[],   // v1.2
+                 comunidades: string[] }     // v1.3: nombres visibles
 // v1.2. Entre semana (lab) o fin de semana (fin) × mañana 9-12 / comida 13-16 / tarde 17-20, hora de Madrid.
 type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-comida" | "fin-tarde"
 ```
@@ -64,7 +77,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 |---|---|---|
 | `GET /api/salud` | | `{ ok, demo, version, motor, motivo, motor_degradado }`. `demo` es `true` solo si el servidor arrancó con `DEMO=1`; que el motor real falle o sea el stub va aparte en `motor_degradado` (la app no simula nada por eso) |
 | `POST /api/demo/entrar` | `{ persona_id: "R007" }` | `{ token, usuario: Usuario }` |
-| `POST /api/alta` | `{ apple_user: string, nombre: string, email?: string, nova_perfil?: string, disponibilidad?: Franja[] }` (`nova_perfil`: URL o texto para buscar en Nova Recruiter) | `{ token, usuario: Usuario }` con el perfil importado de Nova si lo hay |
+| `POST /api/alta` | `{ apple_user: string, nombre: string, email?: string, nova_perfil?: string, disponibilidad?: Franja[], comunidad?: "nova" \| "claude-community-madrid" }` (v1.3: sin `comunidad` entra en `claude-community-madrid`; otra cosa da 400) (`nova_perfil`: URL o texto para buscar en Nova Recruiter) | `{ token, usuario: Usuario }` con el perfil importado de Nova si lo hay |
 | `POST /api/entrevista/turno` | `{ historial: {quien:"agente"\|"yo", texto}[] }` (la voz se transcribe en el iPhone) | `{ pregunta?: string, terminado: boolean, usuario?: Usuario }` (al terminar guarda busca/ofrece/regla) |
 | `GET /api/yo` | | `Usuario` |
 | `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
@@ -84,6 +97,12 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `GET /api/eventos/:id/sala` | | `{ propuestas: Propuesta[] }` (quién te conviene en la sala, a ciegas) |
 | `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s (la propuesta trae `quedada_id`: el tap va en modo quedada). El servidor espera hasta 6 s a que llegue el otro y otros 6 s a la propuesta (timeout del cliente: 16 s). Si nadie llega devuelve `{}` y cierra el agitado: uno que llegue después no se empareja con él. Solo con `DEMO=1` (o `KIT_AGITA=1`) empareja con alguien del kit si no agita nadie más |
 | `POST /api/demo/pareja` | `{ a, b, match? }` | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone) |
+| `GET /api/presentaciones` | | `Presentacion[]` (v1.3). Se generan de forma perezosa al pedirlo, 24 h después de cada conexión, como máximo 2 por encuentro, 0 si ninguna es buena |
+| `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien recibe (Ana). Carla pasa a verla como `presentas` con estado `propuesta` |
+| `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla. Con `acepta: true` y `con_cafe`, nace una quedada directa entre Bruno y Carla (no a ciegas, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
+| `POST /api/demo/adelantar` | `{ conexion_id? }` | `{ ok }`. Retrasa 24 h la conexión (por defecto la última del usuario) para enseñar las presentaciones. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
+| `POST /api/registro` | `{ nombre, email }` | `{ ok }`. 400 si falta el nombre o el correo no es válido |
+| `GET /api/stats` | | `{ altas: { total, por_comunidad: { [id]: number } } }` (registros de nombre y correo) |
 | `GET /api/locales` | `?quedada=Q…` | `Local[]` (patrocinados primero, dentro de la distancia máxima) |
 
 `MultipeerConnectivity`: servicio `kith-tap`; `displayName` fijo `kith-<id>`, `discoveryInfo` `{ id, n, q }` (`q` = id de la quedada: en una quedada solo se conecta con el iPhone que anuncia la misma). Por la sesión van `{ id, nombre, ni_token }` (se reenvía en cada reconexión y cuando cambia el token) y `{ "tap": true }` cuando un iPhone detecta el tap: el otro dispara también. El tap se detecta con dos lecturas de NearbyInteraction < 0,20 m seguidas (o si se pierde al otro estando a < 0,30 m), o al pulsar "Estamos juntos", siempre visible si hay quedada o par conectado. El token NI que llega por Multipeer manda sobre el del servidor; al reabrir Buscar se sube el nuevo con `/llegado`.
@@ -106,4 +125,5 @@ Notas:
 - **Quedada propuesta por Kith (v1.2).** Al hacer match el servidor crea la quedada en `propuesta` con `propuesta_por: "kith"`: hora = primera franja común de los dos en los próximos 7 días (al menos 1 h después; mañana 10:00, comida 13:30, tarde 18:00, hora de Madrid); si no hay común, la primera de cualquiera de los dos; si ninguno tiene, mañana a las 18:00. Local = el primero de `ordenarLocales` (patrocinados primero dentro de la distancia máxima). La app enseña "Kith os propone: jueves 18:00 en <local>" con **Aceptar** (`/confirmar`) y **Cambiar** (`/proponer`). Las personas del kit tienen una disponibilidad fija por su id y aceptan solas. Las quedadas del agitar siguen naciendo `confirmada` en Nova House.
 - Si tú aceptas y el otro pasa, sigues viendo `aceptada` (no se revela el rechazo) hasta que caduca.
 - `PerfilTexto` = los campos de `Persona` en `server/agents/personas.ts` (puesto, empresa, ciudad y respuestas p09…p26).
+- **Comunidades (v1.3).** Cada usuario tiene `comunidades` (ids internos `nova`, `claude-community-madrid`; los 200 del kit en `nova`, los 40 del evento E001 también en `claude-community-madrid`). Las propuestas, la sala del evento y el agitar solo juntan a personas que comparten alguna; el servidor lo comprueba siempre antes de guardar una propuesta, tenga el motor real o el stub. `Quedada` añade `a_ciegas: boolean` (por defecto `true`; `false` en las quedadas directas de una presentación).
 - `/api/salud` añade `motor: "real" | "stub"` y `motivo`.
