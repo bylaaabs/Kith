@@ -61,6 +61,21 @@ Extra para el momento de revelar (el único en que Kith se permite un guiño):
 - EN: "Coffee's done. It was [name], [company and role]."
 - Teléfono y correo nunca se publican: "Teléfono y correo: en la app, solo si esa persona los ha querido compartir."
 
+## En el recorrido de la landing
+
+Una frase por escena como mucho, en letra grande. El resto lo cuentan los objetos. Cada escena tiene su frase en el DOM, para lectores de pantalla, aunque la animación la esconda.
+
+| Escena | Español | English |
+|---|---|---|
+| Llegada | No sabrás con quién. Sabrás por qué. | You won't know who. You'll know why. |
+| El sobre | Te ha tocado un café. | You've got a coffee. |
+| El camino | Vas a Nova House, Calle Aranjuez 2. | Heading to Nova House, Calle Aranjuez 2. |
+| El bar | Está en este bar. Sigue la flecha. Al llegar: Estáis en la misma mesa. | They're in this bar. Follow the arrow. On arrival: You're at the same table. |
+| El café | Una hora de café, como mínimo. | At least an hour of coffee. |
+| La ficha | Café terminado. Era [nombre], [empresa y cargo]. | Coffee's done. It was [name], [company and role]. |
+
+El color no habla: sobre el azul de Nova el texto va siempre en noche, nunca en blanco (3.16:1). Las cifras y los metros van en Martian Mono.
+
 ## Lista de espera (landings)
 
 - Botón: "Apuntarme" / "Sign me up".

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Favicon de Kith: la taza de Poso sobre Butano. Esquina 22.5 % como icono de app. -->
-  <rect width="64" height="64" rx="14.4" fill="#FF5A1F"/>
-  <path d="M47 32H53" fill="none" stroke="#2A120A" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="30" cy="32" r="17" fill="#FFFFFF" stroke="#2A120A" stroke-width="4"/>
-  <circle cx="30" cy="32" r="11" fill="#2A120A"/>
+  <!-- Favicon de Kith: la taza de Poso sobre el azul Nova #1193FF. Esquina 22.5 % como icono de app. Trazo y café en noche #03192E -->
+  <rect width="64" height="64" rx="14.4" fill="#1193FF"/>
+  <path d="M47 32H53" fill="none" stroke="#03192E" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="30" cy="32" r="17" fill="#FFFFFF" stroke="#03192E" stroke-width="4"/>
+  <circle cx="30" cy="32" r="11" fill="#03192E"/>
 </svg>

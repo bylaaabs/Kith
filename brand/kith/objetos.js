@@ -548,6 +548,6 @@
   window.KithObjetos = {
     CARAS: CARAS, pintarCara: pintarCara, abrirSobre: abrirSobre,
     crearServilleta: crearServilleta, pintarFin: pintarFin, FIN: FIN, JURADO: JURADO,
-    reproducir: reproducir, ms: ms
+    reproducir: reproducir, ms: ms, E: E, curva: curva
   };
 })();

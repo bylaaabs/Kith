@@ -2,16 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kith: no sabrás con quién, sabrás por qué</title>
 <meta name="description" content="Kith junta a dos profesionales que pueden ayudarse y les reserva mesa en un bar. Al acabar el café sabes quién era. App de iOS, lista de espera abierta.">
-<meta name="theme-color" content="#FF5A1F">
+<meta name="theme-color" content="#1193FF">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kith">
 <meta property="og:title" content="Kith: no sabrás con quién, sabrás por qué">
 <meta property="og:description" content="Cafés profesionales a ciegas. Os juntamos porque ganáis los dos, y al acabar el café sabes quién era.">
-<!-- Al desplegar: og:image y twitter:image tienen que ser URL absolutas del dominio final (del tipo https://dominio/kith/landing/og.png). Las redes ignoran las rutas relativas. -->
+<!-- Al desplegar: og:image y twitter:image tienen que ser URL absolutas del dominio final. -->
 <meta property="og:image" content="og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,326 +19,304 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="og.png">
+<script>
+  /* Modo vivo (recorrido animado) solo con JS y sin movimiento reducido. Sin esta clase, la página es la versión apilada. */
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("vivo");
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="estilos.css">
+<script src="app.js" defer></script>
 </head>
 <body>
 
-<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+<svg class="defs" aria-hidden="true" focusable="false">
   <symbol id="k-logo" viewBox="0 6 198 94">
     <path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M8 28V92M46 28 15 59 48 92M75 52V92M114 28V75C114 86 119 92 129 92M101 52H129M156 28V92M156 69C156 58 163 52 173 52C183 52 190 58 190 69V92"/>
     <circle cx="75" cy="22" r="8" fill="currentColor"/>
     <path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" d="M87.25 22A12.25 12.25 0 1 1 62.75 22A12.25 12.25 0 1 1 87.25 22ZM88 22H92"/>
   </symbol>
   <symbol id="k-poso" viewBox="0 0 120 120">
-    <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
-    <path d="M95 60H105" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
-    <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
-    <circle cx="60" cy="60" r="27" fill="#2A120A"/>
+    <circle cx="60" cy="60" r="53" fill="none" stroke="#03192E" stroke-width="4"/>
+    <path d="M95 60H105" stroke="#03192E" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#03192E" stroke-width="6"/>
+    <circle cx="60" cy="60" r="27" fill="#03192E"/>
     <path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="k-taza" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="53" fill="#FFFFFF" stroke="#03192E" stroke-width="4"/>
+    <path d="M95 60H105" stroke="#03192E" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#03192E" stroke-width="6"/>
   </symbol>
 </svg>
 
-<a class="saltar" href="#principal" data-i="saltar">Saltar al contenido</a>
+<a class="saltar" href="#lista" data-i="saltar">Saltar a la lista de espera</a>
 
-<header class="cabecera">
-  <div class="marco cabecera__fila">
-    <a class="cabecera__logo" href="#inicio" data-i-attr="aria-label:a_inicio" aria-label="Kith, inicio">
-      <svg viewBox="0 0 198 94" aria-hidden="true" focusable="false"><use href="#k-logo"/></svg>
-    </a>
-    <nav class="nav" id="nav" data-i-attr="aria-label:a_nav" aria-label="Principal">
-      <a href="#cita" data-i="nav_como">Cómo funciona</a>
-      <a href="#bares" data-i="nav_bares">Para bares</a>
-      <a href="#datos" data-i="nav_datos">Datos</a>
-    </nav>
-    <div class="cabecera__acciones">
-      <div class="idioma" role="group" aria-label="Idioma / Language">
-        <button type="button" class="idioma__op" data-lang="es" aria-pressed="true" lang="es">ES</button>
-        <button type="button" class="idioma__op" data-lang="en" aria-pressed="false" lang="en">EN</button>
-      </div>
-      <a class="k-btn cabecera__cta" href="#lista" data-i="nav_lista">Apuntarme</a>
-      <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" data-i-attr="aria-label:menu" aria-label="Abrir menú">
-        <span></span><span></span>
-      </button>
+<header class="cabecera" id="cabecera">
+  <a class="cabecera__logo" href="#arriba" data-i-attr="aria-label:a_inicio" aria-label="Kith, inicio">
+    <svg viewBox="0 6 198 94" aria-hidden="true" focusable="false"><use href="#k-logo"/></svg>
+  </a>
+  <div class="cabecera__acciones">
+    <div class="idioma" role="group" aria-label="Idioma / Language">
+      <button type="button" class="idioma__op" data-lang="es" aria-pressed="true" lang="es">ES</button>
+      <button type="button" class="idioma__op" data-lang="en" aria-pressed="false" lang="en">EN</button>
+      <span class="idioma__barra" aria-hidden="true"></span>
     </div>
+    <a class="k-btn cabecera__cta" href="#lista" data-i="apuntarme">Apuntarme</a>
   </div>
 </header>
 
-<main id="principal">
+<main id="arriba">
+<div class="recorrido" id="recorrido">
+  <div class="escenario" id="escenario">
+    <div class="fondo" aria-hidden="true"><div class="fondo__noche"></div><div class="fondo__azul"></div></div>
+    <div class="marco">
 
-<!-- El sobre: se lee el porqué, el nombre va dentro -->
-<section class="seccion seccion--butano hero" id="inicio">
-  <div class="marco rejilla hero__rejilla">
-    <h1 class="hero__h1"><span class="hero__linea" data-i="h1a">No sabrás con quién.</span> <span class="hero__linea" data-i="h1b">Sabrás por qué.</span></h1>
-
-    <div class="hero__texto">
-      <p class="entradilla" data-i="hero_sub">Un café con alguien que no conoces, y una razón para ir. Kith junta a dos profesionales que pueden ayudarse y les reserva mesa en un bar.</p>
-
-      <form class="pastilla js-espera" novalidate>
-        <label class="sr-only" for="correo-hero" data-i="f_label">Correo electrónico</label>
-        <div class="pastilla__fila">
-          <input class="pastilla__campo campo" id="correo-hero" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-i-attr="placeholder:f_ph" aria-describedby="msg-hero">
-          <button class="k-btn pastilla__btn" type="submit" data-i="f_btn">Apuntarme</button>
-        </div>
-        <p class="espera__msg" id="msg-hero" role="alert"></p>
-        <div class="espera__ok espera__ok--linea" hidden>
-          <p><span data-i="f_ok">Estás en la lista.</span> <span data-i="f_guardado">Guardado en este navegador.</span></p>
-          <button type="button" class="enlace js-espera-reset" data-i="f_otro">Usar otro correo</button>
-        </div>
-      </form>
-      <p class="nota" data-i="hero_nota">App de iOS. Empezamos en Madrid, sin fecha todavía.</p>
-    </div>
-
-    <figure class="hero__sobre">
-      <div class="sobre-giro">
-        <div class="sobre-cae">
-          <div class="sobre" id="sobre">
-            <div class="sobre__carta" aria-hidden="true"><span class="sobre__tapado"></span><span class="sobre__raya"></span></div>
+      <!-- 1. Llegada: el sobre cerrado -->
+      <section class="escena escena--llegada" data-escena="llegada" aria-labelledby="titular">
+        <h1 class="frase" id="titular"><span data-i="h1a">No sabrás con quién.</span> <span data-i="h1b">Sabrás por qué.</span></h1>
+        <div class="escena__obj">
+          <div class="sobre sobre--cerrado" id="s1sobre" aria-hidden="true">
             <div class="sobre__cuerpo">
-              <div class="sobre__ventanilla">
-                <p class="sobre__porque" data-i="porque">Tú montas agentes de voz para clínicas en Prosper. Esta persona enseña productos con agentes y busca a quien haya vendido a sanidad.</p>
-                <p class="sobre__cita"><span><span data-i="sobre_dia">Jueves,</span> <span class="sobre__hora">18:30</span></span><span data-i="sobre_sitio">Cerca de Nova House</span></p>
+              <div class="sobre__bolsillo"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 100 38 52M100 100 62 52"/></svg></div>
+              <svg class="sobre__marca" viewBox="0 6 198 94" focusable="false"><use href="#k-logo"/></svg>
+              <div class="sobre__solapa"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 0 50 100 100 0"/></svg></div>
+              <svg class="sobre__sello" viewBox="0 0 120 120" focusable="false"><use href="#k-poso"/></svg>
+            </div>
+          </div>
+        </div>
+        <p class="pista" data-i="pista">Baja para abrirlo</p>
+      </section>
+
+      <!-- 2. El sobre se abre: lo que te ha tocado -->
+      <section class="escena escena--sobre" data-escena="sobre" aria-labelledby="f2">
+        <h2 class="frase" id="f2" data-i="f2">Te ha tocado un café.</h2>
+        <div class="escena__obj">
+          <div class="sobre-grupo" id="s2grupo">
+            <div class="sobre sobre--abre">
+              <div class="sobre__forro" aria-hidden="true"></div>
+              <article class="carta" id="s2carta">
+                <p class="carta__porque js-porque">Tú montas agentes de voz para clínicas. Esta persona hace en Karumi agentes que enseñan producto.</p>
+                <dl class="carta__filas">
+                  <div><dt data-i="dia">Día</dt><dd data-i="jueves">Jueves</dd></div>
+                  <div><dt data-i="hora">Hora</dt><dd class="dato">18:30</dd></div>
+                  <div><dt data-i="sitio">Sitio</dt><dd>Nova House, Calle Aranjuez 2</dd></div>
+                  <div class="carta__con"><dt data-i="con">Con</dt><dd><span class="tapado tapado--62" aria-hidden="true"></span><span class="sr-only" data-i="con_sr">Se sabe al acabar el café</span></dd></div>
+                </dl>
+              </article>
+              <div class="sobre__cuerpo" aria-hidden="true">
+                <div class="sobre__delantal"></div>
+                <div class="sobre__bolsillo"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 100 38 52M100 100 62 52"/></svg></div>
+                <svg class="sobre__marca" viewBox="0 6 198 94" focusable="false"><use href="#k-logo"/></svg>
+                <div class="sobre__solapa"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 0 50 100 100 0"/></svg></div>
+                <div class="sobre__sello-pos"><svg class="sobre__sello" viewBox="0 0 120 120" focusable="false"><use href="#k-poso"/></svg></div>
               </div>
             </div>
-            <div class="sobre__solapa" aria-hidden="true">
-              <span class="sobre__cara sobre__cara--fuera"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 0 50 100 100 0" vector-effect="non-scaling-stroke"/></svg></span>
-              <span class="sobre__cara sobre__cara--dentro"></span>
-            </div>
-            <svg class="sobre__sello" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#k-poso"/></svg>
           </div>
         </div>
-      </div>
-      <figcaption class="pie-figura" data-i="sobre_pie">Así llega un café. El porqué se lee por la ventanilla; el nombre va dentro.</figcaption>
-    </figure>
-  </div>
-</section>
+      </section>
 
-<!-- La cita -->
-<section class="seccion seccion--espresso cita" id="cita">
-  <div class="marco rejilla cita__rejilla">
-    <div class="cita__texto texto">
-      <h2 data-i="ti_h">Claude os junta y la cita llega sola.</h2>
-      <p data-i="ti_p1">Os junta cuando ganáis los dos: cada uno puede ayudar en lo que busca el otro, y coincidís en horario. Después crea la cita: día, hora y bar.</p>
-      <p id="bares" data-i="ti_p2">Los bares y restaurantes pagan por salir destacados como sitio de la cita, no por visita. Si en tu zona hay un local que paga, la cita va ahí.</p>
-      <p class="texto__accion"><a class="enlace enlace--claro" href="#lista" data-rol="bar" data-i="ti_cta">Quiero que mi local salga</a></p>
-    </div>
-
-    <figure class="cita__objeto">
-      <div class="impresora" aria-hidden="true"></div>
-      <div class="ticket-boca">
-        <div class="ticket-giro">
-        <div class="ticket" id="ticket">
-          <div class="ticket__arriba">
-            <h3 class="ticket__titulo" data-i="ti_titulo">Cita para dos</h3>
-            <dl class="ticket__filas">
-              <div><dt data-i="c_dia">Día</dt><dd id="tDia">Jueves</dd></div>
-              <div><dt data-i="c_hora">Hora</dt><dd class="dato" id="tHora">18:30</dd></div>
-              <div><dt data-i="c_sitio">Sitio</dt><dd id="tSitio">Cerca de Nova House</dd></div>
-            </dl>
-          </div>
-          <div class="ticket__abajo">
-            <p class="ticket__porque"><span class="ticket__etq" data-i="ti_porque">Por qué</span> <span id="tPorque">Tú haces agentes que dan demos de producto en Karumi. Esta persona lanza un producto y no tiene quien lo enseñe.</span></p>
-            <p class="ticket__con" data-i="ti_con">Con quién: lo sabrás al acabar el café.</p>
-          </div>
-        </div>
-        </div>
-      </div>
-      <div class="botonera">
-        <button type="button" class="k-btn k-btn--claro" id="btnTicket" data-i="ti_otra">Otra cita</button>
-      </div>
-      <p class="sr-only" id="ticketEstado" role="status" aria-live="polite"></p>
-    </figure>
-  </div>
-</section>
-
-<!-- La brújula -->
-<section class="seccion seccion--blanco brujula" id="brujula">
-  <div class="brujula__buscador" id="buscador" aria-hidden="true">
-    <svg viewBox="0 0 40 40" focusable="false"><circle cx="20" cy="20" r="20"/><path class="brujula__mini" d="M20 7 27 27 20 23 13 27Z"/></svg>
-  </div>
-  <div class="brujula__caliente" id="caliente" aria-hidden="true"><span class="brujula__onda"></span></div>
-
-  <div class="marco rejilla brujula__rejilla">
-    <div class="brujula__texto texto">
-      <h2 data-i="br_h">En el bar os encontráis acercando los móviles.</h2>
-      <p data-i="br_p1">Una flecha y una distancia, como Buscar de Apple. Esa pequeña incomodidad de buscaros forma parte del café.</p>
-      <p class="brujula__pista-uso" id="bUso">Pruébalo: mueve el ratón por esta parte de la página. La flecha te lleva hasta la mesa.</p>
-    </div>
-
-    <figure class="brujula__objeto">
-      <div class="disco" id="disco">
-        <svg class="disco__svg" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
-          <circle class="disco__fondo" cx="160" cy="160" r="160"/>
-          <circle class="disco__marcas" cx="160" cy="160" r="146"/>
-          <circle class="disco__aro" cx="160" cy="160" r="102"/>
-          <circle class="disco__pulso" id="dPulso" cx="160" cy="160" r="150"/>
-          <g class="disco__aguja" id="dAguja">
-            <circle class="disco__otro" cx="160" cy="14" r="7"/>
-            <path class="disco__flecha" d="M160 116 192.4 204 160 185.7 127.6 204Z"/>
-          </g>
-          <circle class="disco__eje" cx="160" cy="160" r="6"/>
-          <circle class="disco__lleno" id="dLleno" cx="160" cy="160" r="160"/>
-          <circle class="disco__tu" id="dTu" cx="160" cy="160" r="10"/>
-          <circle class="disco__el" id="dEl" cx="160" cy="160" r="10"/>
-        </svg>
-      </div>
-      <p class="distancia"><span class="distancia__cifra dato" id="bDist">24</span><span class="distancia__uni dato" id="bUni">m</span></p>
-      <p class="distancia__pista" id="bPista">Está a 24 m, hacia la derecha.</p>
-      <p class="sr-only" id="bVivo" role="status" aria-live="polite"></p>
-      <div class="botonera">
-        <button type="button" class="k-btn" id="btnAcercar" data-i="br_btn">Acercarse</button>
-        <button type="button" class="k-btn k-btn--sec" id="btnOtraVez" hidden data-i="br_otra">Otra vez</button>
-      </div>
-    </figure>
-  </div>
-</section>
-
-<!-- La servilleta del fin del café -->
-<section class="seccion seccion--butano servilleta-sec" id="servilleta">
-  <div class="marco rejilla servilleta__rejilla">
-    <div class="servilleta__texto texto">
-      <h2 data-i="sv_h">Al acabar el café, la servilleta dice quién era.</h2>
-      <p data-i="sv_p1">Cuando ha pasado una hora como mínimo y solo si los dos habéis ido, aparece el botón Fin del café. Entonces se ve todo de la otra persona y cada uno decide qué contacto entrega.</p>
-      <p data-i="sv_p2">Aquí la servilleta guarda a alguien del jurado del hackathon. Lleva el reloj hasta 60 minutos y termina el café.</p>
-      <p data-i="sv_p3">Si uno no viene, no se revela nada. No hay hilo, ni lista de contactos, ni culpa.</p>
-    </div>
-
-    <div class="servilleta__controles">
-      <div class="reloj">
-        <label class="reloj__etq" for="reloj" data-i="sv_reloj">Tiempo de café</label>
-        <output class="reloj__valor dato" id="relojValor" for="reloj">48 min</output>
-        <input class="reloj__rango" id="reloj" type="range" min="0" max="60" step="1" value="48" aria-describedby="relojPista">
-      </div>
-      <div class="botonera">
-        <button type="button" class="k-btn" id="btnFin" disabled data-i="b_fin">Fin del café</button>
-        <button type="button" class="k-btn" id="btnOtroCafe" hidden data-i="b_otro">Otro café</button>
-        <button type="button" class="k-btn k-btn--sec" id="btnDoblar" hidden data-i="b_doblar">Doblar la servilleta</button>
-      </div>
-      <p class="servilleta__pista" id="relojPista">Faltan 12 minutos para poder terminar el café.</p>
-      <p class="servilleta__fija" data-i="sv_fija">Solo si los dos estáis en el bar.</p>
-      <p class="sr-only" id="servEstado" role="status" aria-live="polite"></p>
-    </div>
-
-    <figure class="servilleta__objeto">
-      <div class="servilleta-giro">
-        <div class="servilleta" id="serv" data-estado="doblada">
-          <div class="servilleta__arriba">
-            <div class="servilleta__taza servilleta__taza--a" id="tazaA">
-              <svg class="k-poso" data-estado="lleno" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-                <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
-                <path d="M95 60H105" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
-                <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
-                <g class="k-poso__cara" fill="none" stroke="#FF5A1F" stroke-width="3.5" stroke-linecap="round"><g class="k-poso__ojos"><path d="M51 53v4"/><path d="M69 53v4"/></g><path d="M51 65c5 5 13 5 18 0"/></g>
-                <g class="k-poso__cafe"><circle cx="60" cy="60" r="27" fill="#2A120A"/><path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>
-              </svg>
-            </div>
-            <p class="servilleta__antes" data-i="sv_antes">Nombre, empresa y contacto: tapados hasta el fin del café.</p>
-            <div class="servilleta__taza servilleta__taza--b" id="tazaB">
-              <svg class="k-poso" data-estado="lleno" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-                <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
-                <path d="M95 60H105" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
-                <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
-                <g class="k-poso__cara" fill="none" stroke="#FF5A1F" stroke-width="3.5" stroke-linecap="round"><g class="k-poso__ojos"><path d="M51 53v4"/><path d="M69 53v4"/></g><path d="M51 65c5 5 13 5 18 0"/></g>
-                <g class="k-poso__cafe"><circle cx="60" cy="60" r="27" fill="#2A120A"/><path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>
-              </svg>
+      <!-- 3. Hacia la cafetería: la carta se da la vuelta y es el mapa -->
+      <section class="escena escena--camino" data-escena="camino" aria-labelledby="f3">
+        <h2 class="frase" id="f3" data-i="f3">Vas a Nova House, Calle Aranjuez 2.</h2>
+        <div class="escena__obj">
+          <div class="tarjeta-hueco" id="s3hueco">
+            <div class="tarjeta-pos" id="s3pos">
+              <div class="tarjeta-entra">
+                <div class="tarjeta">
+                  <div class="tarjeta__cara tarjeta__cara--frente" aria-hidden="true">
+                    <div class="carta">
+                      <p class="carta__porque js-porque">Tú montas agentes de voz para clínicas. Esta persona hace en Karumi agentes que enseñan producto.</p>
+                      <dl class="carta__filas">
+                        <div><dt data-i="dia">Día</dt><dd data-i="jueves">Jueves</dd></div>
+                        <div><dt data-i="hora">Hora</dt><dd class="dato">18:30</dd></div>
+                        <div><dt data-i="sitio">Sitio</dt><dd>Nova House, Calle Aranjuez 2</dd></div>
+                        <div class="carta__con"><dt data-i="con">Con</dt><dd><span class="tapado tapado--62"></span></dd></div>
+                      </dl>
+                    </div>
+                  </div>
+                  <div class="tarjeta__cara tarjeta__cara--dorso">
+                    <svg class="mapa" viewBox="0 0 600 700" role="img" data-i-attr="aria-label:mapa" aria-label="Mapa: de tu sitio a Nova House, en Calle Aranjuez 2" focusable="false">
+                      <rect class="mapa__calle" width="600" height="700"/>
+                      <g class="mapa__manzanas"><rect x="108" y="-40" width="174" height="97" rx="18"/><rect x="448" y="93" width="192" height="59" rx="18"/><rect x="108" y="268" width="69" height="184" rx="18"/><rect x="448" y="378" width="192" height="74" rx="18"/><rect x="213" y="488" width="199" height="54" rx="18"/><rect x="448" y="578" width="192" height="44" rx="18"/><rect x="318" y="578" width="94" height="162" rx="18"/><rect x="-40" y="-40" width="112" height="97" rx="18"/><rect x="-40" y="93" width="112" height="59" rx="18"/><rect x="-40" y="188" width="112" height="44" rx="18"/><rect x="-40" y="268" width="112" height="74" rx="18"/><rect x="-40" y="378" width="112" height="74" rx="18"/><rect x="-40" y="488" width="112" height="54" rx="18"/><rect x="-40" y="578" width="112" height="44" rx="18"/><rect x="-40" y="658" width="112" height="82" rx="18"/><rect x="108" y="93" width="69" height="59" rx="18"/><rect x="108" y="188" width="69" height="44" rx="18"/><rect x="108" y="488" width="69" height="54" rx="18"/><rect x="108" y="578" width="69" height="44" rx="18"/><rect x="108" y="658" width="69" height="82" rx="18"/><rect x="213" y="93" width="69" height="59" rx="18"/><rect x="213" y="188" width="69" height="44" rx="18"/><rect x="213" y="268" width="69" height="74" rx="18"/><rect x="213" y="378" width="69" height="74" rx="18"/><rect x="213" y="578" width="69" height="44" rx="18"/><rect x="213" y="658" width="69" height="82" rx="18"/><rect x="318" y="-40" width="94" height="97" rx="18"/><rect x="318" y="93" width="94" height="59" rx="18"/><rect x="318" y="188" width="94" height="44" rx="18"/><rect x="318" y="268" width="94" height="74" rx="18"/><rect x="318" y="378" width="94" height="74" rx="18"/><rect x="448" y="-40" width="79" height="97" rx="18"/><rect x="448" y="188" width="79" height="44" rx="18"/><rect x="448" y="268" width="79" height="74" rx="18"/><rect x="448" y="488" width="79" height="54" rx="18"/><rect x="448" y="658" width="79" height="82" rx="18"/><rect x="563" y="-40" width="77" height="97" rx="18"/><rect x="563" y="188" width="77" height="44" rx="18"/><rect x="563" y="268" width="77" height="74" rx="18"/><rect x="563" y="488" width="77" height="54" rx="18"/><rect x="563" y="658" width="77" height="82" rx="18"/></g>
+                      <text class="mapa__rotulo" x="470" y="368" text-anchor="middle">Calle Aranjuez</text>
+                      <text class="mapa__destino" x="388" y="182" text-anchor="end">Nova House</text>
+                    </svg>
+                    <div class="mapa__capa" aria-hidden="true">
+                      <span class="pisada" style="--x:81;--y:614.7;--a:0" data-u="0.0313"></span>
+                      <span class="pisada" style="--x:99;--y:564.1;--a:0" data-u="0.0938"></span>
+                      <span class="pisada" style="--x:81;--y:513.4;--a:0" data-u="0.1563"></span>
+                      <span class="pisada" style="--x:97.2;--y:479;--a:90" data-u="0.2188"></span>
+                      <span class="pisada" style="--x:147.8;--y:461;--a:90" data-u="0.2813"></span>
+                      <span class="pisada" style="--x:198.4;--y:479;--a:90" data-u="0.3438"></span>
+                      <span class="pisada" style="--x:249.1;--y:461;--a:90" data-u="0.4063"></span>
+                      <span class="pisada" style="--x:299.7;--y:479;--a:90" data-u="0.4688"></span>
+                      <span class="pisada" style="--x:291;--y:419.7;--a:0" data-u="0.5313"></span>
+                      <span class="pisada" style="--x:309;--y:369.1;--a:0" data-u="0.5938"></span>
+                      <span class="pisada" style="--x:291;--y:318.4;--a:0" data-u="0.6563"></span>
+                      <span class="pisada" style="--x:309;--y:267.8;--a:0" data-u="0.7188"></span>
+                      <span class="pisada" style="--x:332.8;--y:241;--a:90" data-u="0.7813"></span>
+                      <span class="pisada" style="--x:383.4;--y:259;--a:90" data-u="0.8438"></span>
+                      <span class="pisada" style="--x:421;--y:245.9;--a:0" data-u="0.9063"></span>
+                      <span class="pisada" style="--x:439;--y:195.3;--a:0" data-u="0.9688"></span>
+                      <svg class="mapa__pin" id="s3pin" viewBox="0 0 120 120" focusable="false"><use href="#k-poso"/></svg>
+                      <span class="mapa__tu" id="s3tu"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="servilleta__abajo" id="svAbajo" hidden>
-            <p class="servilleta__nombre" id="svNombre" hidden></p>
-            <p class="servilleta__quien" id="svQuien" hidden></p>
-            <p class="servilleta__porque" id="svPorque" hidden></p>
-            <dl class="servilleta__datos">
-              <div id="svFLinkedin" hidden><dt>LinkedIn</dt><dd><a class="enlace" id="svLinkedin" href="https://www.linkedin.com/" target="_blank" rel="noopener" data-i="sv_buscar">Buscar en LinkedIn</a></dd></div>
-              <div id="svFWeb" hidden><dt data-i="sv_web">Web</dt><dd id="svWeb"></dd></div>
-              <div id="svFTel" hidden><dt data-i="sv_tel">Teléfono</dt><dd><span class="tapado" data-i-attr="aria-label:sv_tapado" role="img" aria-label="Tapado"></span></dd></div>
-              <div id="svFCorreo" hidden><dt data-i="sv_correo">Correo</dt><dd><span class="tapado tapado--corto" data-i-attr="aria-label:sv_tapado" role="img" aria-label="Tapado"></span></dd></div>
-            </dl>
-            <p class="servilleta__nota" id="svNota" hidden data-i="sv_nota">Teléfono y correo: en la app, solo si esa persona los ha querido compartir.</p>
+          <p class="metros" id="s3metros" aria-hidden="true"><span class="odo"><span class="odo__d" data-oculto="1"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="odo__d" data-oculto="1"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="odo__d"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><span class="metros__u">m</span></p>
+        </div>
+        <div class="disco-noche" id="s3noche" aria-hidden="true"></div>
+      </section>
+
+      <!-- 4. En el bar: la brújula -->
+      <section class="escena escena--bar llegado" data-escena="bar" aria-labelledby="f4">
+        <h2 class="frase frase--doble" id="f4"><span class="frase__a" data-i="f4a">Está en este bar. Sigue la flecha.</span><span class="frase__b" data-i="f4b">Estáis en la misma mesa.</span></h2>
+        <p class="bar__raton" data-i="f4raton">Mueve el ratón: la flecha te lleva.</p>
+        <div class="escena__obj">
+          <div class="brujula-hueco" id="s4hueco">
+            <div class="brujula-pos" id="s4pos">
+              <div class="brujula" id="brujula" aria-hidden="true">
+                <div class="brujula__fondo"></div>
+                <div class="brujula__pieza">
+                  <svg class="brujula__capa" viewBox="0 0 340 340" focusable="false">
+                    <circle class="brujula__marcas" cx="170" cy="170" r="152"/>
+                    <circle class="brujula__aro" id="s4aro" cx="170" cy="170" r="112"/>
+                  </svg>
+                  <svg class="brujula__capa brujula__aguja" id="s4aguja" viewBox="0 0 340 340" focusable="false">
+                    <circle class="brujula__otro" cx="170" cy="22" r="9"/>
+                    <path class="brujula__flecha" d="M170 116 206 212 170 192 134 212Z"/>
+                    <circle class="brujula__eje" cx="170" cy="170" r="7"/>
+                  </svg>
+                </div>
+                <div class="brujula__lleno"></div>
+                <span class="brujula__aqui" data-i="aqui">Aquí</span>
+              </div>
+            </div>
+          </div>
+          <p class="cifra" id="s4cifra" aria-hidden="true"><span class="odo"><span class="odo__d" data-oculto="1"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="odo__d"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><span class="cifra__u">m</span></p>
+          <button type="button" class="k-btn k-btn--claro otra-vez" id="otraVez" data-i="otra_vez">Otra vez</button>
+        </div>
+        <p class="sr-only" id="s4vivo" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- 5. El café -->
+      <section class="escena escena--cafe" data-escena="cafe" aria-labelledby="f5">
+        <h2 class="frase" id="f5" data-i="f5">Una hora de café, como mínimo.</h2>
+        <div class="escena__obj">
+          <div class="cafe">
+            <div class="reloj-pos" id="s5reloj" aria-hidden="true">
+              <div class="reloj">
+                <svg viewBox="0 0 120 120" focusable="false"><circle class="reloj__aro" cx="60" cy="60" r="54"/></svg>
+                <svg class="reloj__mano" viewBox="0 0 120 120" focusable="false"><path d="M60 60V16"/><circle cx="60" cy="60" r="5"/></svg>
+              </div>
+              <p class="reloj__min"><span class="odo"><span class="odo__d"><span class="odo__tira" style="--d:6"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span><span class="odo__d"><span class="odo__tira" style="--d:0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span></span><span class="reloj__u">min</span></p>
+            </div>
+            <div class="mesa-hueco" id="s5hueco">
+              <div class="mesa-pos" id="s5mesa">
+                <div class="mesa" aria-hidden="true">
+                  <div class="taza-pos taza-pos--a"><div class="taza" id="tazaA">
+                    <div class="poso"><svg class="poso__taza" viewBox="0 0 120 120" focusable="false">
+                      <circle cx="60" cy="60" r="53" fill="#FFFFFF" stroke="#03192E" stroke-width="4"/>
+                      <path d="M95 60H105" stroke="#03192E" stroke-width="11" stroke-linecap="round"/>
+                      <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#03192E" stroke-width="6"/>
+                    </svg>
+                    <svg class="poso__cara" viewBox="0 0 120 120" focusable="false"><g fill="none" stroke="#1193FF" stroke-width="3.5" stroke-linecap="round"><path d="M51 53v4"/><path d="M69 53v4"/><path d="M51 65c5 5 13 5 18 0"/></g></svg>
+                    <svg class="poso__cafe" viewBox="33 33 54 54" focusable="false"><circle cx="60" cy="60" r="27" fill="#03192E"/><path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg></div>
+                  </div></div>
+                  <div class="taza-pos taza-pos--b"><div class="taza" id="tazaB">
+                    <div class="poso"><svg class="poso__taza" viewBox="0 0 120 120" focusable="false">
+                      <circle cx="60" cy="60" r="53" fill="#FFFFFF" stroke="#03192E" stroke-width="4"/>
+                      <path d="M95 60H105" stroke="#03192E" stroke-width="11" stroke-linecap="round"/>
+                      <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#03192E" stroke-width="6"/>
+                    </svg>
+                    <svg class="poso__cara" viewBox="0 0 120 120" focusable="false"><g fill="none" stroke="#1193FF" stroke-width="3.5" stroke-linecap="round"><path d="M51 53v4"/><path d="M69 53v4"/><path d="M51 65c5 5 13 5 18 0"/></g></svg>
+                    <svg class="poso__cafe" viewBox="33 33 54 54" focusable="false"><circle cx="60" cy="60" r="27" fill="#03192E"/><path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg></div>
+                  </div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a class="k-btn k-btn--claro fin-cafe" id="finCafe" href="#ficha" data-i="fin">Fin del café</a>
+        </div>
+      </section>
+
+      <!-- 6. Fin del café: vuelve el sobre con la persona -->
+      <section class="escena escena--ficha" id="ficha" data-escena="ficha" aria-labelledby="fichaEra">
+        <div class="disco-azul" id="s6azul" aria-hidden="true"></div>
+        <div class="escena__obj">
+          <div class="s6caja" id="s6caja">
+            <div class="sobre sobre--ficha sobre--atras" aria-hidden="true"><div class="sobre__forro"></div></div>
+            <div class="ficha-col" id="s6col">
+              <article class="ficha" id="fichaEl">
+                <p class="ficha__era" id="fichaEra" data-i="era">Café terminado. Era</p>
+                <p class="ficha__nombre" id="fNombre">Javier Vadillo</p>
+                <p class="ficha__quien campo-f" id="fQuien">Karumi, jurado del hackathon</p>
+                <p class="ficha__porque campo-f js-porque">Tú montas agentes de voz para clínicas. Esta persona hace en Karumi agentes que enseñan producto.</p>
+                <dl class="ficha__datos">
+                  <div class="campo-f"><dt>LinkedIn</dt><dd><a class="enlace" id="fLinkedin" href="https://www.linkedin.com/search/results/people/?keywords=Javier%20Vadillo%20Karumi" target="_blank" rel="noopener" data-i="buscar_li">Buscar en LinkedIn</a></dd></div>
+                  <div class="campo-f"><dt data-i="web">Web</dt><dd><a class="enlace" id="fWeb" href="https://karumi.ai" target="_blank" rel="noopener">karumi.ai</a></dd></div>
+                  <div class="campo-f"><dt data-i="tel">Teléfono</dt><dd><span class="tapado tapado--44" role="img" data-i-attr="aria-label:tapado" aria-label="Tapado"></span></dd></div>
+                  <div class="campo-f"><dt data-i="correo">Correo</dt><dd><span class="tapado tapado--62" role="img" data-i-attr="aria-label:tapado" aria-label="Tapado"></span></dd></div>
+                </dl>
+                <p class="ficha__nota campo-f" data-i="nota">Teléfono y correo: en la app, solo si esa persona los ha querido compartir.</p>
+              </article>
+              <button type="button" class="k-btn otro-cafe" id="otroCafe" data-i="otro_cafe" hidden>Otro café</button>
+            </div>
+            <div class="sobre sobre--ficha sobre--delante" aria-hidden="true">
+              <div class="sobre__cuerpo">
+                <div class="sobre__delantal"></div>
+                <div class="sobre__bolsillo"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 100 38 52M100 100 62 52"/></svg></div>
+                <div class="sobre__solapa"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M0 0 50 100 100 0"/></svg></div>
+                <div class="sobre__sello-pos"><svg class="sobre__sello" viewBox="0 0 120 120" focusable="false"><use href="#k-poso"/></svg></div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+        <p class="sr-only" id="s6vivo" role="status" aria-live="polite"></p>
+      </section>
 
-    </figure>
+    </div>
   </div>
-</section>
+</div>
 
-<!-- Datos de Nova -->
-<section class="seccion seccion--espresso datos" id="datos">
-  <div class="marco rejilla datos__rejilla">
-    <h2 class="datos__h" data-i="da_h">Por qué un café y no otro mensaje.</h2>
-    <p class="dato-nova"><span class="dato-nova__cifra" data-i="da1c">91 de 200</span><span class="dato-nova__frase"><span data-i="da1">profesionales reciben a menudo o casi siempre mensajes que parecen escritos con IA.</span><sup><a href="#nota-a" id="ref-a" aria-label="Nota a">a</a></sup></span></p>
-    <p class="dato-nova"><span class="dato-nova__cifra" data-i="da2c">291 de 415</span><span class="dato-nova__frase"><span data-i="da2">relaciones son débiles, y en 196 la persona no se atrevería a pedir ayuda.</span><sup><a href="#nota-b" id="ref-b" aria-label="Nota b">b</a></sup></span></p>
-    <p class="dato-nova"><span class="dato-nova__cifra" data-i="da3c">Unas 13 veces</span><span class="dato-nova__frase"><span data-i="da3">más probabilidad de ser contratado tiene alguien que llega recomendado.</span><sup><a href="#nota-c" id="ref-c" aria-label="Nota c">c</a></sup></span></p>
-    <ol class="notas" type="a">
-      <li id="nota-a"><span data-i="na">Dataset de Nova: 200 profesionales y 415 relaciones. Dijeron que les pasa “a menudo” o “casi siempre”.</span></li>
-      <li id="nota-b"><span data-i="nb">Dataset de Nova, los mismos 200 profesionales y 415 relaciones.</span></li>
-      <li id="nota-c"><span data-i="nc">Charla de Nova en el hackathon. Añadieron que el 95 % de los contratados por sus clientes no vienen de ofertas publicadas.</span></li>
-    </ol>
-  </div>
-</section>
+<div class="raton" id="raton" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><circle cx="20" cy="20" r="20"/><path class="raton__aguja" d="M20 7 27 27 20 23 13 27Z"/></svg></div>
+<div class="caliente" id="caliente" aria-hidden="true"></div>
 
 <!-- Lista de espera -->
-<section class="seccion seccion--butano lista" id="lista">
-  <div class="marco rejilla lista__rejilla">
-    <div class="lista__texto texto">
-      <h2 data-i="li_h">Reserva tu primer café.</h2>
-      <p data-i="li_p">Te escribiremos cuando abra Madrid. Si tienes un bar o un restaurante, dínoslo también.</p>
+<section class="lista" id="lista" aria-labelledby="listaH">
+  <h2 class="lista__h" id="listaH" data-i="lista_h">Reserva tu primer café.</h2>
+  <form class="espera" id="espera" novalidate>
+    <input type="hidden" name="rol" id="rol" value="persona">
+    <label class="sr-only" for="correo" data-i="correo_label">Correo electrónico</label>
+    <div class="espera__fila">
+      <input class="espera__campo" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-i-attr="placeholder:correo_ph" aria-describedby="esperaMsg">
+      <button class="k-btn espera__btn" type="submit" id="esperaBtn" data-i="apuntarme">Apuntarme</button>
     </div>
-    <div class="lista__objeto">
-      <form class="hoja js-espera" novalidate>
-        <fieldset class="hoja__rol">
-          <legend class="hoja__leyenda" data-i="f_rol">Soy</legend>
-          <label class="hoja__op"><input type="radio" name="rol" value="persona" checked><span data-i="f_persona">Profesional</span></label>
-          <label class="hoja__op"><input type="radio" name="rol" value="bar"><span data-i="f_bar">Tengo un bar o restaurante</span></label>
-        </fieldset>
-        <label class="hoja__etq" for="correo-lista" data-i="f_label">Correo electrónico</label>
-        <input class="k-campo campo" id="correo-lista" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tu@correo.com" data-i-attr="placeholder:f_ph" aria-describedby="msg-lista">
-        <p class="espera__msg" id="msg-lista" role="alert"></p>
-        <button class="k-btn hoja__btn" type="submit" data-i="f_btn">Apuntarme</button>
-        <p class="hoja__nota" data-i="f_nota">Tu correo se queda en este navegador. Esta página no lo envía a ningún sitio.</p>
-        <div class="espera__ok hoja__ok" hidden>
-          <svg class="hoja__poso" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#k-poso"/></svg>
-          <p class="hoja__titulo" data-i="f_ok">Estás en la lista.</p>
-          <p data-i="f_guardado">Guardado en este navegador.</p>
-          <button type="button" class="enlace js-espera-reset" data-i="f_otro">Usar otro correo</button>
-        </div>
-      </form>
-    </div>
+    <p class="espera__msg" id="esperaMsg" role="alert"></p>
+  </form>
+  <div class="espera__ok" id="esperaOk" hidden>
+    <svg class="espera__poso" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#k-poso"/></svg>
+    <p class="espera__ok-texto"><span data-i="ok">Estás en la lista.</span> <span data-i="ok_guardado">Guardado en este navegador.</span></p>
+    <button type="button" class="enlace" id="otroCorreo" data-i="otro_correo">Usar otro correo</button>
   </div>
+  <p class="lista__nota" data-i="lista_nota">Te escribimos cuando abra Madrid. Tu correo se queda en este navegador.</p>
+  <p class="lista__bares"><span data-i="bares">¿Tienes un bar? Paga por salir destacado como sitio de la cita, no por visita.</span> <a class="enlace" href="#correo" id="apuntarBar" data-i="apuntar_bar">Apuntar mi bar</a></p>
 </section>
-
 </main>
 
-<footer class="seccion--espresso pie">
-  <div class="marco rejilla pie__rejilla">
-    <button type="button" class="mesa" id="mesa" data-i-attr="aria-label:pie_mesa" aria-label="Servir otro café">
-      <svg class="mesa__tabla" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-        <circle cx="100" cy="100" r="100" fill="#FFFFFF"/>
-        <g class="mesa__taza mesa__taza--a"><svg x="22" y="26" width="76" height="76" viewBox="0 0 120 120" class="k-poso" data-estado="lleno">
-          <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
-          <path d="M95 60H105" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
-          <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
-          <g class="k-poso__cafe"><circle cx="60" cy="60" r="27" fill="#2A120A"/></g>
-        </svg></g>
-        <g class="mesa__taza mesa__taza--b"><svg x="102" y="98" width="76" height="76" viewBox="0 0 120 120" class="k-poso" data-estado="lleno">
-          <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
-          <path d="M15 60H25" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
-          <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
-          <g class="k-poso__cafe"><circle cx="60" cy="60" r="27" fill="#2A120A"/></g>
-        </svg></g>
-      </svg>
-    </button>
-    <div class="pie__texto">
-      <p data-i="pie_1">Prototipo del hackathon Claude Community × Nova, Madrid, 11 a 13 de diciembre de 2026. Equipo laaabs.</p>
-      <p data-i="pie_2">Los porqués de esta página los hemos escrito nosotros con las empresas del hackathon. Del jurado solo salen datos públicos.</p>
-      <p><a class="enlace enlace--claro" href="../marca.html" data-i="pie_marca">Guía de marca</a></p>
-    </div>
-    <svg class="pie__logo" viewBox="0 0 198 94" role="img" aria-label="Kith" focusable="false"><use href="#k-logo"/></svg>
+<footer class="pie" id="pie">
+  <svg class="pie__logo" viewBox="0 6 198 94" role="img" aria-label="Kith" focusable="false"><use href="#k-logo"/></svg>
+  <div class="pie__texto">
+    <p data-i="pie1">Prototipo del hackathon Claude Community × Nova, Madrid, 11 a 13 de diciembre de 2026. Equipo laaabs.</p>
+    <p data-i="pie2">Los porqués los hemos escrito nosotros con las empresas del hackathon. Del jurado solo salen datos públicos.</p>
+    <p><a class="enlace enlace--claro" href="../marca.html" data-i="guia">Guía de marca</a></p>
   </div>
 </footer>
 
-<script src="app.js"></script>
 </body>
 </html>

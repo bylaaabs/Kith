@@ -1,133 +1,98 @@
-/* Kith, landing. Sin dependencias.
-   El español vive en el HTML (data-i); aquí va el inglés y los textos que cambian.
-   Las duraciones se leen de los tokens: con movimiento reducido valen 0 y todo salta a su estado final. */
+/* Kith, landing en scroll. Guion: ../GUION.md
+   Motor: se mide al cargar y al cambiar de tamaño; en el bucle solo se lee scrollY.
+   El progreso pintado (pv) persigue al del scroll con inercia, y cada pieza lee su tramo con las curvas de tokens.css.
+   Solo se escriben propiedades personalizadas que el CSS convierte en transform y opacity. */
 (function () {
   "use strict";
 
-  var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var puntero = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   var raiz = document.documentElement;
+  var vivo = raiz.classList.contains("vivo");
+  var reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var conRaton = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var limitar = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var guardar = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
   var leer = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  var reflow = function (el) { return el.offsetWidth; };
+  var borrar = function (k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } };
   var css = getComputedStyle(raiz);
-  var ms = function (n) { return parseFloat(css.getPropertyValue("--k-" + n)) || 0; };
-  var ez = function (n) { return css.getPropertyValue("--k-ease-" + n).trim() || "ease"; };
-  var limitar = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var dur = function (n) { return parseFloat(css.getPropertyValue("--k-dur-" + n)) || 0; };
+  var ease = function (n) { return css.getPropertyValue("--k-ease-" + n).trim() || "ease"; };
 
-  /* Anima con la Web Animations API. Con movimiento reducido no anima: devuelve resuelto. */
-  function animar(el, frames, dur, easing, extra) {
-    if (reducido || !el.animate) return Promise.resolve();
-    var o = { duration: dur, easing: easing || "linear", fill: "none" };
+  function animar(el, frames, ms, curva, extra) {
+    if (!el || !el.animate || reducido) return null;
+    var o = { duration: ms, easing: curva || "linear", fill: "none" };
     if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
-    var a = el.animate(frames, o);
-    return a.finished.catch(function () {});
+    return el.animate(frames, o);
   }
-  /* Programa pasos [ms, fn]. Con movimiento reducido los ejecuta todos ya, en orden. */
-  function pasos(lista) {
-    var ids = [];
-    if (reducido) { lista.forEach(function (p) { p[1](); }); return ids; }
-    lista.forEach(function (p) { ids.push(setTimeout(p[1], p[0])); });
-    return ids;
-  }
-  function volverACaer(el, clase) { el.classList.remove(clase); reflow(el); el.classList.add(clase); }
+  function cancelar(el) { if (el && el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); }); }
 
-  /* ---------------- Textos ---------------- */
+  /* ── Curvas del kit, resueltas en JS sobre el progreso ───── */
+  function bezier(x1, y1, x2, y2) {
+    var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    var cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    var fx = function (t) { return ((ax * t + bx) * t + cx) * t; };
+    var dx = function (t) { return (3 * ax * t + 2 * bx) * t + cx; };
+    var fy = function (t) { return ((ay * t + by) * t + cy) * t; };
+    return function (x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      var t = x, i, d;
+      for (i = 0; i < 8; i++) { d = dx(t); if (Math.abs(d) < 1e-6) break; t -= (fx(t) - x) / d; }
+      if (t < 0 || t > 1 || Math.abs(fx(t) - x) > 1e-4) {
+        var lo = 0, hi = 1; t = x;
+        for (i = 0; i < 30; i++) { if (fx(t) < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+      }
+      return fy(t);
+    };
+  }
+  function curvaToken(nombre) {
+    var m = css.getPropertyValue("--k-ease-" + nombre).match(/cubic-bezier\(([^)]+)\)/);
+    if (!m) return function (x) { return x; };
+    var n = m[1].split(",").map(parseFloat);
+    return bezier(n[0], n[1], n[2], n[3]);
+  }
+  var LI = function (x) { return x; };
+  var ML = curvaToken("muelle-largo"), BI = curvaToken("bisagra"), CA = curvaToken("caida");
+  var SO = curvaToken("sorbo"), OU = curvaToken("out");
+
+  /* ── Textos ES / EN ──────────────────────────────────────── */
+  var ES = {};
   var EN = {
-    saltar: "Skip to content", a_inicio: "Kith, home", a_nav: "Main", menu: "Open menu",
-    nav_como: "How it works", nav_bares: "For venues", nav_datos: "Data", nav_lista: "Sign me up",
-    h1a: "You won't know who.", h1b: "You'll know why.",
-    hero_sub: "Coffee with someone you don't know, and a reason to go. Kith pairs two professionals who can help each other and books them a table in a bar.",
-    f_label: "Email", f_ph: "you@email.com", f_btn: "Sign me up",
-    f_ok: "You're on the list.", f_guardado: "Saved in this browser.", f_otro: "Use another email",
-    f_nota: "Your email stays in this browser. This page doesn't send it anywhere.",
-    f_rol: "I am", f_persona: "A professional", f_bar: "I run a bar or restaurant",
-    hero_nota: "iOS app. Starting in Madrid, no date yet.",
-    porque: "You build voice agents for clinics at Prosper. This person demos products with agents and is looking for someone who has sold to healthcare.",
-    sobre_dia: "Thursday,", sobre_sitio: "Near Nova House",
-    sobre_pie: "This is how a coffee arrives. You read the why through the window; the name stays inside.",
-    ti_titulo: "Coffee for two", c_dia: "Day", c_hora: "Time", c_sitio: "Place", ti_porque: "Why",
-    ti_con: "Who with: you'll know when the coffee's over.", ti_otra: "Another invite",
-    ti_h: "Claude pairs you and the coffee books itself.",
-    ti_p1: "It pairs you when you both win: each can help with what the other is after, and your schedules match. Then it creates the coffee: day, time and bar.",
-    ti_p2: "Bars and restaurants pay to be featured as the meeting place, not per visit. If a venue in your area pays, the coffee goes there.",
-    ti_cta: "I want my venue featured",
-    br_h: "At the bar you find each other by holding your phones out.",
-    br_p1: "An arrow and a distance, like Apple's Find My. The small awkwardness of looking for each other is part of the coffee.",
-    br_btn: "Get closer", br_otra: "Again",
-    sv_h: "When the coffee's over, the napkin says who it was.",
-    sv_p1: "Once at least an hour has passed, and only if you both went, the Coffee's done button appears. Then you see everything about the other person, and each of you decides which contact details to hand over.",
-    sv_p2: "Here the napkin is hiding someone from the hackathon jury. Drag the clock to 60 minutes and finish the coffee.",
-    sv_p3: "If one of you doesn't come, nothing is revealed. No thread, no list of contacts, no guilt.",
-    sv_antes: "Name, company and contact details: covered until the coffee's done.",
-    sv_reloj: "Coffee time", b_fin: "Coffee's done", b_otro: "Another coffee", b_doblar: "Fold the napkin",
-    sv_fija: "Only if you're both at the bar.",
-    sv_buscar: "Search on LinkedIn", sv_web: "Website", sv_tel: "Phone", sv_correo: "Email", sv_tapado: "Covered",
-    sv_nota: "Phone and email: in the app, only if that person has chosen to share them.",
-    da_h: "Why a coffee and not another message.",
-    da1c: "91 of 200", da1: "professionals often or almost always get messages that look written by AI.",
-    da2c: "291 of 415", da2: "relationships are weak, and in 196 the person wouldn't dare ask for help.",
-    da3c: "About 13 times", da3: "more likely to be hired, if someone recommended you.",
-    na: "Nova dataset: 200 professionals and 415 relationships. They said it happens “often” or “almost always”.",
-    nb: "Nova dataset, the same 200 professionals and 415 relationships.",
-    nc: "Nova's talk at the hackathon. They added that 95% of the people their clients hire don't come from published job ads.",
-    li_h: "Book your first coffee.",
-    li_p: "We'll write when Madrid opens. If you run a bar or restaurant, tell us too.",
-    pie_mesa: "Serve another coffee",
-    pie_1: "Prototype from the Claude Community × Nova hackathon, Madrid, 11 to 13 December 2026. Team laaabs.",
-    pie_2: "We wrote the whys on this page ourselves, using the hackathon companies. Only public details of the jury appear.",
-    pie_marca: "Brand guide",
-    meta_title: "Kith: you won't know who, you'll know why",
-    meta_desc: "Kith pairs two professionals who can help each other and books them a table in a bar. When the coffee's done, you know who it was. iOS app, waiting list open."
+    saltar: "Skip to the waitlist", a_inicio: "Kith, home", apuntarme: "Sign me up",
+    h1a: "You won't know who.", h1b: "You'll know why.", pista: "Scroll to open it",
+    f2: "You've got a coffee.", dia: "Day", jueves: "Thursday", hora: "Time", sitio: "Place", con: "With",
+    con_sr: "You'll know once the coffee's done",
+    f3: "Heading to Nova House, Calle Aranjuez 2.",
+    mapa: "Map: from where you are to Nova House, on Calle Aranjuez 2",
+    f4a: "They're in this bar. Follow the arrow.", f4b: "You're at the same table.",
+    f4raton: "Move your mouse: the arrow leads the way.", aqui: "Here", otra_vez: "Again",
+    f5: "At least an hour of coffee.", fin: "Coffee's done",
+    era: "Coffee's done. It was", buscar_li: "Search on LinkedIn", web: "Web", tel: "Phone", correo: "Email",
+    tapado: "Hidden", nota: "Phone and email: in the app, only if this person chose to share them.",
+    otro_cafe: "Another coffee",
+    lista_h: "Save your first coffee.", correo_label: "Email", correo_ph: "you@email.com",
+    ok: "You're on the list.", ok_guardado: "Saved in this browser.", otro_correo: "Use another email",
+    lista_nota: "We'll write when Madrid opens. Your email stays in this browser.",
+    bares: "Own a bar? Pay to be the featured meeting spot, not per visit.", apuntar_bar: "Sign up my bar",
+    pie1: "Hackathon prototype, Claude Community × Nova, Madrid, 11 to 13 December 2026. Team laaabs.",
+    pie2: "We wrote the whys ourselves with the hackathon companies. Only public details of the judges are shown.",
+    guia: "Brand guide"
   };
-  /* Textos que no están en el HTML, en los dos idiomas */
   var DIN = {
     es: {
-      f_vacio: "Escribe tu correo para apuntarte.",
-      f_mal: "Ese correo no está completo. Revisa lo que va después de la @.",
-      br_uso_puntero: "Pruébalo: mueve el ratón por esta parte de la página. La flecha te lleva hasta la mesa. Con teclado, usa Acercarse.",
-      br_uso_tactil: "Pruébalo: toca o arrastra el dedo de lado a lado por esta parte de la página. La flecha te lleva hasta la mesa.",
-      br_esta: "Está a {m} m, {d}.",
-      br_dirs: ["hacia arriba", "arriba a la derecha", "a la derecha", "abajo a la derecha", "hacia abajo", "abajo a la izquierda", "a la izquierda", "arriba a la izquierda"],
-      br_llegada: "Estáis en la misma mesa.",
-      br_aqui: "Aquí",
-      br_vivo: "Está a {m} metros.",
-      br_vivo_fin: "Has llegado. Estáis en la misma mesa.",
-      reloj_falta: "Faltan {n} minutos para poder terminar el café.",
-      reloj_falta1: "Falta 1 minuto para poder terminar el café.",
-      reloj_ya: "Ya podéis terminar el café.",
-      est_fin: "Café terminado. Era {n}, {q}.",
-      est_doblada: "Servilleta doblada. Nombre, empresa y contacto vuelven a estar tapados.",
-      sv_despues: "Café terminado. Esto es lo que ha dejado en la servilleta.",
-      linkedin_aria: "Buscar a {n} en LinkedIn (se abre en otra pestaña)",
-      web_aria: "{w} (se abre en otra pestaña)",
-      ticket_nuevo: "Nueva cita: {d}, {h}, {s}. Por qué: {p}"
+      vacio: "Escribe tu correo para apuntarte.",
+      malo: "Ese correo no está completo. Revisa lo que va después de la @.",
+      metros: "A {n} m.", aqui: "Aquí.",
+      revelado: "Café terminado. Era {nombre}, {quien}."
     },
     en: {
-      f_vacio: "Type your email to sign up.",
-      f_mal: "That email isn't complete. Check what comes after the @.",
-      br_uso_puntero: "Try it: move your mouse around this part of the page. The arrow leads you to the table. With a keyboard, use Get closer.",
-      br_uso_tactil: "Try it: tap, or drag your finger side to side, across this part of the page. The arrow leads you to the table.",
-      br_esta: "They're {m} m away, {d}.",
-      br_dirs: ["straight up", "up and to the right", "to the right", "down and to the right", "straight down", "down and to the left", "to the left", "up and to the left"],
-      br_llegada: "You're at the same table.",
-      br_aqui: "Here",
-      br_vivo: "They're {m} metres away.",
-      br_vivo_fin: "You've arrived. You're at the same table.",
-      reloj_falta: "{n} more minutes before you can finish the coffee.",
-      reloj_falta1: "1 more minute before you can finish the coffee.",
-      reloj_ya: "You can finish the coffee now.",
-      est_fin: "Coffee's done. It was {n}, {q}.",
-      est_doblada: "Napkin folded. Name, company and contact details are covered again.",
-      sv_despues: "Coffee's done. This is what they left on the napkin.",
-      linkedin_aria: "Search for {n} on LinkedIn (opens in a new tab)",
-      web_aria: "{w} (opens in a new tab)",
-      ticket_nuevo: "New coffee: {d}, {h}, {s}. Why: {p}"
+      vacio: "Type your email to sign up.",
+      malo: "That email isn't complete. Check what comes after the @.",
+      metros: "{n} m away.", aqui: "Here.",
+      revelado: "Coffee's done. It was {nombre}, {quien}."
     }
   };
-  var ES = {};
   var lang = "es";
   var t = function (k) { return lang === "en" && EN[k] != null ? EN[k] : (ES[k] != null ? ES[k] : k); };
   var d = function (k, vars) {
@@ -135,538 +100,675 @@
     if (vars) Object.keys(vars).forEach(function (v) { s = s.replace("{" + v + "}", vars[v]); });
     return s;
   };
-  var L = function (o) { return o[lang] || o.es; };
 
+  /* ── El jurado (nombres tal como salen en el PDF del hackathon) ── */
+  var JURADO = [
+    {
+      nombre: "Javier Vadillo", empresa: "Karumi", web: "karumi.ai", url: "https://karumi.ai",
+      quien: { es: "Karumi, jurado del hackathon", en: "Karumi, hackathon judge" },
+      anuncio: { es: "de Karumi, jurado del hackathon", en: "from Karumi, hackathon judge" },
+      porque: {
+        es: "Tú montas agentes de voz para clínicas. Esta persona hace en Karumi agentes que enseñan producto.",
+        en: "You build voice agents for clinics. This person builds agents that demo products, at Karumi."
+      }
+    },
+    {
+      nombre: "Ramón", empresa: "Nova", web: "novatalent.com", url: "https://novatalent.com",
+      quien: { es: "Nova, jurado del hackathon", en: "Nova, hackathon judge" },
+      anuncio: { es: "de Nova, jurado del hackathon", en: "from Nova, hackathon judge" },
+      porque: {
+        es: "Vas a contratar a tu primera persona. Esta persona está en Nova, una red de más de 25.000 profesionales seleccionados.",
+        en: "You're about to make your first hire. This person is at Nova, a network of 25,000+ selected professionals."
+      }
+    },
+    {
+      nombre: "Eduardo", empresa: "Claude Community Madrid", web: "claude.com/community", url: "https://claude.com/community",
+      quien: { es: "Claude Community Madrid, jurado del hackathon", en: "Claude Community Madrid, hackathon judge" },
+      anuncio: { es: "de Claude Community Madrid, jurado del hackathon", en: "from Claude Community Madrid, hackathon judge" },
+      porque: {
+        es: "Construyes con Claude y no conoces a nadie más que lo haga. Esta persona está en Claude Community Madrid.",
+        en: "You build with Claude and don't know anyone else who does. This person is part of Claude Community Madrid."
+      }
+    },
+    {
+      nombre: "Cristian", empresa: "Nova", web: "novatalent.com", url: "https://novatalent.com",
+      quien: { es: "CPO de Nova, jurado del hackathon", en: "CPO at Nova, hackathon judge" },
+      anuncio: { es: "CPO de Nova, jurado del hackathon", en: "CPO at Nova, hackathon judge" },
+      porque: {
+        es: "Haces producto para equipos de selección. Esta persona lleva el producto de Nova, que incluye Nova Recruiter.",
+        en: "You build product for hiring teams. This person runs product at Nova, home of Nova Recruiter."
+      }
+    }
+  ];
+  var actual = Math.floor(Math.random() * JURADO.length);
+  var nombreVisible = !vivo;
+
+  function elegirOtra(i) { var n; do { n = Math.floor(Math.random() * JURADO.length); } while (n === i); return n; }
+  function pintarPersona() {
+    var p = JURADO[actual];
+    $$(".js-porque").forEach(function (el) { el.textContent = p.porque[lang]; });
+    $("#fQuien").textContent = p.quien[lang];
+    $("#fLinkedin").href = "https://www.linkedin.com/search/results/people/?keywords=" + encodeURIComponent(p.nombre + " " + p.empresa);
+    $("#fWeb").href = p.url;
+    $("#fWeb").textContent = p.web;
+    $("#fNombre").textContent = nombreVisible ? p.nombre : "";
+  }
+
+  /* ── Idioma ──────────────────────────────────────────────── */
   function capturarES() {
-    $$("[data-i]").forEach(function (el) { if (ES[el.dataset.i] == null) ES[el.dataset.i] = el.innerHTML; });
+    $$("[data-i]").forEach(function (el) { if (ES[el.dataset.i] == null) ES[el.dataset.i] = el.textContent; });
     $$("[data-i-attr]").forEach(function (el) {
       el.dataset.iAttr.split(";").forEach(function (p) { var par = p.split(":"); if (ES[par[1]] == null) ES[par[1]] = el.getAttribute(par[0]); });
     });
-    ES.meta_title = document.title;
-    ES.meta_desc = $('meta[name="description"]').content;
+    ES.apuntar_bar = ES.apuntar_bar || "Apuntar mi bar";
   }
-
-  function aplicarLang(l) {
+  function aplicarLang(l, inicial) {
     lang = l === "en" ? "en" : "es";
     raiz.lang = lang;
-    $$("[data-i]").forEach(function (el) { el.innerHTML = t(el.dataset.i); });
+    $$("[data-i]").forEach(function (el) { el.textContent = t(el.dataset.i); });
     $$("[data-i-attr]").forEach(function (el) {
       el.dataset.iAttr.split(";").forEach(function (p) { var par = p.split(":"); el.setAttribute(par[0], t(par[1])); });
     });
-    document.title = t("meta_title");
-    $('meta[name="description"]').content = t("meta_desc");
-    $('meta[property="og:title"]').content = t("meta_title");
+    document.title = lang === "en" ? "Kith: you won't know who, you'll know why" : "Kith: no sabrás con quién, sabrás por qué";
     $('meta[property="og:locale"]').content = lang === "en" ? "en_GB" : "es_ES";
     $$(".idioma__op").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
-    $$(".js-espera .espera__msg").forEach(function (m) { if (m.dataset.k) m.textContent = d(m.dataset.k); });
-    ["a", "b", "c"].forEach(function (x) { $("#ref-" + x).setAttribute("aria-label", (lang === "en" ? "Note " : "Nota ") + x); });
-    pintarTicket();
-    brujulaTextos();
-    relojTexto();
-    if (persona) { pintarPersona(persona); textoArriba.textContent = d("sv_despues"); }
+    $(".idioma").style.setProperty("--idioma", lang === "en" ? 1 : 0);
+    var msg = $("#esperaMsg");
+    if (msg.dataset.k) msg.textContent = d(msg.dataset.k);
+    pintarPersona();
     guardar("kith.lang", lang);
+    if (!inicial && vivo) medir();
   }
-
-  /* ---------------- Cabecera ---------------- */
-  var menuBtn = $("#menuBtn"), nav = $("#nav");
-  function cerrarMenu() { nav.classList.remove("is-abierto"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.setAttribute("aria-label", t("menu")); }
-  menuBtn.addEventListener("click", function () {
-    var abierto = nav.classList.toggle("is-abierto");
-    menuBtn.setAttribute("aria-expanded", String(abierto));
-    menuBtn.setAttribute("aria-label", abierto ? (lang === "en" ? "Close menu" : "Cerrar menú") : t("menu"));
-  });
-  nav.addEventListener("click", function (e) { if (e.target.closest("a")) cerrarMenu(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("is-abierto")) { cerrarMenu(); menuBtn.focus(); } });
+  capturarES();
+  $("#otroCafe").hidden = false;
   $$(".idioma__op").forEach(function (b) { b.addEventListener("click", function () { aplicarLang(b.dataset.lang); }); });
 
-  /* Botones con teclado: el mismo aplastamiento que con el dedo */
+  /* ── Odómetros: tiras 0-9, nada de textContent en el bucle ── */
+  function Odo(el) {
+    this.tiras = $$(".odo__tira", el);
+    this.ds = $$(".odo__d", el);
+    this.k = this.tiras.length;
+    this.ult = [];
+    this.oc = [];
+  }
+  Odo.prototype.poner = function (n) {
+    var s = String(Math.max(0, Math.round(n))).padStart(this.k, "0").slice(-this.k);
+    for (var i = 0; i < this.k; i++) {
+      var dg = +s[i];
+      if (this.ult[i] !== dg) { this.ult[i] = dg; this.tiras[i].style.setProperty("--d", dg); }
+      var oc = i < this.k - 1 && /^0+$/.test(s.slice(0, i + 1));
+      if (this.oc[i] !== oc) { this.oc[i] = oc; if (oc) this.ds[i].setAttribute("data-oculto", "1"); else this.ds[i].removeAttribute("data-oculto"); }
+    }
+  };
+
+  /* ── Piezas ──────────────────────────────────────────────── */
+  var cabecera = $("#cabecera");
+  var recorrido = $("#recorrido");
+  var escenario = $("#escenario");
+  var escenas = {};
+  $$(".escena").forEach(function (s) { escenas[s.dataset.escena] = s; });
+  var s1 = escenas.llegada, s2 = escenas.sobre, s3 = escenas.camino, s4 = escenas.bar, s5 = escenas.cafe, s6 = escenas.ficha;
+  var ficha = $("#fichaEl"), otroCafe = $("#otroCafe"), finCafe = $("#finCafe"), otraVez = $("#otraVez");
+  var aguja = $("#s4aguja");
+  var odoMetros = new Odo($("#s3metros"));
+  var odoCifra = new Odo($("#s4cifra"));
+  var odoMin = new Odo($("#s5reloj"));
+
+  /* ── Lista de espera (funciona en los dos modos) ─────────── */
+  var form = $("#espera"), campo = $("#correo"), msg = $("#esperaMsg"), ok = $("#esperaOk"), fila = $(".espera__fila");
+  var btnEspera = $("#esperaBtn"), rol = $("#rol");
+  function error(k) {
+    msg.dataset.k = k; msg.textContent = d(k);
+    campo.setAttribute("aria-invalid", "true"); fila.setAttribute("data-error", "1");
+    campo.focus();
+  }
+  function mostrarOk(anim) {
+    form.hidden = true; ok.hidden = false;
+    if (anim) {
+      animar($(".espera__poso"), [
+        { transform: "translateY(-40px) rotate(-6deg)", easing: ease("caida") },
+        { transform: "translateY(0) rotate(-6deg) scale(1.1, 0.86)", offset: 0.56, easing: ease("muelle") },
+        { transform: "translateY(-6px) rotate(-6deg) scale(0.97, 1.04)", offset: 0.8, easing: ease("caida") },
+        { transform: "rotate(-6deg)" }
+      ], dur("caer"));
+      $("#otroCorreo").focus({ preventScroll: true });
+    }
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = campo.value.trim();
+    if (!v) return error("vacio");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return error("malo");
+    msg.textContent = ""; delete msg.dataset.k;
+    campo.removeAttribute("aria-invalid"); fila.removeAttribute("data-error");
+    guardar("kith.espera", JSON.stringify({ correo: v, rol: rol.value, fecha: new Date().toISOString() }));
+    mostrarOk(true);
+  });
+  campo.addEventListener("input", function () {
+    if (msg.dataset.k) { msg.textContent = ""; delete msg.dataset.k; campo.removeAttribute("aria-invalid"); fila.removeAttribute("data-error"); }
+  });
+  function volverAlFormulario() {
+    borrar("kith.espera");
+    ok.hidden = true; form.hidden = false; campo.value = "";
+  }
+  $("#otroCorreo").addEventListener("click", function () { volverAlFormulario(); campo.focus(); });
+  $("#apuntarBar").addEventListener("click", function (e) {
+    e.preventDefault();
+    if (!ok.hidden) volverAlFormulario();
+    rol.value = "bar";
+    btnEspera.dataset.i = "apuntar_bar";
+    btnEspera.textContent = t("apuntar_bar");
+    form.scrollIntoView({ block: "center", behavior: reducido ? "auto" : "smooth" });
+    campo.focus({ preventScroll: true });
+  });
+  if (leer("kith.espera")) mostrarOk(false);
+
+  /* Botones: aplastar con teclado igual que con el dedo */
   document.addEventListener("keydown", function (e) {
-    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("k-btn")) e.target.classList.add("es-pulsado");
+    if ((e.key === " " || e.key === "Enter") && e.target.classList && e.target.classList.contains("k-btn")) e.target.classList.add("es-pulsado");
   });
   ["keyup", "focusout"].forEach(function (ev) {
     document.addEventListener(ev, function (e) { if (e.target.classList) e.target.classList.remove("es-pulsado"); });
   });
 
-  /* ---------------- El sobre: solapa ligada al scroll ----------------
-     Con animation-timeline lo hace el CSS. Si el navegador no lo tiene, escribimos --p aquí. */
-  (function () {
-    var sobre = $("#sobre");
-    var soporta = window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()");
-    if (reducido || soporta) return;
-    var pendiente = false;
-    /* Misma curva que el CSS (--k-ease-aplastar, 0.3 0 0.4 1) y el mismo recorrido: el 40 % del alto de la ventana */
-    var curva = function (x) {
-      var lo = 0, hi = 1, u, bx;
-      for (var i = 0; i < 18; i++) {
-        u = (lo + hi) / 2;
-        bx = 3 * (1 - u) * (1 - u) * u * 0.3 + 3 * (1 - u) * u * u * 0.4 + u * u * u;
-        if (bx < x) lo = u; else hi = u;
-      }
-      return 3 * (1 - u) * u * u + u * u * u;
-    };
-    function pintar() { pendiente = false; sobre.style.setProperty("--p", curva(limitar(window.scrollY / (window.innerHeight * 0.4), 0, 1)).toFixed(4)); }
-    window.addEventListener("scroll", function () { if (!pendiente) { pendiente = true; requestAnimationFrame(pintar); } }, { passive: true });
-    pintar();
-  })();
+  var guardado = leer("kith.lang");
+  var inicialLang = guardado === "en" ? "en" : "es";
 
-  /* ---------------- La cita: cuatro casos con empresas del hackathon ---------------- */
-  var CASOS = [
-    { dia: { es: "Jueves", en: "Thursday" }, hora: "18:30", sitio: { es: "Cerca de Nova House", en: "Near Nova House" },
-      porque: { es: "Tú haces agentes que dan demos de producto en Karumi. Esta persona lanza un producto y no tiene quien lo enseñe.",
-                en: "You build agents that demo products at Karumi. This person is launching a product and has nobody to show it." } },
-    { dia: { es: "Martes", en: "Tuesday" }, hora: "09:00", sitio: { es: "Nova House", en: "Nova House" },
-      porque: { es: "Tú buscas freelances en Shakers. Esta persona acaba de dejar su empresa y quiere su primer cliente por su cuenta.",
-                en: "You look for freelancers at Shakers. This person has just left their company and wants a first client of their own." } },
-    { dia: { es: "Viernes", en: "Friday" }, hora: "13:30", sitio: { es: "Cerca de Nova House", en: "Near Nova House" },
-      porque: { es: "Tú organizas encuentros de Claude Community Madrid. Esta persona construye con Claude por su cuenta y quiere enseñar lo que hace.",
-                en: "You run meetups for Claude Community Madrid. This person builds with Claude alone and wants to show what they've made." } },
-    { dia: { es: "Lunes", en: "Monday" }, hora: "10:00", sitio: { es: "Nova House", en: "Nova House" },
-      porque: { es: "Tú seleccionas perfiles para la red de Nova. Esta persona va a contratar a su primer equipo y no sabe por dónde empezar.",
-                en: "You vet profiles for Nova's network. This person is hiring a first team and doesn't know where to start." } }
-  ];
-  var casoN = 0, ticket = $("#ticket"), btnTicket = $("#btnTicket"), ticketOcupado = false;
-  function pintarTicket() {
-    var c = CASOS[casoN];
-    $("#tDia").textContent = L(c.dia); $("#tHora").textContent = c.hora;
-    $("#tSitio").textContent = L(c.sitio); $("#tPorque").textContent = L(c.porque);
-  }
-  btnTicket.addEventListener("click", function () {
-    if (ticketOcupado) return;
-    ticketOcupado = true;
-    casoN = (casoN + 1) % CASOS.length;
-    var cambiar = function () {
-      pintarTicket();
-      var c = CASOS[casoN];
-      $("#ticketEstado").textContent = d("ticket_nuevo", { d: L(c.dia), h: c.hora, s: L(c.sitio), p: L(c.porque) });
-    };
-    if (reducido) { cambiar(); ticketOcupado = false; return; }
-    /* El ticket actual cae 40 px y se va; a los 380 ms el nuevo sale de la ranura con muelle */
-    animar(ticket, [
-      { transform: "none", opacity: 1, offset: 0 },
-      { transform: "translateY(26px)", opacity: 1, offset: 0.66 },
-      { transform: "translateY(40px)", opacity: 0, offset: 1 }
-    ], ms("dur-caida"), ez("caida"), { fill: "forwards" }).then(function () {
-      cambiar();
-      return animar(ticket, [{ transform: "translateY(-105%)", opacity: 1 }, { transform: "none", opacity: 1 }], ms("dur-imprimir"), ez("muelle-largo"), { delay: 20 });
-    }).then(function () {
-      ticket.getAnimations().forEach(function (a) { a.cancel(); });
-      ticketOcupado = false;
+  /* Sin modo vivo (movimiento reducido): versión apilada con la persona elegida al azar */
+  if (!vivo) {
+    aplicarLang(inicialLang, true);
+    otroCafe.addEventListener("click", function () {
+      actual = elegirOtra(actual);
+      pintarPersona();
+      $("#s6vivo").textContent = d("revelado", { nombre: JURADO[actual].nombre, quien: JURADO[actual].anuncio[lang] });
     });
+    return;
+  }
+
+  /* ════════════════ Modo vivo ════════════════ */
+
+  var pistas = [];
+  function pista(el, prop, tramos, cond) {
+    tramos.forEach(function (tr) { tr[0] /= 100; tr[1] /= 100; if (!tr[4]) tr[4] = LI; });
+    var p = { els: [].concat(el).filter(Boolean), prop: prop, tramos: tramos, ult: null, cond: cond };
+    pistas.push(p);
+    return p;
+  }
+  function evaluar(tr, p) {
+    if (p <= tr[0][0]) return tr[0][2];
+    for (var i = 0; i < tr.length; i++) {
+      var s = tr[i];
+      if (p < s[0]) return tr[i - 1][3];
+      if (p <= s[1]) return s[1] === s[0] ? s[3] : s[2] + (s[3] - s[2]) * s[4]((p - s[0]) / (s[1] - s[0]));
+    }
+    return tr[tr.length - 1][3];
+  }
+  var golpes = [];
+  function golpe(u, abajo, arriba) { golpes.push({ u: u / 100, abajo: abajo, arriba: arriba || function () {}, lado: null }); }
+
+  /* Ventanas en las que cada escena se ve (se solapan en los relevos) */
+  var VENTANAS = [
+    [s1, 0, 0.06], [s2, 0.06, 0.345], [s3, 0.335, 0.585], [s4, 0.575, 0.745], [s5, 0.715, 0.895], [s6, 0.855, 1.01]
+  ];
+
+  /* Escena 1 (cada propiedad se escribe en los elementos que la usan: no se heredan) */
+  pista($(".cabecera__logo"), "--logo", [[3, 6, 0, 1, ML]]);
+  pista($(".pista", s1), "--pista", [[0, 3, 0, 1, OU]]);
+  pista($(".frase", s1), "--h1", [[2, 6, 0, 1, SO]]);
+  pista($("#s1sobre"), "--rec", [[2, 6, 0, 1, ML]]);
+
+  /* Escena 2 */
+  var f2 = $(".frase", s2), solapa2 = $(".sobre__solapa", s2), forro2 = $(".sobre__forro", s2), cuerpo2 = $(".sobre__cuerpo", s2);
+  var carta2 = $("#s2carta"), grupo2 = $("#s2grupo");
+  pista(f2, "--fe", [[10, 13, 0, 1, ML]]);
+  pista(f2, "--fs", [[30, 33, 0, 1, OU]]);
+  pista([solapa2, forro2], "--solapa", [[9, 16, 0, 1, BI]]);
+  pista(carta2, "--sube", [[14, 24, 0, 1, ML]]);
+  pista(grupo2, "--zoom", [[11, 19, 0, 1, OU]]);
+  pista(grupo2, "--g2", [[14, 24, 0, 1, ML]]);
+  pista([cuerpo2, forro2], "--bajar", [[16, 24, 0, 1, SO]]);
+  pista([cuerpo2, forro2], "--cae", [[30, 34, 0, 1, CA]]);
+  pista(carta2, "--centro", [[30, 34, 0, 1, ML]]);
+  pista(carta2, "--carta-ve", [[34, 34, 1, 0]]);
+
+  /* Escena 3 */
+  var pos3 = $("#s3pos");
+  pista(pos3, "--tarjeta-ve", [[34, 34, 0, 1]]);
+  pista($(".tarjeta", s3), "--giro", [[34, 38, 0, 1, BI]]);
+  pista([pos3, $("#s3metros")], "--crece", [[36, 40, 0, 1, ML]]);
+  pista($(".frase", s3), "--fe", [[37, 40, 0, 1, ML]]);
+  pista([$(".tarjeta-entra", s3), $("#s3metros")], "--entra", [[54, 58, 0, 1, CA]]);
+  pista($("#s3noche"), "--noche", [[54, 54, 0, 0.02], [54, 58, 0.02, 1, CA]]);
+  pista($(".fondo__noche"), "--fondo-noche", [[58, 58, 0, 1], [89, 89, 1, 0]]);
+
+  /* Escena 4 */
+  var pos4 = $("#s4pos"), frases4 = [$(".frase", s4), $(".bar__raton", s4)];
+  pista(pos4, "--llega", [[58, 61, 0, 1, ML]]);
+  pista(frases4, "--fe", [[58, 61, 0, 1, ML]]);
+  pista(frases4, "--fs", [[72, 74, 0, 1, OU]]);
+  var pistaAguja = pista(aguja, "--ag", [[60, 69, 150, 0, ML]], function () { return !jugando; });
+  pista([$(".brujula__pieza", s4), $(".brujula__aqui", s4), $(".brujula__lleno", s4), $("#s4cifra")], "--sale4", [[72, 74, 0, 1, CA]]);
+  pista([pos4, $("#s5mesa")], "--g45", [[72, 75, 0, 1, ML]]);
+  pista(pos4, "--disco-ve", [[74, 74, 1, 0]]);
+
+  /* Escena 5 */
+  pista($("#s5mesa"), "--mesa-ve", [[74, 74, 0, 1]]);
+  pista($(".frase", s5), "--fe", [[73, 76, 0, 1, ML]]);
+  pista($(".frase", s5), "--fs", [[86, 88, 0, 1, OU]]);
+  pista($("#s5reloj"), "--reloj", [[74, 76, 0, 1, ML]]);
+  pista($(".reloj__mano", s5), "--mano", [[75, 84, 0, 1, LI]]);
+  pista($("#tazaA .poso__cafe"), "--cafe", [[75, 77.5, 1, 0.72, SO], [78.5, 81, 0.72, 0.42, SO], [82, 84, 0.42, 0, SO]]);
+  pista($("#tazaB .poso__cafe"), "--cafe", [[75.4, 77.9, 1, 0.72, SO], [78.9, 81.4, 0.72, 0.42, SO], [82.4, 84.4, 0.42, 0, SO]]);
+  pista([$("#s5mesa"), $(".taza-pos--a", s5), $(".taza-pos--b", s5), $("#s5reloj"), finCafe], "--sale5", [[86, 89, 0, 1, CA]]);
+
+  /* Escena 6 */
+  var solapa6 = $(".sobre--delante .sobre__solapa", s6), forro6 = $(".sobre--atras .sobre__forro", s6), cuerpo6 = $(".sobre--delante .sobre__cuerpo", s6);
+  pista($("#s6azul"), "--azul", [[86, 86, 0, 0.02], [86, 89, 0.02, 1, SO]]);
+  pista([solapa6, forro6, $(".sobre--delante .sobre__sello-pos", s6)], "--solapa6", [[90, 94, 0, 1, BI]]);
+  pista($("#s6col"), "--sube6", [[91, 96, 0, 1, ML]]);
+  pista([forro6, cuerpo6], "--cae6", [[93, 96, 0, 1, CA]]);
+  $$(".campo-f", s6).forEach(function (el, i) { var u = 93 + i * 0.6; pista(el, "--c", [[u, u + 0.5, 0, 1, ML]]); });
+
+  /* Ruta del mapa: puntos calculados una vez, sin medir el SVG */
+  var RUTA = [[90, 640], [90, 470], [300, 470], [300, 250], [430, 250], [430, 170]];
+  var tramosRuta = [], largoRuta = 0;
+  RUTA.forEach(function (pt, i) {
+    if (!i) return;
+    var a = RUTA[i - 1], l = Math.hypot(pt[0] - a[0], pt[1] - a[1]);
+    tramosRuta.push({ a: a, b: pt, l: l, s: largoRuta }); largoRuta += l;
+  });
+  function puntoRuta(s) {
+    for (var i = 0; i < tramosRuta.length; i++) {
+      var g = tramosRuta[i];
+      if (s <= g.s + g.l || i === tramosRuta.length - 1) {
+        var k = limitar((s - g.s) / g.l, 0, 1);
+        return [g.a[0] + (g.b[0] - g.a[0]) * k, g.a[1] + (g.b[1] - g.a[1]) * k];
+      }
+    }
+  }
+  var tu = $("#s3tu");
+  var pisadas = $$(".pisada", s3).map(function (el) { return { el: el, u: parseFloat(el.dataset.u), ult: null }; });
+  var ultTu = null;
+  function pintarRuta(p) {
+    var u = limitar((p - 0.40) / 0.12, 0, 1);
+    var pt = puntoRuta(u * largoRuta);
+    var clave = Math.round(pt[0] * 10) + "," + Math.round(pt[1] * 10);
+    if (clave !== ultTu) { ultTu = clave; tu.style.setProperty("--tx", pt[0].toFixed(1)); tu.style.setProperty("--ty", pt[1].toFixed(1)); }
+    pisadas.forEach(function (f) {
+      var nace = 0.40 + 0.12 * f.u;
+      var h = Math.round(ML(limitar((p - nace) / 0.006, 0, 1)) * 1000) / 1000;
+      if (h !== f.ult) { f.ult = h; f.el.style.setProperty("--h", h); }
+    });
+    odoMetros.poner(Math.round((1 - u) * 35) * 10);
+  }
+
+  /* ── Golpes: piezas pequeñas que se disparan al cruzar su umbral ── */
+  var E = 0, movil = false;
+  var selloS2 = $(".sobre__sello", s2);
+  golpe(8, function (anim) {
+    s2.classList.add("sello-fuera");
+    if (!anim) return;
+    var dx = E * (movil ? 0.38 : 0.6), dy = E * (movil ? 0.24 : 0.14);
+    animar(selloS2, [
+      { transform: "none", easing: ease("aplastar") },
+      { transform: "scale(1.06, 0.9)", offset: 0.12, easing: ease("out") },
+      { transform: "translate(" + dx * 0.45 + "px, " + (-28) + "px) rotate(7deg)", offset: 0.4, easing: ease("caida") },
+      { transform: "translate(" + dx + "px, " + dy + "px) rotate(14deg) scale(1.1, 0.86)", offset: 0.72, easing: ease("muelle") },
+      { transform: "translate(" + dx + "px, " + (dy - 5) + "px) rotate(14deg) scale(0.97, 1.04)", offset: 0.86, easing: ease("caida") },
+      { transform: "translate(" + dx + "px, " + dy + "px) rotate(14deg)" }
+    ], 90 + dur("caer"));
+  }, function () { s2.classList.remove("sello-fuera"); cancelar(selloS2); });
+
+  golpe(24, function (anim) {
+    if (anim) animar($(".carta__con .tapado", s2), [{ transform: "scaleX(1)" }, { transform: "scaleX(0.94)" }, { transform: "scaleX(1)" }], dur("rebote-corto"), ease("muelle"));
   });
 
-  /* ---------------- La brújula: busca un punto caliente al azar ---------------- */
-  var bSec = $("#brujula"), disco = $("#disco"), aguja = $("#dAguja"), pulso = $("#dPulso");
-  var buscador = $("#buscador"), mini = $(".brujula__mini", buscador), caliente = $("#caliente"), onda = $(".brujula__onda");
-  var bDist = $("#bDist"), bPista = $("#bPista"), bUso = $("#bUso"), bVivo = $("#bVivo");
-  var btnAcercar = $("#btnAcercar"), btnOtraVez = $("#btnOtraVez");
-  var hot = { fx: 0.5, fy: 0.5 }, yo = null, llegado = false, LLEGAR = 32;
-  var metros = 0, sector = 0, cubeta = -1, ultimoMov = 0, pulsoId = 0;
-  var ang = 0, angObj = 0, vel = 0, rafAguja = 0;
+  golpe(52, function (anim) {
+    if (anim) animar($("#s3pin"), [{ transform: "scale(1.1, 0.9)" }, { transform: "none" }], dur("rebote"), ease("muelle"));
+  });
 
-  function relativo(el) {
-    var r = el.getBoundingClientRect(), s = bSec.getBoundingClientRect();
-    return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
-  }
-  function hotPx() { return { x: hot.fx * bSec.clientWidth, y: hot.fy * bSec.clientHeight }; }
-  function centroDisco() { var r = relativo(disco); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
-  function elegirPunto() {
-    var w = bSec.clientWidth, h = bSec.clientHeight, ancho = w >= 900;
-    /* En ancho, cualquier hueco de la sección. En estrecho el texto ocupa todo el ancho:
-       el punto cae a los lados del disco, para que se vea a la vez que la brújula */
-    var m = ancho ? 28 : 8;
-    var fuera = (ancho ? [".brujula__texto", ".brujula__objeto"] : [".brujula__texto", ".disco", ".distancia", ".distancia__pista", ".brujula__objeto .botonera"])
-      .map(function (s) { return relativo($(s, bSec)); });
-    var dr = relativo(disco);
-    var y0 = ancho ? 48 : dr.y - 40, y1 = ancho ? h - 48 : dr.y + dr.h + 40;
-    var x0 = ancho ? 36 : 16, x1 = ancho ? w - 36 : w - 16;
-    var libre = function (x, y) {
-      return fuera.every(function (r) { return x < r.x - m || x > r.x + r.w + m || y < r.y - m || y > r.y + r.h + m; });
-    };
-    var x, y, i, prev = hotPx(), lejos = ancho ? 160 : 60;
-    for (i = 0; i < 400; i++) {
-      x = x0 + Math.random() * (x1 - x0);
-      y = y0 + Math.random() * (y1 - y0);
-      if (libre(x, y) && Math.hypot(x - prev.x, y - prev.y) > lejos) break;
-    }
-    hot = { fx: x / w, fy: y / h };
-    caliente.style.transform = "scale(0)";
-    caliente.style.left = (hot.fx * 100) + "%";
-    caliente.style.top = (hot.fy * 100) + "%";
-  }
-  var agujaQuieta = true;   /* la primera medida coloca la aguja sin muelle: la captura estática no la pilla a medio girar */
-  function girarAguja() {
-    if (agujaQuieta) { agujaQuieta = false; ang = angObj; vel = 0; aguja.style.transform = "rotate(" + ang + "deg)"; return; }
-    if (reducido) { ang = angObj; aguja.style.transform = "rotate(" + ang + "deg)"; return; }
-    if (rafAguja) return;
-    var paso = function () {
-      var dif = ((angObj - ang) % 360 + 540) % 360 - 180;
-      vel = (vel + dif * 0.11) * 0.74;   /* muelle con un poco de inercia: se pasa y vuelve */
-      ang += vel;
-      aguja.style.transform = "rotate(" + ang.toFixed(2) + "deg)";
-      if (Math.abs(dif) > 0.05 || Math.abs(vel) > 0.05) rafAguja = requestAnimationFrame(paso);
-      else rafAguja = 0;
-    };
-    rafAguja = requestAnimationFrame(paso);
-  }
-  function brujulaTextos() {
-    bUso.textContent = d(puntero ? "br_uso_puntero" : "br_uso_tactil");
-    if (llegado) { bPista.textContent = d("br_llegada"); return; }
-    bPista.textContent = d("br_esta", { m: metros, d: DIN[lang].br_dirs[sector] });
-  }
-  function medir(desde, anunciar) {
-    var h = hotPx(), dx = h.x - desde.x, dy = h.y - desde.y, dist = Math.hypot(dx, dy);
-    var max = Math.max(Math.hypot(h.x, h.y), Math.hypot(bSec.clientWidth - h.x, h.y),
-      Math.hypot(h.x, bSec.clientHeight - h.y), Math.hypot(bSec.clientWidth - h.x, bSec.clientHeight - h.y));
-    angObj = Math.atan2(dx, -dy) * 180 / Math.PI;
-    girarAguja();
-    mini.style.transform = "rotate(" + angObj.toFixed(1) + "deg)";
-    if (dist < LLEGAR) { llegar(); return; }
-    /* Raíz: más resolución cerca del punto, donde la búsqueda tiene tensión */
-    var m = Math.max(1, Math.round(40 * Math.sqrt(limitar((dist - LLEGAR) / (max - LLEGAR), 0, 1))));
-    var s = ((Math.round(angObj / 45) % 8) + 8) % 8;
-    if (m !== metros || s !== sector) { metros = m; sector = s; bDist.textContent = m; brujulaTextos(); }
-    var c = Math.floor(m / 5);
-    if (anunciar || c !== cubeta) { if (cubeta !== -1 || anunciar) bVivo.textContent = d("br_vivo", { m: m }); cubeta = c; }
-  }
-  function ponerBuscador(p) {
-    buscador.style.transform = "translate(" + (p.x + 14).toFixed(1) + "px," + (p.y + 14).toFixed(1) + "px)";
-    buscador.classList.add("is-visible");
-  }
-  /* Pulso: más rápido cuanto más cerca. Solo mientras alguien busca */
-  function latir() {
-    clearTimeout(pulsoId);
-    if (reducido || llegado || Date.now() - ultimoMov > 1400) { pulsoId = 0; return; }
-    animar(pulso, [{ transform: "scale(0.9)", opacity: 0.9 }, { transform: "scale(1.07)", opacity: 0 }], 520, ez("out"));
-    pulsoId = setTimeout(latir, 260 + 1140 * (metros / 40));
-  }
-  function mover(p, anunciar) {
+  /* Brújula: llegada por scroll o con el ratón */
+  var llegado = false, jugando = false;
+  var s4vivo = $("#s4vivo");
+  function llegar(porRaton, anim) {
     if (llegado) return;
-    yo = p; ultimoMov = Date.now();
-    ponerBuscador(p);
-    medir(p, anunciar);
-    if (!pulsoId && !llegado) latir();
-  }
-  function llegar() {
-    var conTeclado = document.activeElement === btnAcercar;
-    llegado = true; metros = 0;
-    bSec.classList.add("is-llegada");
-    bDist.textContent = d("br_aqui");
-    brujulaTextos();
-    bVivo.textContent = d("br_vivo_fin");
-    btnAcercar.hidden = true; btnOtraVez.hidden = false;
-    clearTimeout(pulsoId); pulsoId = 0;
-    /* Llegada con la goma: el disco se aplasta, tiembla corto y el punto caliente se deja ver un momento */
-    /* El relleno entra primero (280 ms, sin pasarse); el aplastamiento con la sacudida llega cuando ya está lleno */
-    animar(disco, [
-      { transform: "none" }, { transform: "scale(1.04, 0.96) translateX(-5px)", offset: 0.25 },
-      { transform: "scale(0.99, 1.01) translateX(4px)", offset: 0.5 }, { transform: "translateX(-2px)", offset: 0.75 }, { transform: "none" }
-    ], 380, ez("aplastar"), { delay: 200 });
-    caliente.style.transform = "scale(1)";
-    animar(caliente, [{ transform: "scale(0)" }, { transform: "scale(1)" }], ms("dur-rebote"), ez("muelle"));
-    animar(onda, [{ transform: "scale(1)", opacity: 0.6 }, { transform: "scale(2.2)", opacity: 0 }], ms("dur-onda"), ez("out"), { delay: 80 });
-    /* Tras la onda, el indicador del cursor se va: ya no queda nada que buscar */
-    setTimeout(function () { if (llegado) buscador.classList.remove("is-visible"); }, reducido ? 0 : ms("dur-onda"));
-    setTimeout(function () {
-      if (!llegado) return;
-      animar(caliente, [{ transform: "scale(1)" }, { transform: "scale(0)" }], 280, ez("aplastar")).then(function () { if (llegado) caliente.style.transform = "scale(0)"; });
-      if (reducido) caliente.style.transform = "scale(0)";
-    }, reducido ? 1600 : 1800);
-    if (conTeclado) btnOtraVez.focus({ preventScroll: true });
-  }
-  function reiniciarBrujula() {
-    llegado = false; yo = null; cubeta = -1; metros = -1;
-    bSec.classList.remove("is-llegada");
-    btnAcercar.hidden = false; btnOtraVez.hidden = true;
-    buscador.classList.remove("is-visible");
-    elegirPunto();
-    agujaQuieta = false;
-    medir(centroDisco(), false);
-  }
-  function desdeEvento(e) { var s = bSec.getBoundingClientRect(); return { x: e.clientX - s.left, y: e.clientY - s.top }; }
-  bSec.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" || e.pointerType === "pen" || e.buttons) mover(desdeEvento(e), false); });
-  bSec.addEventListener("pointerdown", function (e) { if (e.pointerType === "touch" && !e.target.closest("button, a")) mover(desdeEvento(e), false); });
-  bSec.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") buscador.classList.remove("is-visible"); });
-  btnAcercar.addEventListener("click", function () {
-    var desde = yo || centroDisco(), h = hotPx();
-    var dx = h.x - desde.x, dy = h.y - desde.y, dist = Math.hypot(dx, dy);
-    var p = dist * 0.55 < LLEGAR * 2 ? { x: h.x, y: h.y } : { x: desde.x + dx * 0.45, y: desde.y + dy * 0.45 };
-    if (reducido) { mover(p, true); return; }
-    /* El indicador camina hasta el siguiente punto en un paso de 640 ms */
-    var a = { x: desde.x, y: desde.y }, t0 = performance.now(), dur = ms("dur-paso") || 640;
-    yo = a; ponerBuscador(a);
-    var andar = function (now) {
-      var k = limitar((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
-      var q = { x: a.x + (p.x - a.x) * e, y: a.y + (p.y - a.y) * e };
-      if (k < 1) { yo = q; ponerBuscador(q); medir(q, false); requestAnimationFrame(andar); }
-      else mover(p, true);
-    };
-    requestAnimationFrame(andar);
-  });
-  btnOtraVez.addEventListener("click", function () { reiniciarBrujula(); btnAcercar.focus({ preventScroll: true }); });
-  var anchoPrevio = window.innerWidth;
-  window.addEventListener("resize", function () {
-    if (window.innerWidth === anchoPrevio) return;
-    anchoPrevio = window.innerWidth;
-    if (!llegado) medir(yo || centroDisco(), false);
-  });
-
-  /* ---------------- La servilleta: fin del café con alguien del jurado ---------------- */
-  var JURADO = [
-    { nombre: "Javier Vadillo", empresa: "Karumi", web: "https://karumi.ai", webTxt: "karumi.ai",
-      quien: { es: "Karumi, jurado del hackathon", en: "Karumi, hackathon judge" },
-      porque: { es: "Tú montas agentes de voz para clínicas. En Karumi hacen agentes que enseñan producto: el mismo reto visto desde el otro lado.",
-                en: "You build voice agents for clinics. Karumi builds agents that demo products: the same challenge from the other side." } },
-    { nombre: "Ramón", empresa: "Nova", web: "https://www.novatalent.com", webTxt: "novatalent.com",
-      quien: { es: "Nova, jurado del hackathon", en: "Nova, hackathon judge" },
-      porque: { es: "Tú vas a contratar a tu primera persona. Nova es una red de más de 25.000 profesionales seleccionados y organiza este hackathon.",
-                en: "You're about to make your first hire. Nova is a network of more than 25,000 selected professionals, and it runs this hackathon." } },
-    { nombre: "Eduardo", empresa: "Claude Community Madrid", web: "https://claude.com/community", webTxt: "claude.com/community",
-      quien: { es: "Claude Community Madrid, jurado del hackathon", en: "Claude Community Madrid, hackathon judge" },
-      porque: { es: "Tú construyes con Claude y no conoces a nadie más que lo haga. Claude Community Madrid junta a los builders de la ciudad.",
-                en: "You build with Claude and don't know anyone else who does. Claude Community Madrid brings the city's builders together." } },
-    { nombre: "Cristian", empresa: "Nova", web: "https://www.novatalent.com", webTxt: "novatalent.com",
-      quien: { es: "CPO de Nova, jurado del hackathon", en: "CPO at Nova, hackathon judge" },
-      porque: { es: "Tú haces producto para equipos de selección. Cristian lleva el producto de Nova, que incluye Nova Recruiter.",
-                en: "You build product for hiring teams. Cristian leads product at Nova, which includes Nova Recruiter." } }
-  ];
-  var serv = $("#serv"), servGiro = $(".servilleta-giro"), abajo = $("#svAbajo");
-  var tazaA = $("#tazaA"), tazaB = $("#tazaB"), posoA = $(".k-poso", tazaA), posoB = $(".k-poso", tazaB);
-  var cafeA = $(".k-poso__cafe", posoA), cafeB = $(".k-poso__cafe", posoB);
-  var reloj = $("#reloj"), relojValor = $("#relojValor"), relojPista = $("#relojPista");
-  var btnFin = $("#btnFin"), btnOtroCafe = $("#btnOtroCafe"), btnDoblar = $("#btnDoblar"), servEstado = $("#servEstado");
-  var campos = ["#svQuien", "#svPorque", "#svFLinkedin", "#svFWeb", "#svFTel", "#svFCorreo", "#svNota"].map(function (s) { return $(s); });
-  var nombreEl = $("#svNombre"), textoArriba = $(".servilleta__antes"), fija = $(".servilleta__fija");
-  var persona = null, ultimo = -1, ocupado = false, temporizadores = [];
-
-  var escalaCafe = function (v) { return 1 - 0.75 * v / 60; };
-  function relojTexto() {
-    var v = +reloj.value, falta = 60 - v;
-    relojValor.textContent = v + " min";
-    reloj.setAttribute("aria-valuetext", v + " min");
-    relojPista.textContent = falta <= 0 ? d("reloj_ya") : falta === 1 ? d("reloj_falta1") : d("reloj_falta", { n: falta });
-  }
-  function pintarReloj(desdeUsuario) {
-    var v = +reloj.value;
-    reloj.style.setProperty("--llenado", (v / 60 * 100) + "%");
-    relojTexto();
-    if (!persona && !ocupado) {
-      var s = "scale(" + escalaCafe(v).toFixed(3) + ")";
-      cafeA.style.transform = s; cafeB.style.transform = s;
+    llegado = true;
+    s4.classList.add("llegado");
+    $(".frase__a", s4).setAttribute("aria-hidden", "true");
+    $(".frase__b", s4).removeAttribute("aria-hidden");
+    s4vivo.textContent = d("aqui");
+    if (anim) {
+      animar($(".brujula__lleno", s4), [{ transform: "scale(0)" }, { transform: "scale(1)" }], dur("rebote"), ease("muelle"));
+      animar($(".brujula__aqui", s4), [{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "none" }], dur("rebote"), ease("muelle"), { delay: 60, fill: "backwards" });
+      animar($("#brujula"), [{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "translateX(0)" }], dur("rebote-corto"), ease("aplastar"));
+      animar($(".frase__b", s4), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], dur("rebote"), ease("muelle"));
     }
-    var antes = btnFin.disabled;
-    btnFin.disabled = v < 60 || ocupado;
-    if (antes && !btnFin.disabled && desdeUsuario) animar(btnFin, [{ transform: "scale(1.06)" }, { transform: "none" }], ms("dur-rebote"), ez("muelle"));
+    if (porRaton) {
+      animar($("#caliente"), [{ opacity: 0.8, transform: "translate(" + hot.x + "px, " + hot.y + "px) scale(0.6)" }, { opacity: 0, transform: "translate(" + hot.x + "px, " + hot.y + "px) scale(1.4)" }], dur("onda"), ease("out"));
+      otraVez.classList.add("ve");
+    }
   }
-  reloj.addEventListener("input", function () { pintarReloj(true); });
+  function quitarLlegada() {
+    llegado = false;
+    s4.classList.remove("llegado");
+    $(".frase__a", s4).removeAttribute("aria-hidden");
+    $(".frase__b", s4).setAttribute("aria-hidden", "true");
+    [".brujula__lleno", ".brujula__aqui", ".frase__b"].forEach(function (s) { cancelar($(s, s4)); });
+    otraVez.classList.remove("ve");
+  }
+  golpe(69, function (anim) { llegar(false, anim); }, quitarLlegada);
 
-  function pintarPersona(p) {
-    nombreEl.textContent = p.nombre;
-    $("#svQuien").textContent = L(p.quien);
-    $("#svPorque").textContent = L(p.porque);
-    var li = $("#svLinkedin");
-    li.href = "https://www.linkedin.com/search/results/people/?keywords=" + encodeURIComponent(p.nombre + " " + p.empresa);
-    li.setAttribute("aria-label", d("linkedin_aria", { n: p.nombre }));
-    var w = $("#svWeb");
-    w.innerHTML = "";
-    var a = document.createElement("a");
-    a.className = "enlace"; a.href = p.web; a.target = "_blank"; a.rel = "noopener"; a.textContent = p.webTxt;
-    a.setAttribute("aria-label", d("web_aria", { w: p.webTxt }));
-    w.appendChild(a);
+  /* Café */
+  function caerTaza(el, anim) {
+    if (!anim) return;
+    animar(el, [
+      { opacity: 0, transform: "translateY(-40px)", easing: ease("caida") },
+      { opacity: 1, transform: "translateY(-30px)", offset: 0.12, easing: ease("caida") },
+      { opacity: 1, transform: "translateY(0) scale(1.1, 0.86)", offset: 0.56, easing: ease("muelle") },
+      { opacity: 1, transform: "translateY(-6px) scale(0.97, 1.04)", offset: 0.8, easing: ease("caida") },
+      { opacity: 1, transform: "none" }
+    ], dur("caer"));
   }
-  function limpiarPersona() {
-    nombreEl.textContent = ""; $("#svQuien").textContent = ""; $("#svPorque").textContent = ""; $("#svWeb").innerHTML = "";
-    $("#svLinkedin").href = "https://www.linkedin.com/";
-  }
-  function cancelarTemporizadores() { temporizadores.forEach(clearTimeout); temporizadores = []; }
-  function quitarAnimaciones(el) { if (el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); }); }
-
-  /* En móvil los controles van encima de la servilleta: si queda por debajo de la pantalla, la acercamos lo justo.
-     Primero las tazas; al desplegar, el nombre (cuando la página ya ha crecido: así no asoma lo de debajo y salta) */
-  function acercarServilleta(extra) {
-    var ra = serv.querySelector(".servilleta__arriba").getBoundingClientRect(), top = serv.getBoundingClientRect().top;
-    var falta = ra.bottom + extra - window.innerHeight;
-    if (falta > 0) window.scrollBy({ top: Math.min(falta, top - 16), behavior: reducido ? "auto" : "smooth" });
-  }
-  function finCafe() {
-    if (ocupado) return;
-    ocupado = true; btnFin.disabled = true;
-    var i; do { i = Math.floor(Math.random() * JURADO.length); } while (JURADO.length > 1 && i === ultimo);
-    ultimo = i; persona = JURADO[i];
-    acercarServilleta(24);
-    var e = escalaCafe(+reloj.value);
-    var sorbo = function (cafe, poso) {
-      return function () {
-        /* El último sorbo se queda en 0 (fill forwards) hasta que la taza pasa a "vacio" */
-        animar(cafe, [{ transform: "scale(" + e + ")" }, { transform: "scale(0)" }], ms("dur-sorbo"), ez("sorbo"), { fill: "forwards" });
-        if (reducido) { cafe.style.transform = ""; poso.dataset.estado = "vacio"; }
-      };
-    };
-    temporizadores = pasos([
-      [60, sorbo(cafeA, posoA)],
-      [180, sorbo(cafeB, posoB)],
-      [460, function () { cafeA.style.transform = ""; posoA.dataset.estado = "vacio"; }],
-      [580, function () { cafeB.style.transform = ""; posoB.dataset.estado = "vacio"; }],
-      [700, function () {
-        tazaA.style.transform = "translateX(24px)"; tazaB.style.transform = "translateX(-24px)";
-        animar(tazaA, [{ transform: "none" }, { transform: "translateX(24px)" }], ms("dur-rebote"), ez("muelle"));
-        animar(tazaB, [{ transform: "none" }, { transform: "translateX(-24px)" }], ms("dur-rebote"), ez("muelle"));
-      }],
-      [1000, function () {
-        var brindis = function (el, x, g) {
-          animar(el, [
-            { transform: "translateX(" + x + "px) rotate(0deg)", easing: ez("aplastar") },
-            { transform: "translateX(" + x + "px) rotate(" + g + "deg)", offset: 0.24, easing: ez("muelle") },
-            { transform: "translateX(" + x + "px) rotate(0deg)" }
-          ], 370);
-        };
-        brindis(tazaA, 24, 5); brindis(tazaB, -24, -5);
-      }],
-      [1120, function () {
-        pintarPersona(persona);
-        /* Todo entra reservando su sitio (visibility: hidden también lo oculta a lectores de pantalla): nada empuja al escribir */
-        campos.concat(nombreEl).forEach(function (c) { c.classList.add("por-escribir"); c.hidden = false; });
-        abajo.hidden = false;
-        serv.dataset.estado = "abierta";
-        servGiro.classList.add("is-recta");
-        textoArriba.dataset.i = ""; textoArriba.textContent = d("sv_despues");
-        /* visibility y no hidden: guardan su sitio y la servilleta no sube 58 px mientras se despliega */
-        relojPista.style.visibility = "hidden"; fija.style.visibility = "hidden";
-        animar(abajo, [{ transform: "rotateX(-180deg)" }, { transform: "rotateX(0deg)" }], ms("dur-desplegar"), ez("bisagra"));
-        acercarServilleta(220);
-      }]
-    ].concat(campos.map(function (c, n) {
-      return [1680 + n * (ms("dur-campo") || 70), function () { c.classList.remove("por-escribir"); volverACaer(c, "k-llega"); }];
-    })).concat([
-      [1680 + campos.length * 70, function () {
-        nombreEl.classList.remove("por-escribir"); volverACaer(nombreEl, "k-cae");
-      }],
-      [2400 + campos.length * 70 - 70, function () {
-        servEstado.textContent = d("est_fin", { n: persona.nombre, q: L(persona.quien) });
-        btnFin.hidden = true; btnOtroCafe.hidden = false; btnDoblar.hidden = false;
-        ocupado = false;
-        btnDoblar.focus({ preventScroll: true });
-      }]
-    ]));
-  }
-
-  function doblar(minutos, despues) {
-    cancelarTemporizadores();
-    ocupado = true;
-    /* Primer fotograma: lo revelado vuelve a estar oculto para todos */
-    campos.concat(nombreEl).forEach(function (c) { c.hidden = true; c.classList.remove("k-llega", "k-cae", "por-escribir"); });
-    persona = null;
-    reloj.value = minutos;
-    pintarReloj(false);
-    textoArriba.dataset.i = "sv_antes"; textoArriba.innerHTML = t("sv_antes");
-    relojPista.style.visibility = ""; fija.style.visibility = "";
-    var fin = function () {
-      abajo.hidden = true; limpiarPersona();
-      serv.dataset.estado = "doblada";
-      servGiro.classList.remove("is-recta");
-    };
-    /* La mitad de abajo se pliega hasta quedar de canto (280 ms acelerando) y entonces se recoge; la de arriba bota una vez */
-    animar(abajo, [{ transform: "rotateX(0deg)" }, { transform: "rotateX(-90deg)" }], ms("dur-rebote-corto"), ez("caida"), { fill: "forwards" }).then(function () {
-      fin();
-      quitarAnimaciones(abajo);
-      animar(serv.querySelector(".servilleta__arriba"), [{ transform: "none" }, { transform: "scale(1.02, 0.98)", offset: 0.4 }, { transform: "none" }], 220, ez("aplastar"));
+  golpe(74, function (anim) { s5.classList.add("taza-a"); caerTaza($("#tazaA"), anim); }, function () { s5.classList.remove("taza-a"); cancelar($("#tazaA")); });
+  golpe(74.4, function (anim) { s5.classList.add("taza-b"); caerTaza($("#tazaB"), anim); }, function () { s5.classList.remove("taza-b"); cancelar($("#tazaB")); });
+  golpe(84, function (anim) {
+    s5.classList.add("caras", "fin");
+    finCafe.inert = false;
+    if (anim) $$(".poso__cara", s5).forEach(function (c, i) {
+      animar(c, [{ opacity: 0, transform: (i ? "" : "rotate(180deg) ") + "scale(0.55)" }, { opacity: 1, transform: i ? "none" : "rotate(180deg)" }], dur("rebote"), ease("muelle"), { delay: i * 120, fill: "backwards" });
     });
-    if (reducido) fin();
-    [[tazaA, 24], [tazaB, -24]].forEach(function (p) {
-      quitarAnimaciones(p[0]);
-      p[0].style.transform = "";
-      animar(p[0], [{ transform: "translateX(" + p[1] + "px)" }, { transform: "none" }], ms("dur-rebote"), ez("muelle"));
-    });
-    var e = escalaCafe(minutos);
-    [[posoA, cafeA, 0], [posoB, cafeB, 120]].forEach(function (p) {
-      quitarAnimaciones(p[1]);
-      p[0].dataset.estado = "lleno";
-      p[1].style.transform = "scale(" + e.toFixed(3) + ")";
-      animar(p[1], [{ transform: "scale(0)" }, { transform: "scale(" + e.toFixed(3) + ")" }], ms("dur-rellenar"), ez("muelle"), { delay: p[2], fill: "backwards" });
-    });
-    btnOtroCafe.hidden = true; btnDoblar.hidden = true; btnFin.hidden = false;
-    servEstado.textContent = d("est_doblada");
-    temporizadores = pasos([[ms("dur-rellenar") + 160, function () {
-      ocupado = false; pintarReloj(false);
-      if (despues) despues();
-    }]]);
-  }
-  btnFin.addEventListener("click", finCafe);
-  btnDoblar.addEventListener("click", function () { doblar(48, function () { reloj.focus({ preventScroll: true }); }); });
-  btnOtroCafe.addEventListener("click", function () { doblar(60, function () { finCafe(); }); });
-
-  /* ---------------- Pie: servir otro café ---------------- */
-  $("#mesa").addEventListener("click", function () {
-    $$(".mesa .k-poso__cafe").forEach(function (c, n) {
-      animar(c, [{ transform: "scale(0)" }, { transform: "scale(1)" }], ms("dur-rellenar"), ez("muelle"), { delay: n * 120, fill: "backwards" });
+  }, function () { s5.classList.remove("caras", "fin"); finCafe.inert = true; $$(".poso__cara", s5).forEach(cancelar); });
+  golpe(84.6, function (anim) {
+    if (!anim) return;
+    var m = movil ? 6 : 8.5;
+    [["#tazaA", 1], ["#tazaB", -1]].forEach(function (par) {
+      var s = par[1];
+      animar($(par[0]), [
+        { transform: "none", easing: ease("aplastar") },
+        { transform: "translate(" + s * m + "px, " + s * m + "px)", offset: 0.25, easing: ease("aplastar") },
+        { transform: "translate(" + s * m + "px, " + s * m + "px) rotate(" + s * 5 + "deg)", offset: 0.45, easing: ease("muelle") },
+        { transform: "none" }
+      ], dur("aplastar") + dur("rebote-corto") + 160);
     });
   });
 
-  /* ---------------- "Quiero que mi local salga" marca el rol de bar ---------------- */
-  $$("[data-rol]").forEach(function (a) {
-    a.addEventListener("click", function () { var r = $('input[name="rol"][value="' + a.dataset.rol + '"]'); if (r) r.checked = true; });
+  /* Ficha */
+  var s6vivo = $("#s6vivo");
+  golpe(89, function (anim) {
+    s6.classList.add("sobre6");
+    if (!anim) return;
+    animar($("#s6caja"), [
+      { opacity: 0, transform: "translateY(-40px)", easing: ease("caida") },
+      { opacity: 1, transform: "translateY(-28px)", offset: 0.15, easing: ease("caida") },
+      { opacity: 1, transform: "translateY(0) scale(1.025, 0.975)", offset: 0.56, easing: ease("muelle") },
+      { opacity: 1, transform: "translateY(-3px) scale(0.995, 1.008)", offset: 0.8, easing: ease("caida") },
+      { opacity: 1, transform: "none" }
+    ], dur("caer"));
+    animar($(".sobre--delante .sobre__sello", s6), [{ transform: "none" }, { transform: "scaleY(0.86)" }, { transform: "none" }], dur("parpadeo"), ease("muelle"), { delay: dur("caer") });
+  }, function () { s6.classList.remove("sobre6"); cancelar($("#s6caja")); });
+
+  function ocultarIdentidad() {
+    nombreVisible = false;
+    $("#fNombre").textContent = "";
+    ficha.inert = true;
+    ficha.setAttribute("aria-hidden", "true");
+    otroCafe.inert = true;
+    s6.classList.remove("revelado");
+  }
+  function anunciar() {
+    var p = JURADO[actual];
+    s6vivo.textContent = d("revelado", { nombre: p.nombre, quien: p.anuncio[lang] });
+  }
+  function caerNombre() {
+    animar($("#fNombre"), [
+      { opacity: 0, transform: "translateY(-40px)", easing: ease("caida") },
+      { opacity: 1, transform: "translateY(-30px)", offset: 0.1, easing: ease("caida") },
+      { opacity: 1, transform: "translateY(0) scale(1.06, 0.9)", offset: 0.56, easing: ease("muelle") },
+      { opacity: 1, transform: "translateY(-5px) scale(0.98, 1.03)", offset: 0.8, easing: ease("caida") },
+      { opacity: 1, transform: "none" }
+    ], dur("caer"));
+  }
+  var enfocarFicha = false;
+  function revelar(anim) {
+    nombreVisible = true;
+    $("#fNombre").textContent = JURADO[actual].nombre;
+    ficha.inert = false;
+    ficha.removeAttribute("aria-hidden");
+    otroCafe.inert = false;
+    s6.classList.add("revelado");
+    if (anim) { caerNombre(); anunciar(); }
+    if (enfocarFicha) { enfocarFicha = false; otroCafe.focus({ preventScroll: true }); }
+  }
+  golpe(93, function () {}, ocultarIdentidad);
+  golpe(97, revelar, function () { cancelar($("#fNombre")); });
+
+  otroCafe.addEventListener("click", function () {
+    var nueva = elegirOtra(actual);
+    var cambiar = function () { actual = nueva; pintarPersona(); medir(); };
+    if (reducido) { cambiar(); anunciar(); return; }
+    var plegar = ficha.animate([{ transform: "perspective(1200px) rotateX(0deg)" }, { transform: "perspective(1200px) rotateX(-90deg)" }], { duration: dur("solapa") * 0.4 + 0, easing: ease("aplastar"), fill: "forwards" });
+    plegar.finished.then(function () {
+      cambiar();
+      ficha.animate([{ transform: "perspective(1200px) rotateX(-90deg)" }, { transform: "perspective(1200px) rotateX(0deg)" }], { duration: dur("rebote"), easing: ease("bisagra") });
+      plegar.cancel();
+      caerNombre();
+      anunciar();
+    }).catch(function () {});
   });
 
-  /* ---------------- Lista de espera ---------------- */
-  var CLAVE = "kith.lista-espera";
-  var forms = $$(".js-espera");
-  var reCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  function lista() { try { return JSON.parse(leer(CLAVE) || "[]"); } catch (e) { return []; } }
-  function hecho(on, animado) {
-    forms.forEach(function (f) {
-      f.classList.toggle("is-hecho", on);
-      $(".espera__ok", f).hidden = !on;
-      if (on && animado) {
-        var poso = $(".hoja__poso", f);
-        if (poso) volverACaer(poso, "k-cae");
-        $$(".espera__ok > *:not(.hoja__poso)", f).forEach(function (el) { volverACaer(el, "k-llega"); });
+  /* ── Juego de la brújula con el ratón (solo puntero fino) ── */
+  var raton = $("#raton"), caliente = $("#caliente");
+  var hot = null, dmax = 1, mx = 0, my = 0, rafRaton = 0, avisoUlt = null, pulsoT = 0;
+  var zonas = [], centroDisco = { x: 0, y: 0 };
+  function elegirHot() {
+    var w = window.innerWidth, h = window.innerHeight, x, y, i, ok2;
+    for (i = 0; i < 300; i++) {
+      x = 60 + Math.random() * (w - 120);
+      y = 100 + Math.random() * (h - 160);
+      ok2 = Math.hypot(x - centroDisco.x, y - centroDisco.y) > 220;
+      for (var j = 0; ok2 && j < zonas.length; j++) {
+        var z = zonas[j];
+        if (x > z.x - 24 && x < z.x + z.w + 24 && y > z.y - 24 && y < z.y + z.h + 24) ok2 = false;
       }
-    });
+      if (ok2) break;
+    }
+    hot = { x: x, y: y };
+    dmax = Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
   }
-  function error(f, clave) {
-    var m = $(".espera__msg", f), c = $(".campo", f);
-    m.dataset.k = clave || "";
-    m.textContent = clave ? d(clave) : "";
-    if (clave) {
-      c.setAttribute("aria-invalid", "true"); c.focus();
-      animar($(".pastilla__fila", f) || c, [
-        { transform: "none" }, { transform: "translateX(-6px)", offset: 0.25 }, { transform: "translateX(5px)", offset: 0.5 },
-        { transform: "translateX(-3px)", offset: 0.75 }, { transform: "none" }
-      ], 320, ez("aplastar"));
-      volverACaer(m, "k-llega");
-    } else { c.removeAttribute("aria-invalid"); }
+  function pulso() {
+    clearTimeout(pulsoT);
+    if (!jugando || llegado) return;
+    animar($("#s4aro"), [{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], dur("rebote-corto"), ease("muelle"));
+    var dist = Math.hypot(hot.x - mx, hot.y - my);
+    pulsoT = setTimeout(pulso, 180 + dist * 2);
   }
-  forms.forEach(function (f) {
-    var campo = $(".campo", f);
-    campo.addEventListener("input", function () { if (campo.getAttribute("aria-invalid")) error(f, ""); });
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var v = campo.value.trim();
-      if (!v) return error(f, "f_vacio");
-      if (!reCorreo.test(v)) return error(f, "f_mal");
-      error(f, "");
-      var rolEl = $('input[name="rol"]:checked');
-      var l = lista().filter(function (x) { return x.correo !== v.toLowerCase(); });
-      l.push({ correo: v.toLowerCase(), rol: rolEl ? rolEl.value : "persona", fecha: new Date().toISOString() });
-      guardar(CLAVE, JSON.stringify(l));
-      hecho(true, true);
-      var ok = $(".espera__ok", f); ok.setAttribute("tabindex", "-1"); ok.focus({ preventScroll: true });
+  function moverRaton() {
+    rafRaton = 0;
+    if (!jugando) return;
+    raton.style.setProperty("--rx", mx + "px");
+    raton.style.setProperty("--ry", my + "px");
+    var ang = Math.atan2(hot.y - my, hot.x - mx) * 180 / Math.PI + 90;
+    aguja.style.setProperty("--ag", ang.toFixed(1));
+    $("svg", raton).style.setProperty("--ra", ang.toFixed(1) + "deg");
+    var dist = Math.hypot(hot.x - mx, hot.y - my);
+    var m = llegado ? 0 : Math.round(40 * dist / dmax);
+    odoCifra.poner(m);
+    var cubo = Math.floor(m / 5);
+    if (!llegado && cubo !== avisoUlt) { avisoUlt = cubo; s4vivo.textContent = d("metros", { n: cubo * 5 }); }
+    if (dist < 32 && !llegado) llegar(true, true);
+  }
+  function empezarJuego() {
+    jugando = true;
+    if (!hot) elegirHot();
+    raton.classList.add("ve");
+    pulso();
+  }
+  function dejarJuego() {
+    if (!jugando) return;
+    jugando = false;
+    clearTimeout(pulsoT);
+    raton.classList.remove("ve");
+    aguja.classList.add("vuelve");
+    pistaAguja.ult = null;
+    ultCifra = null;
+    pintar(pv);
+    setTimeout(function () { aguja.classList.remove("vuelve"); }, dur("rebote") + 40);
+  }
+  if (conRaton) {
+    escenario.addEventListener("pointermove", function (e) {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      if (pv < 0.58 || pv > 0.72) { dejarJuego(); return; }
+      mx = e.clientX; my = e.clientY;
+      if (!jugando) empezarJuego();
+      if (!rafRaton) rafRaton = requestAnimationFrame(moverRaton);
     });
-  });
-  $$(".js-espera-reset").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var f = b.closest("form");
-      hecho(false); forms.forEach(function (x) { $(".campo", x).value = ""; error(x, ""); });
-      $(".campo", f).focus();
-    });
+    escenario.addEventListener("pointerleave", dejarJuego);
+  }
+  otraVez.addEventListener("click", function () {
+    quitarLlegada();
+    elegirHot();
+    avisoUlt = null;
+    if (jugando) { pulso(); moverRaton(); }
   });
 
-  /* ---------------- Arranque ---------------- */
-  capturarES();
-  elegirPunto();
-  pintarReloj(false);
-  var guardado = leer("kith.lang"), param = /[?&]lang=(en|es)/.exec(location.search);
-  aplicarLang(param ? param[1] : (guardado === "en" ? "en" : "es"));
-  medir(centroDisco(), false);
-  if (lista().length) hecho(true, false);
-  window.addEventListener("load", function () { if (!llegado && !yo) { agujaQuieta = true; medir(centroDisco(), false); } });
+  /* ── Medir: solo al cargar, al cambiar de tamaño y con las fuentes ── */
+  var inicio = 0, largo = 1, pieTop = Infinity;
+  function rel(el, er) { var r = el.getBoundingClientRect(); return { x: r.left - er.left, y: r.top - er.top, w: r.width, h: r.height }; }
+  function medir() {
+    var rr = recorrido.getBoundingClientRect();
+    inicio = rr.top + window.scrollY;
+    largo = Math.max(1, recorrido.offsetHeight - escenario.offsetHeight);
+    pieTop = $("#pie").getBoundingClientRect().top + window.scrollY;
+    var W = window.innerWidth;
+    movil = W < 700;
+    var er = escenario.getBoundingClientRect();
+    var sobre1 = $("#s1sobre");
+    E = sobre1.offsetWidth;
+    var objH = sobre1.parentElement.clientHeight;
+    var s1v = Math.max(1, Math.min(600, W - 48, objH * 0.9 / 0.643) / E);
+    escenario.style.setProperty("--s1", s1v.toFixed(4));
+
+    /* Escena 3: la tarjeta empieza donde acaba la carta del sobre (centro del hueco), al tamaño de la carta */
+    var hueco3 = rel($("#s3hueco"), er), obj3 = rel($("#s3hueco").parentElement, er);
+    var C = $("#s2carta").offsetWidth, C3 = $("#s3hueco").offsetWidth;
+    escenario.style.setProperty("--d3", ((obj3.y + obj3.h / 2) - (hueco3.y + hueco3.h / 2)).toFixed(1) + "px");
+    escenario.style.setProperty("--s3a", (C / C3).toFixed(4));
+    escenario.style.setProperty("--s3b", (C3 / C).toFixed(4));
+    $("#s3noche").style.setProperty("--pin-x", (hueco3.x + hueco3.w * 0.71667).toFixed(1) + "px");
+    $("#s3noche").style.setProperty("--pin-y", (hueco3.y + hueco3.h * 0.24286).toFixed(1) + "px");
+
+    /* Escenas 4 y 5: el disco y la mesa son el mismo círculo */
+    var h4 = rel($("#s4hueco"), er), h5 = rel($("#s5hueco"), er);
+    escenario.style.setProperty("--d45x", ((h5.x + h5.w / 2) - (h4.x + h4.w / 2)).toFixed(1) + "px");
+    escenario.style.setProperty("--d45y", ((h5.y + h5.h / 2) - (h4.y + h4.h / 2)).toFixed(1) + "px");
+    escenario.style.setProperty("--r45", (h5.w / h4.w).toFixed(4));
+    centroDisco = { x: h4.x + h4.w / 2, y: h4.y + h4.h / 2 };
+    zonas = [rel($(".frase", s4), er), rel($("#s4cifra"), er), rel($(".bar__raton", s4), er), rel(otraVez, er), { x: 0, y: 0, w: W, h: 90 }];
+
+    /* Escena 6: la ficha empieza dentro del sobre, con su borde de arriba un 5 % por debajo del borde del sobre */
+    var caja = $("#s6caja"), col = $("#s6col");
+    var E6 = $(".sobre--delante", s6).offsetWidth;
+    var arribaSobre = caja.clientHeight / 2 - 0.3215 * E6;
+    var arribaFicha = col.offsetTop + ficha.offsetTop;
+    escenario.style.setProperty("--f6y", (arribaSobre + 0.05 * E6 - arribaFicha).toFixed(1) + "px");
+
+    pObjetivo = leerP();
+    pintar(pv, true);
+  }
+
+  /* ── Bucle ───────────────────────────────────────────────── */
+  var pObjetivo = 0, pv = 0, tPrev = 0, corriendo = false, primera = true, ultCifra = null, ultMin = null, clara = null;
+  function leerP() { return limitar((window.scrollY - inicio) / largo, 0, 1); }
+  function pintarCabecera(p) {
+    var c = (p >= 0.57 && p < 0.88) || window.scrollY + 36 >= pieTop;
+    if (c !== clara) { clara = c; cabecera.classList.toggle("clara", c); }
+  }
+  function pintar(p, forzar) {
+    var i, s;
+    for (i = 0; i < pistas.length; i++) {
+      s = pistas[i];
+      if (s.cond && !s.cond()) continue;
+      var v = Math.round(evaluar(s.tramos, p) * 10000) / 10000;
+      if (forzar || v !== s.ult) { s.ult = v; for (var j = 0; j < s.els.length; j++) s.els[j].style.setProperty(s.prop, v); }
+    }
+    for (i = 0; i < VENTANAS.length; i++) {
+      var w = VENTANAS[i], ve = p >= w[1] && p < w[2];
+      if (w[3] !== ve) { w[3] = ve; w[0].classList.toggle("ve", ve); }
+    }
+    pintarRuta(p);
+    if (!jugando) {
+      var c = Math.max(0, Math.round(12 * (1 - ML(limitar((p - 0.60) / 0.09, 0, 1)))));
+      if (c !== ultCifra) { ultCifra = c; odoCifra.poner(c); }
+    }
+    var m = Math.round(60 * limitar((p - 0.75) / 0.09, 0, 1));
+    if (m !== ultMin) { ultMin = m; odoMin.poner(m); }
+    for (i = 0; i < golpes.length; i++) {
+      var g = golpes[i], lado = p >= g.u;
+      if (g.lado === null) { g.lado = lado; if (lado) g.abajo(false); continue; }
+      if (lado !== g.lado) { g.lado = lado; if (lado) g.abajo(!primera); else g.arriba(); }
+    }
+    pintarCabecera(p);
+  }
+  function frame(t) {
+    var dt = Math.min(64, t - tPrev || 16.7);
+    tPrev = t;
+    pObjetivo = leerP();
+    pv += (pObjetivo - pv) * (1 - Math.pow(0.8, dt / 16.7));
+    if (Math.abs(pObjetivo - pv) < 0.0002) pv = pObjetivo;
+    pintar(pv);
+    if (pv !== pObjetivo) requestAnimationFrame(frame);
+    else corriendo = false;
+  }
+  function alScroll() {
+    pintarCabecera(pv);
+    if (corriendo) return;
+    corriendo = true;
+    tPrev = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  /* ── Arranque ────────────────────────────────────────────── */
+  finCafe.inert = true;
+  ocultarIdentidad();
+  $(".frase__b", s4).setAttribute("aria-hidden", "true");
+  s4.classList.remove("llegado");
+  aplicarLang(inicialLang, true);
+  medir();
+  pv = pObjetivo;
+  pintar(pv, true);
+  primera = false;
+
+  window.addEventListener("scroll", alScroll, { passive: true });
+  var tMedir = 0;
+  window.addEventListener("resize", function () { clearTimeout(tMedir); tMedir = setTimeout(medir, 150); });
+  window.addEventListener("load", medir);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(medir);
+
+  finCafe.addEventListener("click", function (e) {
+    e.preventDefault();
+    enfocarFicha = true;
+    window.scrollTo({ top: inicio + 0.97 * largo + 2, behavior: "smooth" });
+  });
+
+  /* Al cargar: el sobre cae, el sello parpadea y, si nadie baja, la solapa se entreabre una vez */
+  if (pv < 0.01) {
+    animar($(".escena__obj", s1), [
+      { transform: "translateY(-40px)", easing: ease("caida") },
+      { transform: "translateY(0) scale(1.025, 0.975)", offset: 0.56, easing: ease("muelle") },
+      { transform: "translateY(-3px) scale(0.995, 1.008)", offset: 0.8, easing: ease("caida") },
+      { transform: "none" }
+    ], dur("caer"), "linear", { delay: 200 });
+    animar($(".sobre__sello", s1), [{ transform: "none" }, { transform: "scaleY(0.86)" }, { transform: "none" }], dur("parpadeo"), ease("muelle"), { delay: 1100 });
+    setTimeout(function () {
+      if (window.scrollY > 4 || pv > 0.002) return;
+      var sol = $(".sobre__solapa", s1);
+      animar(sol, [
+        { transform: "perspective(1200px) rotateX(0deg)", easing: ease("muelle") },
+        { transform: "perspective(1200px) rotateX(-12deg)", offset: 0.54, easing: ease("caida") },
+        { transform: "perspective(1200px) rotateX(0deg)" }
+      ], dur("rebote") + dur("caida"));
+    }, 2400);
+  }
+
+  window.kithEstado = function () { return { pv: pv, p: pObjetivo, inicio: inicio, largo: largo, llegado: llegado, jugando: jugando, hot: hot, actual: actual }; };
 })();

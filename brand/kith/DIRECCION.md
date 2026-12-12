@@ -1,5 +1,7 @@
 # Kith: dirección de arte de la fusión (landing 1a + kit 3 Butano)
 
+> Ronda 2, histórico. Color (butano), estructura de landing y movimiento los sustituye `GUION.md` (azul Nova, recorrido en scroll). Solo la sección 10 sigue vigente. Las menciones a butano y espresso de este documento ya no son marca.
+
 Documento para quien construye. Manda sobre los kits de origen. Todo lo que no se diga aquí sale de `kith/tokens.css` (kit 3).
 
 ## 0. Punto de partida y diagnóstico

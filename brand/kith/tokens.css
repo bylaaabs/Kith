@@ -1,4 +1,4 @@
-/* Kith: variables de marca
+/* Kith: variables de marca (ronda 3: azul Nova; el guion de la landing en scroll está en GUION.md)
    Guía viva: marca.html. Objetos de la marca (sobre, ticket, brújula, servilleta): objetos.css y objetos.js. Logo: logo.svg. Personaje Poso: simbolo.svg. Voz: voz.md.
    Las landings solo tienen que importar este archivo: trae las fuentes, los tokens y los componentes base.
    <link rel="stylesheet" href="../tokens.css">
@@ -10,41 +10,59 @@
 @import url("https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&family=Onest:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap");
 
 :root {
-  /* ── Color: paleta fija ─────────────────────────────────────────
-     Ratios WCAG 2.x recalculados en la ronda 2 sobre los hex exactos.
-     AA texto normal >= 4.5:1, AA texto grande (>= 24 px, o >= 18.66 px en negrita) >= 3:1.
-     Fondos de sección: solo tres, y se alternan. Butano, blanco y espresso. Nunca crema. */
-  --k-butano: #FF5A1F;        /* marca y fondo a sangre. Sobre butano: espresso 5.66:1. Blanco 3.12:1, solo titulares de 24 px o más.
-                                 Tueste (2.18:1) y poso (2.08:1) NO van sobre butano: ahí el texto secundario también es espresso */
-  --k-espresso: #2A120A;      /* tinta y fondo oscuro. 17.66:1 sobre blanco, 5.66:1 sobre butano */
-  --k-blanco: #FFFFFF;        /* fondo claro, taza y relleno de campos y chips */
-  --k-tueste: #A8300A;        /* enlaces y acentos en texto sobre blanco: 6.79:1 */
-  --k-poso: #6E5A50;          /* texto secundario sobre blanco: 6.48:1 */
-  --k-linea: #F0D6C8;         /* bordes, separadores y barras de datos ocultos (no es texto; espresso encima 12.74:1) */
-  --k-butano-claro: #FF8A5C;  /* butano sobre espresso cuando hace falta texto: 7.60:1. Butano puro sobre espresso: 5.66:1 */
-  --k-leche: #D9C6BC;         /* texto secundario sobre espresso: 10.72:1 */
-  --k-espuma: #FFFFFF;        /* RETIRADA en la ronda 2. Era #FFF1EA (crema) y no vuelve como fondo.
-                                 Se queda como alias de blanco para que nada que la use pinte crema. Usa --k-blanco */
+  /* ── Color: azul Nova (ronda 3, 12 dic tarde) ──────────────────
+     El butano sale de la marca. El color distintivo es el azul de marca de Nova, sacado de su CSS:
+     blue-500 #1193FF, blue-700 #066ABD, blue-900 #003B6C, blue-50 #E4F0FB, blue-100 #AAD8FF, fondo #F6F8FB.
+     Ratios WCAG 2.x calculados sobre los hex exactos.
+     AA texto normal >= 4.5:1. AA texto grande (>= 24 px, o >= 18.66 px en negrita) >= 3:1. Gráficos y bordes de control >= 3:1.
+     Fondos de escena: tres, azul, niebla y noche. Las superficies (sobre, carta, mapa, servilleta, disco, mesa) son blancas. */
+  --k-azul: #1193FF;          /* Nova blue-500. Marca y fondo a sangre.
+                                 Sobre azul el texto va SIEMPRE en noche: 5.62:1. Blanco sobre azul 3.16:1: nunca texto normal,
+                                 y en esta marca tampoco titulares. blue-900 sobre azul 3.61:1: NO vale para texto normal.
+                                 Como gráfico sobre blanco (aguja, pisadas, cara de Poso): 3.16:1, pasa el 3:1 de gráficos */
+  --k-azul-700: #066ABD;      /* Nova blue-700. Enlaces sobre blanco 5.52:1, sobre niebla 5.19:1, sobre hielo 4.77:1.
+                                 Sobre azul es 1.75:1: ahí solo como sombra de contacto, nunca texto */
+  --k-azul-900: #003B6C;      /* Nova blue-900. Texto sobre blanco 11.40:1 y sobre cielo 7.59:1. NO sobre azul (3.61:1) */
+  --k-noche: #03192E;         /* tinta y fondo oscuro, más hondo que blue-900 para que el texto pase sobre azul.
+                                 17.76:1 sobre blanco, 16.69:1 sobre niebla, 15.36:1 sobre hielo, 11.82:1 sobre cielo, 5.62:1 sobre azul */
+  --k-cielo: #AAD8FF;         /* Nova blue-100. Texto y enlaces sobre noche: 11.82:1. Sobre blanco 1.50:1: solo decoración (pliegues, marcas) */
+  --k-hielo: #E4F0FB;         /* Nova blue-50. Manzanas del mapa, divisores y contacto sobre blanco. No es texto (1.15:1 sobre blanco) */
+  --k-niebla: #F6F8FB;        /* fondo claro de Nova. Fondo de la escena final y de la lista de espera */
+  --k-blanco: #FFFFFF;        /* superficies: sobre, carta, mapa, disco, mesa, taza, servilleta, campos */
+  --k-pizarra: #4A5F75;       /* texto secundario: 6.59:1 sobre blanco, 6.20:1 sobre niebla, 5.70:1 sobre hielo. NO sobre azul ni noche */
+  --k-bruma: #B4C6D9;         /* texto secundario sobre noche: 10.17:1 */
+  --k-linea-fuerte: #7A8EA3;  /* borde de campos y controles sobre blanco: 3.37:1 (pasa el 3:1 de componentes) */
 
-  /* Estados: solo el punto del aviso y el texto de error sobre blanco. Sin fondos suaves (eran tintes fuera del sistema) */
+  /* Nombres de la ronda 2 (Butano), que siguen usando marca.css, objetos.css y la landing.
+     Apuntan a la paleta azul para que nada pinte naranja ni marrón. En código nuevo usa los nombres de arriba */
+  --k-butano: var(--k-azul);            /* RETIRADO: era #FF5A1F. Ahora es el azul Nova */
+  --k-espresso: var(--k-noche);         /* RETIRADO: era #2A120A. Ahora es noche */
+  --k-tueste: var(--k-azul-700);        /* RETIRADO: era #A8300A. Enlaces sobre blanco 5.52:1 */
+  --k-poso: var(--k-pizarra);           /* RETIRADO como color: era #6E5A50. Poso sigue siendo el personaje */
+  --k-linea: #D3E3F3;                   /* bordes y separadores decorativos (1.31:1 sobre blanco, no es texto ni borde de control) */
+  --k-butano-claro: var(--k-cielo);     /* RETIRADO: era #FF8A5C. Texto de acento sobre noche 11.82:1 */
+  --k-leche: var(--k-bruma);            /* RETIRADO: era #D9C6BC. Secundario sobre noche 10.17:1 */
+  --k-espuma: #FFFFFF;                  /* RETIRADA en la ronda 2. Alias de blanco */
+
+  /* Estados: solo el punto del aviso y el texto de error sobre blanco. Sin fondos suaves */
   --k-ok: #1E7A4C;            /* 5.33:1 sobre blanco */
   --k-aviso: #875400;         /* 6.37:1 sobre blanco */
   --k-error: #B4231B;         /* 6.57:1 sobre blanco */
 
   /* ── Color: roles semánticos ─────────────────────────────────
-     Una sección oscura o butano puede reescribir estos roles en local (ver marca.css: .seccion--espresso, .seccion--butano). */
-  --k-fondo: var(--k-blanco);
+     Una escena oscura o azul puede reescribir estos roles en local (ver marca.css: .seccion--espresso, .seccion--butano). */
+  --k-fondo: var(--k-niebla);
   --k-superficie: var(--k-blanco);
-  --k-superficie-2: var(--k-blanco);   /* antes espuma: ya no hay segunda superficie crema */
-  --k-texto: var(--k-espresso);
-  --k-texto-2: var(--k-poso);
-  --k-enlace: var(--k-tueste);
+  --k-superficie-2: var(--k-blanco);
+  --k-texto: var(--k-noche);
+  --k-texto-2: var(--k-pizarra);
+  --k-enlace: var(--k-azul-700);
   --k-borde: var(--k-linea);
-  --k-accion: var(--k-espresso);        /* botón principal: blanco sobre espresso, 17.66:1 */
+  --k-accion: var(--k-noche);           /* botón principal: blanco sobre noche, 17.76:1. Sirve igual sobre azul y sobre niebla */
   --k-accion-texto: var(--k-blanco);
-  --k-accion-hover: #4A2416;            /* blanco sobre hover: 13.50:1 */
-  --k-foco: var(--k-espresso);          /* anillo de foco: visible sobre butano (5.66:1) y sobre blanco */
-  --k-marca: var(--k-butano);
+  --k-accion-hover: #0D3456;            /* blanco sobre hover: 12.78:1 */
+  --k-foco: var(--k-noche);             /* anillo de foco sobre azul (5.62:1), niebla y blanco. Sobre noche: cielo (11.82:1) */
+  --k-marca: var(--k-azul);
 
   /* ── Tipografía ────────────────────────────────────────────── */
   --k-font-display: "Gabarito", "Avenir Next", system-ui, sans-serif;
@@ -101,20 +119,25 @@
   /* ── Sombras: ninguna en reposo ───────────────────────────────
      Solo existe la sombra de contacto: sólida, sin desenfoque, 10 px hacia abajo y del color hondo del fondo.
      Aparece cuando un objeto se eleva o cae. Las sombras con desenfoque de la ronda 2 quedan retiradas. */
-  --k-hondo-butano: #DB4614;   /* contacto sobre butano (no lleva texto) */
-  --k-hondo-blanco: #F0D6C8;   /* contacto sobre blanco: es la línea */
-  --k-hondo-espresso: #170803; /* contacto sobre espresso y ranura del ticket (no lleva texto) */
+  --k-hondo-azul: #066ABD;     /* contacto sobre azul: blue-700 (no lleva texto) */
+  --k-hondo-blanco: #E4F0FB;   /* contacto sobre blanco y niebla: hielo */
+  --k-hondo-noche: #010D19;    /* contacto sobre noche (no lleva texto) */
+  --k-hondo-butano: var(--k-hondo-azul);     /* alias de la ronda 2 */
+  --k-hondo-espresso: var(--k-hondo-noche);  /* alias de la ronda 2 */
   --k-contacto: 10px;          /* desplazamiento de la sombra de contacto */
-  --k-sombra-1: 0 1px 0 rgba(42, 18, 10, 0.10);
+  --k-sombra-1: 0 1px 0 rgba(3, 25, 46, 0.10);
   --k-sombra-2: 0 var(--k-contacto) 0 var(--k-hondo-blanco);   /* RETIRADA: era difusa. Ahora alias del contacto sobre blanco */
-  --k-sombra-butano: 0 var(--k-contacto) 0 var(--k-hondo-butano); /* RETIRADA: era difusa. Ahora alias del contacto sobre butano */
+  --k-sombra-butano: 0 var(--k-contacto) 0 var(--k-hondo-butano); /* RETIRADA: era difusa. Ahora alias del contacto sobre azul */
 
   /* ── Movimiento: GOMA CON PESO ─────────────────────────────────
      Es el único kit con rebote y gravedad. Las cosas tienen masa: se aplastan al pulsar,
      caen acelerando, rebotan una vez y se paran.
      Qué se mueve: botones (aplastar y volver), piezas que caen, Poso (parpadea, se bebe, asoma).
-     Qué no: líneas que se dibujan, barridos lineales, respiraciones lentas, fundidos al hacer scroll.
-     Solo se anima transform (y opacity para la cara de Poso). Único bucle: el parpadeo de Poso. */
+     Qué no: líneas que se dibujan, barridos lineales, respiraciones lentas.
+     Solo se anima transform y opacity. Único bucle: el parpadeo de Poso (y el pulso de la brújula mientras se juega).
+     Ronda 3: en el recorrido de la landing (GUION.md) el scroll SÍ mueve las piezas. Las mismas curvas se aplican
+     al progreso del scroll (no al tiempo) y los golpes pequeños (sello, tazas que caen, llegada, nombre) se disparan
+     al cruzar su umbral con las duraciones de abajo. */
   --k-ease-muelle: cubic-bezier(0.34, 1.56, 0.64, 1);  /* llegadas y respuesta al soltar: se pasa un 10 % y vuelve */
   --k-ease-caida: cubic-bezier(0.55, 0, 1, 0.45);      /* caída con aceleración: sale despacio, llega rápido */
   --k-ease-aplastar: cubic-bezier(0.3, 0, 0.4, 1);     /* el dedo aprieta: firme, sin rebote */
@@ -225,24 +248,24 @@
 .k-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .k-btn:disabled { transform: none; }
 .k-btn--sec { background: transparent; color: var(--k-accion); }
-.k-btn--sec:hover { background: var(--k-espresso); color: var(--k-blanco); }
-.k-btn--claro { background: var(--k-blanco); border-color: var(--k-blanco); color: var(--k-espresso); }
-.k-btn--claro:hover { background: var(--k-linea); border-color: var(--k-linea); }
+.k-btn--sec:hover { background: var(--k-noche); color: var(--k-blanco); }
+.k-btn--claro { background: var(--k-blanco); border-color: var(--k-blanco); color: var(--k-noche); }      /* sobre noche: 17.76:1 */
+.k-btn--claro:hover { background: var(--k-cielo); border-color: var(--k-cielo); }                        /* noche sobre cielo 11.82:1 */
 
 .k-campo {
   width: 100%;
   min-height: 52px;
   padding: 0 var(--k-space-4);
-  border: 2px solid var(--k-linea);
+  border: 2px solid var(--k-linea-fuerte);
   border-radius: var(--k-radio-campo);
   background: var(--k-blanco);
   color: var(--k-texto);
   font: 400 var(--k-text-ui)/1.2 var(--k-font-texto);
   transition: border-color var(--k-dur-rapida) var(--k-ease-out);
 }
-.k-campo::placeholder { color: var(--k-poso); }
-.k-campo:hover { border-color: #E2B9A4; }
-.k-campo:focus { border-color: var(--k-espresso); outline: none; }
+.k-campo::placeholder { color: var(--k-pizarra); }
+.k-campo:hover { border-color: var(--k-azul-700); }
+.k-campo:focus { border-color: var(--k-noche); outline: none; }
 .k-campo[aria-invalid="true"] { border-color: var(--k-error); }
 
 .k-chip {
@@ -254,7 +277,7 @@
   border: 2px solid var(--k-linea);
   border-radius: var(--k-radio-pill);
   background: var(--k-blanco);
-  color: var(--k-espresso);
+  color: var(--k-noche);
   font: 500 var(--k-text-pequeno)/1 var(--k-font-texto);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -264,8 +287,8 @@
     color var(--k-dur-rapida) var(--k-ease-out),
     transform var(--k-dur-rebote) var(--k-ease-muelle);
 }
-.k-chip:hover { border-color: var(--k-espresso); }
-.k-chip[aria-pressed="true"] { background: var(--k-espresso); border-color: var(--k-espresso); color: var(--k-blanco); }
+.k-chip:hover { border-color: var(--k-noche); }
+.k-chip[aria-pressed="true"] { background: var(--k-noche); border-color: var(--k-noche); color: var(--k-blanco); }
 
 .k-aviso {
   display: flex;
@@ -273,14 +296,14 @@
   align-items: flex-start;
   padding: var(--k-space-4) var(--k-space-5);
   border-radius: var(--k-radio-campo);
-  background: var(--k-espresso);
+  background: var(--k-noche);
   color: var(--k-blanco);
   font: 500 var(--k-text-pequeno)/1.45 var(--k-font-texto);
 }
 /* El estado lo dice un punto sólido de 10 px con aro blanco; el texto sigue en su color. Sin fondos de color nuevos */
 .k-aviso::before {
   content: ""; flex: none; width: 10px; height: 10px; margin-top: 0.4em; border-radius: 50%;
-  background: var(--k-estado, var(--k-butano)); box-shadow: 0 0 0 2px var(--k-blanco);
+  background: var(--k-estado, var(--k-azul)); box-shadow: 0 0 0 2px var(--k-blanco);
 }
 .k-aviso--ok { --k-estado: var(--k-ok); }
 .k-aviso--aviso { --k-estado: var(--k-aviso); }

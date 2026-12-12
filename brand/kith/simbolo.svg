@@ -8,20 +8,20 @@
     #cafe, #cara, #ojos { transform-box: fill-box; transform-origin: center; }
   </style>
   <g id="plato">
-    <circle cx="60" cy="60" r="53" fill="none" stroke="#2A120A" stroke-width="4"/>
+    <circle cx="60" cy="60" r="53" fill="none" stroke="#03192E" stroke-width="4"/>
   </g>
   <g id="taza">
-    <path d="M95 60H105" fill="none" stroke="#2A120A" stroke-width="11" stroke-linecap="round"/>
-    <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#2A120A" stroke-width="6"/>
+    <path d="M95 60H105" fill="none" stroke="#03192E" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="60" cy="60" r="36" fill="#FFFFFF" stroke="#03192E" stroke-width="6"/>
   </g>
   <!-- Cara en el fondo (tapada por el café en reposo) -->
-  <g id="cara" class="k-poso__cara" fill="none" stroke="#FF5A1F" stroke-width="3.5" stroke-linecap="round">
+  <g id="cara" class="k-poso__cara" fill="none" stroke="#1193FF" stroke-width="3.5" stroke-linecap="round">
     <g id="ojos" class="k-poso__ojos"><path d="M51 53v4"/><path d="M69 53v4"/></g>
     <path id="boca" d="M51 65c5 5 13 5 18 0"/>
   </g>
   <!-- Café y brillo de la crema: un solo grupo, se escala entero -->
   <g id="cafe" class="k-poso__cafe">
-    <circle cx="60" cy="60" r="27" fill="#2A120A"/>
+    <circle cx="60" cy="60" r="27" fill="#03192E"/>
     <path d="M43 52a18 18 0 0 1 12-11" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
   </g>
 </svg>

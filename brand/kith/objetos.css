@@ -4,9 +4,9 @@
    <link rel="stylesheet" href="tokens.css"> <link rel="stylesheet" href="objetos.css"> <script src="objetos.js"></script>
 
    Regla de color por fondo (el contenedor pone --k-hondo con el color hondo de su fondo):
-   butano   objeto blanco, texto espresso, pliegues en línea 3 px
-   blanco   objeto espresso o butano
-   espresso objeto blanco, divisores en línea 2 px */
+   azul     objeto blanco, texto noche, pliegues cielo en línea 3 px
+   blanco   objeto noche o azul
+   noche    objeto blanco, divisores hielo en línea 2 px */
 
 @property --abre { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --entreabre { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -44,7 +44,7 @@
 }
 .k-sobre__ventanilla {
   padding: 4.4cqw 5cqw; border-radius: 14px;
-  background: var(--k-espresso); color: var(--k-blanco);
+  background: var(--k-noche); color: var(--k-blanco);
 }
 .k-sobre__ventanilla p { margin: 0; }
 .k-sobre__porque { font: 700 clamp(1rem, 3.7cqw, 1.375rem)/1.3 var(--k-font-display); letter-spacing: -0.01em; text-wrap: pretty; }
@@ -52,7 +52,7 @@
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px;
   margin-top: clamp(12px, 3cqw, 18px); padding-top: clamp(10px, 2.6cqw, 16px);
   border-top: 2px solid rgba(255, 255, 255, 0.2);
-  font: 500 clamp(0.8125rem, 2.4cqw, 0.875rem)/1.3 var(--k-font-texto); color: var(--k-leche);
+  font: 500 clamp(0.8125rem, 2.4cqw, 0.875rem)/1.3 var(--k-font-texto); color: var(--k-bruma);
 }
 .k-sobre__hora { font-family: var(--k-font-dato); font-variant-numeric: tabular-nums; letter-spacing: var(--k-tracking-dato); color: var(--k-blanco); }
 .k-sobre__solapa {
@@ -69,7 +69,7 @@
   padding: 14px 18px; border-radius: 14px; background: var(--k-blanco);
   transform: translateY(calc(var(--c) * -40px));
 }
-.k-sobre__tapado { display: block; width: 56%; height: 12px; border-radius: var(--k-radio-pill); background: var(--k-espresso); }
+.k-sobre__tapado { display: block; width: 56%; height: 12px; border-radius: var(--k-radio-pill); background: var(--k-noche); }
 .k-sobre__raya { display: block; width: 32%; height: 6px; margin-top: 10px; border-radius: var(--k-radio-pill); background: var(--k-linea); }
 .k-sobre__sello {
   position: absolute; left: 50%; top: 27cqw; z-index: 6; width: max(48px, 12.9cqw); height: auto; overflow: visible;
@@ -100,16 +100,16 @@
 }
 
 /* ═══ El ticket de la cita ══════════════════════════════════════
-   Blanco sobre espresso. Sale de la ranura de una impresora y cuelga girado 2°.
+   Blanco sobre noche. Sale de la ranura de una impresora y cuelga girado 2°.
    Arriba día, hora y sitio en Martian Mono; abajo, tras el corte, el porqué y «con quién: al acabar el café». */
 .k-impresora { position: relative; display: grid; justify-items: center; width: min(100%, 380px); }
-.k-impresora__ranura { position: relative; z-index: 2; width: 100%; height: 10px; border-radius: var(--k-radio-pill); background: var(--k-hondo-espresso); }
+.k-impresora__ranura { position: relative; z-index: 2; width: 100%; height: 10px; border-radius: var(--k-radio-pill); background: var(--k-hondo-noche); }
 /* Recorta solo por arriba, justo en el borde de la ranura */
 .k-impresora__boca { width: min(100%, 340px); margin-top: -5px; padding-top: 5px; clip-path: inset(0 -80px -120px -80px); }
 .k-ticket {
   --muesca-y: 216px;
   position: relative; border-radius: 22px;
-  background: var(--k-blanco); color: var(--k-espresso);
+  background: var(--k-blanco); color: var(--k-noche);
   transform-origin: 50% 0; transform: rotate(2deg);
   transition: transform var(--k-dur-rebote) var(--k-ease-muelle);
   -webkit-mask: radial-gradient(circle at 0 var(--muesca-y), #0000 14px, #000 14.5px) left / 51% 100% no-repeat,
@@ -122,15 +122,15 @@
   content: ""; position: absolute; left: 22px; right: 22px; bottom: -1px; height: 2px;
   background: repeating-linear-gradient(90deg, var(--k-linea) 0 6px, #0000 6px 12px);
 }
-.k-ticket__titulo { margin: 0 0 14px; font: 700 1.5rem/1.15 var(--k-font-display); letter-spacing: -0.015em; color: var(--k-espresso); }
+.k-ticket__titulo { margin: 0 0 14px; font: 700 1.5rem/1.15 var(--k-font-display); letter-spacing: -0.015em; color: var(--k-noche); }
 .k-ticket__filas { margin: 0; }
 .k-ticket__filas div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-top: 2px solid var(--k-linea); }
-.k-ticket__filas dt { flex: none; font: 500 var(--k-text-pequeno)/1.2 var(--k-font-texto); color: var(--k-poso); }
+.k-ticket__filas dt { flex: none; font: 500 var(--k-text-pequeno)/1.2 var(--k-font-texto); color: var(--k-pizarra); }
 .k-ticket__filas dd { margin: 0; text-align: right; font: 500 0.9375rem/1.2 var(--k-font-dato); letter-spacing: var(--k-tracking-dato); font-variant-numeric: tabular-nums; }
 .k-ticket__abajo { padding: 22px 26px 26px; }
 .k-ticket__porque { margin: 0 0 14px; font: 500 0.9375rem/1.45 var(--k-font-texto); text-wrap: pretty; }
-.k-ticket__etq { display: block; margin-bottom: 4px; font-size: var(--k-text-pequeno); color: var(--k-poso); }
-.k-ticket__con { margin: 0; font: 400 var(--k-text-pequeno)/1.45 var(--k-font-texto); color: var(--k-poso); }
+.k-ticket__etq { display: block; margin-bottom: 4px; font-size: var(--k-text-pequeno); color: var(--k-pizarra); }
+.k-ticket__con { margin: 0; font: 400 var(--k-text-pequeno)/1.45 var(--k-font-texto); color: var(--k-pizarra); }
 .k-ticket.es-cae { animation: k-ticket-cae var(--k-dur-caida) var(--k-ease-caida) both; }
 .k-ticket.es-sale { animation: k-ticket-sale var(--k-dur-imprimir) var(--k-ease-muelle) both; }
 @keyframes k-ticket-cae {
@@ -144,29 +144,29 @@
 }
 
 /* ═══ La brújula ════════════════════════════════════════════════
-   Disco espresso sobre blanco. Un punto caliente al azar en la sección: la aguja apunta del puntero
+   Disco noche sobre blanco. Un punto caliente al azar en la sección: la aguja apunta del puntero
    a ese punto y los metros bajan al acercarte. El contenedor con [data-brujula-campo] es el campo de juego. */
 [data-brujula-campo] { position: relative; }
 .k-brujula { display: grid; justify-items: center; gap: 20px; width: 100%; }
 .k-brujula__disco {
   position: relative; width: min(100%, 320px); aspect-ratio: 1; border-radius: 50%;
-  background: var(--k-espresso); touch-action: none; cursor: crosshair;
+  background: var(--k-noche); touch-action: none; cursor: crosshair;
   -webkit-tap-highlight-color: transparent;
 }
 .k-brujula__esfera { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .k-brujula__marcas line { stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; stroke-linecap: round; }
 .k-brujula__aro { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 2; }
-.k-brujula__lleno { position: absolute; inset: 0; border-radius: 50%; background: var(--k-butano); transform: scale(0); transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
+.k-brujula__lleno { position: absolute; inset: 0; border-radius: 50%; background: var(--k-azul); transform: scale(0); transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
 .k-brujula__aguja { position: absolute; inset: 0; transition: transform var(--k-dur-rebote) var(--k-ease-muelle); }
 .k-brujula__aguja svg { width: 100%; height: 100%; overflow: visible; }
-.k-brujula__flecha { fill: var(--k-butano); stroke: var(--k-butano); stroke-width: 6; stroke-linejoin: round; transition: fill var(--k-dur-rapida) var(--k-ease-out), stroke var(--k-dur-rapida) var(--k-ease-out); }
+.k-brujula__flecha { fill: var(--k-azul); stroke: var(--k-azul); stroke-width: 6; stroke-linejoin: round; transition: fill var(--k-dur-rapida) var(--k-ease-out), stroke var(--k-dur-rapida) var(--k-ease-out); }
 .k-brujula__punto { fill: var(--k-blanco); }
-.k-brujula__onda { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--k-butano); opacity: 0; pointer-events: none; }
+.k-brujula__onda { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--k-azul); opacity: 0; pointer-events: none; }
 .k-brujula__onda.es-onda { animation: k-onda var(--k-dur-onda) var(--k-ease-out) both; }
 @keyframes k-onda { from { transform: scale(1); opacity: 0.6; } to { transform: scale(1.35); opacity: 0; } }
 .k-brujula.es-aqui .k-brujula__lleno { transform: scale(1); }
-.k-brujula.es-aqui .k-brujula__flecha { fill: var(--k-espresso); stroke: var(--k-espresso); }
-.k-brujula.es-aqui .k-brujula__punto { fill: var(--k-espresso); }
+.k-brujula.es-aqui .k-brujula__flecha { fill: var(--k-noche); stroke: var(--k-noche); }
+.k-brujula.es-aqui .k-brujula__punto { fill: var(--k-noche); }
 .k-brujula.es-aqui .k-brujula__disco { animation: k-sacudir 320ms var(--k-ease-aplastar), k-aplastar-disco var(--k-dur-rebote) var(--k-ease-muelle); }
 @keyframes k-sacudir { 0%, 100% { translate: 0; } 20% { translate: -6px; } 45% { translate: 5px; } 70% { translate: -3px; } }
 @keyframes k-aplastar-disco { 0% { scale: 1.06 0.94; } 100% { scale: 1; } }
@@ -176,7 +176,7 @@
 .k-brujula__metros {
   display: inline-flex; align-items: baseline; gap: 8px; overflow: clip; height: 1.05em;
   font: 500 clamp(3.5rem, 2.5rem + 3vw, 4.5rem)/1 var(--k-font-dato); letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums; color: var(--k-espresso);
+  font-variant-numeric: tabular-nums; color: var(--k-noche);
 }
 .k-brujula__cifra { display: inline-block; }
 .k-brujula__cifra.es-rueda { animation: k-rodar var(--k-dur-digito) var(--k-ease-muelle) both; }
@@ -184,34 +184,34 @@
 .k-brujula__unidad { font: 400 1.5rem/1 var(--k-font-dato); }
 .k-brujula__aqui {
   display: grid; align-items: center; min-height: calc(clamp(3.5rem, 2.5rem + 3vw, 4.5rem) * 1.05); margin: 0;
-  font: 800 clamp(1.5rem, 1.1rem + 1.2vw, 2.125rem)/1.05 var(--k-font-display); letter-spacing: -0.03em; color: var(--k-espresso);
+  font: 800 clamp(1.5rem, 1.1rem + 1.2vw, 2.125rem)/1.05 var(--k-font-display); letter-spacing: -0.03em; color: var(--k-noche);
   white-space: nowrap;
 }
 .k-brujula__metros[hidden], .k-brujula__aqui[hidden], .k-brujula__botones [hidden] { display: none; }
 .k-brujula.es-aqui .k-brujula__aqui { animation: k-llegar var(--k-dur-rebote) var(--k-ease-muelle) both; }
-.k-brujula__pista { margin: 0; max-width: 30ch; font: 400 1rem/1.45 var(--k-font-texto); color: var(--k-poso); }
+.k-brujula__pista { margin: 0; max-width: 30ch; font: 400 1rem/1.45 var(--k-font-texto); color: var(--k-pizarra); }
 .k-brujula__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .k-brujula__cursor {
   position: absolute; left: 0; top: 0; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px;
-  border-radius: 50%; border: 3px solid var(--k-espresso); background: var(--k-blanco);
+  border-radius: 50%; border: 3px solid var(--k-noche); background: var(--k-blanco);
   opacity: 0; pointer-events: none; transition: opacity var(--k-dur-rapida) var(--k-ease-out);
 }
 .k-brujula__cursor.es-visible { opacity: 1; }
 .k-brujula__cursor.es-paso { transition: opacity var(--k-dur-rapida) var(--k-ease-out), transform var(--k-dur-paso) var(--k-ease-muelle); }
 .k-brujula__caliente {
   position: absolute; left: 0; top: 0; z-index: 2; width: 56px; height: 56px; margin: -28px 0 0 -28px;
-  border-radius: 50%; background: var(--k-butano); box-shadow: inset 0 0 0 6px var(--k-blanco), inset 0 0 0 8px var(--k-butano);
+  border-radius: 50%; background: var(--k-azul); box-shadow: inset 0 0 0 6px var(--k-blanco), inset 0 0 0 8px var(--k-azul);
   transform: scale(0); pointer-events: none; transition: transform var(--k-dur-rebote) var(--k-ease-muelle);
 }
 .k-brujula__caliente.es-visible { transform: scale(1); }
 
 /* ═══ La servilleta del fin del café ════════════════════════════
-   Blanca sobre butano, doblada por la mitad. La mitad de abajo está vacía y oculta (hidden) hasta el fin del café. */
-.k-servilleta { --k-hondo: var(--k-hondo-butano); position: relative; width: min(100%, 440px); perspective: 1400px; transform: rotate(-1.5deg); transform-origin: 50% 0; container-type: inline-size; }
+   Blanca sobre azul, doblada por la mitad. La mitad de abajo está vacía y oculta (hidden) hasta el fin del café. */
+.k-servilleta { --k-hondo: var(--k-hondo-azul); position: relative; width: min(100%, 440px); perspective: 1400px; transform: rotate(-1.5deg); transform-origin: 50% 0; container-type: inline-size; }
 .k-servilleta__arriba {
   position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 16px;
   min-height: 220px; padding: 24px; border-radius: 12px 12px 0 0;
-  background: var(--k-blanco); color: var(--k-espresso); border-bottom: 3px solid var(--k-linea);
+  background: var(--k-blanco); color: var(--k-noche); border-bottom: 3px solid var(--k-linea);
 }
 .k-servilleta.es-doblada .k-servilleta__arriba { border-radius: 12px 12px 4px 4px; }
 .k-servilleta__tazas { display: flex; gap: 120px; }
@@ -221,22 +221,22 @@
 .k-servilleta__tapado { margin: 0; max-width: 24ch; text-align: center; font: 700 1.25rem/1.25 var(--k-font-display); letter-spacing: -0.01em; }
 .k-servilleta__abajo {
   position: relative; display: grid; gap: 14px; padding: 24px 28px 28px; border-radius: 0 0 12px 12px;
-  background: var(--k-blanco); color: var(--k-espresso);
+  background: var(--k-blanco); color: var(--k-noche);
   transform-origin: 50% 0; transform: rotateX(-180deg); backface-visibility: hidden;
 }
 .k-servilleta__abajo[hidden], .k-servilleta [data-campo][hidden], .k-servilleta__nombre[hidden] { display: none; }
 /* La mitad de abajo tiene su tamaño desde que se despliega: se escribe dentro, no crece. El hueco del nombre está reservado */
 .k-servilleta__abajo { min-height: 360px; align-content: start; }
 .k-servilleta__hueco { min-height: clamp(2rem, 1.5rem + 2vw, 2.75rem); }
-.k-servilleta__nombre { margin: 0; font: 800 clamp(2rem, 1.5rem + 2vw, 2.75rem)/1 var(--k-font-display); letter-spacing: -0.035em; color: var(--k-espresso); transform-origin: 50% 100%; }
+.k-servilleta__nombre { margin: 0; font: 800 clamp(2rem, 1.5rem + 2vw, 2.75rem)/1 var(--k-font-display); letter-spacing: -0.035em; color: var(--k-noche); transform-origin: 50% 100%; }
 .k-servilleta__rol { margin: 0; font: 500 1.0625rem/1.4 var(--k-font-texto); }
-.k-servilleta__porque { margin: 0; font: 400 1rem/1.5 var(--k-font-texto); color: var(--k-poso); }
+.k-servilleta__porque { margin: 0; font: 400 1rem/1.5 var(--k-font-texto); color: var(--k-pizarra); }
 .k-servilleta__enlaces { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.k-servilleta__enlaces a { display: inline-flex; align-items: center; min-height: 44px; color: var(--k-tueste); font: 600 0.9375rem/1.2 var(--k-font-texto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.k-servilleta__enlaces a { display: inline-flex; align-items: center; min-height: 44px; color: var(--k-azul-700); font: 600 0.9375rem/1.2 var(--k-font-texto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .k-servilleta__contacto { margin: 0; display: grid; grid-template-columns: 5.5em 1fr; gap: 8px 12px; align-items: center; padding-top: 12px; border-top: 2px solid var(--k-linea); }
-.k-servilleta__contacto dt { font: 500 var(--k-text-pequeno)/1.3 var(--k-font-texto); color: var(--k-poso); }
+.k-servilleta__contacto dt { font: 500 var(--k-text-pequeno)/1.3 var(--k-font-texto); color: var(--k-pizarra); }
 .k-servilleta__contacto dd { margin: 0; color: var(--k-linea); }
-.k-servilleta__nota { margin: 0; font: 500 var(--k-text-pequeno)/1.45 var(--k-font-texto); color: var(--k-poso); }
+.k-servilleta__nota { margin: 0; font: 500 var(--k-text-pequeno)/1.45 var(--k-font-texto); color: var(--k-pizarra); }
 .k-servilleta .es-parpadea .k-poso__ojos { animation: k-parpadeo-ciclo var(--k-dur-parpadeo-ciclo) linear -4.9s infinite; }
 @media (hover: hover) and (pointer: fine) {
   .k-servilleta.es-doblada:hover .k-servilleta__arriba { transform: translateY(var(--k-elevar)); }
@@ -255,11 +255,11 @@
   -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer;
   --lleno: 80%;
 }
-.k-rango::-webkit-slider-runnable-track { height: 6px; border-radius: var(--k-radio-pill); background: linear-gradient(90deg, var(--k-espresso) var(--lleno), rgba(42, 18, 10, 0.25) var(--lleno)); }
-.k-rango::-moz-range-track { height: 6px; border-radius: var(--k-radio-pill); background: rgba(42, 18, 10, 0.25); }
-.k-rango::-moz-range-progress { height: 6px; border-radius: var(--k-radio-pill); background: var(--k-espresso); }
-.k-rango::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--k-blanco); border: 3px solid var(--k-espresso); cursor: grab; }
-.k-rango::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--k-blanco); border: 3px solid var(--k-espresso); cursor: grab; }
+.k-rango::-webkit-slider-runnable-track { height: 6px; border-radius: var(--k-radio-pill); background: linear-gradient(90deg, var(--k-noche) var(--lleno), rgba(3, 25, 46, 0.25) var(--lleno)); }
+.k-rango::-moz-range-track { height: 6px; border-radius: var(--k-radio-pill); background: rgba(3, 25, 46, 0.25); }
+.k-rango::-moz-range-progress { height: 6px; border-radius: var(--k-radio-pill); background: var(--k-noche); }
+.k-rango::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--k-blanco); border: 3px solid var(--k-noche); cursor: grab; }
+.k-rango::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--k-blanco); border: 3px solid var(--k-noche); cursor: grab; }
 .k-rango:active::-webkit-slider-thumb { cursor: grabbing; }
 .k-rango:disabled { opacity: 0.4; cursor: not-allowed; }
 .k-btn.es-listo { animation: k-listo var(--k-dur-rebote) var(--k-ease-muelle); }
