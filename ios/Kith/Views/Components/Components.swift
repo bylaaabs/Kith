@@ -87,15 +87,36 @@ struct KithWordmark: View {
     var alto: CGFloat = 30
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            ZStack {
-                KithArtwork(mark: .wordmark).fill(tinta)
-                KithArtwork(mark: .drop).fill(tinta)
-            }
-            .frame(width: alto * 976 / 383, height: alto)
-        }
-        .foregroundStyle(tinta)
+        Image("KithLogoClaro")
+            .renderingMode(.template)
+            .resizable().scaledToFit()
+            .frame(width: alto * 1006 / 390, height: alto)
+            .foregroundStyle(tinta)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Kith")
+    }
+}
+
+/// Cabecera fuera del contenido desplazable. En Yo conserva el acceso a ajustes.
+struct CabeceraKith: View {
+    var ajustes: (() -> Void)? = nil
+
+    var body: some View {
+        Group {
+            if let ajustes {
+                marca.contentShape(Rectangle())
+                    .onLongPressGesture(minimumDuration: 0.8, perform: ajustes)
+                    .accessibilityAction(named: "Ajustes", ajustes)
+            } else {
+                marca
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.margin)
+        .padding(.vertical, 8)
+    }
+
+    private var marca: some View {
+        KithWordmark(tinta: .white, alto: 46)
     }
 }
