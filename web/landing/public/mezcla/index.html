@@ -16,6 +16,7 @@
 <body>
 <div class="sky" aria-hidden="true"></div>
 <header><a href="#inicio"><img alt="Kith" src="../kith/kith.svg" width="94"></a><a class="btn" href="#lista" data-signup>Apuntarme</a></header>
+<a class="float-cta" href="#lista" data-signup inert>Apúntate a la waitlist</a>
 <main id="inicio">
 <div class="story">
   <div class="rail"><div class="art">
@@ -38,9 +39,7 @@
 <p>Un café a ciegas con alguien de tu comunidad.</p>
 <a class="btn" href="#carta">Abrir el sobre <span aria-hidden="true">↓</span></a>
 </section>
-  <section id="carta" tabindex="-1">
-    <h2>Tu primer café<br> en Madrid.</h2>
-    <p>Kith os junta por lo que podéis enseñaros. Te avisamos por correo cuando abramos.</p>
+  <section id="carta" tabindex="-1" aria-label="Tu invitación a Kith">
     <a class="explore" href="#mesa" id="confirmar">Ver cómo funciona <span aria-hidden="true">↓</span></a>
   </section>
 </div>
@@ -90,14 +89,6 @@
   <div class="signup-home"><form method="post" action="/api/alta">
     <label>Nombre<input placeholder="Tu nombre" name="nombre" autocomplete="given-name" required maxlength="80" pattern=".*\S.*"></label>
     <label>Correo electrónico<input placeholder="tu@correo.com" name="email" autocomplete="email" type="email" required maxlength="200"></label>
-    <fieldset class="community">
-      <legend>¿De qué comunidad vienes?</legend>
-      <label><input type="radio" name="comunidad" value="Nova" required><span>Nova</span></label>
-      <label><input type="radio" name="comunidad" value="Claude Community Madrid"><span>Claude Community Madrid</span></label>
-      <label><input type="radio" name="comunidad" value="Otra"><span>Otra</span></label>
-      <label><input type="radio" name="comunidad" value="Ninguna"><span>Ninguna</span></label>
-    </fieldset>
-    <label class="custom-community" hidden>Nombre de tu comunidad<input disabled name="otra" placeholder="Escribe el nombre" maxlength="100" pattern=".*\S.*"></label>
     <label>¿Qué buscas en Kith?
       <select name="busca" required>
         <option value="" disabled selected>Elige una opción</option>

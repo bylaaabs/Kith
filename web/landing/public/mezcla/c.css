@@ -58,9 +58,21 @@ em{font-style:normal;color:var(--ink)}
 .touch span{animation:ripple .6s .55s ease-out}
 @keyframes ripple{from{transform:translate(-50%,-50%) scale(.12);opacity:1;background:white}to{transform:translate(-50%,-50%) scale(3);opacity:0}}
 /* One continuous sheet of blue behind the story, independent of section height. */
-.sky{position:fixed;inset:0;height:100lvh;z-index:-1;overflow:hidden;pointer-events:none;background:#388bef}
-.sky:before,.sky:after{content:"";position:absolute;inset:-14px;background:var(--welcome) center/100% 100% no-repeat;filter:blur(5px)}
-.sky:after{background-image:var(--week);opacity:var(--opening,0)}
+/* Pre-blurred images (kith/cielo-*.jpg): no live filter, so scrolling only changes the opacity of a GPU layer. */
+/* Not position:fixed: Safari on iOS 26 takes a fixed full-screen layer for a toolbar and paints solid bands over
+   the status bar and the bottom bar. A document-tall layer with sticky images looks the same and avoids that. */
+body{position:relative}
+.sky{position:absolute;inset:0;z-index:-1;pointer-events:none}
+/* On iOS 26 the page area stops at the status bar and at the bottom toolbar; anything there shows the html colour.
+   The sky overhangs both bars by 120px so they always sit over the same picture. */
+.sky:before,.sky:after{content:"";display:block;position:sticky;top:-120px;height:calc(100lvh + 240px);background:url(../kith/cielo-a-movil.jpg) center/cover no-repeat;transform:translateZ(0)}
+.sky:after{margin-top:calc(-100lvh - 240px)}
+.sky:after{background-image:url(../kith/cielo-b-movil.jpg);opacity:max(.002,var(--opening,0));will-change:opacity}
+@media(min-aspect-ratio:1/1){
+  .sky:before{background-image:url(../kith/cielo-a.jpg)}
+  .sky:after{background-image:url(../kith/cielo-b.jpg)}
+}
+html,body{overscroll-behavior-y:none}
 body{background:transparent}
 html{background:var(--blue)}
 .story:before{display:none}
@@ -94,7 +106,7 @@ html{background:var(--blue)}
 .story p,.game p,.reveal p{text-wrap:balance}
 #mesa .reveal{animation:arrive .5s var(--spring)}
 @media(max-width:780px) and (min-height:501px){
-  :root{--stage:min(48svh,460px);--sheet:min(84vw,39svh,368px)}
+  :root{--stage:min(54svh,500px);--sheet:min(88vw,44svh,400px)}
   header{padding-top:max(14px,env(safe-area-inset-top))}
   .story{display:grid;grid-template-columns:100%;grid-template-rows:auto auto;align-items:start}
   .rail{display:block;grid-area:1/1;align-self:start;height:calc(100% + var(--stage));z-index:1;pointer-events:none}
@@ -105,9 +117,7 @@ html{background:var(--blue)}
   .trail{width:min(78vw,375px);translate:0 24px}
   .story section,#carta{min-height:94svh;grid-column:1;padding:var(--stage) 0 4svh;align-items:center;text-align:center;justify-content:center;border:none}
   .story .intro{grid-row:1}
-  .story .intro>*{translate:0 calc(var(--hold)*1px)}
   .story.open .intro{pointer-events:none}
-  #carta>*{translate:0 calc(var(--pull)*1px)}
   .story:not(.open) #carta{pointer-events:none}
   .story .intro,.story #carta{position:relative}
   #carta{grid-row:2}
@@ -143,7 +153,7 @@ html{background:var(--blue)}
   footer{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 }
 @media(max-width:780px) and (min-height:501px) and (max-height:700px){
-  :root{--stage:44svh;--sheet:min(82vw,35svh)}
+  :root{--stage:51svh;--sheet:min(88vw,41svh)}
   .story section,#carta{min-height:98svh;padding-bottom:14px}
   .story .btn,#mesa .btn,#confirmar{margin-top:14px;min-height:46px;padding:10px 18px}
   .plan{padding:8px}
@@ -289,3 +299,63 @@ form .btn{background:#0058dc;box-shadow:0 6px 16px #0058dc30;margin-top:16px}
   #signup .consent{font-size:13px}
   .community span{min-height:36px;padding:6px 11px;font-size:13px}
 }
+
+/* Phones: the invitation's button must read as the main action, never below 16px / 46px. */
+@media(max-width:780px){
+  .story .letter-cta{height:max(46px,16.5cqw);font-size:max(16px,6cqw);width:100%;margin:.6em 0 auto}
+  .story .letter{font-size:max(12.5px,5cqw)}
+}
+
+/* The open envelope is the whole message: little text under it, and the waitlist button hops to invite a tap. */
+@keyframes hop{
+  0%,52%,100%{translate:0 0;scale:1}
+  10%{translate:0 -8px;scale:1.03}
+  20%{translate:0 0;scale:.99}
+  30%{translate:0 -3px;scale:1.01}
+  40%{translate:0 0;scale:1}
+}
+@keyframes glow{0%,52%,100%{box-shadow:0 4px 10px #005bd433,0 0 0 0 #ffffff00}12%{box-shadow:0 10px 22px #005bd455,0 0 0 6px #ffffff99}40%{box-shadow:0 4px 10px #005bd433,0 0 0 12px #ffffff00}}
+.story.open .letter-cta{animation:hop 2.2s cubic-bezier(.3,.7,.4,1) .9s infinite,glow 2.2s ease-out .9s infinite}
+.story.open .letter-cta:hover,.story.open .letter-cta:focus-visible{animation:none;scale:1.04;background:#0a6af0}
+#carta .explore{font-size:13px;font-weight:600;min-height:36px;opacity:.72}
+#carta .explore span{font-size:15px}
+#carta .explore:hover{opacity:1}
+/* Desktop: the envelope moves to the middle once open; the small link sits under it. */
+@media(min-width:781px) and (min-height:501px){
+  .story .art .envelope{transform:translateX(calc(-23vw * var(--lift))) translateY(calc(31% * var(--opening))) rotate(calc(7deg - 6deg * var(--opening)))}
+  #carta{grid-column:1/-1;align-items:center;justify-content:flex-end;padding-bottom:4svh;pointer-events:none}
+  #carta .explore{pointer-events:auto}
+}
+/* Phones: with no text under it, the open envelope drops towards the centre of the screen. */
+@media(max-width:780px) and (min-height:501px){
+  .story .art .envelope{transform:translateY(calc(32px + (17% + 19svh) * var(--opening))) rotate(calc(7deg - 6deg * var(--opening)))}
+  #carta{justify-content:flex-end;padding:0 0 max(18px,3svh)}
+}
+@media(max-width:780px) and (min-height:501px) and (max-height:700px){
+  .story .art .envelope{transform:translateY(calc(28px + (14% + 17svh) * var(--opening))) rotate(calc(6deg - 5deg * var(--opening)))}
+}
+/* Animated parts live on their own GPU layers: rotating them no longer redraws the text on every frame. */
+.story .art .envelope,.story .letter,.story .flap{will-change:transform;backface-visibility:hidden}
+.story .note,.story .seal,.story .trail{will-change:opacity}
+
+/* Where the sky cannot reach (above the page at scroll 0, under the bottom toolbar) Safari shows the html colour:
+   the sky fades into that same blue at both edges so there is no seam. */
+.sky:before{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-a-movil.jpg)}
+.sky:after{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-b-movil.jpg)}
+@media(min-aspect-ratio:1/1){
+  .sky:before{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-a.jpg)}
+  .sky:after{background-image:linear-gradient(#1193ff,#1193ff00 170px,#1193ff00 calc(100% - 300px),#1193ff calc(100% - 120px)),url(../kith/cielo-b.jpg)}
+}
+html.at-end{background:var(--paper)}
+
+/* Waitlist button pinned at the top between the letter and the next button (the JS decides when it shows). */
+.float-cta{
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;z-index:30;
+  display:inline-flex;align-items:center;gap:.35em;height:48px;padding:0 22px;border-radius:99px;
+  background:#0058dc;color:white;font:750 16px/1 Allo,system-ui;text-decoration:none;white-space:nowrap;
+  box-shadow:0 8px 24px #00366f4d,0 0 0 1px #ffffff40;
+  transform:translate(-50%,calc(-100% - 24px));opacity:0;transition:transform .4s var(--spring),opacity .2s;
+}
+.float-cta:after{content:"↗"}
+.float-cta.show{transform:translate(-50%,0);opacity:1;animation:hop 2.2s cubic-bezier(.3,.7,.4,1) 1.2s infinite}
+.float-cta:hover{background:#0a6af0}

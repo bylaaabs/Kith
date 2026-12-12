@@ -24,27 +24,20 @@ for(const link of document.querySelectorAll('[data-signup]')){
     openSignup();
   };
 }
-const customCommunity = form.querySelector('.custom-community');
-function syncCommunity(){
-  const custom = form.elements.comunidad.value === 'Otra';
-  customCommunity.hidden = !custom;
-  form.elements.otra.disabled = !custom;
-  form.elements.otra.required = custom;
-}
-form.addEventListener('change',syncCommunity);
-syncCommunity();
 submit.disabled = false;
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submit.disabled) return;
   submit.disabled = true;
   statusText.textContent = 'Guardando…';
-  const {otra,...data} = Object.fromEntries(new FormData(form));
-  if(data.comunidad === 'Otra') data.comunidad = otra.trim();
+  const data = Object.fromEntries(new FormData(form));
+  // The community comes from the link people arrive with (?utm_source=nova), not from a question.
+  const params = new URLSearchParams(location.search);
+  const comunidad = (params.get('utm_source') || '').trim().slice(0,100) || undefined;
   try {
     const response = await fetch('/api/alta', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...data, acepto:data.acepto === 'on', rol:'profesional', ciudad:'Madrid', origen:new URLSearchParams(location.search).get('src') || 'mezcla'}),
+      body:JSON.stringify({...data, comunidad, acepto:data.acepto === 'on', rol:'profesional', ciudad:'Madrid', origen:params.get('utm_campaign') || params.get('src') || 'mezcla'}),
       signal:AbortSignal.timeout(12000)
     });
     const result = await response.json();
@@ -78,7 +71,6 @@ const counter = el('.distance span');
 const route = el('.ruta');
 const walker = el('.walker');
 const lengthOfRoute = route.getTotalLength();
-const root = document.documentElement;
 const clamp = x => Math.max(0, Math.min(1, x));
 function ease(x){
   const n = clamp(x);
@@ -98,6 +90,10 @@ const prints = Array.from({length:16}, (_,i) => {
 });
 let pending = false;
 let lastRoute = -1;
+const written = {};
+const storyTargets = [story];
+const journeyTargets = [journey];
+const targets = {opening:[story,el('.sky')],flip:journeyTargets,arrive:journeyTargets,approach:journeyTargets};
 function renderScroll(){
   pending = false;
   const cardRect = card.getBoundingClientRect();
@@ -115,18 +111,24 @@ function renderScroll(){
   story.classList.toggle('open',open);
   intro.inert = mobile.matches && position >= .4;
   card.inert = mobile.matches && position <= .37;
-  const set = (key,n) => root.style.setProperty('--'+key,n.toFixed(4));
+  // Each value goes only to the elements that use it, and only when it changes:
+  // writing on <html> restyled the whole page on every scroll frame.
+  const set = (key,n) => {
+    const value = n.toFixed(4);
+    if(written[key] === value) return;
+    written[key] = value;
+    for(const node of targets[key] ?? storyTargets) node.style.setProperty('--'+key,value);
+  };
   set('opening',opening);
   set('fold',ease(opening*2.35));
   set('lift',ease((opening-.32)/.68));
   set('exit',mobile.matches ? (still ? Number(position>.36) : ease((position-.12)/.28)) : 0);
-  set('hold',Math.min(position,.4)*height*.91);
-  set('pull',-Math.min(1-position,.5)*height*.78);
   set('entry',still ? 1 : ease((position-.37)/.26));
   set('flip',flip);
 
   set('arrive',still ? 1 : ease((atBar-.53)/.32));
   set('approach',travel);
+  syncFloating();
   if(lastRoute !== travel){
     lastRoute = travel;
     counter.textContent = Math.round((1-travel)*35)*10;
@@ -181,8 +183,8 @@ for(let i=0;i<36;i++){
   ticks.append(tick);
 }
 
-const searchMs = 5000;
-const arrivalMs = 1200;
+const searchMs = 2400;
+const arrivalMs = 900;
 let trackingFrame;
 let targetAngle = null;
 function aim(event){
@@ -202,7 +204,7 @@ function search(){
   let last = start, beat = start, angle = .55;
   targetAngle = null;
   finder.classList.remove('here');
-  meters.textContent = '6 m';
+  meters.textContent = '3 m';
   function tick(now){
     if(step !== 1) return;
     const elapsed = Math.max(0,now-start);
@@ -215,7 +217,7 @@ function search(){
       timer = setTimeout(finish,arrivalMs);
       return;
     }
-    const tenths = Math.ceil(60*(1-progress));
+    const tenths = Math.ceil(30*(1-progress));
     meters.textContent = String(tenths/10).replace('.',',')+' m';
     // Shortest arc across north, independent of the screen refresh rate.
     const wanted = targetAngle ?? (reduce.matches ? 0 : .55*Math.cos(elapsed/620));
@@ -261,12 +263,14 @@ function change(index){
     journey.scrollIntoView({block:'start',behavior:'instant'});
   }
   if(step === 1) search();
+  syncFloating();
   if(step === 2) phones.classList.remove('touch');
 }
 function finish(){
   clearTimeout(timer);
   timer = null;
-  change(step+1);
+  // Arriving at the table goes straight to the reveal: the step of joining the phones made the demo too long.
+  change(step === 1 ? 3 : step+1);
 }
 function advance(){
   if(timer && step !== 1) return;
@@ -313,3 +317,35 @@ el('#confirmar').onclick = event => {
   mesa.focus({preventScroll:true});
   toBar();
 };
+
+// Decode both backgrounds up front: the second one first shows on the first scroll, and decoding it then made that scroll stutter.
+const wide = matchMedia('(min-aspect-ratio:1/1)').matches;
+for(const name of ['cielo-a','cielo-b']){
+  const image = new Image();
+  image.src = new URL(`../kith/${name}${wide ? '' : '-movil'}.jpg`, document.baseURI).href;
+  image.decode().catch(()=>{});
+}
+
+// Under its toolbar and past the end Safari shows the html colour: the sky's blue, or the form's colour once the form reaches the bottom.
+function edgeColour(){
+  document.documentElement.classList.toggle('at-end', el('#lista').getBoundingClientRect().top < innerHeight);
+}
+addEventListener('scroll', edgeColour, {passive:true});
+edgeColour();
+
+// Once the letter's button leaves the screen, a copy stays pinned at the top until the next waitlist button shows up.
+function syncFloating(){
+  const floating = el('.float-cta');
+  const inView = node => {
+    if(!node || !node.offsetParent) return false;
+    const r = node.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  };
+  const letterGone = story.classList.contains('open') ? el('.letter-cta').getBoundingClientRect().bottom < 70 : scrollY > story.offsetHeight;
+  const show = letterGone && !inView(el('#mesa .skip')) && !inView(el('.reveal .btn')) && el('#lista').getBoundingClientRect().top > innerHeight && !signup.open;
+  floating.classList.toggle('show', show);
+  floating.inert = !show;
+}
+signup.addEventListener('close', syncFloating);
+signup.addEventListener('toggle', syncFloating);
+syncFloating();
