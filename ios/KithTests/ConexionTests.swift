@@ -68,6 +68,19 @@ struct ConexionTests {
         CacheOffline.borrarTodo()
     }
 
+    @Test func laURLGuardadaDeUnaVersionAnteriorSeRespeta() {
+        defer { limpiar() }
+        let d = UserDefaults.standard
+        d.set("http://192.168.1.20:8787", forKey: "kith.serverURL")
+        d.removeObject(forKey: "kith.serverURL.build")
+        #expect(AppModel().serverURL == "http://192.168.1.20:8787")
+        #expect(d.string(forKey: "kith.serverURL.build") == AppModel.defaultServerURL)
+        // De otro build: se olvida.
+        d.set("http://otro-build", forKey: "kith.serverURL.build")
+        #expect(AppModel().serverURL == AppModel.defaultServerURL)
+        #expect(d.string(forKey: "kith.serverURL") == nil)
+    }
+
     @Test func unSondeoPerdidoNoSacaElAviso() async {
         let app = modelo()
         defer { limpiar() }

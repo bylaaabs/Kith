@@ -104,9 +104,15 @@ final class AppModel {
     init() {
         let d = UserDefaults.standard
         // La URL elegida a mano solo vale para el build con el que se eligió.
-        if let guardada = d.string(forKey: Keys.server), d.string(forKey: Keys.serverBuild) == Self.defaultServerURL {
+        // Sin marca de build es de una versión anterior (la guardaba siempre): se respeta y se marca con este build,
+        // para que un iPhone ya apuntado a la IP del Mac no la pierda al actualizar.
+        let build = d.string(forKey: Keys.serverBuild)
+        if let guardada = d.string(forKey: Keys.server), guardada != Self.defaultServerURL,
+           build == nil || build == Self.defaultServerURL {
             serverURL = guardada
+            if build == nil { d.set(Self.defaultServerURL, forKey: Keys.serverBuild) }
         } else {
+            d.removeObject(forKey: Keys.serverBuild)
             d.removeObject(forKey: Keys.server)
             serverURL = Self.defaultServerURL
         }
