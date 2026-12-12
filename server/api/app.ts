@@ -313,6 +313,12 @@ export async function crearApp(o: Opciones = {}) {
   // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
   const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
 
+  // En el café directo la otra persona ya se ve (nombre y foto), pero su puesto no hasta el café.
+  const fichaDirecta = (otro: string, yo: string) => {
+    const r = revelada(otro);
+    return { ...ficha(otro, yo), rol: "", nombre: r.nombre ?? "", ...(r.foto_url ? { foto_url: r.foto_url } : {}) };
+  };
+
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
     const yoLlego = !!(soyA ? x.llegado_a : x.llegado_b), otroLlego = !!(soyA ? x.llegado_b : x.llegado_a);
@@ -320,7 +326,7 @@ export async function crearApp(o: Opciones = {}) {
     const l = localPorId(x.local);
     const prop = q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined;
     return {
-      id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? { ...ficha(otro, yo), rol: "" } : ficha(otro, yo), // el puesto no se ve antes del café
+      id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? fichaDirecta(otro, yo) : ficha(otro, yo), // el puesto no se ve antes del café
       locales: sugeridos(yo, otro),
       ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
