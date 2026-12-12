@@ -15,14 +15,23 @@ protocol CentroAvisos {
     func pedirPermiso() async -> Bool
     func programar(_ aviso: AvisoQuedada) async
     func quitar(_ ids: [String])
+    /// Quita todos los pendientes cuyo identificador empieza por `prefijo` (también los que no recordamos).
+    func quitarTodos(prefijo: String) async
+}
+
+extension CentroAvisos {
+    func quitarTodos(prefijo: String) async {}
 }
 
 /// Recordatorio local 1 h antes de cada quedada confirmada (sin servidor ni claves de Apple).
-/// Se programa en el propio iPhone y es idempotente por quedada: volver a programarla la sustituye,
-/// y si se cancela, se conecta, ya has llegado o vuelve a negociarse, se quita.
+/// Se programa en el propio iPhone y es idempotente por quedada: uno por quedada y por sitio y hora.
+/// Si ya se programó (aunque ya haya sonado) no se vuelve a programar al abrir Quedadas otra vez;
+/// si cambian sitio u hora se sustituye, y si se cancela, se conecta, ya has llegado o vuelve a negociarse, se quita.
 /// Si faltan menos de 1 h pero más de 5 min, el aviso sale al minuto; con menos de 5 min no se avisa.
 final class Recordatorios {
-    static let shared = Recordatorios(centro: CentroSistema())
+    static let shared = Recordatorios(centro: CentroSistema(), memoria: .standard)
+    static let prefijo = "kith.recordatorio."
+    private static let claveMemoria = "kith.recordatorios.programados"
 
     static let antelacion: TimeInterval = 60 * 60
     static let margenMinimo: TimeInterval = 5 * 60
@@ -31,14 +40,25 @@ final class Recordatorios {
     private let centro: any CentroAvisos
     private let ahora: () -> Date
     private let zona: TimeZone
+    /// Dónde se recuerda lo ya programado (nil: solo en memoria, para las pruebas).
+    private let memoria: UserDefaults?
+    /// Identificador → firma (sitio y hora) de lo que ya se programó, haya sonado o no.
+    private var programados: [String: String]
 
-    init(centro: any CentroAvisos, ahora: @escaping () -> Date = Date.init, zona: TimeZone = .current) {
+    init(centro: any CentroAvisos, ahora: @escaping () -> Date = Date.init, zona: TimeZone = .current, memoria: UserDefaults? = nil) {
         self.centro = centro
         self.ahora = ahora
         self.zona = zona
+        self.memoria = memoria
+        programados = memoria?.dictionary(forKey: Self.claveMemoria) as? [String: String] ?? [:]
     }
 
-    static func identificador(_ quedadaId: String) -> String { "kith.recordatorio.\(quedadaId)" }
+    static func identificador(_ quedadaId: String) -> String { prefijo + quedadaId }
+
+    /// Lo que identifica un aviso: si sitio y hora no cambian, es el mismo aviso.
+    private static func firma(_ q: Quedada) -> String { "\(q.local?.id ?? "")|\(q.hora ?? "")" }
+
+    private func guardarMemoria() { memoria?.set(programados, forKey: Self.claveMemoria) }
 
     /// El aviso que toca para esta quedada, o nil si no hay que avisar.
     static func aviso(para q: Quedada, ahora: Date, zona: TimeZone = .current) -> AvisoQuedada? {
@@ -59,23 +79,56 @@ final class Recordatorios {
             fecha: fecha)
     }
 
-    /// Pone al día los avisos con el estado de las quedadas. El permiso se pide aquí, con la primera quedada confirmada.
+    /// Pone al día los avisos con la lista completa de quedadas (la de la pestaña Quedadas): además quita
+    /// los de quedadas que ya no están. El permiso se pide aquí, con la primera quedada confirmada.
     func sincronizar(_ quedadas: [Quedada]) async {
+        await sincronizar(quedadas, completa: true)
+    }
+
+    /// Una sola quedada (el detalle): no toca las demás.
+    func sincronizar(_ q: Quedada) async { await sincronizar([q], completa: false) }
+
+    private func sincronizar(_ quedadas: [Quedada], completa: Bool) async {
         let t = ahora()
         var quitar: [String] = []
-        var programar: [AvisoQuedada] = []
+        var programar: [(AvisoQuedada, String)] = []
         for q in quedadas {
-            if let a = Self.aviso(para: q, ahora: t, zona: zona) { programar.append(a) } else { quitar.append(Self.identificador(q.id)) }
+            let id = Self.identificador(q.id)
+            if let a = Self.aviso(para: q, ahora: t, zona: zona) {
+                // Ya programado con el mismo sitio y hora (pendiente o ya entregado): no se repite ni se aplaza.
+                let f = Self.firma(q)
+                if programados[id] != f { programar.append((a, f)) }
+            } else {
+                quitar.append(id)
+            }
         }
-        if !quitar.isEmpty { centro.quitar(quitar) }
+        if completa {
+            let vivas = Set(quedadas.map { Self.identificador($0.id) })
+            quitar += programados.keys.filter { !vivas.contains($0) }
+        }
+        if !quitar.isEmpty {
+            centro.quitar(quitar)
+            quitar.forEach { programados[$0] = nil }
+            guardarMemoria()
+        }
         guard !programar.isEmpty else { return }
         if await centro.permisoPendiente() {
             guard await centro.pedirPermiso() else { return }
         }
-        for a in programar { await centro.programar(a) }
+        for (a, f) in programar {
+            await centro.programar(a)
+            programados[a.id] = f
+        }
+        guardarMemoria()
     }
 
-    func sincronizar(_ q: Quedada) async { await sincronizar([q]) }
+    /// Al cerrar sesión o cambiar de cuenta: fuera todos los avisos de Kith de este iPhone.
+    func olvidarTodo() async {
+        centro.quitar(Array(programados.keys))
+        programados = [:]
+        guardarMemoria()
+        await centro.quitarTodos(prefijo: Self.prefijo)
+    }
 }
 
 /// El centro de notificaciones de verdad.
@@ -101,5 +154,11 @@ struct CentroSistema: CentroAvisos {
 
     func quitar(_ ids: [String]) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    func quitarTodos(prefijo: String) async {
+        let centro = UNUserNotificationCenter.current()
+        let ids = await centro.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefijo) }
+        if !ids.isEmpty { centro.removePendingNotificationRequests(withIdentifiers: ids) }
     }
 }
