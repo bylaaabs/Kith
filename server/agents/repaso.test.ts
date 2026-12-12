@@ -41,3 +41,8 @@ test("repaso: las muletillas solo se quitan como palabras enteras", () => {
   assert.equal(nucleo("Yoga para equipos remotos"), "Yoga para equipos remotos");
   assert.equal(nucleo("Mirando socios en Valencia"), "Mirando socios en Valencia");
 });
+
+test("repaso: «también» y «además» delante no se quedan en lo que buscas", () => {
+  assert.equal(nucleo("Bueno, ahora también me interesa conocer a alguien de regulación sanitaria"), "Alguien de regulación sanitaria");
+  assert.equal(nucleo("Además busco mentores de producto"), "Mentores de producto");
+});

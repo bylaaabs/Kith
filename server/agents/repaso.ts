@@ -27,7 +27,7 @@ export function esAfirmacion(texto: string): boolean {
   return p.every((x) => AFIRMACIONES.has(x));
 }
 
-const PREFIJOS = /^(?:(?:pues|bueno|mira|vale|si|no|ya no busco[^,.;]*[,.;]\s*|ahora(?: mismo)?|lo que|y)\b\s*,?\s*)*(?:busco|necesito|quiero|me interesa|me gustaria|estoy buscando|ando buscando|me vendria bien|me ayudaria)?\b\s*(?:conocer a |conocer |hablar con |encontrar a |encontrar )?/i;
+const PREFIJOS = /^(?:(?:pues|bueno|mira|vale|si|no|ya no busco[^,.;]*[,.;]\s*|ahora(?: mismo)?|tambien|ademas|lo que|y)\b\s*,?\s*)*(?:busco|necesito|quiero|me interesa|me gustaria|estoy buscando|ando buscando|me vendria bien|me ayudaria)?\b\s*(?:conocer a |conocer |hablar con |encontrar a |encontrar )?/i;
 
 /** Lo que de verdad busca, sin muletillas delante. */
 export function nucleo(texto: string): string {
