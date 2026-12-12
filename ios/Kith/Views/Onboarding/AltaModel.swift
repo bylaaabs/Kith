@@ -7,18 +7,26 @@ nonisolated struct OpcionAlta: Hashable, Identifiable, Sendable {
     let frase: String
     /// Ejemplo de lo que se puede concretar en "¿En qué?".
     let ejemplo: String
+    /// Si no es nil, la frase solo vale con un área ("un mentor en %@"): sin área el motor propone gente sin relación.
+    var plantilla: String? = nil
     var id: String { texto }
+
+    /// La frase con el área puesta (o la frase a secas si no necesita área).
+    func frase(area: String) -> String {
+        guard let plantilla, !area.isEmpty else { return frase }
+        return plantilla.replacingOccurrences(of: "%@", with: area)
+    }
 }
 
 nonisolated enum OpcionesAlta {
     static let busca: [OpcionAlta] = [
         .init(texto: "Un cofundador técnico", frase: "un cofundador técnico", ejemplo: "en fintech B2B"),
-        .init(texto: "Alguien que ya haya hecho lo que quiero hacer", frase: "alguien que ya haya hecho lo que quiero hacer", ejemplo: "en montar un SaaS"),
+        .init(texto: "Alguien que ya haya hecho lo que quiero hacer", frase: "alguien que ya haya hecho lo que quiero hacer", ejemplo: "en montar un SaaS", plantilla: "alguien que ya haya dado el salto a %@"),
         .init(texto: "Mi primer cliente", frase: "mi primer cliente", ejemplo: "en clínicas privadas"),
-        .init(texto: "Contratar a alguien", frase: "contratar a alguien", ejemplo: "para producto y diseño"),
+        .init(texto: "Contratar a alguien", frase: "contratar a alguien", ejemplo: "para producto y diseño", plantilla: "contratar a alguien de %@"),
         .init(texto: "Inversión", frase: "inversión para mi proyecto", ejemplo: "en fase pre-seed"),
-        .init(texto: "Cambiar de sector", frase: "cambiar de sector", ejemplo: "a fintech"),
-        .init(texto: "Un mentor", frase: "un mentor con más recorrido", ejemplo: "en ventas B2B"),
+        .init(texto: "Cambiar de sector", frase: "cambiar de sector", ejemplo: "a fintech", plantilla: "cambiar de sector a %@"),
+        .init(texto: "Un mentor", frase: "un mentor con más recorrido", ejemplo: "en ventas B2B", plantilla: "un mentor en %@"),
         .init(texto: "Alguien con quien pensar en voz alta", frase: "alguien con quien contrastar ideas", ejemplo: "sobre IA aplicada"),
     ]
 
@@ -39,6 +47,13 @@ nonisolated enum OpcionesAlta {
         "Que me proponga día y hora",
         "Que sea breve y concreto",
         "Mejor por escrito que por llamada",
+    ]
+
+    /// Áreas de un toque para los chips que sin área proponen gente sin relación: (chip, palabra que entra en la frase).
+    static let areas: [(texto: String, frase: String)] = [
+        ("Producto", "producto"), ("Tecnología", "tecnología"), ("Datos e IA", "datos e IA"), ("Diseño", "diseño"),
+        ("Ventas", "ventas"), ("Marketing", "marketing"), ("Finanzas o fintech", "finanzas o fintech"),
+        ("Salud", "salud"), ("Inversión", "inversión"), ("Emprender", "emprender"),
     ]
 
     static let roles = ["Fundador/a", "Product manager", "Ingeniero/a", "Diseñador/a", "Inversor/a", "Estudiante"]
@@ -76,6 +91,7 @@ nonisolated struct BorradorAlta: Codable, Equatable, Sendable {
     var rol = ""
     var ciudad = "Madrid"
     var busca: [String] = []
+    var buscaArea = ""
     var buscaDetalle = ""
     var ofrece: [String] = []
     var ofreceDetalle = ""
@@ -107,6 +123,7 @@ final class AltaModel {
     var rol: String { didSet { guardar() } }
     var ciudad: String { didSet { guardar() } }
     var buscaElegidas: [OpcionAlta] = [] { didSet { guardar() } }
+    var buscaArea = "" { didSet { guardar() } }
     var buscaDetalle = "" { didSet { guardar() } }
     var ofreceElegidas: [OpcionAlta] = [] { didSet { guardar() } }
     var ofreceDetalle = "" { didSet { guardar() } }
@@ -136,6 +153,7 @@ final class AltaModel {
         rol = b.rol
         ciudad = b.ciudad
         buscaElegidas = b.busca.compactMap { t in OpcionesAlta.busca.first { $0.texto == t } }
+        buscaArea = b.buscaArea
         buscaDetalle = b.buscaDetalle
         ofreceElegidas = b.ofrece.compactMap { t in OpcionesAlta.ofrece.first { $0.texto == t } }
         ofreceDetalle = b.ofreceDetalle
@@ -144,7 +162,7 @@ final class AltaModel {
     }
 
     var borrador: BorradorAlta {
-        BorradorAlta(rol: rol, ciudad: ciudad, busca: buscaElegidas.map(\.texto), buscaDetalle: buscaDetalle,
+        BorradorAlta(rol: rol, ciudad: ciudad, busca: buscaElegidas.map(\.texto), buscaArea: buscaArea, buscaDetalle: buscaDetalle,
                      ofrece: ofreceElegidas.map(\.texto), ofreceDetalle: ofreceDetalle, regla: reglaElegidas, indice: indice)
     }
 
@@ -174,14 +192,27 @@ final class AltaModel {
         if paso == .carta { pasos.removeAll { $0 == .nombre } }
     }
 
-    var busca: [String] { Frases.lista(elegidas: buscaElegidas, detalle: buscaDetalle) }
+    var areaLimpia: String { buscaArea.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Algún chip elegido necesita área: sale la fila de áreas, obligatoria.
+    var necesitaArea: Bool { buscaElegidas.contains { $0.plantilla != nil } }
+    /// Las elegidas con el área ya dentro de la frase ("un mentor en producto").
+    private var buscaConArea: [OpcionAlta] {
+        buscaElegidas.map { o in
+            OpcionAlta(texto: o.texto, frase: o.frase(area: areaLimpia), ejemplo: o.ejemplo)
+        }
+    }
+    var busca: [String] { Frases.lista(elegidas: buscaConArea, detalle: buscaDetalle) }
     var ofrece: [String] { Frases.lista(elegidas: ofreceElegidas, detalle: ofreceDetalle, coma: true) }
     var regla: String? { Frases.regla(reglaElegidas) }
     var rolLimpio: String { rol.trimmingCharacters(in: .whitespacesAndNewlines) }
     var ciudadLimpia: String { ciudad.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Lo que se enseña en la carta: las respuestas con las palabras de la persona.
-    var resumenBusca: String { Self.resumen(buscaElegidas, buscaDetalle) }
+    var resumenBusca: String {
+        let t = buscaConArea.map(\.frase).joined(separator: ", ")
+        let d = buscaDetalle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return d.isEmpty ? t : (t.isEmpty ? d : "\(t), \(d)")
+    }
     var resumenOfrece: String { Self.resumen(ofreceElegidas, ofreceDetalle) }
     var resumenRegla: String? { reglaElegidas.first.map { $0.prefix(1).lowercased() + $0.dropFirst() } }
 
@@ -195,7 +226,7 @@ final class AltaModel {
     var puedeSeguir: Bool {
         switch paso {
         case .rol: !rolLimpio.isEmpty && !ciudadLimpia.isEmpty
-        case .busca: !busca.isEmpty
+        case .busca: !busca.isEmpty && (!necesitaArea || !areaLimpia.isEmpty)
         case .ofrece: !ofrece.isEmpty
         case .regla, .carta: true
         case .nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
