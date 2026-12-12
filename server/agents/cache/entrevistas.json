@@ -1,0 +1,105 @@
+[
+ {
+  "nova": "NOVA-DEMO-1",
+  "historial": [
+   {
+    "quien": "agente",
+    "texto": "¿Qué estás buscando ahora mismo? Piensa en una persona concreta que te ayudaría."
+   },
+   {
+    "quien": "yo",
+    "texto": "Un head of product que haya escalado un equipo de 3 a 15 PMs y me cuente qué cambia."
+   },
+   {
+    "quien": "agente",
+    "texto": "¿Y en qué podrías echar tú una mano a otra persona? Lo que te sale fácil y a otros les cuesta."
+   },
+   {
+    "quien": "yo",
+    "texto": "Puedo ayudar a quien venga de consultoría a pasar a producto. También reviso roadmaps."
+   },
+   {
+    "quien": "agente",
+    "texto": "Última: ¿cómo te gusta que te escriba alguien que no conoces para que le contestes?"
+   },
+   {
+    "quien": "yo",
+    "texto": "Que me digan en la primera línea por qué yo y qué quieren preguntarme."
+   }
+  ],
+  "resultado": {
+   "terminado": true,
+   "perfil": {
+    "id": "NOVA-DEMO-1",
+    "nombre": "Lucía Ferrer",
+    "rol": "Product Manager en una scaleup de movilidad",
+    "nivel": "Senior",
+    "ciudad": "Madrid",
+    "sector": "Movilidad",
+    "trayectoria": "Ocho años en producto digital: empezó en consultoría y pasó a producto en una startup de movilidad urbana",
+    "empresa": "Movilia",
+    "busca": [
+     "Un head of product que haya escalado un equipo de 3 a 15 PMs y me cuente qué cambia"
+    ],
+    "ofrece": [
+     "Puedo ayudar a quien venga de consultoría a pasar a producto",
+     "También reviso roadmaps"
+    ],
+    "regla": "Que me digan en la primera línea por qué yo y qué quieren preguntarme."
+   }
+  }
+ },
+ {
+  "nova": null,
+  "historial": [
+   {
+    "quien": "agente",
+    "texto": "Antes de nada: ¿a qué te dedicas y en qué ciudad estás?"
+   },
+   {
+    "quien": "yo",
+    "texto": "Soy desarrolladora junior en Sevilla"
+   },
+   {
+    "quien": "agente",
+    "texto": "¿Qué estás buscando ahora mismo? Piensa en una persona concreta que te ayudaría."
+   },
+   {
+    "quien": "yo",
+    "texto": "Alguien senior de backend que me revise proyectos y me diga si estoy lista."
+   },
+   {
+    "quien": "agente",
+    "texto": "¿Y en qué podrías echar tú una mano a otra persona? Lo que te sale fácil y a otros les cuesta."
+   },
+   {
+    "quien": "yo",
+    "texto": "Tengo mirada fresca y tiempo: puedo probar productos y dar feedback honesto."
+   },
+   {
+    "quien": "agente",
+    "texto": "Última: ¿cómo te gusta que te escriba alguien que no conoces para que le contestes?"
+   },
+   {
+    "quien": "yo",
+    "texto": "Mensajes cortos y concretos, sin plantillas."
+   }
+  ],
+  "resultado": {
+   "terminado": true,
+   "perfil": {
+    "id": "",
+    "rol": "desarrolladora junior",
+    "nivel": "",
+    "ciudad": "Sevilla",
+    "busca": [
+     "Alguien senior de backend que me revise proyectos y me diga si estoy lista"
+    ],
+    "ofrece": [
+     "Tengo mirada fresca y tiempo: puedo probar productos y dar feedback honesto"
+    ],
+    "regla": "Mensajes cortos y concretos, sin plantillas."
+   }
+  }
+ }
+]

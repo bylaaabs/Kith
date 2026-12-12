@@ -1,10 +1,16 @@
 // Fichas de persona a partir del kit de Nova (resources/kit/, no versionado).
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const KIT = process.env.NOVA_KIT_DIR ?? path.join(here, "../../resources/kit/kit_hackathon_networking/json");
+// Orden: copia versionada en server/data/kit/, luego NOVA_KIT_DIR, luego resources/ (no versionado).
+const CANDIDATAS = [
+  path.join(here, "../data/kit"),
+  process.env.NOVA_KIT_DIR,
+  path.join(here, "../../resources/kit/kit_hackathon_networking/json"),
+].filter((d): d is string => !!d);
+export const KIT = CANDIDATAS.find((d) => existsSync(path.join(d, "respuestas.json"))) ?? CANDIDATAS.at(-1)!;
 
 // Campos de texto que Claude puede citar. El verificador solo acepta citas de estos.
 export const CAMPOS_CITABLES = [
@@ -21,6 +27,7 @@ export type Persona = {
   ciudad: string;
   area: string;
   seniority: string;
+  sector: string;
   campos: Record<CampoCitable, string>;
   empresasObjetivo: string[]; // empresa_id de P26
   empresaActual: Etapa | null;
@@ -67,6 +74,7 @@ export function cargarDataset(): { personas: Persona[]; relaciones: Relacion[] }
       ciudad: r.ciudad ?? "",
       area: r.area ?? "",
       seniority: r.seniority ?? "",
+      sector: r.sector ?? "",
       campos,
       empresasObjetivo: [...(r.p26_empresas_objetivo ?? "").matchAll(/\((E\d+)\)/g)].map((m) => m[1]),
       empresaActual: etapas.find((e) => e.actual) ?? null,
@@ -80,4 +88,51 @@ export function cargarDataset(): { personas: Persona[]; relaciones: Relacion[] }
     a: f.persona_a, b: f.persona_b, tipo: f.tipo_relacion, cercania: f.cercania, confianza: f.confianza_para_pedir_ayuda,
   }));
   return { personas, relaciones };
+}
+
+// Perfil que llega del servidor (usuario real U…, alta con Nova o entrevista).
+export type PerfilTexto = {
+  id: string;
+  nombre?: string;
+  rol: string;
+  nivel: string;
+  ciudad: string;
+  sector?: string;
+  area?: string;
+  busca: string[];
+  ofrece: string[];
+  regla?: string;
+  trayectoria?: string;
+  empresa?: string;
+  empresasObjetivo?: string[];
+};
+
+// Lo convierte en Persona: las frases de busca/ofrece pasan a los mismos campos citables que el kit.
+export function desdePerfilTexto(p: PerfilTexto): Persona {
+  const campos = Object.fromEntries(CAMPOS_CITABLES.map((c) => [c, ""])) as Record<CampoCitable, string>;
+  campos.rol_actual = p.rol;
+  campos.trayectoria = p.trayectoria ?? "";
+  campos.p11_conexiones_que_buscas = p.busca.join("; ");
+  campos.p22_puede_ayudar = p.ofrece.join("; ");
+  campos.p25_que_te_hace_contestar = p.regla ?? "";
+  const empresaActual = p.empresa ? { empresa_id: "", empresa: p.empresa, puesto: p.rol, inicio: "", fin: null, actual: true } : null;
+  return {
+    id: p.id, nombre: p.nombre ?? "", ciudad: p.ciudad, area: p.area ?? "", seniority: p.nivel, sector: p.sector ?? "",
+    campos, empresasObjetivo: p.empresasObjetivo ?? [], empresaActual, historial: empresaActual ? [empresaActual] : [],
+    contratando: "", mensajesMes: "",
+  };
+}
+
+let cache: { personas: Persona[]; relaciones: Relacion[] } | null = null;
+export function dataset() {
+  return (cache ??= cargarDataset());
+}
+
+// Nombres de empresa del kit, para comprobar que nada identificable sale antes del tap.
+export function nombresEmpresas(): string[] {
+  try {
+    return leer<{ nombre: string }[]>("empresas.json").map((e) => e.nombre).filter((n) => n && n.length > 2);
+  } catch {
+    return [];
+  }
 }
