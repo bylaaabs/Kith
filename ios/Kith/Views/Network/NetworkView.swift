@@ -55,6 +55,7 @@ struct NetworkView: View {
                 .padding(.bottom, 24)
             }
             .foregroundStyle(.white)
+            .safeAreaInset(edge: .top, spacing: 0) { CabeceraKith() }
             .kithFondo(.red)
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) {
@@ -253,9 +254,10 @@ private struct ConnectionRow: View {
     var body: some View {
         HStack(spacing: 12) {
             PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl)
+                .padding(3).overlay(Circle().strokeBorder(.white.opacity(0.72), lineWidth: 1.5))
             VStack(alignment: .leading, spacing: 2) {
                 Text(conexion.otra.nombre)
-                    .font(.kithDisplay(17, .bold, relativeTo: .headline))
+                    .font(.kithDisplay(19, .bold, relativeTo: .headline))
                     .foregroundStyle(.white)
                 Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.kithTexto(15, .semibold)).foregroundStyle(Theme.blancoSuave)
