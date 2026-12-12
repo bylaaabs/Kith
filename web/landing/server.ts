@@ -18,6 +18,11 @@ const db = new DatabaseSync(RUTA_DB);
 db.exec("PRAGMA journal_mode = WAL");
 db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
 
+// Existing waitlists predate the community question.
+if (!db.prepare("SELECT 1 FROM pragma_table_info('altas') WHERE name = 'comunidad'").get()) {
+  db.exec("ALTER TABLE altas ADD COLUMN comunidad TEXT");
+}
+
 const ROLES = new Set(["profesional", "local", "eventos"]);
 const PRO = new Set(["si", "quiza", "no"]);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -52,11 +57,12 @@ async function leerJSON(req: IncomingMessage): Promise<Record<string, unknown> |
 }
 
 const insertar = db.prepare(
-  `INSERT INTO altas (email, nombre, rol, ciudad, busca, ofrece, pro, origen)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `INSERT INTO altas (email, nombre, rol, ciudad, busca, ofrece, pro, origen, comunidad)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
    ON CONFLICT(email) DO UPDATE SET
      nombre = excluded.nombre, rol = excluded.rol, ciudad = excluded.ciudad, busca = excluded.busca,
-     ofrece = excluded.ofrece, pro = excluded.pro, actualizado = datetime('now')`,
+     ofrece = excluded.ofrece, pro = excluded.pro,
+     comunidad = COALESCE(excluded.comunidad, altas.comunidad), actualizado = datetime('now')`,
 );
 
 async function alta(req: IncomingMessage, res: ServerResponse) {
@@ -75,8 +81,10 @@ async function alta(req: IncomingMessage, res: ServerResponse) {
   if (pro && !PRO.has(pro)) return json(res, { ok: false, error: "Respuesta no válida" }, 400);
   if (body.acepto !== true) return json(res, { ok: false, error: "Necesitamos tu consentimiento" }, 400);
 
+  const comunidad = texto(body.comunidad, 100);
+  if (body.comunidad !== undefined && !comunidad) return json(res, { ok: false, error: "Indica tu comunidad" }, 400);
   insertar.run(email, nombre, rol, texto(body.ciudad, 80), texto(body.busca, 500), texto(body.ofrece, 500),
-    pro || null, texto(body.origen, 40) || null);
+    pro || null, texto(body.origen, 40) || null, comunidad || null);
   json(res, { ok: true });
 }
 
@@ -131,7 +139,7 @@ const servidor = createServer(async (req, res) => {
   }
 });
 
-servidor.listen(PUERTO, () => console.log(`Landing en http://localhost:${PUERTO} (altas en ${RUTA_DB})`));
+servidor.listen(PUERTO, process.env.LANDING_HOST, () => console.log(`Landing en http://localhost:${PUERTO} (altas en ${RUTA_DB})`));
 const parar = () => servidor.close(() => { db.close(); process.exit(0); });
 process.on("SIGINT", parar);
 process.on("SIGTERM", parar);

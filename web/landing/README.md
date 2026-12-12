@@ -4,10 +4,11 @@ Un servidor Node sin dependencias (`server.ts`): sirve `public/` y guarda las al
 
 | Ruta | Qué es |
 |---|---|
-| `/` | Índice temporal con los conceptos en prueba |
+| `/` | Lleva a la versión C (`/mezcla/`), la waitlist de Madrid |
+| `/mezcla/` | Versión C: sobre, recorrido de la demo y formulario de waitlist (assets en `/kith/`) |
 | `/conoce/` · `/faro/` · `/manifiesto/` | Tres conceptos de marca (el que conoce a todos, faro de colores, manifiesto anti-ruido) |
 | `/v0/` | Versión sobria de referencia |
-| `POST /api/alta` | Crea o actualiza un alta (por email). Campos: `nombre, email, rol, ciudad, busca, ofrece, pro, origen, acepto` |
+| `POST /api/alta` | Crea o actualiza un alta (por email). Campos: `nombre, email, rol, ciudad, busca, ofrece, pro, origen, comunidad, acepto` |
 | `GET /api/stats` | Recuentos agregados (altas, por rol, cuántos pagarían Pro). Sin datos personales |
 
 `?src=qr-mesa3` (o `tag`, `pitch`…) en la URL se guarda como origen del alta, para medir de dónde llega la gente.
@@ -21,5 +22,5 @@ node web/landing/server.ts     # http://localhost:8788 (altas en web/landing/alt
 ## Ver las altas (en laaabs-2)
 No hay endpoint público con datos personales. Desde el servidor:
 ```bash
-docker compose exec landing node -e "const {DatabaseSync}=require('node:sqlite');console.table(new DatabaseSync('/datos/altas.db').prepare('SELECT nombre,email,rol,ciudad,pro,origen,creado FROM altas ORDER BY id DESC').all())"
+docker compose exec landing node -e "const {DatabaseSync}=require('node:sqlite');console.table(new DatabaseSync('/datos/altas.db').prepare('SELECT nombre,email,comunidad,busca,origen,creado FROM altas ORDER BY id DESC').all())"
 ```
