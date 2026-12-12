@@ -1,0 +1,266 @@
+// Presentaciones de tu red (contrato v1.4): generar a las 24 h, vistas por papel, permiso de Carla, café directo, demo.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { crearApp, type Opciones } from "./app.ts";
+import { dataset } from "./kit.ts";
+
+const RED = JSON.parse(readFileSync(new URL("../data/demo/red-sembrada.json", import.meta.url), "utf8"));
+const ANA = RED.pareja.a as string;                  // R007: tiene a Carla en su red
+const BRUNO = RED.pareja.b as string;                // a quien le interesa
+const CARLA = RED.presentaciones[0].presentado as string; // persona del kit, acepta sola
+const nombreDe = (id: string) => dataset.personas.find((p) => p.id === id)!.nombre;
+const HORA = 3600000;
+
+async function arrancar(o: Opciones = {}) {
+  let t = Date.now();
+  const app = await crearApp({ demo: true, retrasoKitMs: 20, aceptaCarlaMs: 30, esperaAgitarMs: 300, kitAgita: false, ahora: () => t, ...o });
+  await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
+  const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  const llamar = async (metodo: string, ruta: string, token?: string, body?: unknown) => {
+    const r = await fetch(base + ruta, {
+      method: metodo,
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: r.status, json: (await r.json()) as any };
+  };
+  const entrar = async (id: string) => (await llamar("POST", "/api/demo/entrar", undefined, { persona_id: id })).json.token as string;
+  const avanzar = (ms: number) => { t += ms; };
+  return { app, llamar, entrar, avanzar };
+}
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Ana y Bruno con móvil; Carla del kit sin móvil. Con el café de hace 2 h, a las 24 h ya hay sugerencias.
+async function trio(o: Opciones = {}) {
+  const h = await arrancar(o);
+  const ta = await h.entrar(ANA), tb = await h.entrar(BRUNO);
+  h.avanzar(23 * HORA);
+  const sugerida = async () => (await h.llamar("GET", "/api/presentaciones", ta)).json[0];
+  return { ...h, ta, tb, sugerida };
+}
+
+test("demo: GET /api/red de R007 trae al menos 3 conexiones sembradas", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const t = await entrar(ANA);
+    const red = (await llamar("GET", "/api/red", t)).json;
+    assert.ok(red.length >= 3, `solo ${red.length}`);
+    for (const c of red) assert.ok(c.otra.nombre && c.origen === "encuentro");
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 9) a las 23 h no hay nada; a las 24 h se generan una sola vez", async () => {
+  const { app, llamar, entrar, avanzar } = await arrancar();
+  try {
+    const ta = await entrar(ANA);
+    avanzar(21 * HORA); // el café fue hace 2 h: 23 h
+    assert.deepEqual((await llamar("GET", "/api/presentaciones", ta)).json, []);
+    avanzar(1 * HORA + 1000);
+    const una = (await llamar("GET", "/api/presentaciones", ta)).json;
+    const dos = (await llamar("GET", "/api/presentaciones", ta)).json;
+    assert.equal(una.length, RED.presentaciones.length);
+    assert.deepEqual(dos, una);
+    assert.equal((app.db.prepare("SELECT COUNT(*) AS n FROM presentaciones").get() as any).n, RED.presentaciones.length);
+    assert.equal(una[0].papel, "presentas");
+    assert.equal(una[0].estado, "sugerida");
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 10) Ana ve a Carla; Bruno solo el porqué; Carla nada hasta que Ana presenta", async () => {
+  const { app, llamar, entrar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const tc = await entrar(CARLA);
+    const deAna = await sugerida();
+    assert.equal(deAna.otra.id, CARLA);
+    assert.equal(deAna.otra.nombre, nombreDe(CARLA));
+    assert.ok(deAna.porque);
+    assert.equal(deAna.otra.puesto, "");
+    assert.equal(deAna.otra.empresa, "");
+
+    const deBruno = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(deBruno.papel, "recibes");
+    assert.equal(deBruno.otra, undefined);
+    assert.equal(deBruno.id, deAna.id);
+    assert.deepEqual((await llamar("GET", "/api/presentaciones", tc)).json, []);
+
+    const pres = await llamar("POST", `/api/presentaciones/${deAna.id}/presentar`, ta, { con_cafe: false });
+    assert.equal(pres.status, 200);
+    assert.equal(pres.json.estado, "propuesta");
+    const deCarla = (await llamar("GET", "/api/presentaciones", tc)).json[0];
+    assert.equal(deCarla.papel, "te_presentan");
+    assert.equal(deCarla.estado, "propuesta");
+    assert.equal(deCarla.otra.id, BRUNO);
+    assert.equal(deCarla.otra.nombre, nombreDe(BRUNO));
+    assert.equal(deCarla.otra.puesto, "");
+    assert.equal(deCarla.otra.empresa, "");
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 10) permisos: solo Ana presenta, solo Carla responde, los demás reciben 403 o 404", async () => {
+  const { app, llamar, entrar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const tc = await entrar(CARLA), tx = await entrar("R001");
+    const s = await sugerida();
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/presentar`, tb, { con_cafe: false })).status, 403);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/presentar`, tc, { con_cafe: false })).status, 404, "Carla no sabe que existe");
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/presentar`, tx, { con_cafe: false })).status, 404);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, {})).status, 400);
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: false });
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: false })).status, 409);
+    for (const t of [ta, tb]) assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/responder`, t, { acepta: true })).status, 403);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/responder`, tx, { acepta: true })).status, 404);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/responder`, tc, {})).status, 400);
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 10) privacidad: si Carla dice que no, o aún no ha dicho nada, su nombre no está en nada de lo que recibe Bruno", async () => {
+  const { app, llamar, entrar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const tc = await entrar(CARLA);
+    const c = dataset.personas.find((p) => p.id === CARLA)!;
+    const secretos = [c.nombre, c.nombre.split(" ")[0], c.empresaActual?.empresa].filter((x): x is string => !!x && x.length > 2);
+    const todoBruno = async () => JSON.stringify([
+      (await llamar("GET", "/api/presentaciones", tb)).json,
+      (await llamar("GET", "/api/quedadas", tb)).json,
+      (await llamar("GET", "/api/propuestas", tb)).json,
+    ]);
+    // El puesto es genérico y sale en otras fichas de propuestas: se busca solo en las presentaciones.
+    const enPresentaciones = async () => JSON.stringify((await llamar("GET", "/api/presentaciones", tb)).json);
+    const revisar = async (cuando: string) => {
+      const j = await todoBruno();
+      for (const s of secretos) assert.ok(!j.includes(s), `${cuando}: «${s}» aparece en lo que recibe Bruno`);
+      assert.ok(!(await enPresentaciones()).includes(c.campos.rol_actual), `${cuando}: el puesto de Carla en presentaciones`);
+    };
+    const s = await sugerida();
+    await revisar("sugerida");
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
+    await revisar("propuesta");
+    await llamar("POST", `/api/presentaciones/${s.id}/responder`, tc, { acepta: false });
+    await revisar("rechazada");
+    const deBruno = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(deBruno.estado, "propuesta", "Bruno no ve el rechazo");
+    assert.equal(deBruno.otra, undefined);
+    assert.equal((await llamar("GET", "/api/presentaciones", ta)).json[0].estado, "rechazada");
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 10) Carla acepta: Bruno ve a Carla, sin puesto ni empresa", async () => {
+  const { app, llamar, entrar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const tc = await entrar(CARLA);
+    const s = await sugerida();
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: false });
+    const r = await llamar("POST", `/api/presentaciones/${s.id}/responder`, tc, { acepta: true });
+    assert.equal(r.json.estado, "aceptada");
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/responder`, tc, { acepta: true })).status, 409);
+    const deBruno = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(deBruno.estado, "aceptada");
+    assert.equal(deBruno.otra.nombre, nombreDe(CARLA));
+    assert.equal(deBruno.otra.puesto, "");
+    assert.equal(deBruno.otra.empresa, "");
+    assert.equal(deBruno.quedada_id, undefined, "sin café no hay quedada");
+  } finally { await app.cerrar(); }
+});
+
+test("(pedir) solo Bruno, mientras sea sugerida; Ana lo ve; repetirlo no cambia nada", async () => {
+  const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 60000 });
+  try {
+    const s = await sugerida();
+    assert.ok(!s.pedida);
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/pedir`, ta)).status, 403);
+    const p1 = await llamar("POST", `/api/presentaciones/${s.id}/pedir`, tb);
+    assert.equal(p1.status, 200);
+    assert.equal(p1.json.pedida, true);
+    assert.equal(p1.json.estado, "sugerida");
+    assert.equal(p1.json.otra, undefined);
+    const p2 = await llamar("POST", `/api/presentaciones/${s.id}/pedir`, tb);
+    assert.deepEqual(p2.json, p1.json);
+    assert.equal((app.db.prepare("SELECT pedida FROM presentaciones WHERE id = ?").get(s.id) as any).pedida, 1);
+    assert.equal((await llamar("GET", "/api/presentaciones", ta)).json[0].pedida, true);
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: false });
+    assert.equal((await llamar("POST", `/api/presentaciones/${s.id}/pedir`, tb)).status, 409);
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 11) café directo: quedada entre Bruno y Carla, a_ciegas false, fuera del límite semanal, el tap crea conexión «presentacion»", async () => {
+  const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 30 });
+  try {
+    const s = await sugerida();
+    const antes = (await llamar("GET", "/api/propuestas", tb)).json.propuestas.length;
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
+    await esperar(150); // Carla (del kit) acepta sola
+    const deBruno = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(deBruno.estado, "aceptada");
+    assert.equal(deBruno.con_cafe, true);
+    const qid = deBruno.quedada_id;
+    assert.ok(qid);
+    assert.equal((await llamar("GET", "/api/presentaciones", ta)).json[0].quedada_id, undefined, "Ana no está en el café");
+
+    const quedada = (await llamar("GET", `/api/quedadas/${qid}`, tb)).json;
+    assert.equal(quedada.a_ciegas, false);
+    assert.equal(quedada.otro.rol, "", "el puesto no se ve antes del café");
+    assert.equal(quedada.propuesta_por, "kith");
+    assert.ok(quedada.hora && quedada.local);
+    await esperar(150);
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, tb)).json.estado, "propuesta", "falta que Bruno acepte");
+    await llamar("POST", `/api/quedadas/${qid}/confirmar`, tb);
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, tb)).json.estado, "confirmada", "Carla ya había aceptado la propuesta de Kith");
+
+    const despues = (await llamar("GET", "/api/propuestas", tb)).json.propuestas;
+    assert.equal(despues.length, antes, "no cuenta en las 3 semanales");
+    assert.ok(despues.every((p: any) => p.id !== quedada.propuesta_id));
+
+    await llamar("POST", `/api/quedadas/${qid}/llegado`, tb, {});
+    const tap = (await llamar("POST", "/api/tap", tb, { con: qid })).json;
+    assert.equal(tap.estado, "conectados");
+    assert.equal(tap.conexion.origen, "presentacion");
+    assert.equal(tap.conexion.otra.nombre, nombreDe(CARLA));
+    assert.ok(tap.conexion.otra.puesto, "tras el café sí hay puesto");
+    assert.equal((await llamar("GET", "/api/red", tb)).json[0].origen, "presentacion");
+  } finally { await app.cerrar(); }
+});
+
+test("las quedadas normales siguen a ciegas", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const ta = await entrar(ANA);
+    const p = (await llamar("GET", "/api/propuestas", ta)).json.propuestas[0];
+    await llamar("POST", `/api/propuestas/${p.id}/responder`, ta, { acepta: true });
+    await esperar(150);
+    const q = (await llamar("GET", "/api/quedadas", ta)).json[0];
+    assert.equal(q.a_ciegas, true);
+  } finally { await app.cerrar(); }
+});
+
+test("(Task 12) adelantar: retrasa 24 h la última conexión y trae las sugerencias; sin DEMO da 404", async () => {
+  const { app, llamar, entrar } = await arrancar();
+  try {
+    const ta = await entrar(ANA);
+    assert.deepEqual((await llamar("GET", "/api/presentaciones", ta)).json, []);
+    const r = await llamar("POST", "/api/demo/adelantar", ta, {});
+    assert.deepEqual(r.json, { ok: true });
+    const lista = (await llamar("GET", "/api/presentaciones", ta)).json;
+    assert.equal(lista.length, RED.presentaciones.length);
+    assert.equal(lista[0].otra.id, CARLA);
+    assert.equal((await llamar("POST", "/api/demo/adelantar", ta, { conexion_id: "nada" })).status, 404);
+  } finally { await app.cerrar(); }
+  const fuera = await arrancar({ demo: false, motorTimeoutMs: 50 });
+  try {
+    const t = (await fuera.llamar("POST", "/api/alta", undefined, { apple_user: "x", nombre: "X" })).json.token;
+    assert.equal((await fuera.llamar("POST", "/api/demo/adelantar", t, {})).status, 404);
+  } finally { await fuera.app.cerrar(); }
+});
+
+test("(Task 12) Carla del kit acepta sola a los 3 s por defecto: temporizador del kit", async () => {
+  const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: undefined });
+  try {
+    const s = await sugerida();
+    await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: false });
+    await esperar(1000);
+    assert.equal((await llamar("GET", "/api/presentaciones", tb)).json[0].estado, "propuesta");
+    await esperar(2300);
+    assert.equal((await llamar("GET", "/api/presentaciones", tb)).json[0].estado, "aceptada");
+  } finally { await app.cerrar(); }
+});

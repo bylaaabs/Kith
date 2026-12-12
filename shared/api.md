@@ -63,7 +63,7 @@ type Presentacion = {
   papel: "presentas" | "recibes" | "te_presentan",   // el papel es el de TU pantalla (tabla de abajo)
   estado: "sugerida" | "propuesta" | "aceptada" | "rechazada",
   porque: string, con_cafe: boolean, quedada_id?: string,
-  pedida?: boolean         // v1.4: solo en "recibes" (Bruno): ya se lo ha pedido a Ana
+  pedida?: boolean         // v1.4: Bruno ya se lo ha pedido a Ana; solo aparece si es true, en la tarjeta de Ana (presentas) y en la de Bruno (recibes)
   otra?: PersonaRevelada   // ver la tabla de abajo
 }
 // Quién es quién (decisión de Antonio, v1.4; vale sobre el plan de #55 y sobre la v1.3 de este fichero):
@@ -136,5 +136,6 @@ Notas:
 - Si tú aceptas y el otro pasa, sigues viendo `aceptada` (no se revela el rechazo) hasta que caduca.
 - `PerfilTexto` = los campos de `Persona` en `server/agents/personas.ts` (puesto, empresa, ciudad y respuestas p09…p26).
 - **Comunidades (v1.3).** Cada usuario tiene `comunidades` (ids internos `nova`, `claude-community-madrid`; los 200 del kit en `nova`, los 40 del evento E001 también en `claude-community-madrid`). Las propuestas, la sala del evento y el agitar solo juntan a personas que comparten alguna; el servidor lo comprueba siempre antes de guardar una propuesta, tenga el motor real o el stub. `Quedada.a_ciegas` (v1.4): `true` salvo en las quedadas directas de una presentación.
-- **Demo de presentaciones (v1.4).** Dos iPhone (Ana y Bruno); Carla es una persona del kit que acepta sola a los 3 s. En Yo hay un botón oculto "Ver como Carla" para enseñar su tarjeta. Basta un sentido: Ana presenta a Carla a Bruno.
+- **Presentaciones en el servidor (v1.4).** Bruno nunca ve un rechazo: si Carla dice que no, su tarjeta sigue en `propuesta`; Ana sí ve `rechazada`. Carla (y cualquiera que no esté en la presentación) recibe 404 en las acciones mientras Ana no haya presentado; un participante con otro papel recibe 403. `quedada_id` solo lo ven Bruno y Carla. Las propuestas del café directo llevan `evento = "presentacion"` en la base y no cuentan en las 3 semanales; el tap de un café directo contra una persona del kit conecta solo. En esa quedada `otro.rol` va vacío (el puesto no se ve antes del café).
+- **Demo de presentaciones (v1.4).** Dos iPhone (Ana y Bruno); Carla es una persona del kit que acepta sola a los 3 s. Con `DEMO=1` `GET /api/red` de R007 trae sus 7 encuentros sembrados (335 en todo el kit) de `server/data/demo/red-sembrada.json` (todos ya pasados, no generan presentaciones) y el café de hace 2 h con la pareja, que es el que `POST /api/demo/adelantar` deja a 26 h. `CARLA_ACEPTA_MS` cambia los 3 s. En Yo hay un botón oculto "Ver como Carla" para enseñar su tarjeta. Basta un sentido: Ana presenta a Carla a Bruno.
 - `/api/salud` añade `motor: "real" | "stub"` y `motivo`.

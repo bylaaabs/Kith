@@ -7,6 +7,7 @@ import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
+import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
@@ -19,6 +20,7 @@ export type Opciones = {
   kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit (por defecto solo en demo)
   esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
   motorTimeoutMs?: number;
+  aceptaCarlaMs?: number;    // cuánto tarda Carla (persona del kit) en aceptar una presentación (3 s)
   ahora?: () => number;
 };
 
@@ -30,7 +32,7 @@ class ErrorHttp extends Error {
 }
 const falla = (codigo: number, mensaje: string): never => { throw new ErrorHttp(codigo, mensaje); };
 
-export const VERSION = "1.2";
+export const VERSION = "1.4";
 const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 
@@ -55,12 +57,15 @@ export async function crearApp(o: Opciones = {}) {
     ventanaAgitar: o.ventanaAgitarMs ?? 3000,
     esperaAgitar: o.esperaAgitarMs ?? 6000,
     esperaPropuesta: o.esperaPropuestaMs ?? 6000,
+    aceptaCarla: o.aceptaCarlaMs ?? Number(process.env.CARLA_ACEPTA_MS ?? 3000),
+    atajosDemo: (o.demo ?? process.env.DEMO === "1") || process.env.ATAJOS_DEMO === "1",
     kitAgita: false,
   };
   // Con dos iPhone reales, agitar solo empareja a quien agita: el kit entra solo en demo o con KIT_AGITA=1.
   cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
   const q = (sql: string) => db.prepare(sql);
+  if (cfg.demo) sembrarRedDemo(db, ahora);
 
   // ---------- Personas para el motor (kit + usuarios reales) ----------
   function personaDeUsuario(u: Fila): Persona {
@@ -162,6 +167,9 @@ export async function crearApp(o: Opciones = {}) {
   const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : filasLocales().find((l) => l.id === id));
   const sugeridos = (yo: string, otro: string) => ordenarLocales(ubicacionDe(yo), ubicacionDe(otro), filasLocales());
 
+  // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
+  const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
+
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
     const yoLlego = !!(soyA ? x.llegado_a : x.llegado_b), otroLlego = !!(soyA ? x.llegado_b : x.llegado_a);
@@ -169,7 +177,7 @@ export async function crearApp(o: Opciones = {}) {
     const l = localPorId(x.local);
     const prop = q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined;
     return {
-      id: x.id, propuesta_id: x.propuesta_id, otro: ficha(otro, yo),
+      id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? { ...ficha(otro, yo), rol: "" } : ficha(otro, yo), // el puesto no se ve antes del café
       locales: sugeridos(yo, otro),
       ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
@@ -177,6 +185,7 @@ export async function crearApp(o: Opciones = {}) {
       ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
+      a_ciegas: !esDirecta(x),
       pregunta: prop?.pregunta ?? "",
     };
   }
@@ -327,7 +336,7 @@ export async function crearApp(o: Opciones = {}) {
     if (previa) return previa;
     let donde = "En persona", origen = "encuentro", pregunta: string | null = null;
     if (x) {
-      origen = "quedada";
+      origen = esDirecta(x) ? "presentacion" : "quedada";
       donde = localPorId(x.local)?.nombre ?? "Quedada";
       pregunta = (q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.pregunta ?? null;
     } else {
@@ -355,7 +364,9 @@ export async function crearApp(o: Opciones = {}) {
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
     const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
-    if (esAuto(otro) || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
+    // En un café directo de una presentación la otra persona es del kit y toca sola, aunque alguien la vea desde un móvil.
+    const kitEnDirecta = con.startsWith("Q") && !!usuario(otro)?.kit && esDirecta(quedadaDe(con, yo));
+    if (esAuto(otro) || kitEnDirecta || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
     q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
     return { estado: "esperando" };
   }
@@ -405,6 +416,11 @@ export async function crearApp(o: Opciones = {}) {
     }
     return {};
   }
+
+  const presentaciones = montarPresentaciones({
+    db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada,
+    personas: fuente.personas, insertarPropuesta, crearQuedada, aceptarKith, programar,
+  });
 
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
@@ -600,6 +616,8 @@ export async function crearApp(o: Opciones = {}) {
     }],
 
     ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""))],
+
+    ...presentaciones.rutas,
 
     ["GET", /^\/api\/locales$/, ({ yo, query }) => {
       const qid = query.get("quedada");
