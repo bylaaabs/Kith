@@ -21,12 +21,12 @@ struct EventView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 EventBanner(evento: evento).allowsHitTesting(false)
-                Text("Agita para descubrir").font(.kith(.largeTitle, .bold))
+                Text("Agita para descubrir").font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                 if checkedIn {
                     shakeCard
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Di que estás aquí y te enseñamos a quién te conviene conocer en la sala, a ciegas.")
+                        Text("Di que estás aquí y te enseñamos a quién te conviene conocer, a ciegas.")
                             .font(.kith(.callout)).foregroundStyle(Theme.textSecondary)
                         Button("Estoy aquí", systemImage: "mappin.circle") { Task { await checkin() } }
                             .buttonStyle(.kithPrimary)
@@ -34,7 +34,7 @@ struct EventView: View {
                 }
                 if let match, let ficha = match.otro {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Habéis agitado a la vez").sectionLabel()
+                        Text("Habéis agitado a la vez").font(.kithDisplay(20, .bold, relativeTo: .title3))
                         BlindRow(ficha: ficha, detail: match.propuesta?.porqueParaTi)
                         if let p = match.propuesta {
                             Text("«\(p.pregunta)»").font(.kith(.callout))
@@ -52,7 +52,7 @@ struct EventView: View {
                         .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
                 }
                 if !sala.isEmpty {
-                    Text("Te conviene en esta sala").font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary)
+                    Text("Te conviene aquí").font(.kithTexto(14, .medium)).foregroundStyle(Theme.textSecondary)
                     ForEach(sala.prefix(3)) { p in
                         BlindRow(ficha: p.otro, detail: p.porqueParaTi)
                             .kithCard()
@@ -94,9 +94,11 @@ struct EventView: View {
                     .font(.kith(.callout))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
+#if DEBUG
                 if !shake.isAvailable {
                     Text("Sin acelerómetro: toca aquí para simular").font(.kith(.caption)).foregroundStyle(Theme.textSecondary)
                 }
+#endif
             }
             .frame(maxWidth: .infinity, minHeight: 200)
             .kithCard()

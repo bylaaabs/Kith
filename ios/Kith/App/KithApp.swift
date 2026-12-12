@@ -14,6 +14,14 @@ struct KithApp: App {
     }
 }
 
+#if DEBUG
+/// Solo en DEBUG, para capturas: `-kithTab quedadas|red|yo` y `-kithAbrir porque|aceptar|quedada|cambiar|buscar|juntos`.
+enum DebugNav {
+    static var abrir: String? { UserDefaults.standard.string(forKey: "kithAbrir") }
+    static var tab: String? { UserDefaults.standard.string(forKey: "kithTab") }
+}
+#endif
+
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
@@ -97,18 +105,20 @@ struct SinServidorView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            ContentUnavailableView(
-                "No hay conexión con el servidor", systemImage: "wifi.exclamationmark",
-                description: Text("Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."))
+            DosTazas(size: 72)
+            VStack(spacing: 8) {
+                Text("No hemos podido cargar tu café").font(.kithDisplay(24, .heavy, relativeTo: .title2))
+                Text("Comprueba la conexión y prueba otra vez.")
+                    .font(.kithTexto(16)).foregroundStyle(Theme.textSecondary)
+            }
+            .multilineTextAlignment(.center)
             Button {
                 Task { probando = true; await app.reprobarServidor(recargar: true, forzar: true); probando = false }
             } label: {
-                if probando { ProgressView().tint(Theme.onAccent) } else { Text("Reintentar") }
+                if probando { ProgressView().tint(Theme.onAccent) } else { Text("Probar otra vez") }
             }
             .buttonStyle(.kithPrimary)
             .disabled(probando)
-            Button("Yo › Servidor") { app.selectedTab = .yo }
-                .buttonStyle(.kithSecondary)
         }
         .padding(.horizontal, Theme.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -123,18 +133,28 @@ struct MainTabView: View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
             ConServidor { ProposalsView() }
-                .tabItem { Label("Propuestas", systemImage: "sparkles") }
+                .tabItem { Label("Hoy", systemImage: "envelope") }
                 .tag(AppModel.Tab.propuestas)
             ConServidor { MeetupsView() }
                 .tabItem { Label("Quedadas", systemImage: "calendar") }
                 .tag(AppModel.Tab.quedadas)
             ConServidor { NetworkView() }
-                .tabItem { Label("Mi red", systemImage: "person.2") }
+                .tabItem { Label("Kith", systemImage: "person.2") }
                 .tag(AppModel.Tab.red)
             MeView()
                 .tabItem { Label("Yo", systemImage: "person.crop.circle") }
                 .tag(AppModel.Tab.yo)
         }
+        #if DEBUG
+        .onAppear {
+            switch DebugNav.tab {
+            case "quedadas": app.selectedTab = .quedadas
+            case "red": app.selectedTab = .red
+            case "yo": app.selectedTab = .yo
+            default: break
+            }
+        }
+        #endif
     }
 }
 

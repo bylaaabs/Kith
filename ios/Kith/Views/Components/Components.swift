@@ -1,15 +1,13 @@
 import SwiftUI
 
-/// Icono de "a ciegas": antes del tap no hay foto.
+/// "A ciegas": antes del tap no hay foto, solo Poso.
 struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: "eye.slash")
-            .font(.system(size: size * 0.38, weight: .medium))
-            .foregroundStyle(Theme.textSecondary)
+        Theme.surface2.overlay { PosoView(size: size * 0.8) }
             .frame(width: size, height: size)
-            .background(Theme.surface2, in: .circle)
+            .clipShape(.circle)
             .accessibilityLabel("Perfil a ciegas")
     }
 }
@@ -44,9 +42,9 @@ struct PersonAvatar: View {
     private var initialsView: some View {
         Text(initials)
             .font(.kithDisplay(size * 0.38, .bold))
-            .foregroundStyle(Theme.onAccent)
+            .foregroundStyle(Theme.noche)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.accent)
+            .background(Theme.cielo)
     }
 }
 
@@ -80,29 +78,6 @@ struct Pill: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(Theme.azul.opacity(0.2), in: .capsule)
-    }
-}
-
-struct SponsoredTag: View {
-    var body: some View {
-        Text("Patrocinado")
-            .font(.kith(.caption2, .semibold))
-            .foregroundStyle(Theme.textSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .overlay(Capsule().strokeBorder(Theme.line))
-            .accessibilityLabel("Local patrocinado")
-    }
-}
-
-struct EmptyStateView: View {
-    let title: String
-    let systemImage: String
-    let message: String
-
-    var body: some View {
-        ContentUnavailableView(title, systemImage: systemImage, description: Text(message))
-            .foregroundStyle(Theme.textPrimary)
     }
 }
 

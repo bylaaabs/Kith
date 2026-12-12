@@ -68,7 +68,7 @@ final class AltaUITests: XCTestCase {
             captura(app, "onb-07-sobre-\(i)")
         }
         // Propuestas
-        XCTAssertTrue(app.tabBars.buttons["Propuestas"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.tabBars.buttons["Hoy"].waitForExistence(timeout: 40))
         sleep(2)
         captura(app, "onb-08-propuestas")
     }

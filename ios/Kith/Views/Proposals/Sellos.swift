@@ -6,17 +6,22 @@ struct CitaVerificadaView: View {
     let texto: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("«\(texto)»")
-                .font(.kith(.callout))
-                .fixedSize(horizontal: false, vertical: true)
-            Label("Frase literal de su perfil", systemImage: "checkmark.seal.fill")
-                .font(.kith(.caption, .semibold))
-                .foregroundStyle(Theme.cielo)
+        HStack(alignment: .top, spacing: 12) {
+            Rectangle().fill(Theme.azul).frame(width: 4)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("«\(texto)»")
+                    .font(.kithTexto(16, .medium))
+                    .foregroundStyle(Theme.noche)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Frase literal de su perfil")
+                    .font(.kithTexto(14, .semibold))
+                    .foregroundStyle(Theme.azul700)
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface2, in: .rect(cornerRadius: Theme.cornerRadius))
+        .background(Color.white, in: .rect(cornerRadius: Theme.cornerRadius))
+        .clipShape(.rect(cornerRadius: Theme.cornerRadius))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Frase literal de su perfil, comprobada: \(texto)")
     }
@@ -25,13 +30,12 @@ struct CitaVerificadaView: View {
 /// Etiqueta discreta: la otra persona viene de la red de Nova Recruiter.
 struct SelloEncontradoConNova: View {
     var body: some View {
-        Label("Encontrado con Nova", systemImage: "sparkle.magnifyingglass")
-            .font(.kith(.caption, .semibold))
-            .foregroundStyle(Theme.cielo)
+        Text("Encontrado con Nova")
+            .font(.kithTexto(13, .semibold))
+            .foregroundStyle(Theme.azul700)
             .padding(.horizontal, 10)
             .frame(minHeight: 24)
-            .background(Theme.surface2, in: .capsule)
-            .overlay(Capsule().strokeBorder(Theme.line))
+            .background(Theme.hielo, in: .capsule)
             .lineLimit(1)
     }
 }
