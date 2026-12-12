@@ -303,3 +303,16 @@ extension View {
             .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 }
+
+// MARK: - Movimiento (Quedadas)
+
+/// Curvas de la marca: B para lo que aterriza, A (pico) solo para el momento cumbre.
+enum Movimiento {
+    /// Tier B: aterriza una tarjeta.
+    static let llegada = Animation.spring(duration: 0.35, bounce: 0.2)
+    /// Tier A: sello de confirmada.
+    static let pico = Animation.spring(duration: 0.45, bounce: 0.3)
+    /// Con «Reducir movimiento».
+    static let fundido = Animation.easeInOut(duration: 0.2)
+    static let cambio = Animation.snappy(duration: 0.3)
+}

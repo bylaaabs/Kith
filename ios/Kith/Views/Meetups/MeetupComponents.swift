@@ -39,10 +39,13 @@ enum PasoQuedada: Int, CaseIterable {
     }
 }
 
-/// Línea de pasos: hechos en color, el actual resaltado, los siguientes apagados.
+/// Línea de pasos sobre el azul: hechos y actual en blanco, los siguientes apagados; el actual late.
 struct PasosQuedada: View {
     let actual: PasoQuedada
     var compacta = false
+    /// Todas las pantallas de Quedadas van sobre azul o cristal.
+    var sobreAzul = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -56,8 +59,8 @@ struct PasosQuedada: View {
                     .frame(height: compacta ? 14 : 30)
                     if !compacta {
                         Text(paso.titulo)
-                            .font(.kith(.caption2, paso == actual ? .bold : .medium))
-                            .foregroundStyle(paso == actual ? Theme.textPrimary : Theme.textSecondary)
+                            .font(.kith(.caption2, paso == actual ? .bold : .semibold))
+                            .foregroundStyle(paso == actual ? Theme.textPrimary : Theme.textPrimary.opacity(0.88))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .padding(.horizontal, 2)
@@ -75,22 +78,33 @@ struct PasosQuedada: View {
         let esActual = paso == actual
         let lado: CGFloat = compacta ? (esActual ? 12 : 8) : (esActual ? 28 : 20)
         return ZStack {
-            Circle().fill(hecho || esActual ? Theme.accent : Theme.surface2)
+            Circle().fill(hecho || esActual ? Theme.textPrimary : Theme.textPrimary.opacity(0.35))
             if !compacta {
                 Image(systemName: hecho ? "checkmark" : paso.icono)
-                    .font(.system(size: esActual ? 12 : 9, weight: .bold))
-                    .foregroundStyle(hecho || esActual ? Theme.onAccent : Theme.textSecondary)
+                    .font(.kith(esActual ? .caption : .caption2, .bold))
+                    .imageScale(esActual ? .medium : .small)
+                    .foregroundStyle(hecho || esActual ? Theme.accent : Theme.textPrimary.opacity(0.88))
             }
         }
         .frame(width: lado, height: lado)
         .background {
-            if esActual { Circle().fill(Theme.accent.opacity(0.25)).padding(compacta ? -3 : -5) }
+            if esActual { halo }
+        }
+    }
+
+    @ViewBuilder
+    private var halo: some View {
+        let circulo = Circle().fill(Color.white.opacity(0.3)).padding(compacta ? -3 : -5)
+        if reduceMotion {
+            circulo
+        } else {
+            circulo.phaseAnimator([1.0, 1.15]) { $0.scaleEffect($1) } animation: { _ in .easeInOut(duration: 1.2) }
         }
     }
 
     private func linea(activa: Bool, visible: Bool) -> some View {
         Rectangle()
-            .fill(visible ? (activa ? Theme.accent : Theme.line) : .clear)
+            .fill(visible ? (activa ? Theme.textPrimary : Theme.textPrimary.opacity(0.35)) : .clear)
             .frame(height: 2)
             .frame(maxWidth: .infinity)
     }
@@ -119,9 +133,13 @@ struct MapaLocal: View {
 }
 
 /// Un solo mapa claro con todos los sitios como pines; el elegido va en noche.
+/// Con `onElegir`, tocar un pin elige ese sitio (sin mover ni hacer zoom).
 struct MapaLocales: View {
     let locales: [Local]
     let elegido: String?
+    var onElegir: ((String) -> Void)?
+
+    @State private var seleccion: String?
 
     private var region: MKCoordinateRegion {
         let lats = locales.map(\.lat), lons = locales.map(\.lon)
@@ -134,17 +152,32 @@ struct MapaLocales: View {
     }
 
     var body: some View {
-        Map(initialPosition: .region(region), interactionModes: []) {
-            ForEach(locales) { local in
-                Marker(local.nombre, systemImage: "cup.and.saucer.fill", coordinate: CLLocationCoordinate2D(latitude: local.lat, longitude: local.lon))
-                    .tint(local.id == elegido ? Theme.noche : Theme.azul700)
+        Group {
+            if let onElegir {
+                Map(initialPosition: .region(region), interactionModes: [], selection: $seleccion) { pines }
+                    .onChange(of: seleccion) { _, nuevo in
+                        guard let nuevo else { return }
+                        onElegir(nuevo)
+                        seleccion = nil
+                    }
+            } else {
+                Map(initialPosition: .region(region), interactionModes: []) { pines }
+                    .allowsHitTesting(false)
             }
         }
         .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
         .mapControlVisibility(.hidden)
         .environment(\.colorScheme, .light)
-        .allowsHitTesting(false)
         .accessibilityLabel("Mapa con \(locales.count) sitios")
+    }
+
+    @MapContentBuilder
+    private var pines: some MapContent {
+        ForEach(locales) { local in
+            Marker(local.nombre, systemImage: "cup.and.saucer.fill", coordinate: CLLocationCoordinate2D(latitude: local.lat, longitude: local.lon))
+                .tint(local.id == elegido ? Theme.noche : Theme.azul700)
+                .tag(local.id)
+        }
     }
 }
 
@@ -256,54 +289,48 @@ struct QuedadaHero: View {
     let onAbrir: () -> Void
     var onLlegado: (() -> Void)?
     var ocupado = false
+    /// Mostrar «He llegado» aunque no sea hoy (modo demo). `nil`: hoy o si ya he llegado.
+    var permitirLlegar: Bool? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var calendario = false
     @State private var enCalendario = false
     /// Sube cada vez que se guarda el evento: vibra solo al guardar, no al abrir una quedada que ya estaba.
     @State private var guardados = 0
 
+    private var puedeLlegar: Bool {
+        permitirLlegar ?? (Formato.esHoy(quedada.hora) || quedada.yoLlegado)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             TicketView {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Cita para dos")
-                            .font(.kithDisplay(20, .bold, relativeTo: .title3))
-                            .foregroundStyle(Theme.noche)
-                        Spacer(minLength: 8)
-                        if let falta = Formato.cuentaAtras(quedada.hora), quedada.estado != .conectados {
-                            Text(falta).font(.kithDato(13, .medium, relativeTo: .footnote)).foregroundStyle(Theme.azul700)
-                        }
-                    }
-                    cuando.padding(.top, 10).padding(.bottom, 12)
-                    if let local = quedada.local {
-                        FilaTicket(etiqueta: "Dónde") {
-                            VStack(alignment: .trailing, spacing: 1) {
-                                Text(local.nombre).font(.kithTexto(16, .semibold)).foregroundStyle(Theme.noche).lineLimit(1).minimumScaleFactor(0.8)
-                                Text(local.barrio).font(.kithTexto(13)).foregroundStyle(Theme.pizarra).lineLimit(1)
-                            }
-                        }
-                    }
-                    FilaTicket(etiqueta: "Con") { BarraTapada(fraccion: 1).frame(width: 112) }
+                if mostrarPregunta {
+                    cabecera
+                } else {
+                    Button(action: onAbrir) { cabecera.contentShape(.rect) }
+                        .buttonStyle(.softPlain)
+                        .accessibilityHint("Abre la quedada")
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 22)
-                .padding(.bottom, 16)
             } abajo: {
                 acciones
                     .padding(.horizontal, 22)
                     .padding(.top, 22)
                     .padding(.bottom, 22)
             }
+            .shadow(color: Theme.noche.opacity(0.22), radius: 28, x: 0, y: 14)
             if mostrarPregunta {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Para romper el hielo").font(.kithTexto(14, .medium)).foregroundStyle(Theme.bruma)
+                    Text("Para romper el hielo").font(.kithTexto(15, .bold)).foregroundStyle(Theme.textPrimary)
                     Text("«\(quedada.pregunta)»")
                         .font(.kithDisplay(17, .bold, relativeTo: .headline))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                .accessibilityElement(children: .combine)
             }
         }
         .onAppear { enCalendario = AccionesQuedada.enCalendario(quedada) }
@@ -321,6 +348,37 @@ struct QuedadaHero: View {
         }
     }
 
+    private var cabecera: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Cita para dos")
+                    .font(.kithDisplay(20, .bold, relativeTo: .title3))
+                    .foregroundStyle(Theme.noche)
+                Spacer(minLength: 8)
+                if let falta = Formato.cuentaAtras(quedada.hora), quedada.estado != .conectados {
+                    Text(falta)
+                        .font(.kithDato(14, .semibold, relativeTo: .footnote))
+                        .foregroundStyle(Theme.azul700)
+                        .contentTransition(.numericText())
+                }
+            }
+            cuando.padding(.top, 10).padding(.bottom, 12)
+            if let local = quedada.local {
+                FilaTicket(etiqueta: "Dónde") {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(local.nombre).font(.kithTexto(16, .semibold)).foregroundStyle(Theme.noche).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(local.barrio).font(.kithTexto(13, .medium)).foregroundStyle(Theme.pizarra).lineLimit(1)
+                    }
+                }
+            }
+            FilaTicket(etiqueta: "Con") { BarraTapada(fraccion: 1).frame(width: 112) }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 22)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder
     private var cuando: some View {
         if let texto = Formato.cuando(quedada.hora) {
@@ -329,6 +387,7 @@ struct QuedadaHero: View {
                 .foregroundStyle(Theme.noche)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
         } else {
             Text("Elegid sitio y hora")
                 .font(.kithDisplay(20, .bold, relativeTo: .title3))
@@ -341,25 +400,28 @@ struct QuedadaHero: View {
         switch quedada.estado {
         case .eligiendo:
             Button("Elegir sitio y hora", action: onAbrir)
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
         case .propuesta where quedada.propuestaPorMi == true || quedada.yoAcepto == true:
-            Text("Esperando a que confirme")
-                .font(.kith(.headline))
-                .foregroundStyle(Theme.pizarra)
-                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                .background(Theme.hielo, in: .capsule)
+            HStack(spacing: 8) {
+                Image(systemName: "hourglass").symbolEffect(.pulse, isActive: !reduceMotion)
+                Text("Esperando a que diga que sí")
+            }
+            .font(.kithTexto(16, .semibold))
+            .foregroundStyle(Theme.pizarra)
+            .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+            .accessibilityElement(children: .combine)
         case .propuesta where quedada.propuestaPorKith:
             Button("Ver la propuesta", action: onAbrir)
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
         case .propuesta:
-            Button("Te proponen sitio y hora: revisar", action: onAbrir)
-                .buttonStyle(.kithPrimarySobreClaro)
-        case .confirmada where Formato.esHoy(quedada.hora) || quedada.yoLlegado:
+            Button("Revisar su propuesta", action: onAbrir)
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+        case .confirmada where puedeLlegar:
             VStack(spacing: 10) {
                 Button(action: onLlegado ?? onAbrir) {
                     if ocupado { ProgressView().tint(.white) } else { Label("He llegado", systemImage: "mappin.and.ellipse") }
                 }
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
                 .disabled(ocupado)
                 // Hoy también, mientras no haya pasado la hora (decisión de Ángel: que el jurado lo vea).
                 if !quedada.yoLlegado && Formato.aunNoHaPasado(quedada.hora) { botonCalendario(principal: false) }
@@ -372,7 +434,7 @@ struct QuedadaHero: View {
             }
         case .llegado:
             Button("Buscar", systemImage: "location.north.line", action: onLlegado ?? onAbrir)
-                .buttonStyle(.kithPrimarySobreClaro)
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
         case .conectados, .cancelada:
             EmptyView()
         }
@@ -425,33 +487,34 @@ struct QuedadaFila: View {
                 }
             }
             .frame(width: 64, height: 64)
-            .clipShape(.rect(cornerRadius: 14))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(quedada.otro.rol).font(.kith(.headline)).lineLimit(1).minimumScaleFactor(0.8)
-                Text(detalle).font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text(quedada.otro.rol).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(detalle).font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
                 PasosQuedada(actual: PasoQuedada(quedada), compacta: true)
                     .frame(maxWidth: 140)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.kith(.footnote, .semibold)).foregroundStyle(Theme.textSecondary)
+            Image(systemName: "chevron.right").font(.kith(.footnote, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.85))
         }
-        .padding(12)
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+        .padding(14)
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+        .accessibilityHint("Abre la quedada")
     }
 
     private var detalle: String {
         switch quedada.estado {
         case .eligiendo: "Elegid sitio y hora"
         case .propuesta where quedada.propuestaPorKith:
-            quedada.yoAcepto == true ? "Has aceptado · falta la otra persona"
+            quedada.yoAcepto == true ? "Aceptado · falta que diga que sí"
                 : "Kith os propone " + ([Formato.diaYHora(quedada.hora), quedada.local.map { "en \($0.nombre)" }].compactMap { $0 }.joined(separator: " "))
-        case .propuesta: quedada.propuestaPorMi == true ? "Esperando a que confirme" : "Te ha propuesto sitio y hora"
+        case .propuesta: quedada.propuestaPorMi == true ? "Esperando a que diga que sí" : "Te propone sitio y hora"
         case .confirmada, .llegado:
             [quedada.local?.nombre, Formato.cuando(quedada.hora)].compactMap { $0 }.joined(separator: " · ")
         case .conectados: "Ya sois kith"
-        case .cancelada: "Cancelada"
+        case .cancelada: "Esta vez no ha podido ser"
         }
     }
 }
@@ -464,17 +527,65 @@ struct QuedadaAnterior: View {
         HStack(spacing: 12) {
             PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl, size: 48)
             VStack(alignment: .leading, spacing: 2) {
-                Text(conexion.otra.nombre).font(.kith(.headline)).lineLimit(1)
+                Text(conexion.otra.nombre).font(.kith(.headline)).foregroundStyle(Theme.textPrimary).lineLimit(1)
                 Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    .font(.kith(.subheadline, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
                 Label("\(conexion.donde) · \(Formato.dia(conexion.cuando))", systemImage: "cup.and.saucer")
-                    .font(.kith(.footnote)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    .font(.kith(.footnote, .semibold)).foregroundStyle(Theme.textPrimary.opacity(0.88)).lineLimit(1)
             }
             Spacer(minLength: 0)
-            Image(systemName: "person.2.fill").font(.kith(.footnote)).foregroundStyle(Theme.accent)
+            Image(systemName: "person.2.fill").font(.kith(.footnote)).foregroundStyle(Theme.textPrimary.opacity(0.85))
         }
-        .padding(12)
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+        .padding(14)
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Cargando y error
+
+/// Esqueleto de quedada: un ticket y dos filas de cristal que respiran. Con «Reducir movimiento», quieto.
+struct TicketFantasma: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var respira = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            TicketView { Color.clear.frame(height: 150) } abajo: { Color.clear.frame(height: 76) }
+                .opacity(0.35)
+            ForEach(0..<2, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                    .fill(.clear)
+                    .frame(height: 88)
+                    .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            }
+        }
+        .opacity(respira ? 0.55 : 0.35)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.2).repeatForever()) { respira = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cargando tus quedadas")
+    }
+}
+
+/// Bloque de cristal cuando no llegan los datos: nunca se queda girando.
+struct FalloQuedadas: View {
+    var texto = "No hemos podido traer tus quedadas"
+    let onReintentar: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(texto)
+                .font(.kithTexto(17, .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Reintentar", action: onReintentar)
+                .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 }

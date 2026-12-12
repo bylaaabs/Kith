@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// "Kith os propone: jueves 18:00 en <local>" como ticket, con Aceptar y Cambiar (contrato v1.2).
+/// "Kith os propone: jueves 18:00 en <local>" como ticket, con una acción clara y "cambiar" como enlace (contrato v1.2).
+/// Sirve también para la propuesta de la otra persona (`titulo: "Te propone"`).
 struct PropuestaKithCard: View {
     let quedada: Quedada
+    var titulo = "Kith os propone"
     var ocupado = false
     let onAceptar: () -> Void
     let onCambiar: () -> Void
@@ -15,7 +17,7 @@ struct PropuestaKithCard: View {
     var body: some View {
         TicketView {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Kith os propone").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
+                Text(titulo).font(.kithTexto(15, .semibold)).foregroundStyle(Theme.pizarra)
                 Text(cuando)
                     .font(.kithDato(22, .medium, relativeTo: .title2))
                     .foregroundStyle(Theme.noche)
@@ -29,7 +31,7 @@ struct PropuestaKithCard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text("\(local.barrio) · \(max(local.minutosA, local.minutosB)) min para los dos")
-                        .font(.kithTexto(14))
+                        .font(.kithTexto(14, .medium))
                         .foregroundStyle(Theme.pizarra)
                         .lineLimit(1)
                 }
@@ -40,32 +42,50 @@ struct PropuestaKithCard: View {
             .padding(.bottom, 20)
             .accessibilityElement(children: .combine)
         } abajo: {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 if quedada.yoAcepto == true {
-                    Text("Has aceptado. Falta que acepte la otra persona.")
-                        .font(.kithTexto(15, .medium)).foregroundStyle(Theme.pizarra)
-                    Button("Cambiar sitio u hora", action: onCambiar)
-                        .buttonStyle(.kithSecundarioClaro)
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .foregroundStyle(Theme.accent)
+                            .symbolEffect(.bounce, value: quedada.yoAcepto)
+                        Text("Aceptado · falta que diga que sí")
+                            .font(.kithTexto(16, .semibold))
+                            .foregroundStyle(Theme.noche)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    enlaceCambiar("Cambiar sitio u hora")
                 } else {
                     if quedada.otroAcepto == true {
-                        Text("La otra persona ya ha aceptado")
-                            .font(.kithTexto(14, .semibold)).foregroundStyle(Theme.azul700)
+                        Text("Ya ha dicho que sí. Solo faltas tú.")
+                            .font(.kithTexto(15, .bold))
+                            .foregroundStyle(Theme.azul700)
                     }
-                    HStack(spacing: 10) {
-                        Button(action: onCambiar) { Text("Cambiar") }
-                            .buttonStyle(.kithSecundarioClaro)
+                    VStack(spacing: 6) {
                         Button(action: onAceptar) {
-                            if ocupado { ProgressView().tint(.white) } else { Text("Aceptar") }
+                            if ocupado { ProgressView().tint(.white) } else { Text("Me va bien") }
                         }
-                        .buttonStyle(.kithPrimarySobreClaro)
+                        .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
+                        enlaceCambiar("Prefiero otro sitio u hora")
                     }
                     .disabled(ocupado)
                 }
             }
             .padding(.horizontal, 22)
             .padding(.top, 20)
-            .padding(.bottom, 22)
+            .padding(.bottom, 16)
         }
-        .sensoryFeedback(.success, trigger: quedada.yoAcepto == true)
+        .shadow(color: Theme.noche.opacity(0.22), radius: 28, y: 14)
+        .sensoryFeedback(Haptics.aterriza, trigger: quedada.yoAcepto) { _, nuevo in nuevo == true }
+        .entradaKith()
+    }
+
+    private func enlaceCambiar(_ texto: String) -> some View {
+        Button(texto, action: onCambiar)
+            .font(.kith(.subheadline, .semibold))
+            .foregroundStyle(Theme.azul700)
+            .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+            .contentShape(.rect)
+            .buttonStyle(.softPlain)
     }
 }
