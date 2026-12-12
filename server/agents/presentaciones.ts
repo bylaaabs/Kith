@@ -10,8 +10,9 @@ export type Sugerencia = {
   a_quien: string; // id de quien recibe la presentación (Bruno)
   presentado: string; // id del contacto presentado (Carla)
   puntos: number;
-  porque: string;
+  porque: string; // vista de quien presenta (Ana); el servidor rehace el porqué para cada papel con cita y busca
   cita: { campo: CampoCitable; texto: string }; // texto aparece literal en persona(presentado).campos[campo]
+  busca: string; // frase literal de lo que busca quien recibe (Bruno) que encaja con la cita; "" si ninguna
 };
 
 export type EntradaPresentaciones = {
@@ -90,9 +91,9 @@ function evaluar(quien: Persona, presenta: Persona, candidata: Persona, pesos: P
     }
   const otra = quien.nombre || "la otra persona";
   const porque = lo_que_busca
-    ? `Dice «${mejor.frase}» y ${otra} busca «${lo_que_busca}».`
-    : `Dice «${mejor.frase}» y encaja con lo que busca ${otra}.`;
-  return { presenta: presenta.id, a_quien: quien.id, presentado: candidata.id, puntos, porque, cita: { campo: mejor.campo, texto: mejor.frase } };
+    ? `Ofrece «${mejor.frase}» y ${otra} busca «${lo_que_busca}».`
+    : `Ofrece «${mejor.frase}» y encaja con lo que busca ${otra}.`;
+  return { presenta: presenta.id, a_quien: quien.id, presentado: candidata.id, puntos, porque, cita: { campo: mejor.campo, texto: mejor.frase }, busca: lo_que_busca };
 }
 
 export function sugerirPresentaciones({ a, b, personas, redDe, bloqueados = [], umbral = UMBRAL }: EntradaPresentaciones): Sugerencia[] {

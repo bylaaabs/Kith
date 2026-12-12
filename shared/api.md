@@ -20,6 +20,8 @@ type Ficha = {            // lo que se ve ANTES del tap: nada que identifique (v
   sector: string
   distancia_km?: number
   comunidad?: string      // v1.3: nombre visible de la primera comunidad en común ("Claude Community Madrid", "Nova")
+  nombre?: string         // v1.5: solo en `Quedada.otro` de un café directo de presentación (a_ciegas: false); ahí `rol` va vacío
+  foto_url?: string       // v1.5: ídem, si la tiene
 }
 type Cita = {
   campo: string, texto: string   // campo del perfil, texto literal. Sin persona_id; nunca de trayectoria ni rol_actual
@@ -69,7 +71,8 @@ type Presentacion = {
   id: string, conexion_id: string,
   papel: "presentas" | "recibes" | "te_presentan",   // el papel es el de TU pantalla (tabla de abajo)
   estado: "sugerida" | "propuesta" | "aceptada" | "rechazada",
-  porque: string, con_cafe: boolean, quedada_id?: string,
+  porque: string, con_cafe: boolean, quedada_id?: string,   // v1.5: el porqué va en segunda persona para cada papel
+  cita?: string            // v1.5: frase literal de Carla (lo que ofrece). Ana y Carla la ven siempre; Bruno, solo con estado `aceptada`
   pedida?: boolean         // v1.4: Bruno ya se lo ha pedido a Ana; solo aparece si es true, en la tarjeta de Ana (presentas) y en la de Bruno (recibes)
   otra?: PersonaRevelada   // ver la tabla de abajo
   presenta?: PersonaRevelada // v1.4: solo en la tarjeta de Carla (te_presentan): quién la presenta (Ana), sin puesto ni empresa
@@ -123,7 +126,8 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien presenta (Ana, papel `presentas`). Carla pasa a verla como `te_presentan` con estado `propuesta` |
 | `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla (papel `te_presentan`). Con `acepta: true` Bruno ve ya a Carla (`otra`); con `acepta: true` y `con_cafe` nace una quedada directa entre Bruno y Carla (`a_ciegas: false`, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
 | `POST /api/presentaciones/:id/pedir` | | `Presentacion` (v1.4). Solo Bruno (papel `recibes`), mientras el estado es `sugerida`. Avisa a Ana de que Bruno quiere esa presentación (su `Presentacion` pasa a `pedida: true`; no cambia el estado). Repetirlo no avisa dos veces. 403 si no es Bruno, 409 si ya no está `sugerida` |
-| `POST /api/demo/adelantar` | `{ conexion_id? }` | `{ ok }`. Retrasa 24 h la conexión (por defecto la última del usuario) para enseñar las presentaciones. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
+| `POST /api/presentaciones/:id/bloquear` | `{ denuncia?: boolean }` | `{ ok }` (v1.5). Cualquiera de los tres. Bloquea a la persona de la que trata la tarjeta (Ana y Bruno, a Carla; Carla, a Bruno) y guarda la denuncia (por defecto `true`). La presentación desaparece para los tres (404 en sus acciones) y no vuelve a salir ninguna entre ellos. Si Carla bloquea con estado `propuesta`, cuenta como un no |
+| `POST /api/demo/adelantar` | `{ conexion_id? }` | `{ ok }`. Retrasa 24 h esa conexión o, sin `conexion_id`, todas las del usuario de las últimas 24 h para enseñar las presentaciones. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
 | `POST /api/registro` | `{ nombre, email, comunidad? }` | `{ ok }`. 400 si falta el nombre, el correo no es válido o la comunidad no existe. Se guarda con `comunidad` (la indicada, o la de origen del alta de quien se registra: la primera de su lista, no la primera por orden) |
 | `GET /api/stats` | | `{ altas: { total, por_comunidad: { [id]: number } } }` (registros de nombre y correo) |
 | `GET /api/locales` | `?quedada=Q…` | `Local[]` (patrocinados primero, dentro de la distancia máxima) |
@@ -171,6 +175,6 @@ Notas:
 - Si tú aceptas y el otro pasa, sigues viendo `aceptada` (no se revela el rechazo) hasta que caduca.
 - `PerfilTexto` = los campos de `Persona` en `server/agents/personas.ts` (puesto, empresa, ciudad y respuestas p09…p26).
 - **Comunidades (v1.3).** Cada usuario tiene `comunidades` (ids internos `nova`, `claude-community-madrid`; los 200 del kit en `nova`, los 40 del evento E001 también en `claude-community-madrid`). Las propuestas, la sala del evento y el agitar solo juntan a personas que comparten alguna; el servidor lo comprueba siempre antes de guardar una propuesta, tenga el motor real o el stub. `Quedada.a_ciegas` (v1.4): `true` salvo en las quedadas directas de una presentación.
-- **Presentaciones en el servidor (v1.4).** Bruno nunca ve un rechazo: si Carla dice que no, su tarjeta sigue en `propuesta`; Ana sí ve `rechazada`. Carla (y cualquiera que no esté en la presentación) recibe 404 en las acciones mientras Ana no haya presentado; un participante con otro papel recibe 403. `quedada_id` solo lo ven Bruno y Carla. Las propuestas del café directo llevan `evento = "presentacion"` en la base y no cuentan en las 3 semanales; el tap de un café directo contra una persona del kit conecta solo. En esa quedada `otro.rol` va vacío (el puesto no se ve antes del café).
+- **Presentaciones en el servidor (v1.4).** Bruno nunca ve un rechazo: si Carla dice que no, su tarjeta sigue en `propuesta`; Ana sí ve `rechazada`. Carla (y cualquiera que no esté en la presentación) recibe 404 en las acciones mientras Ana no haya presentado; un participante con otro papel recibe 403. `quedada_id` solo lo ven Bruno y Carla. Las propuestas del café directo llevan `evento = "presentacion"` en la base y no cuentan en las 3 semanales; el tap de un café directo contra una persona del kit conecta solo. En esa quedada `otro.rol` va vacío (el puesto no se ve antes del café) y `otro` trae `nombre` y `foto_url` (v1.5).
 - **Demo de presentaciones (v1.4).** Dos iPhone (Ana y Bruno); Carla es una persona del kit que acepta sola a los 3 s. Con `DEMO=1` `GET /api/red` de R031 (Ana en la demo; Bruno es R038 y Carla, R037) trae sus encuentros sembrados (335 en todo el kit) de `server/data/demo/red-sembrada.json` (todos ya pasados, no generan presentaciones) y el café de hace 2 h con la pareja, que es el que `POST /api/demo/adelantar` deja a 26 h. `CARLA_ACEPTA_MS` cambia los 3 s. En Yo hay un botón oculto "Ver como Carla" para enseñar su tarjeta. Basta un sentido: Ana presenta a Carla a Bruno.
 - `/api/salud` añade `motor: "real" | "stub"` y `motivo`.

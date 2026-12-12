@@ -226,6 +226,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/presentaciones\\/([^/]+)\\/presentar$": "/api/presentaciones/P-no-existe/presentar",
       "^\\/api\\/presentaciones\\/([^/]+)\\/responder$": "/api/presentaciones/P-no-existe/responder",
       "^\\/api\\/presentaciones\\/([^/]+)\\/pedir$": "/api/presentaciones/P-no-existe/pedir",
+      "^\\/api\\/presentaciones\\/([^/]+)\\/bloquear$": "/api/presentaciones/P-no-existe/bloquear",
       "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar",
     };
     const rutas = app.rutas as { metodo: string; patron: string }[];

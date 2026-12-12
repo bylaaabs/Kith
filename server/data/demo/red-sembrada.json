@@ -2696,11 +2696,12 @@
       "a_quien": "R038",
       "presentado": "R037",
       "puntos": 17.6,
-      "porque": "Dice «Pasar de banca de inversión a un fondo de private equity» y Rubén H. busca «Entrar en un fondo sin el típico currículum de banca de inversión».",
+      "porque": "Ofrece «Pasar de banca de inversión a un fondo de private equity» y Rubén H. busca «Entrar en un fondo sin el típico currículum de banca de inversión».",
       "cita": {
         "campo": "p22_tema_mentoria",
         "texto": "Pasar de banca de inversión a un fondo de private equity"
-      }
+      },
+      "busca": "Entrar en un fondo sin el típico currículum de banca de inversión"
     }
   ]
 }
