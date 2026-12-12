@@ -1,0 +1,134 @@
+import Foundation
+
+/// Un encuentro en persona: Multipeer para descubrir al otro y pasar datos, NearbyInteraction para
+/// distancia y dirección, y la detección del tap. Si no hay UWB o estamos en demo, simula la distancia.
+@Observable
+final class Encounter {
+    let finder = NearbyFinder()
+    let link = PeerLink()
+
+    private(set) var simulated = false
+    private(set) var simulatedDistance: Float?
+    private(set) var simulatedAngle: Double?
+    private(set) var tapped = false
+
+    /// Se llama una vez cuando se detecta el tap (aquí o en el otro iPhone). Recibe el id del otro (nil si aún no llegó por Multipeer).
+    @ObservationIgnored var onTap: ((String?) -> Void)?
+    /// Token propio de NearbyInteraction nuevo: la vista lo sube al servidor (`/llegado`).
+    @ObservationIgnored var onMyToken: ((String) -> Void)?
+
+    @ObservationIgnored private var detector = TapDetector()
+    @ObservationIgnored private var simulation: Task<Void, Never>?
+    @ObservationIgnored private var hello: PeerHello?
+
+    var peer: PeerHello? { link.connectedPeer }
+
+    /// La distancia simulada solo se usa si no hay ni par conectado ni distancia real (dos iPhone reales no la mezclan).
+    private var useSimulation: Bool { simulated && finder.distance == nil && !link.isConnected }
+    var distance: Float? { useSimulation ? simulatedDistance : finder.distance }
+    var angle: Double? { useSimulation ? simulatedAngle : finder.angle }
+
+    /// Sin UWB (simulador o iPhone sin chip U1/U2): solo distancia aproximada por Multipeer.
+    var noUWB: Bool { !finder.supportsUWB }
+
+    /// UWB real midiendo.
+    var hasPreciseRanging: Bool { finder.running && finder.distance != nil }
+
+    /// - Parameter grupo: id de la quedada; con él Multipeer solo conecta con el iPhone de esa quedada.
+    func start(myId: String, nombre: String, grupo: String?, peerTokenFromServer: String?, simulate: Bool) {
+        simulation?.cancel()
+        link.stop()
+        tapped = false
+        detector = TapDetector()
+        finder.onUpdate = { [weak self] d in self?.reading(d) }
+        finder.onLost = { [weak self] in self?.lost() }
+        finder.onMyTokenChanged = { [weak self] token in self?.myTokenChanged(token) }
+        finder.prepare()
+        let hello = PeerHello(id: myId, nombre: nombre, niToken: finder.myTokenBase64)
+        self.hello = hello
+        link.onHello = { [weak self] peer in
+            guard let self, let token = peer.niToken else { return }
+            self.finder.run(peerTokenBase64: token, fromPeer: true)
+        }
+        link.onRemoteTap = { [weak self] in self?.fire(remote: true) }
+        link.start(hello: hello, grupo: grupo)
+        if let token = hello.niToken { onMyToken?(token) }
+        if let peerTokenFromServer { finder.run(peerTokenBase64: peerTokenFromServer, fromPeer: false) }
+        simulated = simulate
+        if simulate { startSimulation() }
+    }
+
+    /// Token del otro leído del servidor (la quedada). Solo se usa si no ha llegado uno por Multipeer.
+    func serverToken(_ token: String?) {
+        guard let token else { return }
+        finder.run(peerTokenBase64: token, fromPeer: false)
+    }
+
+    /// Al volver a primer plano.
+    func resume() {
+        guard link.isRunning || finder.peerToken != nil else { return }
+        link.resume()
+        finder.resume()
+    }
+
+    func stop() {
+        simulation?.cancel()
+        simulation = nil
+        link.stop()
+        finder.stop()
+        simulatedDistance = nil
+        simulatedAngle = nil
+    }
+
+    /// "Estamos juntos". `allowed`: hay quedada, par conectado o demo.
+    func confirmTogether(allowed: Bool) {
+        guard !tapped, TapDetector.manualTap(peerConnected: allowed || link.isConnected || simulated, confirmed: true) else { return }
+        fire(remote: false)
+    }
+
+    func resetTap() {
+        tapped = false
+        detector = TapDetector()
+    }
+
+    private func reading(_ d: Float?) {
+        guard !tapped else { return }
+        if detector.update(distance: d) { fire(remote: false) }
+    }
+
+    private func lost() {
+        guard !tapped else { return }
+        if detector.objectLost() { fire(remote: false) }
+    }
+
+    private func myTokenChanged(_ token: String) {
+        guard var hello else { return }
+        hello.niToken = token
+        self.hello = hello
+        link.update(hello: hello)
+        onMyToken?(token)
+    }
+
+    private func fire(remote: Bool) {
+        guard !tapped else { return }
+        tapped = true
+        if !remote { link.sendTap() }
+        onTap?(peer?.id)
+    }
+
+    private func startSimulation() {
+        simulatedDistance = 18
+        simulatedAngle = 1.1
+        simulation = Task { [weak self] in
+            var t = 0.0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self else { return }
+                t += 0.5
+                let d = max(0.4, (self.simulatedDistance ?? 18) * 0.93)
+                self.simulatedDistance = d
+                self.simulatedAngle = 1.1 * exp(-t / 6) + 0.15 * sin(t)
+            }
+        }
+    }
+}

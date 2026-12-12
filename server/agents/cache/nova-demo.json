@@ -1,0 +1,26 @@
+[
+ {
+  "id": "NOVA-DEMO-1",
+  "nombre": "Lucía Ferrer",
+  "rol": "Product Manager en una scaleup de movilidad",
+  "nivel": "Senior",
+  "ciudad": "Madrid",
+  "sector": "Movilidad",
+  "trayectoria": "Ocho años en producto digital: empezó en consultoría y pasó a producto en una startup de movilidad urbana",
+  "empresa": "Movilia",
+  "busca": [],
+  "ofrece": []
+ },
+ {
+  "id": "NOVA-DEMO-2",
+  "nombre": "Marc Soler",
+  "rol": "Desarrollador backend",
+  "nivel": "Junior",
+  "ciudad": "Barcelona",
+  "sector": "Tecnología",
+  "trayectoria": "Bootcamp de desarrollo web tras cinco años en hostelería; primer empleo como backend en una agencia",
+  "empresa": "Agencia Delta",
+  "busca": [],
+  "ofrece": []
+ }
+]

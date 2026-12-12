@@ -1,0 +1,143 @@
+import Foundation
+
+/// Cliente HTTP del contrato `shared/api.md`.
+nonisolated struct APIClient: KithService {
+    let baseURL: URL
+    let token: String?
+    var session: URLSession = .shared
+    var timeout: TimeInterval = 8
+
+    private struct Empty: Codable {}
+
+    private func request<Body: Encodable, Out: Decodable>(
+        _ method: String, _ path: String, body: Body?, as: Out.Type
+    ) async throws -> Out {
+        guard let url = URL(string: path, relativeTo: baseURL) else { throw KithError.urlInvalida }
+        var req = URLRequest(url: url, timeoutInterval: timeout)
+        req.httpMethod = method
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try KithJSON.encoder().encode(body)
+        }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: req)
+        } catch {
+            throw KithError.sinRespuesta
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            if let err = try? KithJSON.decoder().decode(ErrorServidor.self, from: data) {
+                throw KithError.servidor(err.error)
+            }
+            throw KithError.servidor("Error \(status) del servidor.")
+        }
+        return try KithJSON.decoder().decode(Out.self, from: data)
+    }
+
+    private func get<Out: Decodable>(_ path: String, as type: Out.Type = Out.self) async throws -> Out {
+        try await request("GET", path, body: Optional<Empty>.none, as: type)
+    }
+
+    private func post<Body: Encodable, Out: Decodable>(_ path: String, _ body: Body, as type: Out.Type = Out.self) async throws -> Out {
+        try await request("POST", path, body: body, as: type)
+    }
+
+    private func esc(_ id: String) -> String {
+        id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+    }
+
+    // MARK: - Endpoints
+
+    func salud() async throws -> Salud { try await get("/api/salud") }
+
+    func entrarDemo(personaId: String) async throws -> Sesion {
+        struct In: Encodable { let personaId: String }
+        return try await post("/api/demo/entrar", In(personaId: personaId))
+    }
+
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?) async throws -> Sesion {
+        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String? }
+        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil))
+    }
+
+    func turno(historial: [TurnoEntrevista]) async throws -> RespuestaTurno {
+        struct In: Encodable { let historial: [TurnoEntrevista] }
+        return try await post("/api/entrevista/turno", In(historial: historial))
+    }
+
+    func yo() async throws -> Usuario { try await get("/api/yo") }
+
+    func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario {
+        struct In: Encodable { let disponibilidad: [String] }
+        return try await request("PUT", "/api/yo", body: In(disponibilidad: franjas), as: Usuario.self)
+    }
+
+    func repaso(texto: String) async throws -> Usuario {
+        struct In: Encodable { let texto: String }
+        return try await post("/api/repaso", In(texto: texto))
+    }
+
+    func propuestas() async throws -> PropuestasSemana { try await get("/api/propuestas") }
+
+    func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta {
+        struct In: Encodable { let acepta: Bool }
+        return try await post("/api/propuestas/\(esc(id))/responder", In(acepta: acepta))
+    }
+
+    func quedadas() async throws -> [Quedada] { try await get("/api/quedadas") }
+
+    func quedada(id: String) async throws -> Quedada { try await get("/api/quedadas/\(esc(id))") }
+
+    func proponer(quedada id: String, localId: String, hora: String) async throws -> Quedada {
+        struct In: Encodable { let localId: String; let hora: String }
+        return try await post("/api/quedadas/\(esc(id))/proponer", In(localId: localId, hora: hora))
+    }
+
+    func confirmar(quedada id: String) async throws -> Quedada {
+        try await post("/api/quedadas/\(esc(id))/confirmar", Empty())
+    }
+
+    func llegado(quedada id: String, niToken: String?) async throws -> Quedada {
+        struct In: Encodable { let niToken: String? }
+        return try await post("/api/quedadas/\(esc(id))/llegado", In(niToken: niToken))
+    }
+
+    func tap(con otroId: String) async throws -> RespuestaTap {
+        struct In: Encodable { let con: String }
+        return try await post("/api/tap", In(con: otroId))
+    }
+
+    func red() async throws -> [Conexion] { try await get("/api/red") }
+
+    func valorar(conexion id: String, servido: Bool) async throws -> Conexion {
+        struct In: Encodable { let servido: Bool }
+        return try await post("/api/conexiones/\(esc(id))/valoracion", In(servido: servido))
+    }
+
+    func eventoActual() async throws -> Evento? { try await get("/api/eventos/actual", as: Evento?.self) }
+
+    func checkin(evento id: String) async throws {
+        _ = try await post("/api/eventos/\(esc(id))/checkin", Empty(), as: OK.self)
+    }
+
+    func sala(evento id: String) async throws -> Sala { try await get("/api/eventos/\(esc(id))/sala") }
+
+    func agitar(evento id: String, en: Date) async throws -> RespuestaAgitar {
+        struct In: Encodable { let en: String }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        // El servidor espera hasta 6 s a que agite el otro y otros 6 s a que exista la propuesta.
+        var largo = self
+        largo.timeout = max(timeout, 16)
+        return try await largo.post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en)))
+    }
+
+    func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo {
+        struct In: Encodable { let a: String; let b: String; let match: Bool }
+        return try await post("/api/demo/pareja", In(a: a, b: b, match: match))
+    }
+}

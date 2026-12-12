@@ -1,0 +1,91 @@
+// SQLite (node:sqlite). Se crea y se siembra al arrancar: personas del kit, locales y el evento de hoy.
+import { DatabaseSync } from "node:sqlite";
+import { dataset, sectorDe } from "./kit.ts";
+import { LOCALES } from "./locales.ts";
+
+export type DB = DatabaseSync;
+
+const ESQUEMA = `
+CREATE TABLE IF NOT EXISTS usuarios (
+  id TEXT PRIMARY KEY, kit INTEGER NOT NULL DEFAULT 0, apple_user TEXT UNIQUE, email TEXT,
+  nombre TEXT NOT NULL, puesto TEXT NOT NULL DEFAULT '', empresa TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT '',
+  sector TEXT NOT NULL DEFAULT '', nivel TEXT NOT NULL DEFAULT '', foto_url TEXT,
+  busca TEXT NOT NULL DEFAULT '[]', ofrece TEXT NOT NULL DEFAULT '[]', regla TEXT, nova_importado INTEGER NOT NULL DEFAULT 0,
+  disponibilidad TEXT
+);
+CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, usuario TEXT NOT NULL, creado INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS propuestas (
+  id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, semana TEXT NOT NULL, evento TEXT,
+  puntuacion REAL NOT NULL DEFAULT 0, porque_a TEXT NOT NULL, porque_b TEXT NOT NULL, pregunta TEXT NOT NULL,
+  citas TEXT NOT NULL DEFAULT '[]', verificada INTEGER NOT NULL DEFAULT 1,
+  resp_a INTEGER, resp_b INTEGER, quedada_id TEXT, creada INTEGER NOT NULL,
+  encaje_a INTEGER, encaje_b INTEGER
+);
+CREATE TABLE IF NOT EXISTS quedadas (
+  id TEXT PRIMARY KEY, propuesta_id TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'eligiendo', local TEXT, hora TEXT, propuesta_por TEXT,
+  llegado_a INTEGER NOT NULL DEFAULT 0, llegado_b INTEGER NOT NULL DEFAULT 0, ni_a TEXT, ni_b TEXT, creada INTEGER NOT NULL,
+  acepta_a INTEGER NOT NULL DEFAULT 0, acepta_b INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS conexiones (
+  id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, donde TEXT NOT NULL, cuando TEXT NOT NULL,
+  pregunta TEXT, origen TEXT NOT NULL, quedada_id TEXT, servido_a INTEGER, servido_b INTEGER
+);
+CREATE TABLE IF NOT EXISTS taps (de TEXT NOT NULL, a TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (de, a));
+CREATE TABLE IF NOT EXISTS locales (
+  id TEXT PRIMARY KEY, nombre TEXT NOT NULL, barrio TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+  patrocinado INTEGER NOT NULL DEFAULT 0, puja REAL NOT NULL DEFAULT 0, oferta TEXT, foto_url TEXT
+);
+CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, lugar TEXT NOT NULL, lat REAL, lon REAL, actual INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS checkins (evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (evento, usuario));
+CREATE TABLE IF NOT EXISTS agitados (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL,
+  recibido INTEGER NOT NULL, con TEXT, propuesta_id TEXT
+);
+`;
+
+// Personas del kit que ya están en el evento (para que la sala no salga vacía).
+const ASISTENTES_KIT = 40;
+
+export function abrirDB(ruta: string): DB {
+  const db = new DatabaseSync(ruta);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = OFF;");
+  db.exec(ESQUEMA);
+  // BD de antes de los encajes: añade las columnas.
+  for (const c of ["encaje_a", "encaje_b"]) {
+    try { db.exec(`ALTER TABLE propuestas ADD COLUMN ${c} INTEGER`); } catch { /* ya existe */ }
+  }
+  // BD de antes del evento con geocerca.
+  for (const c of ["lat", "lon"]) {
+    try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c} REAL`); } catch { /* ya existe */ }
+  }
+  // BD de antes de la disponibilidad y de las quedadas que propone Kith.
+  for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"]]) {
+    try { db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`); } catch { /* ya existe */ }
+  }
+  sembrar(db);
+  // Fuera de sembrar(): una BD sembrada antes del modo evento también lo tiene.
+  db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES ('E001', 'Hackathon Claude × Nova', 'Nova House, C/ de Aranjuez, Madrid', 40.459, -3.7, 1)").run();
+  if (!db.prepare("SELECT 1 FROM checkins WHERE evento = 'E001' LIMIT 1").get()) {
+    const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
+    for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());
+  }
+  return db;
+}
+
+function sembrar(db: DB) {
+  const hay = db.prepare("SELECT COUNT(*) AS n FROM usuarios WHERE kit = 1").get() as { n: number };
+  if (hay.n > 0) return;
+  db.exec("BEGIN");
+  const ins = db.prepare(`INSERT OR IGNORE INTO usuarios (id, kit, nombre, puesto, empresa, ciudad, sector, nivel, busca, ofrece, regla)
+    VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  for (const p of dataset.personas) {
+    const busca = [p.campos.p11_conexiones_que_buscas, p.campos.p09_reto_profesional].filter(Boolean);
+    const ofrece = p.campos.p22_puede_ayudar.split(";").map((s) => s.trim()).filter(Boolean);
+    ins.run(p.id, p.nombre, p.campos.rol_actual, p.empresaActual?.empresa ?? "", p.ciudad, sectorDe.get(p.id) || p.area,
+      p.seniority, JSON.stringify(busca), JSON.stringify(ofrece), p.campos.p25_que_te_hace_contestar || null);
+  }
+  const insL = db.prepare("INSERT OR IGNORE INTO locales VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  for (const l of LOCALES) insL.run(l.id, l.nombre, l.barrio, l.lat, l.lon, l.patrocinado ? 1 : 0, l.puja, l.oferta ?? null, l.foto_url ?? null);
+  db.exec("COMMIT");
+}

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Archiva, firma y sube Kith a App Store Connect para TestFlight. Release firma a mano con el
+# equipo de pago (3862GT8D5W, Config/Signing.xcconfig): hace falta el certificado "Apple Distribution"
+# con su clave privada en el llavero de este Mac y el perfil App Store "kith appstore" para
+# com.laaabs.kith instalado (doble clic al .mobileprovision).
+#
+#   ios/scripts/testflight.sh             comprueba, archiva y sube
+#   ios/scripts/testflight.sh --export    comprueba, archiva y deja el .ipa (súbelo con Transporter)
+#
+# El número de build es el número de commits de HEAD, así cada subida desde un commit nuevo es única;
+# BUILD_NUMBER=<n> lo cambia para volver a subir el mismo commit. SKIP_TESTS=1 se salta los tests.
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+TEAM=3862GT8D5W
+BUNDLE_ID=com.laaabs.kith
+PROFILE="kith appstore"
+DESTINATION=upload
+[[ "${1:-}" == "--export" ]] && DESTINATION=export
+BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD)}"
+OUT="ios/build/testflight/$BUILD_NUMBER"
+step() { printf '\n== %s\n' "$1"; }
+fail() { printf 'FALTA: %s\n' "$1" >&2; exit 1; }
+
+step "requisitos"
+command -v xcodegen >/dev/null || fail "xcodegen (brew install xcodegen)"
+security find-identity -v -p codesigning | grep -q "Apple Distribution" \
+  || fail "el certificado \"Apple Distribution\" del equipo $TEAM en el llavero de este Mac (Xcode > Settings > Accounts > Manage Certificates)"
+PROFILE_FOUND=""
+for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+  [[ -d "$dir" ]] || continue
+  for f in "$dir"/*.mobileprovision; do
+    [[ -e "$f" ]] || continue
+    plist=$(security cms -D -i "$f" 2>/dev/null) || continue
+    name=$(/usr/libexec/PlistBuddy -c "Print :Name" /dev/stdin <<<"$plist" 2>/dev/null || true)
+    if [[ "$name" == "$PROFILE" ]]; then PROFILE_FOUND="$f"; break 2; fi
+  done
+done
+[[ -n "$PROFILE_FOUND" ]] || fail "el perfil App Store \"$PROFILE\" para $BUNDLE_ID. Créalo en developer.apple.com > Profiles (App Store Connect, App ID $BUNDLE_ID con Sign in with Apple, certificado Apple Distribution), descárgalo y haz doble clic. Crea también la app en App Store Connect con ese bundle id."
+echo "perfil: $PROFILE_FOUND"
+
+# Lo que no está en un commit no se puede rastrear en TestFlight.
+if [[ -n "$(git status --porcelain -- ios)" ]]; then
+  fail "commit de los cambios en ios/ (el build tiene que corresponder a un commit)"
+fi
+
+(cd ios && xcodegen generate --quiet)
+
+if [[ "${SKIP_TESTS:-}" != 1 ]]; then
+  step "tests"
+  SIM=$(xcrun simctl list devices available | grep -m1 -oE "iPhone[^(]*\(([0-9A-F-]{36})\)" | grep -oE "[0-9A-F-]{36}" || true)
+  if [[ -n "$SIM" ]]; then
+    xcodebuild -project ios/Kith.xcodeproj -scheme Kith -destination "id=$SIM" \
+      -derivedDataPath ios/build/TestDerivedData test > "ios/build/tests.log" 2>&1 \
+      || { grep -E "error:|failed" ios/build/tests.log | head -20 >&2; fail "que pasen los tests (ios/build/tests.log)"; }
+  else
+    echo "sin simulador de iPhone: me salto los tests"
+  fi
+fi
+
+step "archivar $(git rev-parse --short HEAD) como build $BUILD_NUMBER"
+rm -rf "$OUT"
+mkdir -p "$OUT"
+xcodebuild -project ios/Kith.xcodeproj -scheme Kith -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath "$OUT/Kith.xcarchive" \
+  -derivedDataPath ios/build/TestFlightDerivedData CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  archive > "$OUT/archive.log" 2>&1 || { grep -E "error:" "$OUT/archive.log" | head -20 >&2; echo "falló el archivado: $OUT/archive.log" >&2; exit 1; }
+
+step "$DESTINATION"
+cat > "$OUT/ExportOptions.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>$DESTINATION</string>
+  <key>teamID</key><string>$TEAM</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>$BUNDLE_ID</key><string>$PROFILE</string>
+  </dict>
+  <key>uploadSymbols</key><true/>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict>
+</plist>
+PLIST
+xcodebuild -exportArchive -archivePath "$OUT/Kith.xcarchive" -exportPath "$OUT" \
+  -exportOptionsPlist "$OUT/ExportOptions.plist" \
+  > "$OUT/export.log" 2>&1 || { grep -E "error:|Error" "$OUT/export.log" | head -20 >&2; echo "falló $DESTINATION: $OUT/export.log" >&2; [[ "$DESTINATION" == upload ]] && echo "si la cuenta de Xcode no puede subir: ios/scripts/testflight.sh --export y Transporter" >&2; exit 1; }
+
+if [[ "$DESTINATION" == upload ]]; then
+  echo "subido el build $BUILD_NUMBER. App Store Connect lo procesa en unos minutos; responde a las"
+  echo "preguntas de cifrado del build (ITSAppUsesNonExemptEncryption ya es NO) y añádelo al grupo interno de TestFlight."
+else
+  echo "exportado: $OUT/Kith.ipa"
+fi
