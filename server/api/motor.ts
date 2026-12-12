@@ -1,6 +1,8 @@
 // Único punto de conmutación entre el motor real y el stub.
-// - Si existe server/agents/index.ts, exporta la interfaz de shared/api.md y no estamos en DEMO=1: motor real.
-// - Si no existe, no carga (faltan dependencias) o DEMO=1: motor-stub.ts.
+// - Si existe server/agents/index.ts y exporta la interfaz de shared/api.md: motor real, también con DEMO=1.
+//   En DEMO=1 el motor real no llama a Claude ni a Nova (esDemo/hayNova): empareja con las etiquetas y los
+//   criterios de Nova cacheados en server/agents/cache/, sin red. Así Nova decide también en la demo en directo.
+// - Si no existe, no carga (faltan dependencias) o KITH_MOTOR=stub: motor-stub.ts.
 // - Si una llamada al real falla o tarda más de MOTOR_TIMEOUT_MS, responde el stub y el servidor pasa a modo demo.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,7 +28,7 @@ async function cargarReal(): Promise<{ motor?: Motor; motivo: string }> {
 
 export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number; real?: Motor }): Promise<MotorConEstado> {
   const stub = crearMotorStub(opts.fuente);
-  const { motor: real, motivo: m0 } = opts.real ? { motor: opts.real, motivo: "motor real (inyectado)" } : opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
+  const { motor: real, motivo: m0 } = opts.real ? { motor: opts.real, motivo: "motor real (inyectado)" } : process.env.KITH_MOTOR === "stub" ? { motor: undefined, motivo: "KITH_MOTOR=stub" } : await cargarReal();
   // El motor real conoce así a los usuarios reales (U…), que viven en SQLite.
   (real as { configurarFuente?: (f: Fuente) => void } | undefined)?.configurarFuente?.(opts.fuente);
   let degradado = !real;

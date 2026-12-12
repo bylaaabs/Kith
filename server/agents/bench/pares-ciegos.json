@@ -11,13 +11,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Sacar adelante una asesoría propia durante treinta años con clientes de toda la vida"
   },
   "B": {
-   "rol": "Asesor fiscal y gestor administrativo",
-   "nivel": "Intermedio",
-   "ciudad": "Murcia",
-   "sector": "Asesoría fiscal",
-   "busca": "Un graduado social o abogado laboralista joven con quien compartir clientes o incluso montar algo juntos. Y gestores que se vayan a jubilar.",
-   "reto": "Conseguir clientes que no sean el amigo del primo. Empresas pequeñas con algo de volumen. Y encontrar otros despachos con los que colaborar en lo que no hago (laboral, sobre todo).",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Darte de alta como gestor y sacar los primeros clientes fuera de la familia"
+   "rol": "Fundador y CEO de empresa de cuidados a domicilio",
+   "nivel": "C-level",
+   "ciudad": "Valencia",
+   "sector": "Servicios sociales y cuidados",
+   "busca": "Inversores que entiendan la economía de los cuidados y que no esperen crecer x10 en dos años. Y un director o directora financiera que quiera meterse en algo con sentido aunque cobre algo menos que en una gran empresa.",
+   "reto": "Financiar la expansión sin perder el control de la empresa. Los fondos de impacto me piden métricas que no tengo medidas y los inversores 'de siempre' oyen la palabra cuidados y se van, porque no ven márgenes de software.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos; Invertir o asesorar a startups. Montar una empresa de cuidados a domicilio que sea rentable sin vivir de la subvención"
   }
  },
  {
@@ -32,34 +32,34 @@
    "ofrece": "Mentoría en mi campo; Dar trabajo o encargos; Invertir o asesorar a startups. Vender a colegios: ciclos de compra eternos y presupuesto cero"
   },
   "B": {
-   "rol": "Directora comercial en consultora jurídica",
-   "nivel": "Director/a",
-   "ciudad": "Madrid",
-   "sector": "Consultoría jurídica",
-   "busca": "Gerentes de pymes de 20 a 100 personas que no tienen director comercial y lo necesitan a ratos. Y mujeres que hayan hecho este cambio después de los 50.",
-   "reto": "Reinventarme a los 56. Me planteo ser consultora comercial independiente para pymes, pero no sé si hay mercado ni cómo conseguir los primeros clientes sin el paraguas de una empresa.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Montar un equipo comercial en una pyme que nunca lo ha tenido"
+   "rol": "Consultor independiente en mejora genética vegetal",
+   "nivel": "Senior",
+   "ciudad": "Almería",
+   "sector": "Agricultura",
+   "busca": "Fundadores jóvenes de agrotech o biotech vegetal que necesiten a alguien con experiencia en mejora y en cómo funciona el sector semillero. E inversores que entiendan los tiempos del agro.",
+   "reto": "Que con 54 años, saliendo de una multinacional, parece que solo sirvo para consultor de vez en cuando. Me gustaría entrar en algún proyecto de agrotech de verdad, incluso como socio.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Cómo funciona por dentro un programa de mejora de tomate o pimiento, y lo que tarda de verdad una variedad en llegar al mercado"
   }
  },
  {
   "codigo": "X003",
   "A": {
-   "rol": "Estudiante de máster en prácticas en una empresa biotecnológica",
+   "rol": "Desarrollador backend junior",
    "nivel": "Junior",
    "ciudad": "Granada",
-   "sector": "Biotecnología",
-   "busca": "Gente que trabaje en calidad, regulatorio o desarrollo en farmacéuticas y que me cuente cómo es el día a día y cómo entró. Alguien que me ayude a preparar las entrevistas de los programas de graduados.",
-   "reto": "Decidir si hago doctorado o me voy a la industria farmacéutica. No conozco a casi nadie en industria y las farmacéuticas están en Madrid o Barcelona, no aquí.",
-   "ofrece": "Mentoría en mi campo. Pedir una beca de iniciación a la investigación estando todavía en el grado"
+   "sector": "Consultoría tecnológica",
+   "busca": "Desarrolladores que trabajen en empresas de producto en remoto, que me digan qué miran en un junior y me hagan un simulacro de entrevista técnica.",
+   "reto": "Salir de la consultora sin tener aún la experiencia que piden. Las ofertas de producto piden 3 años mínimo y en Granada hay pocas.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Conseguir las prácticas en una consultora grande y que luego te contraten"
   },
   "B": {
-   "rol": "Ingeniero agrónomo (asesor técnico)",
-   "nivel": "Intermedio",
-   "ciudad": "Almería",
-   "sector": "Agricultura",
-   "busca": "Fundadores de startups de agrotech que necesiten a alguien que conozca el invernadero por dentro, y gente de fondos que invierta en agro y quiera entender cómo funciona el campo almeriense.",
-   "reto": "Pasar de asesor de campo a algo de innovación sin irme de Almería. Las startups de agrotech están en Madrid o Barcelona aunque los clientes estemos aquí.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Cómo es un invernadero del Poniente por dentro, para gente de startups que no ha pisado uno"
+   "rol": "Responsable de cumplimiento normativo",
+   "nivel": "Junior",
+   "ciudad": "Madrid",
+   "sector": "Compliance",
+   "busca": "Alguien que haya pasado por compliance y se haya ido a otra cosa, o que me explique si con mi perfil tiene sentido especializarme. Una mentora, básicamente.",
+   "reto": "No saber qué quiero y no tener a quién preguntar. En mi empresa nadie sabe de compliance más que yo.",
+   "ofrece": "Mentoría en mi campo. Hacerte cargo del compliance de una empresa pequeña tú sola sin haber estudiado derecho"
   }
  },
  {
@@ -137,13 +137,13 @@
    "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Sostener un estudio de diseño propio quince años a base de recomendaciones"
   },
   "B": {
-   "rol": "Organizador de bodas y eventos",
-   "nivel": "Intermedio",
-   "ciudad": "Barcelona",
-   "sector": "Eventos",
-   "busca": "Responsables de eventos de empresas y de agencias de incentivos en Barcelona, y hoteles o fincas que necesiten un planner de confianza.",
-   "reto": "Tener clientes todo el año y no depender de una agencia que te pasa bodas y un día deja de pasarlas. Quiero entrar en eventos de empresa, que pagan a tiempo.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Montar un negocio de bodas desde cero pasados los 45, viniendo del mundo comercial"
+   "rol": "Diseñador gráfico y digital freelance",
+   "nivel": "Senior",
+   "ciudad": "Bilbao",
+   "sector": "Diseño gráfico",
+   "busca": "Responsables de marketing de empresas industriales vascas, que hay muchas y con una imagen de los noventa. Y otros freelance (programadores, fotógrafos) para ir juntos a proyectos más grandes.",
+   "reto": "Conseguir clientes locales a un precio digno. Las agencias de aquí te ofrecen tarifas de hace quince años y el cliente directo prefiere al sobrino que sabe usar Canva.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Trabajar para clientes del Reino Unido desde España sin perderlos por el camino"
   }
  },
  {
@@ -170,22 +170,22 @@
  {
   "codigo": "X009",
   "A": {
-   "rol": "Operaria de producción en cadena de montaje",
+   "rol": "Desarrolladora backend",
    "nivel": "Intermedio",
-   "ciudad": "Pamplona",
-   "sector": "Automoción",
-   "busca": "Alguna técnica de mantenimiento o de calidad de la planta, o de otra fábrica de Navarra, que haya hecho el cambio desde la línea. Mujer si puede ser.",
-   "reto": "Pasar de operaria a técnica. Hay pocas mujeres en mantenimiento y no sé si con mi FP de madera me van a tener en cuenta aunque haga el curso.",
-   "ofrece": "Mentoría en mi campo. Aguantar años de contratos temporales en la planta hasta el fijo, y qué hacer los meses que no te llaman"
+   "ciudad": "Madrid",
+   "sector": "Retail",
+   "busca": "Otros desarrolladores latinos que hayan dado el salto a empresas grandes o internacionales en Madrid. Que me cuenten cómo fueron sus entrevistas y qué les pidieron.",
+   "reto": "Salir de mi empresa a una con mejor sueldo y tecnología más moderna. Me da miedo haberme quedado atrás.",
+   "ofrece": "Mentoría en mi campo. Buscar trabajo de desarrolladora con el permiso atado al contrato"
   },
   "B": {
-   "rol": "Area export manager",
-   "nivel": "Intermedio",
-   "ciudad": "Bilbao",
-   "sector": "Industria (material eléctrico)",
-   "busca": "Otros export managers, sobre todo mujeres, que hayan aprendido a vender y mantener distribuidores sin viajar cada mes. Y gente de empresas industriales con más proyección que la mía.",
-   "reto": "Seguir abriendo mercados sin poder viajar como antes. Media vida de un export manager es estar delante del distribuidor, y ahora tengo que hacer mucho más en remoto.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Ser joven y mujer en exportación industrial y que en las ferias no te tomen por la intérprete"
+   "rol": "CTO",
+   "nivel": "C-level",
+   "ciudad": "Madrid",
+   "sector": "Software / IA",
+   "busca": "CTOs que hayan pasado de 5 a 50 ingenieros. Y backends senior que estén hartos de corporación y quieran algo con más impacto.",
+   "reto": "Contratar buenos ingenieros sin poder pagar lo que pagan las grandes. Y aprender a ser CTO sobre la marcha.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Dar trabajo o encargos. Pasar de científico de datos en empresa grande a CTO de startup"
   }
  },
  {
@@ -200,13 +200,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Cocina de producto de toda la vida: pescado, bacalao y guisos de aquí"
   },
   "B": {
-   "rol": "Director de restaurante",
-   "nivel": "Mánager",
+   "rol": "Propietaria de restaurante",
+   "nivel": "C-level",
    "ciudad": "Málaga",
    "sector": "Restauración",
-   "busca": "Hosteleros de Málaga que hayan abierto su propio local con éxito y me cuenten qué hicieron. Y un socio que sepa de gestión y finanzas.",
-   "reto": "Volver a tener mi propio negocio pero bien hecho, no como la franquicia, que pagaba royalties y no ganaba nada. Me falta un socio que sepa de números.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Lo que hay que mirar antes de firmar una franquicia: royalties, contrato y números"
+   "busca": "Un socio con experiencia en cocina que quiera entrar con capital, y gente que invierta en restaurantes independientes en Málaga (los hay, pero no sé dónde están).",
+   "reto": "Financiar la apertura. Los bancos te piden avales que no tengo en España porque mi historial está fuera, y los inversores que conozco solo quieren tecnología o franquicias.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Abrir y sacar adelante un restaurante fuera de España: papeles, idioma y equipo desde cero"
   }
  },
  {
@@ -296,22 +296,22 @@
  {
   "codigo": "X015",
   "A": {
-   "rol": "Gestor cultural en un centro social",
+   "rol": "Diseñadora y creadora de contenido (en prácticas)",
    "nivel": "Junior",
    "ciudad": "Sevilla",
-   "sector": "Gestión cultural",
-   "busca": "Gestores culturales con experiencia en Sevilla que me cuenten cómo se hicieron un hueco. Y comisarios jóvenes para colaborar en exposiciones.",
-   "reto": "Que me tomen en serio con 23 años y sin máster. En gestión cultural todo el mundo tiene un máster y diez años de prácticas.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Escribir a artistas por Instagram para traerlos a tu centro aunque no haya presupuesto"
+   "sector": "Publicidad y redes sociales",
+   "busca": "Alguien que lleve años como freelance de diseño o redes en Sevilla y me diga cómo empezó, cuánto cobrar, si darme de alta ya o no. Y gente de agencias que necesite apoyo puntual.",
+   "reto": "Que no conozco a nadie que contrate. Mis contactos son gente de mi edad que está igual que yo.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Montar un portfolio de diseño mientras haces el máster y encadenas prácticas"
   },
   "B": {
-   "rol": "Becario de archivo",
-   "nivel": "Junior",
-   "ciudad": "Granada",
-   "sector": "Patrimonio cultural",
-   "busca": "Gente que trabaje en museos, gestión cultural o empresas de turismo cultural en Andalucía y que me cuente cómo entró.",
-   "reto": "Encontrar mi primer trabajo de lo mío. En patrimonio casi no hay ofertas en los portales, todo va por conocer a alguien de un museo, de una fundación o de una empresa de turismo, y yo no conozco a nadie. La alternativa es opositar o volver a la hostelería.",
-   "ofrece": "Mentoría en mi campo. Cómo conseguir una beca en el archivo de la universidad y sacarle partido"
+   "rol": "Ilustradora y diseñadora gráfica autónoma",
+   "nivel": "Senior",
+   "ciudad": "Valencia",
+   "sector": "Ilustración y diseño gráfico",
+   "busca": "Gente que haya pasado de ilustración freelance a algo estable (diseño de producto, docencia, empresa) y me cuente cómo. Y directores de arte que necesiten ilustración hecha a mano de verdad.",
+   "reto": "Reinventarme a los 48. Editoriales y agencias pagan cada vez menos y algunas ya usan IA para lo que antes me encargaban. No sé si formarme en otra cosa, dar clases o buscar un puesto en una empresa, que no tengo desde hace quince años.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Poner precio a una ilustración para editorial sin regalar tu trabajo"
   }
  },
  {
@@ -326,13 +326,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Irte a una obra en Reino Unido con la constructora: papeles, idioma y si compensa de verdad"
   },
   "B": {
-   "rol": "Arquitecta autónoma (certificación energética y proyectos)",
+   "rol": "Jefa de obra",
    "nivel": "Senior",
-   "ciudad": "Sevilla",
-   "sector": "Arquitectura",
-   "busca": "Responsables de estudios medianos, constructoras o empresas de rehabilitación energética que necesiten a alguien con oficio y sin tonterías.",
-   "reto": "Encontrar un trabajo estable o colaboraciones fijas con estudios o constructoras. Pasados los 50 notas que ni te contestan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Certificación energética y dirección de obra en reformas pequeñas"
+   "ciudad": "Málaga",
+   "sector": "Construcción",
+   "busca": "Alguien que haya montado una empresa de gestión de obra en la costa y me cuente los números de verdad. Y posibles socios, un aparejador local con cartera por ejemplo.",
+   "reto": "Dar el paso de jefa de obra a tener mi empresa. Tengo los conocimientos pero no los clientes, y como mujer y extranjera en obra me cuesta que los promotores me tomen en serio.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Homologar arquitectura técnica viniendo de Sudamérica y que en obra te respeten siendo mujer"
   }
  },
  {
@@ -359,22 +359,22 @@
  {
   "codigo": "X018",
   "A": {
-   "rol": "Programadora de videojuegos",
-   "nivel": "Junior",
-   "ciudad": "Madrid",
-   "sector": "Videojuegos",
-   "busca": "Programadoras senior de Unreal que me puedan hacer de mentoras, y gente de dentro de estudios medianos de Madrid que me cuente cómo son sus pruebas técnicas.",
-   "reto": "Que me contraten a jornada completa sin carrera. Los filtros de los estudios grandes piden grado en informática o en videojuegos y yo vengo de la hostelería.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Llegar a programar videojuegos sin carrera, viniendo de la recepción de un hotel"
+   "rol": "Responsable de equipo de ciencia de datos",
+   "nivel": "Mánager",
+   "ciudad": "Valencia",
+   "sector": "Salud digital",
+   "busca": "Bioinformáticos y data scientists de salud en Valencia (aunque no estén buscando), investigadores de hospital que quieran colaborar, y otras mujeres liderando equipos técnicos con quien compartir.",
+   "reto": "Contratar bioinformáticos con experiencia en datos clínicos en Valencia. Hay muy poquitos y los buenos ya están en las empresas de reproducción y genómica.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Dar trabajo o encargos. Pasar de bioinformática en un centro público a liderar un equipo de datos en una startup"
   },
   "B": {
-   "rol": "Jefa de producción de cine documental",
-   "nivel": "Senior",
-   "ciudad": "Madrid",
-   "sector": "Audiovisual",
-   "busca": "Productoras de documental con algo de recorrido que coproduzcan con fuera. Y alguien que haya hecho el mismo salto que yo, de lo social al cine, para preguntarle cómo se lo montó.",
-   "reto": "Encadenar proyectos. Vengo de otro sector, no tengo detrás una escuela de cine ni compañeros de promoción que ahora sean productores. Cada contrato que se acaba es empezar de cero.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Pasar de la cooperación al documental sin escuela de cine detrás"
+   "rol": "Sin empleo (antes: técnico de investigación en biología computacional)",
+   "nivel": "Junior",
+   "ciudad": "Valencia",
+   "sector": "Bioinformática",
+   "busca": "Bioinformáticos y data scientists en empresas de genómica, reproducción asistida y diagnóstico de Valencia. Es una comunidad muy de nicho, somos pocos y nos deberíamos conocer.",
+   "reto": "Conseguir el primer trabajo de verdad en bioinfo en empresa. Las ofertas que salen piden 3-5 años de experiencia en industria.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Montar un portfolio de bioinformática en un repositorio público cuando no tienes experiencia en empresa"
   }
  },
  {
@@ -431,13 +431,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar de SDR a AE sin carrera y prepararse el role play"
   },
   "B": {
-   "rol": "Director de arte freelance",
+   "rol": "Asesor comercial de obra nueva",
    "nivel": "Senior",
-   "ciudad": "Alicante",
-   "sector": "Publicidad y diseño",
-   "busca": "Directores de marketing de pymes de la provincia que necesiten a alguien senior sin contratar una agencia grande. Y directores creativos de agencias que trabajen en remoto.",
-   "reto": "Que me tomen en serio con 50 años. En los procesos de agencia notas que buscan a alguien de 30 aunque tu portfolio sea mejor. Y como freelance, conseguir clientes que paguen por criterio y no solo por ejecución.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Meter la IA generativa en el proceso creativo sin perder el criterio"
+   "ciudad": "Málaga",
+   "sector": "Inmobiliaria (obra nueva)",
+   "busca": "Agencias y brokers de Escandinavia, Holanda, Bélgica y Reino Unido que manden compradores a la Costa del Sol. Con dos o tres buenos me vale.",
+   "reto": "Dependo de que el grupo me asigne otra promoción. Me gustaría tener relación directa con agencias del norte de Europa para no depender solo de los leads de la empresa.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Pasar de ingeniería y operaciones a vender obra nueva a compradores extranjeros"
   }
  },
  {
@@ -452,13 +452,13 @@
    "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Moving from teaching or journalism into UX without a design degree"
   },
   "B": {
-   "rol": "Recruiter y consultora de RR. HH. autónoma para pymes industriales",
-   "nivel": "Senior",
-   "ciudad": "Madrid",
-   "sector": "Recursos humanos y selección",
-   "busca": "Gerentes y directores de planta de pymes industriales de Madrid y alrededores, que son los que deciden. Y profesores de FP y gente de oficio que me abra la puerta a perfiles que no salen en ningún portal.",
-   "reto": "Que una pyme industrial pague por selección cuando toda la vida ha tirado del boca a boca o de la ETT. Y encontrar técnicos de mantenimiento, soldadores o ingenieros de procesos, que no están en LinkedIn y si están no contestan.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Salir de una empresa a los seis meses y contarlo en una entrevista sin que pese"
+   "rol": "Montadora y operadora de cámara",
+   "nivel": "Intermedio",
+   "ciudad": "Barcelona",
+   "sector": "Audiovisual",
+   "busca": "Productors i realitzadors de documental i publicitat de Barcelona que necessitin muntadors de confiança. També m'agradaria conèixer altres dones càmera, som poques.",
+   "reto": "Reconstruir la xarxa aquí. A Anglaterra sabia a qui trucar; quan vaig tornar no coneixia ningú del sector, només gent de comunicació de fa deu anys.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Com entrar a muntar en agències creatives del Regne Unit venint del periodisme"
   }
  },
  {
@@ -485,22 +485,22 @@
  {
   "codigo": "X024",
   "A": {
-   "rol": "Director de arte freelance",
+   "rol": "Músico y técnico de sonido",
    "nivel": "Senior",
-   "ciudad": "Alicante",
-   "sector": "Publicidad y diseño",
-   "busca": "Directores de marketing de pymes de la provincia que necesiten a alguien senior sin contratar una agencia grande. Y directores creativos de agencias que trabajen en remoto.",
-   "reto": "Que me tomen en serio con 50 años. En los procesos de agencia notas que buscan a alguien de 30 aunque tu portfolio sea mejor. Y como freelance, conseguir clientes que paguen por criterio y no solo por ejecución.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Meter la IA generativa en el proceso creativo sin perder el criterio"
+   "ciudad": "Valencia",
+   "sector": "Música",
+   "busca": "Gente que lleve la programación de casas de cultura o auditorios de la provincia. Y empresas de eventos de empresa que necesiten técnico fijo en invierno.",
+   "reto": "El invierno. Tener trabajo de octubre a marzo. Me gustaría meterme en teatros o en algún auditorio municipal pero no sé ni por dónde se entra.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Sonorizar una verbena en una plaza con viento sin que se acople nada"
   },
   "B": {
-   "rol": "Diseñadora y responsable de marketing freelance",
-   "nivel": "Senior",
-   "ciudad": "Barcelona",
-   "sector": "Marketing y diseño",
-   "busca": "Directoras de marketing o de marca de empresas de Barcelona que estén contratando perfiles híbridos de diseño y marketing. También alguien que ya haya pasado de diseñadora a estratega y me cuente cómo.",
-   "reto": "Que la IA está haciendo en minutos lo que yo cobraba por días: banners, adaptaciones, piezas para redes. Quiero pasar de ejecutar a llevar estrategia de marketing, pero aquí nadie me conoce y mi portafolio es todo de México.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Sostener un estudio de diseño propio quince años a base de recomendaciones"
+   "rol": "Técnico de sonido y productor musical",
+   "nivel": "Junior",
+   "ciudad": "Valencia",
+   "sector": "Música",
+   "busca": "Productoras y directores de cine independiente de Valencia que necesitan sonido. También salas y promotores de conciertos para hacer técnico de directo.",
+   "reto": "Encontrar clientes locales. Los músicos de Valencia trabajan con su técnico de siempre, el amigo del amigo. Yo no tengo amigos de la infancia aquí y mi español todavía no es perfecto para negociar.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Pasar de efectos visuales a sonido y montarse como freelance en otro país"
   }
  },
  {
@@ -536,13 +536,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Montar talleres de competencias digitales para personas mayores"
   },
   "B": {
-   "rol": "Responsable de comunicación en una fundación",
+   "rol": "Ingeniero de caminos en consultora de infraestructuras aeroportuarias",
    "nivel": "Senior",
    "ciudad": "Madrid",
-   "sector": "Periodismo y comunicación",
-   "busca": "Directores/as de comunicación que vengan del periodismo y hayan dado el salto a empresa o fundación. Me gustaría preguntarles qué les costó más y cómo vendieron su perfil.",
-   "reto": "Aprender el oficio del otro lado de la mesa: ahora tengo que convencer a periodistas en vez de serlo, medir resultados, hacer planes... nadie me ha enseñado eso. Y que me renueven.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Vender temas de clima y energía a los medios siendo freelance y extranjero"
+   "sector": "Ingeniería civil",
+   "busca": "Ingenieros de mi edad en consultoras de infraestructuras de Madrid, sobre todo aeropuertos y agua. Gente con la que tomar algo y enterarme de por dónde se mueven los proyectos.",
+   "reto": "Reconstruir la red en Madrid. Estuve años fuera y mi red es de técnicos municipales de las islas, que aquí no me sirven de mucho.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Hacer proyectos para ayuntamientos pequeños como autónomo: contratos menores, plazos y cómo cobrar"
   }
  },
  {
@@ -578,13 +578,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas. Pasar de matemáticas a consultoría de riesgos sin saber nada de banca"
   },
   "B": {
-   "rol": "Senior product manager",
-   "nivel": "Senior",
-   "ciudad": "Barcelona",
-   "sector": "Fintech / pagos",
-   "busca": "Un head of product o CPO de una empresa de Barcelona que me pueda orientar y decirme qué esperan aquí de un senior PM. Mejor si ha contratado PMs.",
-   "reto": "Que las empresas de aquí vean mi experiencia como válida. A veces me dicen que no tengo experiencia en 'mercado europeo'.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de ventas en banca a product manager de pagos"
+   "rol": "Asociado de inversiones",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Inversión inmobiliaria",
+   "busca": "Alguien de un fondo que también venga de un perfil raro (ingeniero, arquitecto...) y que me cuente cómo entró. Y si puede, que me ayude a preparar un caso de inversión para las entrevistas.",
+   "reto": "Entrar en un fondo sin el típico currículum de banca de inversión. Me falta la etiqueta y siento que en los procesos me filtran antes de hablar con nadie.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de arquitectura a inversión inmobiliaria sin venir de finanzas"
   }
  },
  {
@@ -611,22 +611,22 @@
  {
   "codigo": "X030",
   "A": {
-   "rol": "Guía acompañante de circuitos",
-   "nivel": "Intermedio",
-   "ciudad": "Las Palmas de Gran Canaria",
-   "sector": "Turismo",
-   "busca": "Gente de empresas de turismo activo de Gran Canaria (senderismo, bici, deportes de agua) que quiera a alguien que sabe de grupos y de deporte. O alguien que haya montado algo así y me oriente.",
-   "reto": "Encontrar algo estable sin tener que irme de la isla. Aquí o es hostelería o es turismo de temporada, y lo de educación física son listas de interinos.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Empezar de guía acompañante: llevar un grupo de cuarenta personas dos semanas por Europa sin perder a nadie"
+   "rol": "Medical Science Liaison (MSL)",
+   "nivel": "Junior",
+   "ciudad": "Barcelona",
+   "sector": "Industria farmacéutica",
+   "busca": "Medical managers o heads de medical affairs que me cuenten cómo se pasa de MSL a medical advisor y luego a manager. Y gente de market access, que me llama la atención.",
+   "reto": "Crecer sin que me encasillen en un área terapéutica. Y aprender a moverme por la industria, que aquí nadie publica las ofertas buenas: todo va por referidos.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en la industria como MSL viniendo de biotecnología y no de medicina"
   },
   "B": {
-   "rol": "Coordinadora de congresos y viajes de incentivo",
-   "nivel": "Senior",
+   "rol": "Medical manager en oncología",
+   "nivel": "Mánager",
    "ciudad": "Barcelona",
-   "sector": "Eventos",
-   "busca": "Directoras de marketing o de eventos de laboratorios y empresas medianas de Barcelona que organicen convenciones y no tengan equipo propio.",
-   "reto": "Que las agencias me tienen como recurso barato de última hora. Quiero clientes directos, empresas, y no sé cómo llegar a ellos sin pisar a las agencias con las que trabajo.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Coordinar un congreso médico a pie de sede cuando todo falla: ponentes, traslados, proveedores"
+   "sector": "Industria farmacéutica",
+   "busca": "Directores médicos y de medical affairs de biotechs medianas que estén creciendo en España. También gente joven buena que quiera entrar como MSL y no tenga a nadie que la recomiende.",
+   "reto": "Si me toca salir, moverme con 57 años en un sector donde los headhunters buscan perfiles de 40 con proyección. Y a la vez encontrar buenos MSLs para mi equipo.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Dar trabajo o encargos. Pasar de visitadora médica a MSL, que hace más de diez años casi nadie lo conseguía"
   }
  },
  {
@@ -641,34 +641,34 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Irte a trabajar de arquitecta a Londres o a Holanda recién titulada"
   },
   "B": {
-   "rol": "Jefa de sección técnica en un organismo de aguas",
-   "nivel": "Mánager",
-   "ciudad": "Valladolid",
-   "sector": "Administración pública",
-   "busca": "Directoras o directores técnicos de consultoras de agua y medio ambiente en Castilla y León o Madrid. Mujeres ingenieras que hayan pasado de lo público a lo privado.",
-   "reto": "Que mi red del privado se ha enfriado: llevo siete años en la administración y la gente con la que trabajaba ha cambiado de empresa o de sector. Y no sé si me van a pagar lo que vale mi experiencia o me van a ver como la funcionaria.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Ser la única ingeniera en una obra fuera de España y conseguir que te hagan caso"
+   "rol": "Talent acquisition manager en remoto para startup estadounidense",
+   "nivel": "Senior",
+   "ciudad": "Valencia",
+   "sector": "Recursos humanos",
+   "busca": "Recruiters y personas de HR en Valencia, de empresas tech o startups. Quiero entender cómo funciona el mercado aquí, contratos, sueldos. Y practicar español profesional.",
+   "reto": "Es un poco gracioso: yo cada día encuentro personas para otras empresas, hago sourcing, escribo a candidatos... pero para mí misma en Valencia no conozco casi nadie. Si un día pierdo este trabajo no sé a quién llamar.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Empezar como recruiter freelance en España llegando de Ucrania sin conocer a nadie"
   }
  },
  {
   "codigo": "X032",
   "A": {
-   "rol": "Preparador físico (media jornada) y entrenador personal",
+   "rol": "Jefe de almacén",
    "nivel": "Intermedio",
    "ciudad": "Valencia",
-   "sector": "Deporte",
-   "busca": "Preparadores físicos y directores deportivos de clubes de la Comunidad Valenciana, y alguien que me pueda recomendar cuando salga algo. También un mentor que conozca cómo funciona esto aquí.",
-   "reto": "Entrar en un club con estructura profesional o semiprofesional. Sin contactos dentro es imposible, nadie publica esas plazas.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Homologar el título de Ciencias del Deporte viniendo de Colombia (sigo en ello, pero ya sé dónde se atasca)"
+   "sector": "Logística",
+   "busca": "Jefes de logística que hayan empezado desde abajo como yo, de mozo, y que me digan qué formación les sirvió de verdad y cómo dieron el salto.",
+   "reto": "Subir a jefe de logística o responsable de operaciones sin carrera. Me piden grado o máster y yo tengo años de experiencia pero no el papel.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Pasar de mozo a jefe de almacén sin estudios: carretilla, Excel y echarle morro"
   },
   "B": {
-   "rol": "Guía acompañante de circuitos",
-   "nivel": "Intermedio",
-   "ciudad": "Las Palmas de Gran Canaria",
-   "sector": "Turismo",
-   "busca": "Gente de empresas de turismo activo de Gran Canaria (senderismo, bici, deportes de agua) que quiera a alguien que sabe de grupos y de deporte. O alguien que haya montado algo así y me oriente.",
-   "reto": "Encontrar algo estable sin tener que irme de la isla. Aquí o es hostelería o es turismo de temporada, y lo de educación física son listas de interinos.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Empezar de guía acompañante: llevar un grupo de cuarenta personas dos semanas por Europa sin perder a nadie"
+   "rol": "Gerente de auditoría",
+   "nivel": "Mánager",
+   "ciudad": "Barcelona",
+   "sector": "Auditoría",
+   "busca": "CFOs de startups o scaleups que hayan salido de auditoría. Me gustaría entender cómo vendieron su perfil.",
+   "reto": "Todo el mundo da por hecho que un manager de auditoría tiene que irse de controller a una multinacional. Me llaman los headhunters con ofertas de controller y yo quiero algo más cercano a negocio, estrategia o una startup.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Pasar de una firma mediana a una Big Four y llegar a manager antes de los 30"
   }
  },
  {
@@ -704,13 +704,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Negociar con fábricas de Asia y Portugal cuando empiezas en compras"
   },
   "B": {
-   "rol": "Senior product manager",
-   "nivel": "Senior",
-   "ciudad": "Barcelona",
-   "sector": "Fintech / pagos",
-   "busca": "Un head of product o CPO de una empresa de Barcelona que me pueda orientar y decirme qué esperan aquí de un senior PM. Mejor si ha contratado PMs.",
-   "reto": "Que las empresas de aquí vean mi experiencia como válida. A veces me dicen que no tengo experiencia en 'mercado europeo'.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de ventas en banca a product manager de pagos"
+   "rol": "Jefe de producción audiovisual",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Audiovisual",
+   "busca": "Jefes/as o directores/as de producción de series que estén montando equipo. O algún coordinador que necesite un segundo de confianza y me dé una oportunidad aunque sea en un proyecto pequeño.",
+   "reto": "Entrar en ficción. En publicidad y eventos me muevo, pero en series los jefes de producción tiran de su gente de siempre y no hay manera de que te conozcan.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Llevar producción de eventos y teatro con cuatro duros y sin morir en el intento"
   }
  },
  {
@@ -725,13 +725,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Despachos de aduanas e importación para quien empieza en administración de una transitaria, como yo hace veinte años"
   },
   "B": {
-   "rol": "Ingeniera de procesos",
-   "nivel": "Intermedio",
-   "ciudad": "Vigo",
-   "sector": "Automoción",
-   "busca": "Ingenieros o ingenieras que hayan pasado de automoción a renovables en Galicia y me cuenten qué valoran de verdad en una entrevista. Alguien de operación y mantenimiento de parques eólicos me vendría genial.",
-   "reto": "Saltar a renovables sin empezar de cero. Tengo base eléctrica y años de procesos, pero las ofertas piden experiencia en plantas solares o en eólica y no sé cómo vender lo que sé.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Procesos de estampación y soldadura en planta, para quien entra recién salido de la escuela"
+   "rol": "Responsable de exportación en bodega familiar",
+   "nivel": "Mánager",
+   "ciudad": "Logroño",
+   "sector": "Vino",
+   "busca": "Importadores y distribuidores en el norte de Europa y EE. UU. que trabajen con bodegas pequeñas. Y alguien que haya llevado la exportación de una bodega familiar y me haga un poco de mentora.",
+   "reto": "Encontrar importadores serios en mercados nuevos sin gastarme lo que no tenemos en ferias. Con una bodega pequeña cada viaje cuenta.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Contratos con importadores y distribuidores desde el lado legal, que es lo mío, y exportar sin departamento ni presupuesto"
   }
  },
  {
@@ -767,13 +767,13 @@
    "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Pasar de efectos visuales a sonido y montarse como freelance en otro país"
   },
   "B": {
-   "rol": "Organizador de bodas y eventos",
+   "rol": "Fotógrafa y fundadora de estudio",
    "nivel": "Intermedio",
-   "ciudad": "Barcelona",
-   "sector": "Eventos",
-   "busca": "Responsables de eventos de empresas y de agencias de incentivos en Barcelona, y hoteles o fincas que necesiten un planner de confianza.",
-   "reto": "Tener clientes todo el año y no depender de una agencia que te pasa bodas y un día deja de pasarlas. Quiero entrar en eventos de empresa, que pagan a tiempo.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Montar un negocio de bodas desde cero pasados los 45, viniendo del mundo comercial"
+   "ciudad": "Palma",
+   "sector": "Fotografía",
+   "busca": "Responsables de marketing de empresas de la isla que funcionen todo el año, y agencias de comunicación que necesiten una fotógrafa fija de confianza. También estilistas y diseñadoras para hacer paquetes juntas.",
+   "reto": "La estacionalidad. Necesito clientes que tengan trabajo en invierno: empresas, inmobiliarias, marcas locales que vendan online todo el año.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Abrir estudio de foto propio en Palma y sobrevivir al invierno"
   }
  },
  {
@@ -800,22 +800,22 @@
  {
   "codigo": "X039",
   "A": {
-   "rol": "Gerente de auditoría",
-   "nivel": "Mánager",
-   "ciudad": "Barcelona",
-   "sector": "Auditoría",
-   "busca": "CFOs de startups o scaleups que hayan salido de auditoría. Me gustaría entender cómo vendieron su perfil.",
-   "reto": "Todo el mundo da por hecho que un manager de auditoría tiene que irse de controller a una multinacional. Me llaman los headhunters con ofertas de controller y yo quiero algo más cercano a negocio, estrategia o una startup.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Pasar de una firma mediana a una Big Four y llegar a manager antes de los 30"
+   "rol": "Profesora de secundaria (dibujo y plástica)",
+   "nivel": "Senior",
+   "ciudad": "Sevilla",
+   "sector": "Educación",
+   "busca": "Gente que haya pasado de dar clase a diseñar formación en empresas o en edtech. Diseñadores instruccionales en Sevilla o en remoto. También estudios de arquitectura o constructoras que formen a su gente en BIM.",
+   "reto": "Dejar la plaza fija. Es mucho riesgo y no tengo clara la alternativa, ni cuánto se paga en formación corporativa.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Aprobar la oposición de dibujo viniendo de Arquitectura y sobrevivir al primer destino lejos de casa"
   },
   "B": {
-   "rol": "Consultora SAP FICO freelance",
+   "rol": "Diseñador gráfico y digital freelance",
    "nivel": "Senior",
-   "ciudad": "Barcelona",
-   "sector": "Consultoría SAP",
-   "busca": "Responsables de finanzas o sistemas en empresas medianas de Barcelona con SAP que quieran a alguien de confianza sin pasar por una consultora.",
-   "reto": "Engancharme otra vez a proyectos, idealmente en remoto o con presencia uno o dos días, y depender menos de las consultoras que me subcontratan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Volver a engancharse a proyectos SAP freelance después de una baja de maternidad"
+   "ciudad": "Bilbao",
+   "sector": "Diseño gráfico",
+   "busca": "Responsables de marketing de empresas industriales vascas, que hay muchas y con una imagen de los noventa. Y otros freelance (programadores, fotógrafos) para ir juntos a proyectos más grandes.",
+   "reto": "Conseguir clientes locales a un precio digno. Las agencias de aquí te ofrecen tarifas de hace quince años y el cliente directo prefiere al sobrino que sabe usar Canva.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Trabajar para clientes del Reino Unido desde España sin perderlos por el camino"
   }
  },
  {
@@ -830,76 +830,76 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en ingeniería del gran fabricante viniendo de consultora, y sobrevivir a sus procesos internos"
   },
   "B": {
-   "rol": "Cofundador y programador de estudio indie",
-   "nivel": "Junior",
-   "ciudad": "Madrid",
-   "sector": "Videojuegos",
-   "busca": "Gente de publishers (scouts, business developers) y fundadores de estudios que ya hayan firmado con uno y nos cuenten cómo fue. Inversores no, que eso en videojuegos esta complicado.",
-   "reto": "Conseguir financiación o un publisher antes de quedarnos sin dinero. No tenemos ni idea de cómo se prepara un pitch para un publisher ni de cuánto pedir.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Montar un estudio indie con amigos nada más acabar la carrera"
+   "rol": "Fotógrafa y fundadora de estudio",
+   "nivel": "Intermedio",
+   "ciudad": "Palma",
+   "sector": "Fotografía",
+   "busca": "Responsables de marketing de empresas de la isla que funcionen todo el año, y agencias de comunicación que necesiten una fotógrafa fija de confianza. También estilistas y diseñadoras para hacer paquetes juntas.",
+   "reto": "La estacionalidad. Necesito clientes que tengan trabajo en invierno: empresas, inmobiliarias, marcas locales que vendan online todo el año.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Abrir estudio de foto propio en Palma y sobrevivir al invierno"
   }
  },
  {
   "codigo": "X041",
   "A": {
-   "rol": "Ingeniero de software sénior en remoto",
-   "nivel": "Senior",
-   "ciudad": "Santa Cruz de Tenerife",
-   "sector": "Tecnología",
-   "busca": "Ingenieros senior o staff que trabajen en remoto desde Canarias. Sé que hay bastantes, pero no sé dónde están.",
-   "reto": "No quedarme estancado. Llevo años trabajando solo en casa, sin nadie cerca de mi nivel con quien hablar de cosas técnicas o de carrera. Me planteo pasar a management y no tengo a quién preguntar.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en ciberseguridad sin título universitario"
+   "rol": "Coordinadora de proyectos de inclusión digital",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Tercer sector",
+   "busca": "Gente que lleve años en ONG o fundaciones de Madrid y sepa cómo se mueven las vacantes. Y gente de mi edad del sector para quedar, que aquí estoy un poco sola.",
+   "reto": "Encontrar otro trabajo en el tercer sector que esté mejor pagado. Hay pocas ofertas publicadas y cada vez que hablo con alguien me dice 'esto se mueve por contactos'. Pues yo en Madrid no tengo contactos.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Montar talleres de competencias digitales para personas mayores"
   },
   "B": {
-   "rol": "Staff SRE en remoto",
-   "nivel": "Senior",
-   "ciudad": "Zaragoza",
-   "sector": "Fintech / criptoactivos",
-   "busca": "Gente técnica senior de Zaragoza, de plataforma o infraestructura, para tomar un café de vez en cuando. No para buscar trabajo, para hablar.",
-   "reto": "La soledad, aunque suene raro. Y que si algún día quiero dejar el remoto, aquí no conozco a nadie del sector.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Irse a currar a Londres y volver con familia sin dejar el remoto"
+   "rol": "Talent sourcer en empresa de software",
+   "nivel": "Junior",
+   "ciudad": "Murcia",
+   "sector": "Recursos humanos y selección",
+   "busca": "Sourcers o recruiters técnicos con más años que me enseñen a buscar fuera de LinkedIn. Y desarrolladores de Murcia que me presenten a otros, porque acá un nombre recomendado vale más que cien mensajes.",
+   "reto": "Encontrar desarrolladores backend senior en Murcia o que quieran venirse. Los buenos no están buscando, no contestan, y los pocos que hay los conocen todas las empresas de la zona. Y yo todavía estoy aprendiendo qué es cada tecnología.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Homologar el título de Psicología viniendo de Argentina sin tirar la toalla con los trámites"
   }
  },
  {
   "codigo": "X042",
   "A": {
-   "rol": "Consultora SAP FICO freelance",
+   "rol": "Director de fotografía y operador de cámara",
    "nivel": "Senior",
    "ciudad": "Barcelona",
-   "sector": "Consultoría SAP",
-   "busca": "Responsables de finanzas o sistemas en empresas medianas de Barcelona con SAP que quieran a alguien de confianza sin pasar por una consultora.",
-   "reto": "Engancharme otra vez a proyectos, idealmente en remoto o con presencia uno o dos días, y depender menos de las consultoras que me subcontratan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Volver a engancharse a proyectos SAP freelance después de una baja de maternidad"
+   "sector": "Cine y televisión",
+   "busca": "Productores y realizadores de treinta y pocos que estén haciendo documental o series pequeñas y busquen a alguien con oficio. Y escuelas que necesiten profesores de foto, que es algo que me gustaría hacer más.",
+   "reto": "Que me sigan llamando. Los productores con los que trabajaba se han jubilado o han cerrado y los nuevos no me conocen. Tengo el oficio pero no la red de ahora.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Iluminar un documental de actualidad con lo justo y deprisa, como en la tele de antes"
   },
   "B": {
-   "rol": "Gerente de auditoría",
-   "nivel": "Mánager",
-   "ciudad": "Barcelona",
-   "sector": "Auditoría",
-   "busca": "CFOs de startups o scaleups que hayan salido de auditoría. Me gustaría entender cómo vendieron su perfil.",
-   "reto": "Todo el mundo da por hecho que un manager de auditoría tiene que irse de controller a una multinacional. Me llaman los headhunters con ofertas de controller y yo quiero algo más cercano a negocio, estrategia o una startup.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Pasar de una firma mediana a una Big Four y llegar a manager antes de los 30"
+   "rol": "Técnico de sonido y productor musical",
+   "nivel": "Junior",
+   "ciudad": "Valencia",
+   "sector": "Música",
+   "busca": "Productoras y directores de cine independiente de Valencia que necesitan sonido. También salas y promotores de conciertos para hacer técnico de directo.",
+   "reto": "Encontrar clientes locales. Los músicos de Valencia trabajan con su técnico de siempre, el amigo del amigo. Yo no tengo amigos de la infancia aquí y mi español todavía no es perfecto para negociar.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Pasar de efectos visuales a sonido y montarse como freelance en otro país"
   }
  },
  {
   "codigo": "X043",
   "A": {
-   "rol": "Ingeniera eléctrica senior",
-   "nivel": "Senior",
-   "ciudad": "Bilbao",
-   "sector": "Ingeniería y energía",
-   "busca": "Otras ingenieras senior del sector energía. Cuando empecé no tenía a nadie, en las obras era la única mujer y me habría encantado tener una mentora. Ahora me gustaría serlo yo.",
-   "reto": "Seguir creciendo sin tener que pasar a gestión pura. Y que no me arrinconen por la edad, que ya noto que los proyectos chulos van a los de 35.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Negociar un aumento y hacerte oír siendo la única ingeniera en una obra o en una reunión de proyecto"
+   "rol": "Responsable de cumplimiento normativo",
+   "nivel": "Mánager",
+   "ciudad": "Madrid",
+   "sector": "Compliance",
+   "busca": "Responsables legales o de compliance de empresas tecnológicas en Madrid, y gente que esté implantando la regulación de IA en empresas.",
+   "reto": "Cambiar de sector a los 50: de compliance sanitario a compliance tecnológico o de IA. Tengo la formación, pero no el puesto en el CV.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar de abogada de despacho a compliance in-house cambiando de ciudad pasados los 45"
   },
   "B": {
-   "rol": "Ingeniera de procesos en acería",
-   "nivel": "Junior",
-   "ciudad": "Bilbao",
-   "sector": "Siderurgia",
-   "busca": "Mujeres ingenieras en metalurgia o industria pesada en Euskadi, un poco mayores que yo, que me cuenten cómo lo hicieron.",
-   "reto": "Que me tomen en serio en planta: soy joven, mujer y vengo de consultoría. Los operarios al principio ni me miraban.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Pasar de consultoría en Madrid a una acería viniendo de diseño industrial, y que en planta te tomen en serio"
+   "rol": "Asociado de inversiones",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Inversión inmobiliaria",
+   "busca": "Alguien de un fondo que también venga de un perfil raro (ingeniero, arquitecto...) y que me cuente cómo entró. Y si puede, que me ayude a preparar un caso de inversión para las entrevistas.",
+   "reto": "Entrar en un fondo sin el típico currículum de banca de inversión. Me falta la etiqueta y siento que en los procesos me filtran antes de hablar con nadie.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de arquitectura a inversión inmobiliaria sin venir de finanzas"
   }
  },
  {
@@ -914,34 +914,34 @@
    "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Meter la IA generativa en el proceso creativo sin perder el criterio"
   },
   "B": {
-   "rol": "Diseñadora y creadora de contenido (en prácticas)",
-   "nivel": "Junior",
-   "ciudad": "Sevilla",
-   "sector": "Publicidad y redes sociales",
-   "busca": "Alguien que lleve años como freelance de diseño o redes en Sevilla y me diga cómo empezó, cuánto cobrar, si darme de alta ya o no. Y gente de agencias que necesite apoyo puntual.",
-   "reto": "Que no conozco a nadie que contrate. Mis contactos son gente de mi edad que está igual que yo.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Montar un portfolio de diseño mientras haces el máster y encadenas prácticas"
+   "rol": "Administrativa en un negocio de alojamiento rural",
+   "nivel": "Intermedio",
+   "ciudad": "Cáceres",
+   "sector": "Turismo rural",
+   "busca": "Gente de marketing en agencias o empresas que contraten en remoto y no les importe que viva en un pueblo. Y alguien que me diga si lo que he hecho con las redes del alojamiento cuenta como experiencia.",
+   "reto": "Conseguir un trabajo de marketing desde aquí. Las ofertas en remoto tienen quinientos candidatos y piden inglés alto, y el mío es básico. En Cáceres de marketing hay muy poquito.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Llevar las redes de un alojamiento rural sin presupuesto"
   }
  },
  {
   "codigo": "X045",
   "A": {
-   "rol": "Senior customer success manager en remoto",
-   "nivel": "Senior",
+   "rol": "Cofundadora y CEO",
+   "nivel": "C-level",
    "ciudad": "Barcelona",
-   "sector": "Software (investigación de mercados)",
-   "busca": "Otras pers[…]s de customer success en Barcel[…] que trabajen en remoto, para compartir y quedar. Y algún head of CS que me dé perspectiva de cómo pasar a dirección.",
-   "reto": "No estancarme. Antes lideraba un equipo y al cambiar he vuelto a ser individual contributor. Quiero volver a liderar, pero en remoto cuesta que te vean.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Montar un equipo de customer success para EMEA casi desde cero"
+   "sector": "Salud mental / educación",
+   "busca": "Inversores de impacto o family offices con interés en salud mental juvenil. Y fundaciones o aseguradoras que quieran hacer pilotos con colegios.",
+   "reto": "Levantar ronda. A los fondos de edtech les parecemos muy de salud y a los de salud, muy de educación. No encajamos en ningún cajón.",
+   "ofrece": "Mentoría en mi campo; Dar trabajo o encargos; Invertir o asesorar a startups. Vender a colegios: ciclos de compra eternos y presupuesto cero"
   },
   "B": {
-   "rol": "Senior customer success manager",
+   "rol": "Diseñador de producto freelance",
    "nivel": "Senior",
    "ciudad": "Barcelona",
-   "sector": "Software",
-   "busca": "Gente que haya pasado de técnico a CS o a account management y le haya ido bien. Y algún recruiter que entienda perfiles mixtos.",
-   "reto": "Mantener el trabajo. Han recortado gente en España y no sé si viene otra ronda. Si me toca buscar, mi perfil es muy técnico para CS y demasiado de CS para volver a consultoría.",
-   "ofrece": "Mentoría en mi campo. Pasar de consultor técnico a customer success pasados los 40"
+   "sector": "Diseño de producto digital",
+   "busca": "A Spanish ops or sales person who knows small businesses here and could co-found, or at least advise. And local founders willing to test my tool.",
+   "reto": "After 8 years here my network is still 90% foreigners and US clients. I want Spanish clients and maybe a co-founder for my tool, but I still don't get how business works here: who decides, how you get introduced.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Invertir o asesorar a startups. Freelancing for US startups from Spain: contracts, rates and time zones"
   }
  },
  {
@@ -968,22 +968,22 @@
  {
   "codigo": "X047",
   "A": {
-   "rol": "Asociada de private equity",
-   "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Private equity",
-   "busca": "Mujeres senior en fondos, alguien con diez años más que yo que me diga si el MBA merece la pena. Y gente de fondos de impacto.",
-   "reto": "No tengo tiempo para nada fuera del deal. Y me preocupa que toda mi red sea transaccional: si mañana quiero ir a impacto no conozco a nadie.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de banca de inversión a un fondo de private equity"
+   "rol": "Senior customer success manager en remoto",
+   "nivel": "Senior",
+   "ciudad": "Barcelona",
+   "sector": "Software (investigación de mercados)",
+   "busca": "Otras pers[…]s de customer success en Barcel[…] que trabajen en remoto, para compartir y quedar. Y algún head of CS que me dé perspectiva de cómo pasar a dirección.",
+   "reto": "No estancarme. Antes lideraba un equipo y al cambiar he vuelto a ser individual contributor. Quiero volver a liderar, pero en remoto cuesta que te vean.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Montar un equipo de customer success para EMEA casi desde cero"
   },
   "B": {
-   "rol": "Asociado de private equity",
-   "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Private equity",
-   "busca": "Partners o principals de fondos de VC en Madrid, y gente que haya pasado de PE a VC. También fundadores con los que pueda tener una relación más allá de un evento.",
-   "reto": "Entrar en VC. No hay ofertas publicadas, todo es por contactos o porque un partner te conoce. Y mi red de Madrid tiene dos años.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Preparar un caso de LBO para entrevistas de private equity"
+   "rol": "Customer Success Manager senior",
+   "nivel": "Senior",
+   "ciudad": "Barcelona",
+   "sector": "Software B2B",
+   "busca": "Heads o VP de Customer Success de scaleups de Barcelona. Gente que me explique cómo contratan aquí y si un perfil francés que habla español 'regular' tiene sitio.",
+   "reto": "Quiero dar el paso a liderar un equipo de Customer Success, pero en mi empresa no habrá equipo aquí. O cambio a una empresa de Barcelona o vuelvo a París, y no quiero volver.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de gestionar cuentas en una gran tecnológica a ser la primera de Customer Success en una startup"
   }
  },
  {
@@ -1019,13 +1019,13 @@
    "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Pasar de consultoría en Madrid a una acería viniendo de diseño industrial, y que en planta te tomen en serio"
   },
   "B": {
-   "rol": "Ingeniero aeronáutico",
+   "rol": "Diseñador gráfico y digital freelance",
    "nivel": "Senior",
-   "ciudad": "Sevilla",
-   "sector": "Aeroespacial",
-   "busca": "Gente del sector espacial o de defensa en Andalucía, o de startups de drones, para ver qué hay fuera de la aeronáutica de siempre.",
-   "reto": "Si quiero cambiar sin irme de Sevilla las opciones son pocas: la grande, dos o tres tier 1 y las ingenierías que te subcontratan para la grande. Me siento un poco atrapado.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en ingeniería del gran fabricante viniendo de consultora, y sobrevivir a sus procesos internos"
+   "ciudad": "Bilbao",
+   "sector": "Diseño gráfico",
+   "busca": "Responsables de marketing de empresas industriales vascas, que hay muchas y con una imagen de los noventa. Y otros freelance (programadores, fotógrafos) para ir juntos a proyectos más grandes.",
+   "reto": "Conseguir clientes locales a un precio digno. Las agencias de aquí te ofrecen tarifas de hace quince años y el cliente directo prefiere al sobrino que sabe usar Canva.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Trabajar para clientes del Reino Unido desde España sin perderlos por el camino"
   }
  },
  {
@@ -1061,13 +1061,13 @@
    "ofrece": "Mentoría en mi campo. Empezar como fisio autónomo a domicilio: tarifas, kilómetros y papeleo"
   },
   "B": {
-   "rol": "Cofundadora y CEO",
-   "nivel": "C-level",
-   "ciudad": "Barcelona",
-   "sector": "Salud mental / educación",
-   "busca": "Inversores de impacto o family offices con interés en salud mental juvenil. Y fundaciones o aseguradoras que quieran hacer pilotos con colegios.",
-   "reto": "Levantar ronda. A los fondos de edtech les parecemos muy de salud y a los de salud, muy de educación. No encajamos en ningún cajón.",
-   "ofrece": "Mentoría en mi campo; Dar trabajo o encargos; Invertir o asesorar a startups. Vender a colegios: ciclos de compra eternos y presupuesto cero"
+   "rol": "Investigador postdoctoral en inmunología",
+   "nivel": "Senior",
+   "ciudad": "Salamanca",
+   "sector": "Investigación biomédica",
+   "busca": "Gente de business development de empresas de diagnóstico, de licencias en farmacéuticas, y algún investigador que haya montado una spin-off desde una universidad pequeña y pueda contar los errores.",
+   "reto": "Dos cosas: transferir algo de lo que hacemos antes de que caduque, y yo mismo salir de la rueda de contratos postdoc a los 44.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Sobrevivir a diez años de contratos postdoc sin dejar de pedir proyectos, y cuándo plantearse salir"
   }
  },
  {
@@ -1082,13 +1082,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Primer embarque como alumno de máquinas: guardias, certificados y cómo aguantar meses fuera de casa"
   },
   "B": {
-   "rol": "Ingeniera agrónoma (producción ecológica)",
-   "nivel": "Senior",
-   "ciudad": "Almería",
-   "sector": "Agricultura",
-   "busca": "Otras ingenieras agrónomas con hijos que trabajen en innovación o en empresas de agrotech, para saber cómo se lo montan. Y gente de los centros de investigación de Almería.",
-   "reto": "Seguir creciendo con reducción de jornada. Siento que me he quedado parada y que la innovación en el sector va muy rápido (sensores, biocontrol, IA) y yo no llego.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Certificación ecológica y control biológico de plagas en invernadero, a pie de finca"
+   "rol": "Técnico de mantenimiento electromecánico",
+   "nivel": "Intermedio",
+   "ciudad": "Pamplona",
+   "sector": "Mantenimiento industrial",
+   "busca": "Técnicos y jefes de mantenimiento de parques eólicos en Navarra, que me orienten sobre qué cursos y certificados piden las empresas.",
+   "reto": "Homologar el título y sacarme los cursos que piden aquí. Tengo años de experiencia y aquí parece que empiezo de cero.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Inspección de aerogeneradores (palas, multiplicadoras, qué mirar en una revisión) para técnicos que arrancan"
   }
  },
  {
@@ -1103,13 +1103,13 @@
    "ofrece": "Mentoría en mi campo. Las primeras semanas de prácticas en planta, lo que no te explican en la facultad"
   },
   "B": {
-   "rol": "Psicóloga general sanitaria",
-   "nivel": "Junior",
-   "ciudad": "Madrid",
-   "sector": "Psicología",
-   "busca": "Ginecólogos, urólogos, matronas y fisios de suelo pélvico que deriven casos de sexología. Y una psicóloga senior que haya montado consulta propia y me oriente.",
-   "reto": "Salir de los porcentajes. Con lo que me queda después de la cuota de autónomos y el transporte, gano poquísimo.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Primer año de autónoma colaborando a porcentaje: qué preguntar a un centro antes de aceptar"
+   "rol": "Gestora de banca personal",
+   "nivel": "Intermedio",
+   "ciudad": "Bilbao",
+   "sector": "Banca",
+   "busca": "Mujeres de mi edad que hayan salido de un banco y se hayan reinventado. Y alguien que trabaje como asistente de dirección para empresas de fuera y me diga si eso es realista.",
+   "reto": "Reinventarme con casi 50 años fuera de la banca. Tengo idiomas y mucho trato con clientes, me veo de asistente de dirección o en operaciones, incluso en remoto para empresas de fuera, pero nadie me conoce fuera de la oficina.",
+   "ofrece": "Mentoría en mi campo. Trasladarte de ciudad con el banco y empezar de cero con una cartera nueva"
   }
  },
  {
@@ -1136,43 +1136,43 @@
  {
   "codigo": "X055",
   "A": {
-   "rol": "Enfermera de banco de sangre",
-   "nivel": "Junior",
+   "rol": "Preparadora física",
+   "nivel": "Intermedio",
    "ciudad": "Valencia",
-   "sector": "Sanidad",
-   "busca": "Coordinadoras de academias de FP sanitaria en Valencia, profesoras de ciclos de cuidados auxiliares de enfermería... alguien que me cuente cómo empezó.",
-   "reto": "Entrar en el mundo de la docencia sin conocer a nadie. Las academias no publican ofertas, y para lo público tendría que opositar.",
-   "ofrece": "Mentoría en mi campo. Las primeras semanas de prácticas en planta, lo que no te explican en la facultad"
+   "sector": "Deporte",
+   "busca": "Directores deportivos y preparadores jefes de clubes de baloncesto o fútbol, masculino o femenino, y otras mujeres que estén en cuerpos técnicos y me cuenten cómo entraron.",
+   "reto": "Entrar en un club profesional en España siendo mujer. En baloncesto masculino casi no hay preparadoras y cuando mandas el CV notas que ni lo leen.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Conseguir trabajo de preparadora en clubes de Asia u Oriente Medio, y sobrevivir siendo la única mujer del staff"
   },
   "B": {
-   "rol": "Gestora de banca personal",
-   "nivel": "Intermedio",
-   "ciudad": "Bilbao",
-   "sector": "Banca",
-   "busca": "Mujeres de mi edad que hayan salido de un banco y se hayan reinventado. Y alguien que trabaje como asistente de dirección para empresas de fuera y me diga si eso es realista.",
-   "reto": "Reinventarme con casi 50 años fuera de la banca. Tengo idiomas y mucho trato con clientes, me veo de asistente de dirección o en operaciones, incluso en remoto para empresas de fuera, pero nadie me conoce fuera de la oficina.",
-   "ofrece": "Mentoría en mi campo. Trasladarte de ciudad con el banco y empezar de cero con una cartera nueva"
+   "rol": "Directora de hotel",
+   "nivel": "Director/a",
+   "ciudad": "Palma",
+   "sector": "Hotelería",
+   "busca": "Jefes de departamento con experiencia que quieran estabilidad en una cadena pequeña. Y alguna directora con más años que me aconseje ahora que estoy empezando en el puesto.",
+   "reto": "Contratar buen equipo para la temporada. Cada año es una pelea: la gente se va a Ibiza o a cadenas grandes que pagan más, y en abril los necesito a todos de golpe.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Pasar de atención al cliente a dirigir un hotel siendo mujer y de fuera"
   }
  },
  {
   "codigo": "X056",
   "A": {
-   "rol": "Gestor de banca personal",
-   "nivel": "Intermedio",
-   "ciudad": "Bilbao",
-   "sector": "Banca",
-   "busca": "Gente de fintech o startups financieras que esté en Euskadi, aunque trabaje en remoto para fuera. Me encantaría saber cuántos hay.",
-   "reto": "Saber si mi perfil (derecho + banca comercial) le sirve a una fintech y no quedarme toda la vida en oficina. Y sin irme de Bilbao, eso lo tengo claro.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Entrar en banca comercial viniendo de Derecho"
-  },
-  "B": {
-   "rol": "Abogado asociado de reestructuraciones e insolvencias",
+   "rol": "Coordinadora de proyectos de inclusión digital",
    "nivel": "Intermedio",
    "ciudad": "Madrid",
-   "sector": "Abogacía",
-   "busca": "Abogados que se hayan pasado a legaltech, a producto o a negocio. Que me digan si se arrepienten.",
-   "reto": "Decidir si me quedo en el carril de despacho o me la juego en una startup legaltech. No sé ni qué perfil buscan ni si un abogado que no sabe programar pinta algo ahí.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Empezar en concursal de becario en una boutique y saltar a una firma grande"
+   "sector": "Tercer sector",
+   "busca": "Gente que lleve años en ONG o fundaciones de Madrid y sepa cómo se mueven las vacantes. Y gente de mi edad del sector para quedar, que aquí estoy un poco sola.",
+   "reto": "Encontrar otro trabajo en el tercer sector que esté mejor pagado. Hay pocas ofertas publicadas y cada vez que hablo con alguien me dice 'esto se mueve por contactos'. Pues yo en Madrid no tengo contactos.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Montar talleres de competencias digitales para personas mayores"
+  },
+  "B": {
+   "rol": "Ingeniera de caminos en asistencia técnica a la Administración",
+   "nivel": "Senior",
+   "ciudad": "Madrid",
+   "sector": "Ingeniería civil",
+   "busca": "Gente de movilidad sostenible y de ayuntamientos que esté haciendo carriles bici o infraestructura verde, fuera del mundillo del Ministerio.",
+   "reto": "Mi red está concentrada en un solo cliente, la Administración. Si mañana la consultora pierde el contrato, fuera de ahí no me conoce nadie.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Aguantar en obra de carreteras siendo la única mujer, que lo viví con veintitantos en Sudamérica"
   }
  },
  {
@@ -1208,13 +1208,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Elegir distribuidores en el extranjero sin que te la cuelen"
   },
   "B": {
-   "rol": "Arquitecto técnico (director de ejecución de obra)",
-   "nivel": "C-level",
-   "ciudad": "Málaga",
-   "sector": "Construcción",
-   "busca": "Promotores y family offices que construyan en la Costa del Sol, y arquitectos extranjeros que proyecten aquí y no tengan dirección de ejecución local.",
-   "reto": "Conseguir clientes directos (promotores, inversores extranjeros) y no depender de que tres estudios me sigan llamando. Si uno cierra me quedo a medias.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Dejar la constructora y montar despacho de dirección de ejecución con treinta años: primeros encargos, seguro y tarifas"
+   "rol": "Coordinadora de congresos y viajes de incentivo",
+   "nivel": "Senior",
+   "ciudad": "Barcelona",
+   "sector": "Eventos",
+   "busca": "Directoras de marketing o de eventos de laboratorios y empresas medianas de Barcelona que organicen convenciones y no tengan equipo propio.",
+   "reto": "Que las agencias me tienen como recurso barato de última hora. Quiero clientes directos, empresas, y no sé cómo llegar a ellos sin pisar a las agencias con las que trabajo.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Coordinar un congreso médico a pie de sede cuando todo falla: ponentes, traslados, proveedores"
   }
  },
  {
@@ -1292,13 +1292,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Los papeles de residencia cuando eres investigadora extranjera y el permiso depende del contrato"
   },
   "B": {
-   "rol": "Traductora y localizadora de videojuegos",
-   "nivel": "Senior",
-   "ciudad": "Granada",
-   "sector": "Traducción",
-   "busca": "Productores y responsables de localización de estudios de videojuegos españoles y europeos medianos, de los que todavía no tienen contrato cerrado con una agencia.",
-   "reto": "Dejar de depender de las agencias. Pagan poco y tarde y ahora quieren posedición a precio de risa. Quiero trabajar directamente con estudios, pero no sé cómo llegar a ellos.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Especializarse en localización de juegos de mesa y de rol, que casi nadie lo hace"
+   "rol": "Responsable de equipo de ciencia de datos",
+   "nivel": "Mánager",
+   "ciudad": "Valencia",
+   "sector": "Salud digital",
+   "busca": "Bioinformáticos y data scientists de salud en Valencia (aunque no estén buscando), investigadores de hospital que quieran colaborar, y otras mujeres liderando equipos técnicos con quien compartir.",
+   "reto": "Contratar bioinformáticos con experiencia en datos clínicos en Valencia. Hay muy poquitos y los buenos ya están en las empresas de reproducción y genómica.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Dar trabajo o encargos. Pasar de bioinformática en un centro público a liderar un equipo de datos en una startup"
   }
  },
  {
@@ -1325,22 +1325,22 @@
  {
   "codigo": "X064",
   "A": {
-   "rol": "Director financiero",
-   "nivel": "Director/a",
-   "ciudad": "Valencia",
-   "sector": "Industria",
-   "busca": "Otros CFO de pymes con los que comparar cifras sin postureo: cómo negocian con los bancos, qué ERP usan, cuánto cobran. Y alguien que viva del interim y me explique cómo funciona.",
-   "reto": "Asentarme aquí, la verdad. Y tener un plan B: si vuelve a salir mal, me gustaría probar el interim management, pero no conozco ese mundo.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Negociar la financiación con los bancos desde una pyme industrial"
+   "rol": "Abogado laboralista y graduado social",
+   "nivel": "Intermedio",
+   "ciudad": "Zaragoza",
+   "sector": "Abogacía laboral",
+   "busca": "Un abogado o asesor fiscal de Zaragoza de mi edad con ganas de montar algo y una cartera pequeña. Que se complemente conmigo.",
+   "reto": "Dar el paso de montar despacho propio sin quedarme sin clientes. Necesitaría un socio, alguien de mercantil o de fiscal.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Sacarte la abogacía a distancia con críos y trabajando a jornada completa"
   },
   "B": {
-   "rol": "Cofundadora de asociación de apoyo al emprendimiento femenino",
-   "nivel": "Intermedio",
-   "ciudad": "Valencia",
-   "sector": "Economía social",
-   "busca": "Alguien que haya montado una entidad social y la haya hecho viable sin vivir de subvenciones. Me encantaría tener una mentora así.",
-   "reto": "Que la asociación sea sostenible. Dependemos de una subvención de doce meses y cuando se acaba hay que volver a empezar. Y yo necesito un ingreso estable, no puedo seguir así mucho más.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Hacer el plan financiero de un pequeño negocio cuando nunca has visto un balance"
+   "rol": "Abogada laboralista",
+   "nivel": "Senior",
+   "ciudad": "Zaragoza",
+   "sector": "Abogacía laboral",
+   "busca": "Asesorías fiscales y contables que no lleven laboral, responsables de RRHH de pymes de Zaragoza, y algún abogado de mercantil con quien derivarnos.",
+   "reto": "Conseguir clientes empresa estables (con iguala mensual) y no depender de despidos y reclamaciones sueltas. Y hacerme un hueco en Zaragoza después de haberme ido unos años.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Volver a tu ciudad y abrir despacho propio de laboral después de unos años en Madrid"
   }
  },
  {
@@ -1355,34 +1355,34 @@
    "ofrece": "Mentoría en mi campo. Entrar en la bolsa de administrativos del servicio de salud mientras buscas lo tuyo"
   },
   "B": {
-   "rol": "Ingeniera de procesos",
-   "nivel": "Intermedio",
-   "ciudad": "Vigo",
-   "sector": "Automoción",
-   "busca": "Ingenieros o ingenieras que hayan pasado de automoción a renovables en Galicia y me cuenten qué valoran de verdad en una entrevista. Alguien de operación y mantenimiento de parques eólicos me vendría genial.",
-   "reto": "Saltar a renovables sin empezar de cero. Tengo base eléctrica y años de procesos, pero las ofertas piden experiencia en plantas solares o en eólica y no sé cómo vender lo que sé.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Procesos de estampación y soldadura en planta, para quien entra recién salido de la escuela"
+   "rol": "Ingeniero de procesos en fabricante de adhesivos",
+   "nivel": "Senior",
+   "ciudad": "Tarragona",
+   "sector": "Química",
+   "busca": "Ingenieros de procesos de las plantas grandes del polígono o de farma que me digan cómo entrar y qué valoran.",
+   "reto": "Que me valoren la experiencia de mi país y la de servicios. Para la gente de las plantas grandes yo era el de la contrata, no un ingeniero.",
+   "ofrece": "Mentoría en mi campo. Trabajar de contrata en paradas de refinería: turnos, viajes y seguridad, lo que nadie te cuenta antes"
   }
  },
  {
   "codigo": "X066",
   "A": {
-   "rol": "Cofundador y CEO (cerrando su startup)",
-   "nivel": "C-level",
-   "ciudad": "Barcelona",
-   "sector": "Software / startups",
-   "busca": "A technical co-founder, probably younger, who wants an experienced product person alongside. And a couple of early-stage investors who genuinely back second-time founders.",
-   "reto": "Deciding whether to raise for a new idea or join something as an operator. And if I raise again, getting investors to take the meeting after a failure.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Winding down a startup without burning bridges with investors or the team"
+   "rol": "Analista de datos junior",
+   "nivel": "Junior",
+   "ciudad": "Valencia",
+   "sector": "Software para hostelería",
+   "busca": "Analistas o data scientists de Valencia con unos años más que yo, para tomar algo y preguntar dudas. Y gente de mi edad que esté igual que yo.",
+   "reto": "Aprender. Al ser la única de datos no tengo a nadie que me revise el trabajo ni que me diga si voy bien.",
+   "ofrece": "Mentoría en mi campo. Montar cuadros de mando siendo la única de datos"
   },
   "B": {
-   "rol": "Ingeniero agrónomo (asesor técnico)",
-   "nivel": "Intermedio",
-   "ciudad": "Almería",
-   "sector": "Agricultura",
-   "busca": "Fundadores de startups de agrotech que necesiten a alguien que conozca el invernadero por dentro, y gente de fondos que invierta en agro y quiera entender cómo funciona el campo almeriense.",
-   "reto": "Pasar de asesor de campo a algo de innovación sin irme de Almería. Las startups de agrotech están en Madrid o Barcelona aunque los clientes estemos aquí.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Cómo es un invernadero del Poniente por dentro, para gente de startups que no ha pisado uno"
+   "rol": "Responsable de equipo de ciencia de datos",
+   "nivel": "Mánager",
+   "ciudad": "Valencia",
+   "sector": "Salud digital",
+   "busca": "Bioinformáticos y data scientists de salud en Valencia (aunque no estén buscando), investigadores de hospital que quieran colaborar, y otras mujeres liderando equipos técnicos con quien compartir.",
+   "reto": "Contratar bioinformáticos con experiencia en datos clínicos en Valencia. Hay muy poquitos y los buenos ya están en las empresas de reproducción y genómica.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Dar trabajo o encargos. Pasar de bioinformática en un centro público a liderar un equipo de datos en una startup"
   }
  },
  {
@@ -1397,13 +1397,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Cómo aguantar las guardias de anestesia con críos pequeños sin quemarte, aunque a mí al final me pasó"
   },
   "B": {
-   "rol": "Medical Science Liaison (MSL)",
-   "nivel": "Junior",
+   "rol": "Senior product manager",
+   "nivel": "Senior",
    "ciudad": "Barcelona",
-   "sector": "Industria farmacéutica",
-   "busca": "Medical managers o heads de medical affairs que me cuenten cómo se pasa de MSL a medical advisor y luego a manager. Y gente de market access, que me llama la atención.",
-   "reto": "Crecer sin que me encasillen en un área terapéutica. Y aprender a moverme por la industria, que aquí nadie publica las ofertas buenas: todo va por referidos.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en la industria como MSL viniendo de biotecnología y no de medicina"
+   "sector": "Salud digital",
+   "busca": "Alguien 5-10 años por delante en producto de salud, que haya pasado de startup a empresa grande. Si es de Barcelona, mejor.",
+   "reto": "Hacer bien el salto a senior sin quemarme. Y entender cómo funciona una multinacional por dentro, que después de una startup es otro mundo.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Saltar de investigación biomédica a producto en salud digital"
   }
  },
  {
@@ -1418,76 +1418,76 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Pasar de una firma mediana a una Big Four y llegar a manager antes de los 30"
   },
   "B": {
-   "rol": "Director financiero",
+   "rol": "Directora comercial en consultora jurídica",
    "nivel": "Director/a",
-   "ciudad": "Valencia",
-   "sector": "Industria",
-   "busca": "Otros CFO de pymes con los que comparar cifras sin postureo: cómo negocian con los bancos, qué ERP usan, cuánto cobran. Y alguien que viva del interim y me explique cómo funciona.",
-   "reto": "Asentarme aquí, la verdad. Y tener un plan B: si vuelve a salir mal, me gustaría probar el interim management, pero no conozco ese mundo.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Negociar la financiación con los bancos desde una pyme industrial"
+   "ciudad": "Madrid",
+   "sector": "Consultoría jurídica",
+   "busca": "Gerentes de pymes de 20 a 100 personas que no tienen director comercial y lo necesitan a ratos. Y mujeres que hayan hecho este cambio después de los 50.",
+   "reto": "Reinventarme a los 56. Me planteo ser consultora comercial independiente para pymes, pero no sé si hay mercado ni cómo conseguir los primeros clientes sin el paraguas de una empresa.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Montar un equipo comercial en una pyme que nunca lo ha tenido"
   }
  },
  {
   "codigo": "X069",
   "A": {
-   "rol": "Responsable de cumplimiento normativo",
-   "nivel": "Junior",
-   "ciudad": "Madrid",
-   "sector": "Compliance",
-   "busca": "Alguien que haya pasado por compliance y se haya ido a otra cosa, o que me explique si con mi perfil tiene sentido especializarme. Una mentora, básicamente.",
-   "reto": "No saber qué quiero y no tener a quién preguntar. En mi empresa nadie sabe de compliance más que yo.",
-   "ofrece": "Mentoría en mi campo. Hacerte cargo del compliance de una empresa pequeña tú sola sin haber estudiado derecho"
+   "rol": "Arquitecta en remoto para un estudio británico",
+   "nivel": "Senior",
+   "ciudad": "Oviedo",
+   "sector": "Arquitectura",
+   "busca": "Estudios medianos del norte o de Madrid que trabajen sostenibilidad o BIM en serio, y promotoras que valoren la experiencia internacional en vez de verla como algo raro.",
+   "reto": "Reconstruir una red aquí después de casi diez años fuera. Toda mi red profesional está en Londres y en Holanda; en Asturias no me conoce nadie, y en Madrid tampoco.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Irte a trabajar de arquitecta a Londres o a Holanda recién titulada"
   },
   "B": {
-   "rol": "Responsable de cumplimiento normativo",
-   "nivel": "Mánager",
-   "ciudad": "Madrid",
-   "sector": "Compliance",
-   "busca": "Responsables legales o de compliance de empresas tecnológicas en Madrid, y gente que esté implantando la regulación de IA en empresas.",
-   "reto": "Cambiar de sector a los 50: de compliance sanitario a compliance tecnológico o de IA. Tengo la formación, pero no el puesto en el CV.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar de abogada de despacho a compliance in-house cambiando de ciudad pasados los 45"
+   "rol": "Arquitecto técnico (director de ejecución de obra)",
+   "nivel": "C-level",
+   "ciudad": "Málaga",
+   "sector": "Construcción",
+   "busca": "Promotores y family offices que construyan en la Costa del Sol, y arquitectos extranjeros que proyecten aquí y no tengan dirección de ejecución local.",
+   "reto": "Conseguir clientes directos (promotores, inversores extranjeros) y no depender de que tres estudios me sigan llamando. Si uno cierra me quedo a medias.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Dejar la constructora y montar despacho de dirección de ejecución con treinta años: primeros encargos, seguro y tarifas"
   }
  },
  {
   "codigo": "X070",
   "A": {
-   "rol": "Arquitecta en estudio pequeño (BIM)",
-   "nivel": "Intermedio",
-   "ciudad": "Sevilla",
-   "sector": "Arquitectura",
-   "busca": "Arquitectas que trabajen para estudios de fuera desde Andalucía. Saber cómo empezaron, qué portfolio enseñaron y cuánto se cobra.",
-   "reto": "Decidir si me quedo en Sevilla cobrando poco o me voy. No quiero irme pero...",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Llevar el BIM en un estudio pequeño empezando de becaria"
+   "rol": "Propietaria de restaurante",
+   "nivel": "C-level",
+   "ciudad": "Málaga",
+   "sector": "Restauración",
+   "busca": "Un socio con experiencia en cocina que quiera entrar con capital, y gente que invierta en restaurantes independientes en Málaga (los hay, pero no sé dónde están).",
+   "reto": "Financiar la apertura. Los bancos te piden avales que no tengo en España porque mi historial está fuera, y los inversores que conozco solo quieren tecnología o franquicias.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Abrir y sacar adelante un restaurante fuera de España: papeles, idioma y equipo desde cero"
   },
   "B": {
-   "rol": "Arquitecta autónoma (certificación energética y proyectos)",
-   "nivel": "Senior",
-   "ciudad": "Sevilla",
-   "sector": "Arquitectura",
-   "busca": "Responsables de estudios medianos, constructoras o empresas de rehabilitación energética que necesiten a alguien con oficio y sin tonterías.",
-   "reto": "Encontrar un trabajo estable o colaboraciones fijas con estudios o constructoras. Pasados los 50 notas que ni te contestan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Certificación energética y dirección de obra en reformas pequeñas"
+   "rol": "Jefe de cocina",
+   "nivel": "Mánager",
+   "ciudad": "San Sebastián",
+   "sector": "Hostelería",
+   "busca": "Alguien de aquí, que conozca cómo funcionan los traspasos y el ayuntamiento, y que quiera entrar de socio aunque sea con poco. Y algún hostelero que haya abierto hace poco y me cuente qué errores no cometer.",
+   "reto": "Abrir mi propio sitio en Donostia. Los locales están carísimos y los bancos a un extranjero sin aval no le dan nada.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Llegar de fuera y pasar de la barra de pintxos a llevar una cocina en Donostia"
   }
  },
  {
   "codigo": "X071",
   "A": {
-   "rol": "Técnico de gestión en un ministerio",
-   "nivel": "Junior",
-   "ciudad": "Valladolid",
-   "sector": "Administración pública",
-   "busca": "Gente que haya pasado de la administración a consultoras de fondos europeos o a departamentos de I+D de empresas. Y gente de mi edad en Valladolid, que entre el tren y el curro no conozco a casi nadie nuevo.",
-   "reto": "Entender si mi experiencia en fondos europeos tiene salida en consultoras o en empresas con I+D, y decidir si dentro de unos años salto o me quedo.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Cómo funciona por dentro la justificación de fondos europeos, que nadie lo explica bien"
+   "rol": "Cofundador y CEO (cerrando su startup)",
+   "nivel": "C-level",
+   "ciudad": "Barcelona",
+   "sector": "Software / startups",
+   "busca": "A technical co-founder, probably younger, who wants an experienced product person alongside. And a couple of early-stage investors who genuinely back second-time founders.",
+   "reto": "Deciding whether to raise for a new idea or join something as an operator. And if I raise again, getting investors to take the meeting after a failure.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Winding down a startup without burning bridges with investors or the team"
   },
   "B": {
-   "rol": "Coordinadora de proyectos de inclusión digital",
-   "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Tercer sector",
-   "busca": "Gente que lleve años en ONG o fundaciones de Madrid y sepa cómo se mueven las vacantes. Y gente de mi edad del sector para quedar, que aquí estoy un poco sola.",
-   "reto": "Encontrar otro trabajo en el tercer sector que esté mejor pagado. Hay pocas ofertas publicadas y cada vez que hablo con alguien me dice 'esto se mueve por contactos'. Pues yo en Madrid no tengo contactos.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Montar talleres de competencias digitales para personas mayores"
+   "rol": "Desarrollador de videojuegos independiente",
+   "nivel": "Senior",
+   "ciudad": "Barcelona",
+   "sector": "Videojuegos",
+   "busca": "Un socio o socia que lleve negocio y marketing, que es lo que yo hago fatal. Y gente que haya conseguido ayudas públicas para videojuegos, para que me explique cómo va eso.",
+   "reto": "Financiar el siguiente juego sin depender de un publisher. Me la jugué con uno, cerró la división y me quedé con el proyecto a medias y sin dinero.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Invertir o asesorar a startups. Sacar un juego pequeño tú solo de principio a fin y publicarlo en móvil"
   }
  },
  {
@@ -1502,13 +1502,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Hacer comunicación interna en una empresa con miles de personas en obra que no miran el correo"
   },
   "B": {
-   "rol": "Jefe de producción audiovisual",
-   "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Audiovisual",
-   "busca": "Jefes/as o directores/as de producción de series que estén montando equipo. O algún coordinador que necesite un segundo de confianza y me dé una oportunidad aunque sea en un proyecto pequeño.",
-   "reto": "Entrar en ficción. En publicidad y eventos me muevo, pero en series los jefes de producción tiran de su gente de siempre y no hay manera de que te conozcan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Llevar producción de eventos y teatro con cuatro duros y sin morir en el intento"
+   "rol": "Talent acquisition manager en scale-up de software",
+   "nivel": "Mánager",
+   "ciudad": "Valencia",
+   "sector": "Software",
+   "busca": "Un head of talent o de people de una empresa de 300-500 personas que haya pasado por una etapa de crecimiento rápido. Me valdría una charla al mes.",
+   "reto": "Aprender a ser manager. Nunca he tenido un jefe de talento con experiencia, siempre he ido a mi aire, y ahora me toca planificar headcount, presupuesto, employer branding... y no tengo a quién preguntar.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Pasar de recruiter de consultora a llevar la captación in-house en una scale-up"
   }
  },
  {
@@ -1523,13 +1523,13 @@
    "ofrece": "Mentoría en mi campo. Trasladarte de ciudad con el banco y empezar de cero con una cartera nueva"
   },
   "B": {
-   "rol": "Enfermera de banco de sangre",
-   "nivel": "Junior",
-   "ciudad": "Valencia",
-   "sector": "Sanidad",
-   "busca": "Coordinadoras de academias de FP sanitaria en Valencia, profesoras de ciclos de cuidados auxiliares de enfermería... alguien que me cuente cómo empezó.",
-   "reto": "Entrar en el mundo de la docencia sin conocer a nadie. Las academias no publican ofertas, y para lo público tendría que opositar.",
-   "ofrece": "Mentoría en mi campo. Las primeras semanas de prácticas en planta, lo que no te explican en la facultad"
+   "rol": "Consultor de selección en boutique de headhunting de perfiles comerciales",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Recursos humanos y selección",
+   "busca": "Heads of sales y directores comerciales de SaaS en Madrid que contraten AEs cada trimestre. Y algún headhunter con años que me enseñe a cerrar encargos en exclusiva sin regalar la tarifa.",
+   "reto": "Que me tomen en serio. Vengo de vender, no de RR. HH., y los clientes piden imposibles: AE con cinco años en SaaS, inglés nativo, que venga de la competencia y que cobre poco. Y competimos con agencias grandes que tienen bases de datos enormes.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar de SDR a AE sin carrera y prepararse el role play"
   }
  },
  {
@@ -1565,13 +1565,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Irte unos años a una sucursal europea del banco y volver a Madrid sin perder el tren"
   },
   "B": {
-   "rol": "Consultora de estrategia y operaciones",
+   "rol": "Asesora contable y fiscal",
    "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Consultoría",
-   "busca": "Gente que trabaje en estrategia o en sostenibilidad dentro de una eléctrica o de una startup de renovables en Madrid, que me cuente cómo es el día a día y cómo son sus procesos de selección. Y alguien que haya vuelto del extranjero y haya pasado por lo mismo.",
-   "reto": "Salir de consultoría a un puesto de estrategia o sostenibilidad en una energética o una startup del sector. Me llaman para entrevistas pero me falta saber qué buscan de verdad dentro.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Irte a trabajar a EE. UU. después de la carrera y volver a Madrid sin red"
+   "ciudad": "Murcia",
+   "sector": "Asesoría fiscal",
+   "busca": "Socios o responsables de asesorías y despachos medianos de Murcia, y gente de departamentos financieros de empresas de la zona.",
+   "reto": "Encontrar un trabajo mejor pagado en Murcia sin tener que irme a Madrid. Aquí todas las asesorías se conocen y las vacantes no se publican.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Homologar el título de contabilidad y entrar en una asesoría española"
   }
  },
  {
@@ -1607,13 +1607,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Irte a una obra en Reino Unido con la constructora: papeles, idioma y si compensa de verdad"
   },
   "B": {
-   "rol": "Ingeniera de caminos en asistencia técnica a la Administración",
-   "nivel": "Senior",
-   "ciudad": "Madrid",
-   "sector": "Ingeniería civil",
-   "busca": "Gente de movilidad sostenible y de ayuntamientos que esté haciendo carriles bici o infraestructura verde, fuera del mundillo del Ministerio.",
-   "reto": "Mi red está concentrada en un solo cliente, la Administración. Si mañana la consultora pierde el contrato, fuera de ahí no me conoce nadie.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Aguantar en obra de carreteras siendo la única mujer, que lo viví con veintitantos en Sudamérica"
+   "rol": "Jefa de sección técnica en un organismo de aguas",
+   "nivel": "Mánager",
+   "ciudad": "Valladolid",
+   "sector": "Administración pública",
+   "busca": "Directoras o directores técnicos de consultoras de agua y medio ambiente en Castilla y León o Madrid. Mujeres ingenieras que hayan pasado de lo público a lo privado.",
+   "reto": "Que mi red del privado se ha enfriado: llevo siete años en la administración y la gente con la que trabajaba ha cambiado de empresa o de sector. Y no sé si me van a pagar lo que vale mi experiencia o me van a ver como la funcionaria.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Ser la única ingeniera en una obra fuera de España y conseguir que te hagan caso"
   }
  },
  {
@@ -1661,22 +1661,22 @@
  {
   "codigo": "X080",
   "A": {
-   "rol": "Area export manager en fabricante industrial",
-   "nivel": "Senior",
-   "ciudad": "Bilbao",
-   "sector": "Industria",
-   "busca": "Distribuidores de material de construcción y automatismos en México, Colombia, Chile y Perú. Y colegas de otras empresas vascas que ya estén allí y me digan con quién sí y con quién no.",
-   "reto": "Empezar de cero en mercados donde no conozco a nadie. En mi zona anterior tenía la red hecha de veinte años; ahora tengo que encontrar distribuidores fiables en países donde no he estado nunca.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Elegir distribuidores en el extranjero sin que te la cuelen"
+   "rol": "Project manager en el área de finanzas",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Banca",
+   "busca": "Gente de finanzas corporativas o de PMO en empresas españolas grandes que haya pasado de banco a empresa. Y alguien senior que me haga un poco de mentor.",
+   "reto": "Al volver me di cuenta de que mi red en Madrid se había quedado en los amigos de la uni. Todo lo profesional lo hice fuera y en inglés. Me gustaría moverme a algo más de estrategia financiera y no sé ni por dónde empezar aquí.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Irte unos años a una sucursal europea del banco y volver a Madrid sin perder el tren"
   },
   "B": {
-   "rol": "Arquitecta en remoto para un estudio británico",
+   "rol": "Consultora SAP FICO freelance",
    "nivel": "Senior",
-   "ciudad": "Oviedo",
-   "sector": "Arquitectura",
-   "busca": "Estudios medianos del norte o de Madrid que trabajen sostenibilidad o BIM en serio, y promotoras que valoren la experiencia internacional en vez de verla como algo raro.",
-   "reto": "Reconstruir una red aquí después de casi diez años fuera. Toda mi red profesional está en Londres y en Holanda; en Asturias no me conoce nadie, y en Madrid tampoco.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Irte a trabajar de arquitecta a Londres o a Holanda recién titulada"
+   "ciudad": "Barcelona",
+   "sector": "Consultoría SAP",
+   "busca": "Responsables de finanzas o sistemas en empresas medianas de Barcelona con SAP que quieran a alguien de confianza sin pasar por una consultora.",
+   "reto": "Engancharme otra vez a proyectos, idealmente en remoto o con presencia uno o dos días, y depender menos de las consultoras que me subcontratan.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Volver a engancharse a proyectos SAP freelance después de una baja de maternidad"
   }
  },
  {
@@ -1691,13 +1691,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Formar en SAP de mantenimiento a técnicos que no quieren ni oír hablar de SAP"
   },
   "B": {
-   "rol": "Arquitecta autónoma (certificación energética y proyectos)",
-   "nivel": "Senior",
-   "ciudad": "Sevilla",
-   "sector": "Arquitectura",
-   "busca": "Responsables de estudios medianos, constructoras o empresas de rehabilitación energética que necesiten a alguien con oficio y sin tonterías.",
-   "reto": "Encontrar un trabajo estable o colaboraciones fijas con estudios o constructoras. Pasados los 50 notas que ni te contestan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Certificación energética y dirección de obra en reformas pequeñas"
+   "rol": "Responsable de exportación en bodega familiar",
+   "nivel": "Mánager",
+   "ciudad": "Logroño",
+   "sector": "Vino",
+   "busca": "Importadores y distribuidores en el norte de Europa y EE. UU. que trabajen con bodegas pequeñas. Y alguien que haya llevado la exportación de una bodega familiar y me haga un poco de mentora.",
+   "reto": "Encontrar importadores serios en mercados nuevos sin gastarme lo que no tenemos en ferias. Con una bodega pequeña cada viaje cuenta.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Contratos con importadores y distribuidores desde el lado legal, que es lo mío, y exportar sin departamento ni presupuesto"
   }
  },
  {
@@ -1733,13 +1733,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Pasar de recruiter de consultora a llevar la captación in-house en una scale-up"
   },
   "B": {
-   "rol": "Jefe de producción de televisión",
-   "nivel": "Senior",
-   "ciudad": "Madrid",
-   "sector": "Audiovisual",
-   "busca": "Directores de producción de programas de entretenimiento, o gente de productoras de eventos grandes que valore a alguien que sabe mover equipos y presupuestos. También me vendría bien hablar con alguien que se haya pasado de la tele a eventos corporativos.",
-   "reto": "Volver a tener algo estable antes de los 50. En producción de tele, a partir de cierta edad o eres director de producción o te dejan de llamar, porque un ayudante joven sale más barato.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Cuadrar presupuesto y equipo en una gira de teatro sin que se caiga ninguna fecha"
+   "rol": "Talent sourcer en empresa de software",
+   "nivel": "Junior",
+   "ciudad": "Murcia",
+   "sector": "Recursos humanos y selección",
+   "busca": "Sourcers o recruiters técnicos con más años que me enseñen a buscar fuera de LinkedIn. Y desarrolladores de Murcia que me presenten a otros, porque acá un nombre recomendado vale más que cien mensajes.",
+   "reto": "Encontrar desarrolladores backend senior en Murcia o que quieran venirse. Los buenos no están buscando, no contestan, y los pocos que hay los conocen todas las empresas de la zona. Y yo todavía estoy aprendiendo qué es cada tecnología.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Homologar el título de Psicología viniendo de Argentina sin tirar la toalla con los trámites"
   }
  },
  {
@@ -1817,34 +1817,34 @@
    "ofrece": "Mentoría en mi campo. Las primeras semanas de prácticas en planta, lo que no te explican en la facultad"
   },
   "B": {
-   "rol": "Principal clinical data scientist",
-   "nivel": "Senior",
+   "rol": "Cofundadora y directora de una fundación de emprendimiento",
+   "nivel": "Mánager",
    "ciudad": "Valencia",
-   "sector": "Investigación clínica",
-   "busca": "Data scientists y bioinformáticos de hospitales, institutos de investigación y startups de salud de Valencia. Gente de mi edad o más joven, lo mismo da, que esté haciendo cosas con IA en clínica.",
-   "reto": "Moverme hacia data science de verdad (modelos, IA aplicada a ensayos) y hacerlo en Valencia, que tiene un ecosistema de salud interesante que desde mi casa no veo.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Pasar de monitora de ensayos a datos clínicos sin quedarte encasillada"
+   "sector": "Tercer sector",
+   "busca": "Personas de fundaciones corporativas y de las áreas de responsabilidad social de empresas grandes de aquí. Y alguien que haya peleado con subvenciones europeas y me cuente cómo es de verdad, no lo que dice la web.",
+   "reto": "Conseguir financiación estable para la fundación. Las subvenciones públicas tardan un año en pagar y los donantes privados quieren resultados que solo puedo dar si tengo dinero para empezar. Es la pescadilla que se muerde la cola.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Emprender en España llegando de Latinoamérica sin conocer a nadie"
   }
  },
  {
   "codigo": "X088",
   "A": {
-   "rol": "Museóloga y mediadora cultural",
-   "nivel": "Senior",
-   "ciudad": "Sevilla",
-   "sector": "Museos y patrimonio",
-   "busca": "Gente de las fundaciones culturales (bancarias, empresariales) que decide sobre exposiciones y programas educativos. Y técnicos de la administración que preparan pliegos de museos, para entender qué buscan.",
-   "reto": "Estabilidad. Llevo veinte años en esto y sigo dependiendo de que salga una licitación o de que renueven el contrato de servicio. En patrimonio no hay ofertas de empleo, hay concursos y conocidos.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Cómo se monta la museografía de un centro de interpretación, del pliego a la inauguración"
+   "rol": "Recruiter internacional en remoto (perfiles bilingües y de atención al cliente)",
+   "nivel": "Junior",
+   "ciudad": "Santa Cruz de Tenerife",
+   "sector": "Recursos humanos y selección",
+   "busca": "Recruiters con más años que me enseñen a buscar fuera de LinkedIn, y gente de las comunidades de alemanes, holandeses o nórdicos que viven aquí y me puedan pasar contactos. Y gente canaria para quedar con continuidad, eso no ha cambiado.",
+   "reto": "Aprender el oficio rápido. Me piden cubrir atención al cliente con alemán o neerlandés y la gente bilingüe que vale ya tiene trabajo o no contesta. Y lo de asentarme en la isla sigue ahí, pendiente.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Sacar partido a los idiomas para trabajar en remoto desde Canarias"
   },
   "B": {
-   "rol": "Becario de archivo",
-   "nivel": "Junior",
-   "ciudad": "Granada",
-   "sector": "Patrimonio cultural",
-   "busca": "Gente que trabaje en museos, gestión cultural o empresas de turismo cultural en Andalucía y que me cuente cómo entró.",
-   "reto": "Encontrar mi primer trabajo de lo mío. En patrimonio casi no hay ofertas en los portales, todo va por conocer a alguien de un museo, de una fundación o de una empresa de turismo, y yo no conozco a nadie. La alternativa es opositar o volver a la hostelería.",
-   "ofrece": "Mentoría en mi campo. Cómo conseguir una beca en el archivo de la universidad y sacarle partido"
+   "rol": "Redactora y consultora de comunicación freelance",
+   "nivel": "Intermedio",
+   "ciudad": "Madrid",
+   "sector": "Periodismo y comunicación",
+   "busca": "Alguien que trabaje en comunicación de una empresa mediana o grande y me cuente cómo son los procesos de selección, qué piden, si mi experiencia en prensa cuenta o no. Y potenciales clientes pymes, claro.",
+   "reto": "Decidir si sigo de autónoma o busco un puesto fijo en comunicación de una empresa. Me da pena dejar el periodismo pero con lo que pagan no se vive.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Colar en la prensa local la noticia de una pyme sin pagar publicidad"
   }
  },
  {
@@ -1859,13 +1859,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Pasar de ingeniería y operaciones a vender obra nueva a compradores extranjeros"
   },
   "B": {
-   "rol": "Responsable de desarrollo de negocio offshore",
-   "nivel": "Mánager",
-   "ciudad": "Cádiz",
-   "sector": "Naval y eólica marina",
-   "busca": "Responsables de compras y de ingeniería de promotoras de eólica marina en Europa, y astilleros del norte de Europa que subcontraten ingeniería en España.",
-   "reto": "Conseguir clientes nuevos en un sector donde todos se conocen y los proyectos los deciden tres o cuatro personas. Y aprender a vender, que no es lo mío.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Pasar de ingeniero de estructuras offshore a comercial sin saber vender, y lo que aprendí intentando ir por libre"
+   "rol": "Arquitecta autónoma (certificación energética y proyectos)",
+   "nivel": "Senior",
+   "ciudad": "Sevilla",
+   "sector": "Arquitectura",
+   "busca": "Responsables de estudios medianos, constructoras o empresas de rehabilitación energética que necesiten a alguien con oficio y sin tonterías.",
+   "reto": "Encontrar un trabajo estable o colaboraciones fijas con estudios o constructoras. Pasados los 50 notas que ni te contestan.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Certificación energética y dirección de obra en reformas pequeñas"
   }
  },
  {
@@ -1880,34 +1880,34 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Pasar de mozo a jefe de almacén sin estudios: carretilla, Excel y echarle morro"
   },
   "B": {
-   "rol": "Cofundadora y CEO",
-   "nivel": "C-level",
-   "ciudad": "Barcelona",
-   "sector": "Salud mental / educación",
-   "busca": "Inversores de impacto o family offices con interés en salud mental juvenil. Y fundaciones o aseguradoras que quieran hacer pilotos con colegios.",
-   "reto": "Levantar ronda. A los fondos de edtech les parecemos muy de salud y a los de salud, muy de educación. No encajamos en ningún cajón.",
-   "ofrece": "Mentoría en mi campo; Dar trabajo o encargos; Invertir o asesorar a startups. Vender a colegios: ciclos de compra eternos y presupuesto cero"
+   "rol": "Asesor comercial de obra nueva",
+   "nivel": "Senior",
+   "ciudad": "Málaga",
+   "sector": "Inmobiliaria (obra nueva)",
+   "busca": "Agencias y brokers de Escandinavia, Holanda, Bélgica y Reino Unido que manden compradores a la Costa del Sol. Con dos o tres buenos me vale.",
+   "reto": "Dependo de que el grupo me asigne otra promoción. Me gustaría tener relación directa con agencias del norte de Europa para no depender solo de los leads de la empresa.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Pasar de ingeniería y operaciones a vender obra nueva a compradores extranjeros"
   }
  },
  {
   "codigo": "X091",
   "A": {
-   "rol": "Coordinador de proyectos de cooperación",
-   "nivel": "Senior",
-   "ciudad": "Madrid",
-   "sector": "Cooperación internacional",
-   "busca": "Gente que trabaje en fundaciones de empresa o en áreas de sostenibilidad social de grandes compañías, que me cuente qué buscan y si mi perfil les encaja o les suena demasiado a 'ONG'.",
-   "reto": "Dar el salto fuera de la ONG sin empezar de cero. En el tercer sector no hay una bolsa de empleo que funcione: los puestos buenos se cubren antes de publicarse, y a mi edad de los procesos abiertos ya no te llaman.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Irse a trabajar sobre el terreno en Centroamérica y aguantar más de dos años sin quemarse"
+   "rol": "Medical manager en oncología",
+   "nivel": "Mánager",
+   "ciudad": "Barcelona",
+   "sector": "Industria farmacéutica",
+   "busca": "Directores médicos y de medical affairs de biotechs medianas que estén creciendo en España. También gente joven buena que quiera entrar como MSL y no tenga a nadie que la recomiende.",
+   "reto": "Si me toca salir, moverme con 57 años en un sector donde los headhunters buscan perfiles de 40 con proyección. Y a la vez encontrar buenos MSLs para mi equipo.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Dar trabajo o encargos. Pasar de visitadora médica a MSL, que hace más de diez años casi nadie lo conseguía"
   },
   "B": {
-   "rol": "Responsable de cumplimiento normativo",
-   "nivel": "Mánager",
+   "rol": "Médico rehabilitador (adjunto eventual)",
+   "nivel": "Junior",
    "ciudad": "Madrid",
-   "sector": "Compliance",
-   "busca": "Responsables legales o de compliance de empresas tecnológicas en Madrid, y gente que esté implantando la regulación de IA en empresas.",
-   "reto": "Cambiar de sector a los 50: de compliance sanitario a compliance tecnológico o de IA. Tengo la formación, pero no el puesto en el CV.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar de abogada de despacho a compliance in-house cambiando de ciudad pasados los 45"
+   "sector": "Sanidad",
+   "busca": "Médicos que trabajen en startups de salud digital, product managers clínicos, gente de empresas de wearables. Y algún rehabilitador senior que haya combinado clínica con empresa.",
+   "reto": "Decidir si me la juego fuera del sistema público siendo tan joven, o si eso me cierra puertas luego.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Validar un prototipo de rehabilitación con ojos de clínico antes de gastarte el dinero"
   }
  },
  {
@@ -1922,34 +1922,34 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Aguantar en obra de carreteras siendo la única mujer, que lo viví con veintitantos en Sudamérica"
   },
   "B": {
-   "rol": "Cofundadora y directora de una fundación de emprendimiento",
-   "nivel": "Mánager",
-   "ciudad": "Valencia",
-   "sector": "Tercer sector",
-   "busca": "Personas de fundaciones corporativas y de las áreas de responsabilidad social de empresas grandes de aquí. Y alguien que haya peleado con subvenciones europeas y me cuente cómo es de verdad, no lo que dice la web.",
-   "reto": "Conseguir financiación estable para la fundación. Las subvenciones públicas tardan un año en pagar y los donantes privados quieren resultados que solo puedo dar si tengo dinero para empezar. Es la pescadilla que se muerde la cola.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Emprender en España llegando de Latinoamérica sin conocer a nadie"
+   "rol": "Abogada asociada senior de derecho público y regulatorio",
+   "nivel": "Senior",
+   "ciudad": "Madrid",
+   "sector": "Abogacía",
+   "busca": "Abogados in-house de energéticas o utilities que hayan venido de despacho. Que me cuenten cómo es el cambio, qué buscan y cuánto se cobra de verdad.",
+   "reto": "Dar el salto a in-house sin perder demasiado sueldo y sin que parezca que huyo del despacho. Y encontrar tiempo para preparar procesos.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Especializarte en regulatorio de energía saliendo del máster"
   }
  },
  {
   "codigo": "X093",
   "A": {
-   "rol": "Asesora financiera (agente)",
-   "nivel": "Intermedio",
-   "ciudad": "Sevilla",
-   "sector": "Asesoría financiera",
-   "busca": "Profesionales que atienden al mismo tipo de cliente que yo (gestores, abogados de familia, asesores fiscales) para recomendarnos entre nosotros sin que sea un intercambio forzado.",
-   "reto": "Conseguir clientes nuevos sin parecer una vendedora. Quiero que me vean como alguien de confianza, no como 'la del banco'.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Hacerte agente financiera autónoma en vez de opositar"
+   "rol": "Directora de hotel",
+   "nivel": "Director/a",
+   "ciudad": "Palma",
+   "sector": "Hotelería",
+   "busca": "Jefes de departamento con experiencia que quieran estabilidad en una cadena pequeña. Y alguna directora con más años que me aconseje ahora que estoy empezando en el puesto.",
+   "reto": "Contratar buen equipo para la temporada. Cada año es una pelea: la gente se va a Ibiza o a cadenas grandes que pagan más, y en abril los necesito a todos de golpe.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Pasar de atención al cliente a dirigir un hotel siendo mujer y de fuera"
   },
   "B": {
-   "rol": "Responsable de administración y finanzas (en remoto)",
+   "rol": "Guía turística",
    "nivel": "Senior",
-   "ciudad": "Valencia",
-   "sector": "Finanzas",
-   "busca": "Directores financieros o controllers de pymes valencianas, y gente que haga interim management o CFO externalizado aquí. Que me cuenten cómo consiguen los clientes.",
-   "reto": "Tener pares con los que comparar cómo hago las cosas, y empezar a tener más clientes en España, tipo CFO a tiempo parcial o interim para pymes.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Trabajar de autónoma en remoto para una empresa alemana viviendo en España"
+   "ciudad": "Las Palmas de Gran Canaria",
+   "sector": "Turismo",
+   "busca": "People in tourism in Las Palmas, not only in the south. Agencies, the tourism office, schools for guides. Someone who could tell me if there is a place for an older person with a lot of experience and four languages.",
+   "reto": "Thinking about what comes next. I'm close to retirement age and my back doesn't like the long excursions anymore. Maybe training new guides, or something in an office, but on an island the options are few.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Guiding German and Scandinavian groups in the south: the routes, the stories, and what to do when the bus breaks down"
   }
  },
  {
@@ -1976,64 +1976,64 @@
  {
   "codigo": "X095",
   "A": {
-   "rol": "Músico y técnico de sonido",
+   "rol": "Jefa de producción de cine documental",
    "nivel": "Senior",
-   "ciudad": "Valencia",
-   "sector": "Música",
-   "busca": "Gente que lleve la programación de casas de cultura o auditorios de la provincia. Y empresas de eventos de empresa que necesiten técnico fijo en invierno.",
-   "reto": "El invierno. Tener trabajo de octubre a marzo. Me gustaría meterme en teatros o en algún auditorio municipal pero no sé ni por dónde se entra.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Sonorizar una verbena en una plaza con viento sin que se acople nada"
+   "ciudad": "Madrid",
+   "sector": "Audiovisual",
+   "busca": "Productoras de documental con algo de recorrido que coproduzcan con fuera. Y alguien que haya hecho el mismo salto que yo, de lo social al cine, para preguntarle cómo se lo montó.",
+   "reto": "Encadenar proyectos. Vengo de otro sector, no tengo detrás una escuela de cine ni compañeros de promoción que ahora sean productores. Cada contrato que se acaba es empezar de cero.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Pasar de la cooperación al documental sin escuela de cine detrás"
   },
   "B": {
-   "rol": "Gestor cultural en un centro social",
-   "nivel": "Junior",
-   "ciudad": "Sevilla",
-   "sector": "Gestión cultural",
-   "busca": "Gestores culturales con experiencia en Sevilla que me cuenten cómo se hicieron un hueco. Y comisarios jóvenes para colaborar en exposiciones.",
-   "reto": "Que me tomen en serio con 23 años y sin máster. En gestión cultural todo el mundo tiene un máster y diez años de prácticas.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Escribir a artistas por Instagram para traerlos a tu centro aunque no haya presupuesto"
+   "rol": "Jefe de producción de televisión",
+   "nivel": "Senior",
+   "ciudad": "Madrid",
+   "sector": "Audiovisual",
+   "busca": "Directores de producción de programas de entretenimiento, o gente de productoras de eventos grandes que valore a alguien que sabe mover equipos y presupuestos. También me vendría bien hablar con alguien que se haya pasado de la tele a eventos corporativos.",
+   "reto": "Volver a tener algo estable antes de los 50. En producción de tele, a partir de cierta edad o eres director de producción o te dejan de llamar, porque un ayudante joven sale más barato.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Cuadrar presupuesto y equipo en una gira de teatro sin que se caiga ninguna fecha"
   }
  },
  {
   "codigo": "X096",
   "A": {
-   "rol": "Medical Science Liaison (MSL)",
-   "nivel": "Junior",
-   "ciudad": "Barcelona",
-   "sector": "Industria farmacéutica",
-   "busca": "Medical managers o heads de medical affairs que me cuenten cómo se pasa de MSL a medical advisor y luego a manager. Y gente de market access, que me llama la atención.",
-   "reto": "Crecer sin que me encasillen en un área terapéutica. Y aprender a moverme por la industria, que aquí nadie publica las ofertas buenas: todo va por referidos.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en la industria como MSL viniendo de biotecnología y no de medicina"
+   "rol": "Arquitecta en estudio pequeño (BIM)",
+   "nivel": "Intermedio",
+   "ciudad": "Sevilla",
+   "sector": "Arquitectura",
+   "busca": "Arquitectas que trabajen para estudios de fuera desde Andalucía. Saber cómo empezaron, qué portfolio enseñaron y cuánto se cobra.",
+   "reto": "Decidir si me quedo en Sevilla cobrando poco o me voy. No quiero irme pero...",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Llevar el BIM en un estudio pequeño empezando de becaria"
   },
   "B": {
-   "rol": "Investigadora postdoctoral en biología computacional",
-   "nivel": "Intermedio",
-   "ciudad": "Barcelona",
-   "sector": "Investigación biomédica",
-   "busca": "Científicos computacionales en biotechs o farmas de Barcelona, Madrid o en remoto. Gente que haya hecho la transición de postdoc a industria hace poco y se acuerde de lo que cuesta.",
-   "reto": "Salir de la academia sin bolsa de empleo. En la universidad nadie te enseña cómo funciona una empresa ni cómo se consigue una entrevista.",
-   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Pasar de la farmacia de barrio a la biología computacional aprendiendo a programar sobre la marcha"
+   "rol": "Arquitecta autónoma (certificación energética y proyectos)",
+   "nivel": "Senior",
+   "ciudad": "Sevilla",
+   "sector": "Arquitectura",
+   "busca": "Responsables de estudios medianos, constructoras o empresas de rehabilitación energética que necesiten a alguien con oficio y sin tonterías.",
+   "reto": "Encontrar un trabajo estable o colaboraciones fijas con estudios o constructoras. Pasados los 50 notas que ni te contestan.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Certificación energética y dirección de obra en reformas pequeñas"
   }
  },
  {
   "codigo": "X097",
   "A": {
-   "rol": "Desarrollador backend junior",
-   "nivel": "Junior",
-   "ciudad": "Granada",
-   "sector": "Consultoría tecnológica",
-   "busca": "Desarrolladores que trabajen en empresas de producto en remoto, que me digan qué miran en un junior y me hagan un simulacro de entrevista técnica.",
-   "reto": "Salir de la consultora sin tener aún la experiencia que piden. Las ofertas de producto piden 3 años mínimo y en Granada hay pocas.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Conseguir las prácticas en una consultora grande y que luego te contraten"
+   "rol": "Ingeniero de procesos de fundición",
+   "nivel": "Senior",
+   "ciudad": "Vigo",
+   "sector": "Automoción",
+   "busca": "Gente de los talleres de calderería y fundición que trabajan para la eólica marina aquí en la ría. Un jefe de producción con quien tomar un café y que me diga si valgo para eso",
+   "reto": "Que no me echen a la calle con 59 años. Y si me echan, que alguien quiera a un ingeniero de fundición que sabe mucho de una cosa muy concreta.",
+   "ofrece": "Mentoría en mi campo. Inyección de aluminio: porosidades, moldes y lo que no viene en los libros y se aprende a pie de máquina"
   },
   "B": {
-   "rol": "Abogado asociado de reestructuraciones e insolvencias",
+   "rol": "Operaria de producción en cadena de montaje",
    "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Abogacía",
-   "busca": "Abogados que se hayan pasado a legaltech, a producto o a negocio. Que me digan si se arrepienten.",
-   "reto": "Decidir si me quedo en el carril de despacho o me la juego en una startup legaltech. No sé ni qué perfil buscan ni si un abogado que no sabe programar pinta algo ahí.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Empezar en concursal de becario en una boutique y saltar a una firma grande"
+   "ciudad": "Pamplona",
+   "sector": "Automoción",
+   "busca": "Alguna técnica de mantenimiento o de calidad de la planta, o de otra fábrica de Navarra, que haya hecho el cambio desde la línea. Mujer si puede ser.",
+   "reto": "Pasar de operaria a técnica. Hay pocas mujeres en mantenimiento y no sé si con mi FP de madera me van a tener en cuenta aunque haga el curso.",
+   "ofrece": "Mentoría en mi campo. Aguantar años de contratos temporales en la planta hasta el fijo, y qué hacer los meses que no te llaman"
   }
  },
  {
@@ -2048,13 +2048,13 @@
    "ofrece": "Mentoría en mi campo. Volver a currar después de cinco años en casa con los niños (en ello estoy, pero algo he aprendido)"
   },
   "B": {
-   "rol": "Auxiliar administrativa interina en el área económica",
+   "rol": "Consultor de selección en boutique de headhunting de perfiles comerciales",
    "nivel": "Intermedio",
-   "ciudad": "Teruel",
-   "sector": "Administración pública",
-   "busca": "Gente que trabaje en finanzas o control de gestión en remoto para empresas de fuera, viviendo en ciudades pequeñas. Quiero saber si de verdad es posible.",
-   "reto": "Decidir si me quedo en la administración o salto a una empresa. En Teruel las empresas con un puesto de finanzas decente son cuatro y no publican. Para algo más tendría que irme a Zaragoza o a Valencia, y aquí tengo a mi familia.",
-   "ofrece": "Mentoría en mi campo. Pasar de la contabilidad en empresa privada a interina en la administración"
+   "ciudad": "Madrid",
+   "sector": "Recursos humanos y selección",
+   "busca": "Heads of sales y directores comerciales de SaaS en Madrid que contraten AEs cada trimestre. Y algún headhunter con años que me enseñe a cerrar encargos en exclusiva sin regalar la tarifa.",
+   "reto": "Que me tomen en serio. Vengo de vender, no de RR. HH., y los clientes piden imposibles: AE con cinco años en SaaS, inglés nativo, que venga de la competencia y que cobre poco. Y competimos con agencias grandes que tienen bases de datos enormes.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar de SDR a AE sin carrera y prepararse el role play"
   }
  },
  {
@@ -2132,34 +2132,34 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Conseguir derivaciones presentándote en persona a los médicos de la zona, sin sentirte un vendedor"
   },
   "B": {
-   "rol": "Cofundadora y CEO",
-   "nivel": "C-level",
-   "ciudad": "Barcelona",
-   "sector": "Salud mental / educación",
-   "busca": "Inversores de impacto o family offices con interés en salud mental juvenil. Y fundaciones o aseguradoras que quieran hacer pilotos con colegios.",
-   "reto": "Levantar ronda. A los fondos de edtech les parecemos muy de salud y a los de salud, muy de educación. No encajamos en ningún cajón.",
-   "ofrece": "Mentoría en mi campo; Dar trabajo o encargos; Invertir o asesorar a startups. Vender a colegios: ciclos de compra eternos y presupuesto cero"
+   "rol": "Cofundadora y directora de una fundación de emprendimiento",
+   "nivel": "Mánager",
+   "ciudad": "Valencia",
+   "sector": "Tercer sector",
+   "busca": "Personas de fundaciones corporativas y de las áreas de responsabilidad social de empresas grandes de aquí. Y alguien que haya peleado con subvenciones europeas y me cuente cómo es de verdad, no lo que dice la web.",
+   "reto": "Conseguir financiación estable para la fundación. Las subvenciones públicas tardan un año en pagar y los donantes privados quieren resultados que solo puedo dar si tengo dinero para empezar. Es la pescadilla que se muerde la cola.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Invertir o asesorar a startups. Emprender en España llegando de Latinoamérica sin conocer a nadie"
   }
  },
  {
   "codigo": "X103",
   "A": {
-   "rol": "Gestora de banca personal",
-   "nivel": "Intermedio",
-   "ciudad": "Bilbao",
-   "sector": "Banca",
-   "busca": "Mujeres de mi edad que hayan salido de un banco y se hayan reinventado. Y alguien que trabaje como asistente de dirección para empresas de fuera y me diga si eso es realista.",
-   "reto": "Reinventarme con casi 50 años fuera de la banca. Tengo idiomas y mucho trato con clientes, me veo de asistente de dirección o en operaciones, incluso en remoto para empresas de fuera, pero nadie me conoce fuera de la oficina.",
-   "ofrece": "Mentoría en mi campo. Trasladarte de ciudad con el banco y empezar de cero con una cartera nueva"
+   "rol": "Psicólogo sanitario",
+   "nivel": "Senior",
+   "ciudad": "Madrid",
+   "sector": "Psicología",
+   "busca": "Psiquiatras, médicos de familia, pediatras y orientadores de colegios de mi zona que deriven. También otros psicólogos con quien compartir consulta y que trabajen con otra población, infantil por ejemplo.",
+   "reto": "Tener un flujo estable de pacientes sin depender de las plataformas de citas, que se quedan comisión y te ponen a competir por precio.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Conseguir derivaciones presentándote en persona a los médicos de la zona, sin sentirte un vendedor"
   },
   "B": {
-   "rol": "Gestor de banca personal",
-   "nivel": "Intermedio",
-   "ciudad": "Bilbao",
-   "sector": "Banca",
-   "busca": "Gente de fintech o startups financieras que esté en Euskadi, aunque trabaje en remoto para fuera. Me encantaría saber cuántos hay.",
-   "reto": "Saber si mi perfil (derecho + banca comercial) le sirve a una fintech y no quedarme toda la vida en oficina. Y sin irme de Bilbao, eso lo tengo claro.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Entrar en banca comercial viniendo de Derecho"
+   "rol": "Médico de familia",
+   "nivel": "Senior",
+   "ciudad": "Madrid",
+   "sector": "Sanidad",
+   "busca": "Médicos que hayan dado el salto a farma (medical advisor, MSL) o a startups de salud digital, mejor si también vienen de primaria. Alguien que me diga honestamente qué les sirvió y qué no.",
+   "reto": "Saber si mi perfil vale para algo fuera de la consulta. No sé si piden inglés perfecto, un máster, experiencia en ensayos... y cada uno me dice una cosa.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Homologar el título de Medicina viniendo de Latinoamérica y preparar el MIR mientras trabajas en otra cosa"
   }
  },
  {
@@ -2174,13 +2174,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Irse a trabajar sobre el terreno en Centroamérica y aguantar más de dos años sin quemarse"
   },
   "B": {
-   "rol": "Recruiter y consultora de RR. HH. autónoma para pymes industriales",
+   "rol": "Responsable de comunicación en una fundación",
    "nivel": "Senior",
    "ciudad": "Madrid",
-   "sector": "Recursos humanos y selección",
-   "busca": "Gerentes y directores de planta de pymes industriales de Madrid y alrededores, que son los que deciden. Y profesores de FP y gente de oficio que me abra la puerta a perfiles que no salen en ningún portal.",
-   "reto": "Que una pyme industrial pague por selección cuando toda la vida ha tirado del boca a boca o de la ETT. Y encontrar técnicos de mantenimiento, soldadores o ingenieros de procesos, que no están en LinkedIn y si están no contestan.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Salir de una empresa a los seis meses y contarlo en una entrevista sin que pese"
+   "sector": "Periodismo y comunicación",
+   "busca": "Directores/as de comunicación que vengan del periodismo y hayan dado el salto a empresa o fundación. Me gustaría preguntarles qué les costó más y cómo vendieron su perfil.",
+   "reto": "Aprender el oficio del otro lado de la mesa: ahora tengo que convencer a periodistas en vez de serlo, medir resultados, hacer planes... nadie me ha enseñado eso. Y que me renueven.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Vender temas de clima y energía a los medios siendo freelance y extranjero"
   }
  },
  {
@@ -2258,13 +2258,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Irte a una obra en Reino Unido con la constructora: papeles, idioma y si compensa de verdad"
   },
   "B": {
-   "rol": "Director financiero",
-   "nivel": "Director/a",
-   "ciudad": "Valencia",
-   "sector": "Industria",
-   "busca": "Otros CFO de pymes con los que comparar cifras sin postureo: cómo negocian con los bancos, qué ERP usan, cuánto cobran. Y alguien que viva del interim y me explique cómo funciona.",
-   "reto": "Asentarme aquí, la verdad. Y tener un plan B: si vuelve a salir mal, me gustaría probar el interim management, pero no conozco ese mundo.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Negociar la financiación con los bancos desde una pyme industrial"
+   "rol": "Asesor comercial de obra nueva",
+   "nivel": "Senior",
+   "ciudad": "Málaga",
+   "sector": "Inmobiliaria (obra nueva)",
+   "busca": "Agencias y brokers de Escandinavia, Holanda, Bélgica y Reino Unido que manden compradores a la Costa del Sol. Con dos o tres buenos me vale.",
+   "reto": "Dependo de que el grupo me asigne otra promoción. Me gustaría tener relación directa con agencias del norte de Europa para no depender solo de los leads de la empresa.",
+   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Pasar de ingeniería y operaciones a vender obra nueva a compradores extranjeros"
   }
  },
  {
@@ -2279,13 +2279,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Pasar de dependiente a encargado en retail deportivo y llevar un equipo de tienda joven"
   },
   "B": {
-   "rol": "Patronista",
+   "rol": "Fotógrafa y fundadora de estudio",
    "nivel": "Intermedio",
-   "ciudad": "A Coruña",
-   "sector": "Moda",
-   "busca": "Gente de marcas pequeñas o medianas de Galicia y Portugal que necesite patronaje digital, y otras personas que hayan salido del gran grupo y me cuenten cómo les fue.",
-   "reto": "Decidir si me quedo en la gran empresa o me lanzo con lo del 3D. Aquí parece que si sales del grupo no hay vida en el sector.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Revisar CV, portfolio o perfil. Pasar del patronaje en papel al digital y 3D sin volverte loca con el software"
+   "ciudad": "Palma",
+   "sector": "Fotografía",
+   "busca": "Responsables de marketing de empresas de la isla que funcionen todo el año, y agencias de comunicación que necesiten una fotógrafa fija de confianza. También estilistas y diseñadoras para hacer paquetes juntas.",
+   "reto": "La estacionalidad. Necesito clientes que tengan trabajo en invierno: empresas, inmobiliarias, marcas locales que vendan online todo el año.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Abrir estudio de foto propio en Palma y sobrevivir al invierno"
   }
  },
  {
@@ -2342,34 +2342,34 @@
    "ofrece": "Mentoría en mi campo. Volver a currar después de cinco años en casa con los niños (en ello estoy, pero algo he aprendido)"
   },
   "B": {
-   "rol": "Talent acquisition manager en scale-up de software",
-   "nivel": "Mánager",
-   "ciudad": "Valencia",
-   "sector": "Software",
-   "busca": "Un head of talent o de people de una empresa de 300-500 personas que haya pasado por una etapa de crecimiento rápido. Me valdría una charla al mes.",
-   "reto": "Aprender a ser manager. Nunca he tenido un jefe de talento con experiencia, siempre he ido a mi aire, y ahora me toca planificar headcount, presupuesto, employer branding... y no tengo a quién preguntar.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Pasar de recruiter de consultora a llevar la captación in-house en una scale-up"
+   "rol": "Recruiter y consultora de RR. HH. autónoma para pymes industriales",
+   "nivel": "Senior",
+   "ciudad": "Madrid",
+   "sector": "Recursos humanos y selección",
+   "busca": "Gerentes y directores de planta de pymes industriales de Madrid y alrededores, que son los que deciden. Y profesores de FP y gente de oficio que me abra la puerta a perfiles que no salen en ningún portal.",
+   "reto": "Que una pyme industrial pague por selección cuando toda la vida ha tirado del boca a boca o de la ETT. Y encontrar técnicos de mantenimiento, soldadores o ingenieros de procesos, que no están en LinkedIn y si están no contestan.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil; Dar trabajo o encargos. Salir de una empresa a los seis meses y contarlo en una entrevista sin que pese"
   }
  },
  {
   "codigo": "X113",
   "A": {
-   "rol": "Consultora SAP FICO freelance",
-   "nivel": "Senior",
-   "ciudad": "Barcelona",
-   "sector": "Consultoría SAP",
-   "busca": "Responsables de finanzas o sistemas en empresas medianas de Barcelona con SAP que quieran a alguien de confianza sin pasar por una consultora.",
-   "reto": "Engancharme otra vez a proyectos, idealmente en remoto o con presencia uno o dos días, y depender menos de las consultoras que me subcontratan.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Volver a engancharse a proyectos SAP freelance después de una baja de maternidad"
+   "rol": "QA automation engineer",
+   "nivel": "Intermedio",
+   "ciudad": "Bilbao",
+   "sector": "Consultoría tecnológica",
+   "busca": "Gente de QA en empresas de producto del País Vasco, o de empresas remotas que contraten aquí de verdad. Que me digan si mi perfil vale.",
+   "reto": "Cambiar a un sitio que pague mejor sin irme de Bilbao. Y que no me descarten por no tener carrera.",
+   "ofrece": "Mentoría en mi campo. Aprender a automatizar pruebas por tu cuenta, sin carrera"
   },
   "B": {
-   "rol": "Banquero privado (agente)",
-   "nivel": "Senior",
-   "ciudad": "Sevilla",
-   "sector": "Banca privada",
-   "busca": "Abogados de herencias, notarios jóvenes, asesores fiscales... gente que se cruza con las familias justo cuando se mueve el patrimonio.",
-   "reto": "El relevo generacional de la cartera. Mis clientes tienen 65-70 años y los hijos ni me conocen ni quieren un banquero, quieren una app.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Sacarse la certificación de asesor y no rendirse con los primeros clientes"
+   "rol": "Auditora senior",
+   "nivel": "Intermedio",
+   "ciudad": "Barcelona",
+   "sector": "Auditoría",
+   "busca": "Alguien que haya pasado de auditoría o finanzas a una empresa de diseño, moda, arquitectura... Una persona que esté en finanzas en una marca o en un estudio grande de Barcelona.",
+   "reto": "Salir de la auditoría sin tirar a la basura seis años de experiencia. Busco puestos tipo controller o finanzas en empresas creativas, pero no sé ni cómo se llaman esos puestos.",
+   "ofrece": "Mentoría en mi campo; Revisar CV, portfolio o perfil. Llegar a una Big Four después de haber hecho de todo, sin el currículum típico"
   }
  },
  {
@@ -2384,13 +2384,13 @@
    "ofrece": "Mentoría en mi campo. Moverse por las bolsas de enfermería en Valencia sin volverse loca con los contratos de días sueltos"
   },
   "B": {
-   "rol": "Desarrollador front-end",
-   "nivel": "Intermedio",
-   "ciudad": "Madrid",
-   "sector": "Software científico",
-   "busca": "Gente que haya saltado de la ciencia al software y ahora esté en un rol senior o de liderazgo. En biotech o farma, mejor.",
-   "reto": "Llegar a senior sin título de informática. Y decidir si me especializo en el nicho científico o vuelvo a algo más general.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Salir de la academia al desarrollo web después del doctorado"
+   "rol": "Ingeniero aeronáutico",
+   "nivel": "Senior",
+   "ciudad": "Sevilla",
+   "sector": "Aeroespacial",
+   "busca": "Gente del sector espacial o de defensa en Andalucía, o de startups de drones, para ver qué hay fuera de la aeronáutica de siempre.",
+   "reto": "Si quiero cambiar sin irme de Sevilla las opciones son pocas: la grande, dos o tres tier 1 y las ingenierías que te subcontratan para la grande. Me siento un poco atrapado.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Entrar en ingeniería del gran fabricante viniendo de consultora, y sobrevivir a sus procesos internos"
   }
  },
  {
@@ -2447,13 +2447,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Llegar de fuera y pasar de la barra de pintxos a llevar una cocina en Donostia"
   },
   "B": {
-   "rol": "Director de restaurante",
-   "nivel": "Mánager",
-   "ciudad": "Málaga",
-   "sector": "Restauración",
-   "busca": "Hosteleros de Málaga que hayan abierto su propio local con éxito y me cuenten qué hicieron. Y un socio que sepa de gestión y finanzas.",
-   "reto": "Volver a tener mi propio negocio pero bien hecho, no como la franquicia, que pagaba royalties y no ganaba nada. Me falta un socio que sepa de números.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red; Dar trabajo o encargos. Lo que hay que mirar antes de firmar una franquicia: royalties, contrato y números"
+   "rol": "Jefa de partida",
+   "nivel": "Senior",
+   "ciudad": "San Sebastián",
+   "sector": "Hostelería",
+   "busca": "Alguien que trabaje en cocina de colectividades o catering aquí en Gipuzkoa y me cuente cómo es por dentro, cuánto se cobra, si piden títulos.",
+   "reto": "Salir de los turnos partidos sin bajar sueldo. Me gustaría cocina de colegio, de residencia o de empresa, pero no sé ni a quién preguntar.",
+   "ofrece": "Mentoría en mi campo. Llevar la parrilla y la partida de carnes en un asador, y aguantar en cocina criando a los hijos"
   }
  },
  {
@@ -2468,13 +2468,13 @@
    "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Inspección de aerogeneradores (palas, multiplicadoras, qué mirar en una revisión) para técnicos que arrancan"
   },
   "B": {
-   "rol": "Ingeniera de caminos en asistencia técnica a la Administración",
-   "nivel": "Senior",
-   "ciudad": "Madrid",
-   "sector": "Ingeniería civil",
-   "busca": "Gente de movilidad sostenible y de ayuntamientos que esté haciendo carriles bici o infraestructura verde, fuera del mundillo del Ministerio.",
-   "reto": "Mi red está concentrada en un solo cliente, la Administración. Si mañana la consultora pierde el contrato, fuera de ahí no me conoce nadie.",
-   "ofrece": "Mentoría en mi campo; Presentar a gente de mi red. Aguantar en obra de carreteras siendo la única mujer, que lo viví con veintitantos en Sudamérica"
+   "rol": "Operaria de producción en cadena de montaje",
+   "nivel": "Intermedio",
+   "ciudad": "Pamplona",
+   "sector": "Automoción",
+   "busca": "Alguna técnica de mantenimiento o de calidad de la planta, o de otra fábrica de Navarra, que haya hecho el cambio desde la línea. Mujer si puede ser.",
+   "reto": "Pasar de operaria a técnica. Hay pocas mujeres en mantenimiento y no sé si con mi FP de madera me van a tener en cuenta aunque haga el curso.",
+   "ofrece": "Mentoría en mi campo. Aguantar años de contratos temporales en la planta hasta el fijo, y qué hacer los meses que no te llaman"
   }
  },
  {
@@ -2489,13 +2489,13 @@
    "ofrece": "Mentoría en mi campo; Preparar entrevistas; Presentar a gente de mi red. Negociar con fábricas de Asia y Portugal cuando empiezas en compras"
   },
   "B": {
-   "rol": "Platform engineer",
+   "rol": "Senior product manager",
    "nivel": "Senior",
-   "ciudad": "Zaragoza",
-   "sector": "Retail / tecnología",
-   "busca": "Mujeres con 10-15 años más de carrera en infraestructura o ingeniería, que hayan tenido que elegir entre técnica y gestión. En Zaragoza o donde sea.",
-   "reto": "Decidir si sigo en lo técnico o paso a gestión. Y no aislarme: con el teletrabajo hay semanas que no hablo con nadie que no sea por videollamada.",
-   "ofrece": "Mentoría en mi campo; Preparar entrevistas. Pasar de desarrollo a DevOps y plataforma sin venir de informática"
+   "ciudad": "Barcelona",
+   "sector": "Fintech / pagos",
+   "busca": "Un head of product o CPO de una empresa de Barcelona que me pueda orientar y decirme qué esperan aquí de un senior PM. Mejor si ha contratado PMs.",
+   "reto": "Que las empresas de aquí vean mi experiencia como válida. A veces me dicen que no tengo experiencia en 'mercado europeo'.",
+   "ofrece": "Mentoría en mi campo; Preparar entrevistas; Revisar CV, portfolio o perfil. Pasar de ventas en banca a product manager de pagos"
   }
  },
  {

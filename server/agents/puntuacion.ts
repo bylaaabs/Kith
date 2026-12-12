@@ -21,7 +21,7 @@ export const CONFIG = {
   capacidad: 3,         // propuestas por semana
   capEstrella: 2,       // capacidad de los más demandados
   lambda: 0.3,
-  pesoNova: Number(process.env.KITH_PESO_NOVA ?? 0.35), // peso del encaje con los criterios de Nova en s(A←B) (la mitad si son de reglas)          // penalización por demanda: w' = w / (1 + λ·log(1 + demanda))
+  pesoNova: Number(process.env.KITH_PESO_NOVA ?? 0.45), // peso del encaje con los criterios de Nova en s(A←B) (la mitad si son de reglas)          // penalización por demanda: w' = w / (1 + λ·log(1 + demanda))
 };
 export type Config = typeof CONFIG;
 
