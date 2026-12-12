@@ -100,7 +100,9 @@ const RUTA_SEMANA = rutaCache("semana.json");
 
 // Reparto de toda la comunidad. Cada lista va orientada: `a` es la persona de la clave.
 export async function proponerSemana(ids?: string[], opts: Opciones = {}): Promise<Map<string, PropuestaMotor[]>> {
-  const usarClaude = opts.usarClaude ?? hayClaude();
+  // Con Claude solo si se pide de forma explícita (generar-cache.ts): en una petición del servidor
+  // llamaría a Claude por toda la comunidad. El servidor usa plantillas + textos ya cacheados.
+  const usarClaude = opts.usarClaude ?? false;
   const soloKit = !fuente || fuente.personas().every((p) => /^R\d+$/.test(p.id));
   if (!usarClaude && !opts.extra?.length && !opts.sinCache && soloKit) {
     const cache = leerJSON<Semana | null>(RUTA_SEMANA, null);
