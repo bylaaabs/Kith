@@ -48,7 +48,7 @@ struct EventView: View {
                 }
                 if !sala.isEmpty {
                     Text("Te conviene en esta sala").font(.subheadline).foregroundStyle(Theme.textSecondary)
-                    ForEach(sala) { p in
+                    ForEach(sala.prefix(3)) { p in
                         BlindRow(ficha: p.otro, detail: p.porqueParaTi)
                             .kithCard()
                     }

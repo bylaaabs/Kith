@@ -161,7 +161,9 @@ struct DemoPairSection: View {
     @State private var result: String?
 
     var body: some View {
+        @Bindable var app = app
         Section {
+            Toggle("Estoy en el evento", isOn: $app.simularEnEvento)
             TextField("Id de la otra persona (U… o R…)", text: $otherId)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
@@ -173,7 +175,7 @@ struct DemoPairSection: View {
         } header: {
             Text("Demo")
         } footer: {
-            Text("Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
+            Text("«Estoy en el evento» simula que estás en el sitio del evento (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
         }
     }
 

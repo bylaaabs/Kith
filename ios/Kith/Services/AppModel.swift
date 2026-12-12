@@ -36,6 +36,27 @@ final class AppModel {
 
     enum Tab: Hashable { case propuestas, quedadas, red, yo }
 
+    /// Yo › Demo › "Estoy en el evento": simula estar dentro de la geocerca (por defecto en el simulador y en demo local).
+    var simularEnEvento: Bool {
+        didSet { UserDefaults.standard.set(simularEnEvento, forKey: Keys.simularEvento) }
+    }
+    let ubicacion = UbicacionEvento()
+
+    func estaEnEvento(_ evento: Evento) -> Bool {
+        simularEnEvento || ubicacion.dentro(de: evento)
+    }
+
+    /// Solo en DEBUG: `-kithPantalla tirada|tirada-evento|evento|match|porque|final` abre esa pantalla con datos de demo.
+    let pantallaDebug: String?
+
+    static var esSimulador: Bool {
+        #if targetEnvironment(simulator)
+        true
+        #else
+        false
+        #endif
+    }
+
     private(set) var token: String?
     let demo = DemoService()
 
@@ -44,6 +65,7 @@ final class AppModel {
         static let demo = "kith.demoMode"
         static let paso = "kith.paso"
         static let token = "kith.token"
+        static let simularEvento = "kith.simularEnEvento"
     }
 
     init() {
@@ -52,6 +74,18 @@ final class AppModel {
         demoManual = d.bool(forKey: Keys.demo)
         paso = Paso(rawValue: d.string(forKey: Keys.paso) ?? "") ?? .bienvenida
         token = Keychain.read(Keys.token)
+        simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? (Self.esSimulador || d.bool(forKey: Keys.demo))
+        #if DEBUG
+        pantallaDebug = d.string(forKey: "kithPantalla")
+        if let pantalla = pantallaDebug {
+            demoAutomatico = true
+            paso = .listo
+            usuario = DemoData.usuario
+            simularEnEvento = pantalla != "tirada" && pantalla != "final"
+        }
+        #else
+        pantallaDebug = nil
+        #endif
     }
 
     var service: any KithService {

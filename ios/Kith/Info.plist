@@ -34,6 +34,8 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí. No guarda tu ubicación.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kith usa el micrófono para la entrevista por voz con tu agente.</string>
 	<key>NSMotionUsageDescription</key>

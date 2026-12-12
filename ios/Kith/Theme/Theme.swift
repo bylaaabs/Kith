@@ -10,6 +10,13 @@ enum Theme {
     static let line = Color(hex: 0x38383A)
     static let accent = Color(hex: 0x0EB0A4)
     static let onAccent = Color(hex: 0x02221F)
+    /// Segundo lado del encaje ("lo que gana la otra persona").
+    static let accentAlt = Color(hex: 0xFF8A5B)
+    static let accentDeep = Color(hex: 0x0B5E8C)
+    /// Colores de los avatares a ciegas (derivados del acento).
+    static let blindPalette: [Color] = [
+        accent, Color(hex: 0x2E6BFF), Color(hex: 0x7A5CFF), accentAlt, Color(hex: 0xF5C451), Color(hex: 0x3DDC97), accentDeep,
+    ]
     static let textPrimary = Color.white
     static let textSecondary = Color(white: 0.62)
 

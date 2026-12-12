@@ -44,6 +44,21 @@ nonisolated struct Propuesta: Codable, Hashable, Identifiable, Sendable {
     var estado: EstadoPropuesta
     var quedadaId: String?
     var semana: String
+    /// 0-100: cuánto te aporta esta persona y cuánto le aportas tú (opcionales en el contrato).
+    var encajeParaTi: Int? = nil
+    var encajeParaElOtro: Int? = nil
+    /// 2-3 etiquetas cortas: lo que te aporta y lo que le aportas.
+    var teAporta: [String]? = nil
+    var leAportas: [String]? = nil
+}
+
+extension Propuesta {
+    /// Encaje mutuo: media armónica de los dos lados (baja si solo gana uno), como el motor.
+    var encajeMutuo: Int? {
+        guard let a = encajeParaTi, let b = encajeParaElOtro else { return nil }
+        guard a + b > 0 else { return 0 }
+        return Int((2 * Double(a) * Double(b) / Double(a + b)).rounded())
+    }
 }
 
 nonisolated struct Local: Codable, Hashable, Identifiable, Sendable {
@@ -166,6 +181,10 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
     var nombre: String
     var lugar: String
     var asistentes: Int
+    /// Geocerca del evento: centro y radio en metros.
+    var lat: Double? = nil
+    var lon: Double? = nil
+    var radioM: Double? = nil
 }
 
 nonisolated struct Sala: Codable, Sendable {

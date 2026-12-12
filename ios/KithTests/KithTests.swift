@@ -70,6 +70,46 @@ struct ContractDecodingTests {
         #expect(try decode(Evento?.self, "null") == nil)
         let e = try decode(Evento?.self, #"{ "id": "E1", "nombre": "Hack", "lugar": "Nova", "asistentes": 38 }"#)
         #expect(e?.asistentes == 38)
+        #expect(e?.radioM == nil)
+    }
+
+    @Test func eventoConGeocerca() throws {
+        let e = try decode(Evento.self, #"{ "id": "E1", "nombre": "Hack", "lugar": "Nova", "asistentes": 38, "lat": 40.459, "lon": -3.7, "radio_m": 250 }"#)
+        #expect(e.radioM == 250)
+        #expect(Geocerca.dentro(de: e, lat: 40.4595, lon: -3.7005))
+        #expect(!Geocerca.dentro(de: e, lat: 40.47, lon: -3.7))
+        let sinGeo = Evento(id: "E2", nombre: "x", lugar: "y", asistentes: 1)
+        #expect(!Geocerca.dentro(de: sinGeo, lat: 40.459, lon: -3.7))
+    }
+
+    @Test func propuestaConEncajeYAportes() throws {
+        let json = """
+        { "id": "P1", "otro": { "rol": "r", "nivel": "Senior", "ciudad": "Madrid", "sector": "s" },
+          "porque_para_ti": "a", "porque_para_el_otro": "b", "pregunta": "¿c?", "citas": [], "estado": "pendiente", "semana": "2026-W50",
+          "encaje_para_ti": 90, "encaje_para_el_otro": 60, "te_aporta": ["Mentoría", "Producto"], "le_aportas": ["Diseño y UX"] }
+        """
+        let p = try decode(Propuesta.self, json)
+        #expect(p.encajeParaTi == 90 && p.encajeParaElOtro == 60)
+        #expect(p.teAporta == ["Mentoría", "Producto"] && p.leAportas == ["Diseño y UX"])
+        #expect(p.encajeMutuo == 72)
+        let viejo = try decode(Propuesta.self, #"{ "id": "P2", "otro": { "rol": "r", "nivel": "", "ciudad": "", "sector": "" }, "porque_para_ti": "a", "porque_para_el_otro": "b", "pregunta": "c", "citas": [], "estado": "pendiente", "semana": "w" }"#)
+        #expect(viejo.encajeMutuo == nil && viejo.teAporta == nil)
+    }
+
+    @Test func cuentaAtrasHastaElLunes() {
+        let cal = Calendar(identifier: .iso8601)
+        let sabado = cal.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 12))!
+        let lunes = cal.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 9))!
+        let domingo = cal.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 9))!
+        #expect(Tirada.diasHastaLunes(desde: sabado, calendario: cal) == 2)
+        #expect(Tirada.diasHastaLunes(desde: domingo, calendario: cal) == 1)
+        #expect(Tirada.diasHastaLunes(desde: lunes, calendario: cal) == 7)
+    }
+
+    @Test func iconoDeAporte() {
+        #expect(AporteChip.icono("Mentoría") == "graduationcap")
+        #expect(AporteChip.icono("Logística") == "shippingbox")
+        #expect(AporteChip.icono("Algo raro") == "sparkle")
     }
 
     @Test func peticionesEnSnakeCase() throws {

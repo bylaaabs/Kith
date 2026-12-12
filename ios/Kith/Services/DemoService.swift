@@ -196,7 +196,9 @@ nonisolated enum DemoData {
             porqueParaElOtro: "Busca diseñadores para su equipo este trimestre: tú encajas con lo que pide.",
             pregunta: "¿Qué separa a un buen PM de logística de uno de e-commerce?",
             citas: [Cita(campo: "experiencia", texto: "Product Lead · 4 años en última milla")],
-            estado: .pendiente, quedadaId: nil, semana: semana),
+            estado: .pendiente, quedadaId: nil, semana: semana,
+            encajeParaTi: 92, encajeParaElOtro: 84,
+            teAporta: ["Producto", "Logística", "Mentoría"], leAportas: ["Diseño y UX", "Research"]),
         Propuesta(
             id: "P2",
             otro: Ficha(rol: "Fundadora · SaaS para restaurantes", nivel: "Fundador/a", ciudad: "Madrid", sector: "SaaS", distanciaKm: 3),
@@ -204,7 +206,9 @@ nonisolated enum DemoData {
             porqueParaElOtro: "Necesita a alguien que le revise el onboarding antes de su próxima ronda.",
             pregunta: "¿Qué fue lo primero que dejaste de diseñar al fundar?",
             citas: [Cita(campo: "busca", texto: "Feedback de diseño en el onboarding")],
-            estado: .pendiente, quedadaId: nil, semana: semana),
+            estado: .pendiente, quedadaId: nil, semana: semana,
+            encajeParaTi: 81, encajeParaElOtro: 88,
+            teAporta: ["Dar el salto", "Asesorar startup"], leAportas: ["Onboarding", "Diseño y UX", "Mirada fresca"]),
         Propuesta(
             id: "P3",
             otro: Ficha(rol: "Ingeniero de datos", nivel: "Mid", ciudad: "Madrid", sector: "Movilidad", distanciaKm: 0.8),
@@ -212,7 +216,9 @@ nonisolated enum DemoData {
             porqueParaElOtro: "Quiere aprender research con usuarios para sus dashboards internos.",
             pregunta: "¿Qué dato de una ruta dice más de lo que parece?",
             citas: [Cita(campo: "ofrece", texto: "Datos de rutas en tiempo real")],
-            estado: .pendiente, quedadaId: nil, semana: semana),
+            estado: .pendiente, quedadaId: nil, semana: semana,
+            encajeParaTi: 74, encajeParaElOtro: 79,
+            teAporta: ["Datos e IA", "Logística"], leAportas: ["Research", "Dashboards"]),
     ]
 
     static let personas: [String: PersonaRevelada] = [
@@ -233,7 +239,8 @@ nonisolated enum DemoData {
                  donde: "South Summit", cuando: "2026-11-20T17:00:00Z", pregunta: nil, servido: nil, origen: .evento),
     ]
 
-    static let evento = Evento(id: "E1", nombre: "Hackathon Claude × Nova", lugar: "Nova House", asistentes: 38)
+    static let evento = Evento(id: "E1", nombre: "Hackathon Claude × Nova", lugar: "Nova House", asistentes: 38,
+                              lat: 40.459, lon: -3.7, radioM: 250)
 
     static let sala = [
         Propuesta(
@@ -242,13 +249,15 @@ nonisolated enum DemoData {
             porqueParaTi: "Busca a alguien con tu experiencia en marketplaces.",
             porqueParaElOtro: "Le puedes contar cómo se diseña para repartidores.",
             pregunta: "¿Qué pantalla de un marketplace rehaces siempre?",
-            citas: [], estado: .pendiente, quedadaId: nil, semana: semana),
+            citas: [], estado: .pendiente, quedadaId: nil, semana: semana,
+            encajeParaTi: 86, encajeParaElOtro: 80, teAporta: ["Marketplaces"], leAportas: ["Diseño y UX"]),
         Propuesta(
             id: "PE2",
             otro: Ficha(rol: "Fundador · HR tech", nivel: "Fundador/a", ciudad: "Madrid", sector: "HR tech", distanciaKm: 0.012),
             porqueParaTi: "Quiere probar su piloto con perfiles como el tuyo.",
             porqueParaElOtro: "Le das feedback de diseño honesto en diez minutos.",
             pregunta: "¿Qué te haría cambiar de trabajo mañana?",
-            citas: [], estado: .pendiente, quedadaId: nil, semana: semana),
+            citas: [], estado: .pendiente, quedadaId: nil, semana: semana,
+            encajeParaTi: 72, encajeParaElOtro: 83, teAporta: ["Piloto"], leAportas: ["Feedback"]),
     ]
 }

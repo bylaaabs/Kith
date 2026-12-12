@@ -67,6 +67,10 @@ ios/
 
 Convención: tipos y campos del dominio en español, como el contrato (`Propuesta`, `Quedada`…); infraestructura en inglés (`APIClient`, `Theme`…).
 
+## Capturas sin pasar por el alta (DEBUG)
+
+`xcrun simctl launch <sim> com.laaabs.kith -kithPantalla <p>` abre la app en modo demo directamente en `tirada`, `tirada-evento`, `evento` (hoja de aviso), `match`, `porque` o `final`. Capturas en `ios/docs/capturas/`. En el simulador, «Estoy en el evento» (Yo › Demo) viene activado: simula estar dentro de la geocerca sin GPS.
+
 ## TestFlight
 
 `ios/scripts/testflight.sh` (o `--export` para sacar el `.ipa`). Antes hace falta: el certificado Apple Distribution en el llavero, la app `com.laaabs.kith` en App Store Connect y el perfil App Store `kith appstore`. El script dice qué falta si no lo encuentra.
