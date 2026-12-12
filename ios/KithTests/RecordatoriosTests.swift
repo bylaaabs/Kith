@@ -76,6 +76,7 @@ struct RecordatoriosTests {
 
     @Test func idempotentePorQuedadaYSeQuitaAlCancelar() async {
         let centro = CentroFalso()
+        centro.pendientePermiso = false
         let r = servicio(centro)
         await r.sincronizar([quedada("Q1"), quedada("Q2", estado: .propuesta)])
         await r.sincronizar(quedada("Q1", dentro: 5 * 3600))
@@ -85,20 +86,24 @@ struct RecordatoriosTests {
         #expect(centro.pendientes.isEmpty)
     }
 
-    @Test func permisoSoloConLaPrimeraConfirmada() async {
+    @Test func permisoSoloCuandoLaPersonaLoPide() async {
         let centro = CentroFalso()
         let r = servicio(centro)
-        await r.sincronizar(quedada(estado: .propuesta))
+        await r.sincronizar(quedada(estado: .propuesta), pedirPermiso: true)
         #expect(centro.permisosPedidos == 0)
+        // Sin "Avisarme", nunca salta la alerta del sistema ni se programa nada.
         await r.sincronizar(quedada())
-        await r.sincronizar(quedada())
+        #expect(centro.permisosPedidos == 0 && centro.pendientes.isEmpty)
+        await r.sincronizar(quedada(), pedirPermiso: true)
+        await r.sincronizar(quedada(), pedirPermiso: true)
         #expect(centro.permisosPedidos == 1)
+        #expect(centro.pendientes["kith.recordatorio.Q1"]?.quedadaId == "Q1")
     }
 
     @Test func sinPermisoNoProgramaNada() async {
         let centro = CentroFalso()
         centro.concede = false
-        await servicio(centro).sincronizar(quedada())
+        await servicio(centro).sincronizar(quedada(), pedirPermiso: true)
         #expect(centro.pendientes.isEmpty)
     }
 }
