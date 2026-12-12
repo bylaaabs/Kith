@@ -50,10 +50,7 @@ struct AltaView: View {
         }
         .preferredColorScheme(.light)
         .animation(.smooth(duration: 0.35), value: enviando)
-        .sensoryFeedback(Haptics.elegir, trigger: modelo.buscaElegidas) { $0 != $1 }
-        .sensoryFeedback(Haptics.elegir, trigger: modelo.ofreceElegidas) { $0 != $1 }
-        .sensoryFeedback(Haptics.elegir, trigger: modelo.reglaElegidas) { $0 != $1 }
-        .sensoryFeedback(Haptics.golpeSuave, trigger: toques)
+        .modifier(VibracionesAlta(modelo: modelo, toques: toques))
         #if DEBUG
         .task { await preparacionDebug() }
         #endif
@@ -66,11 +63,12 @@ struct AltaView: View {
         modelo.nombre = "Lucía Prado"
         modelo.rol = "Product manager"
         modelo.buscaElegidas = Array(OpcionesAlta.busca.prefix(2))
+        modelo.buscaArea = n == 1 ? "" : "producto"
         modelo.ofreceElegidas = Array(OpcionesAlta.ofrece.prefix(1))
         modelo.ofreceDetalle = "apps móviles de consumo"
         modelo.reglaElegidas = [OpcionesAlta.regla[0]]
         if n >= 99 {
-            if let sesion = await app.intentar({ try await $0.alta(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre, email: nil, novaPerfil: nil) }) {
+            if let sesion = await app.intentar({ try await $0.alta(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre, email: nil, novaPerfil: nil, identityToken: nil) }) {
                 app.guardarSesion(sesion)
             }
             enviando = true
@@ -165,6 +163,7 @@ struct AltaView: View {
             }
         }
         .padding(.horizontal, Theme.margin).padding(.top, 8).padding(.bottom, 8)
+        .background(Theme.azul)
     }
 
     /// El botón de Apple con la etiqueta de la carta: debajo va el de sistema (recibe el toque), encima solo la etiqueta.
@@ -211,7 +210,7 @@ struct AltaView: View {
         switch modelo.paso {
         case .nombre:
             // La demo es una cuenta nueva con el nombre que se ha escrito.
-            await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines), email: nil)
+            await firmar(appleUser: "demo-\(UUID().uuidString)", nombre: modelo.nombre.trimmingCharacters(in: .whitespacesAndNewlines), email: nil, identityToken: nil)
         case .carta:
             enviando = true  // la app se reabrió con sesión: solo falta mandar la carta
         default:
@@ -224,7 +223,8 @@ struct AltaView: View {
         case .success(let auth):
             guard let c = auth.credential as? ASAuthorizationAppleIDCredential else { return }
             let nombre = [c.fullName?.givenName, c.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
-            await firmar(appleUser: c.user, nombre: nombre, email: c.email)
+            let identityToken = c.identityToken.flatMap { String(data: $0, encoding: .utf8) }
+            await firmar(appleUser: c.user, nombre: nombre, email: c.email, identityToken: identityToken)
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }
             app.errorMessage = "No se ha podido firmar con Apple. Prueba con la demo."
@@ -232,10 +232,10 @@ struct AltaView: View {
     }
 
     /// Primero la cuenta (`/api/alta`); el envío de la carta (`/api/perfil`) lo hace la pantalla final.
-    private func firmar(appleUser: String, nombre: String, email: String?) async {
+    private func firmar(appleUser: String, nombre: String, email: String?, identityToken: String?) async {
         trabajando = true
         defer { trabajando = false }
-        guard let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: nombre.isEmpty ? nil : nombre) })
+        guard let sesion = await app.intentar({ try await $0.alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: nombre.isEmpty ? nil : nombre, identityToken: identityToken) })
         else { return }
         app.guardarSesion(sesion)
         enviando = true
@@ -272,6 +272,21 @@ private struct MovimientoCarta: ViewModifier {
             .offset(x: reduceMotion ? 0 : x)
             .rotation3DEffect(.degrees(reduceMotion ? 0 : giro), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
             .opacity(opacidad)
+    }
+}
+
+/// Una vibración ligera por cada cosa que cambia en pantalla: chips, carta que pasa, fila de áreas que se despliega.
+private struct VibracionesAlta: ViewModifier {
+    let modelo: AltaModel
+    let toques: Int
+
+    func body(content: Content) -> some View {
+        let a = content.sensoryFeedback(Haptics.elegir, trigger: modelo.buscaElegidas) { (x: [OpcionAlta], y: [OpcionAlta]) in x != y }
+        let b = a.sensoryFeedback(Haptics.elegir, trigger: modelo.ofreceElegidas) { (x: [OpcionAlta], y: [OpcionAlta]) in x != y }
+        let c = b.sensoryFeedback(Haptics.elegir, trigger: modelo.reglaElegidas) { (x: [String], y: [String]) in x != y }
+        let d = c.sensoryFeedback(Haptics.golpeSuave, trigger: toques)
+        return d.sensoryFeedback(Haptics.golpeSuave, trigger: modelo.necesitaArea) { (x: Bool, y: Bool) in x != y }
+            .animation(.spring(duration: 0.4, bounce: 0.15), value: modelo.necesitaArea)
     }
 }
 

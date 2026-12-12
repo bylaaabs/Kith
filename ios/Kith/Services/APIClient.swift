@@ -54,9 +54,9 @@ nonisolated struct APIClient: KithService {
 
     func salud() async throws -> Salud { try await get("/api/salud") }
 
-    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?) async throws -> Sesion {
-        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String? }
-        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil))
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion {
+        struct In: Encodable { let appleUser: String; let nombre: String; let email: String?; let novaPerfil: String?; let identityToken: String? }
+        return try await post("/api/alta", In(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil, identityToken: identityToken))
     }
 
     func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil {

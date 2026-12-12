@@ -119,6 +119,7 @@ struct PasoOpciones: View {
     @Bindable var modelo: AltaModel
     let paso: AltaModel.Paso
 
+    @State private var otraArea = false
     private var esBusca: Bool { paso == .busca }
     private var opciones: [OpcionAlta] { esBusca ? OpcionesAlta.busca : OpcionesAlta.ofrece }
     private var elegidas: [OpcionAlta] { esBusca ? modelo.buscaElegidas : modelo.ofreceElegidas }
@@ -132,6 +133,19 @@ struct PasoOpciones: View {
             ForEach(opciones) { o in
                 ChipAlta(texto: o.texto, elegido: elegidas.contains(o)) { modelo.alternar(o, en: paso) }
             }
+        }
+        if esBusca && modelo.necesitaArea {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("¿De qué área?").font(.kithTexto(14, .semibold, relativeTo: .subheadline)).foregroundStyle(Theme.pizarra)
+                FlujoChips {
+                    ForEach(OpcionesAlta.areas, id: \.texto) { a in
+                        ChipAlta(texto: a.texto, elegido: !otraArea && modelo.buscaArea == a.frase) { otraArea = false; modelo.buscaArea = a.frase }
+                    }
+                    ChipAlta(texto: "Otra", elegido: otraArea) { otraArea = true; modelo.buscaArea = "" }
+                }
+                if otraArea { CampoAlta(etiqueta: nil, placeholder: "Climate tech", texto: $modelo.buscaArea) }
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
         }
         CampoAlta(
             etiqueta: "¿En qué? (opcional)",

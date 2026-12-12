@@ -180,7 +180,10 @@ struct OdometroView: View, Animatable {
         HStack(spacing: 2) {
             ForEach(0..<digitos, id: \.self) { i in
                 let potencia = pow(10, Double(digitos - 1 - i))
-                let pos = (max(valor, 0) / potencia).truncatingRemainder(dividingBy: 10)
+                // Una columna solo rueda cuando la de su derecha está a punto de dar la vuelta (como un odómetro de verdad).
+                let q = max(valor, 0) / potencia
+                let base = q.rounded(.down)
+                let pos = base.truncatingRemainder(dividingBy: 10) + max(0, (q - base - 0.7) / 0.3)
                 ZStack {
                     Text("0").hidden()
                     VStack(spacing: 0) {

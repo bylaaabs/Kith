@@ -3,7 +3,7 @@ import Foundation
 /// Todo lo que la app pide al servidor. Lo implementa `APIClient`; la app no tiene servicio local con datos de ejemplo.
 nonisolated protocol KithService: Sendable {
     func salud() async throws -> Salud
-    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?) async throws -> Sesion
+    func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion
     /// Alta sin chat: lo que busca, lo que ofrece, rol, ciudad y su regla para contestar a un desconocido.
     func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil
     func yo() async throws -> Usuario

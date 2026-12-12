@@ -41,6 +41,27 @@ struct AltaFrasesTests {
         #expect(!m.pasos.contains(.nombre))
     }
 
+    @Test func losChipsSinAreaPidenAreaYLaMeten() {
+        let m = AltaModel(tieneSesion: false, usuario: nil, persistir: false)
+        let mentor = OpcionesAlta.busca.first { $0.texto == "Un mentor" }!
+        let cambio = OpcionesAlta.busca.first { $0.texto == "Cambiar de sector" }!
+        m.indice = 1
+        m.alternar(mentor, en: .busca)
+        #expect(m.necesitaArea)
+        #expect(!m.puedeSeguir)
+        m.buscaArea = "producto"
+        #expect(m.puedeSeguir)
+        #expect(m.busca == ["un mentor en producto"])
+        m.alternar(cambio, en: .busca)
+        m.buscaArea = "salud"
+        #expect(m.busca == ["un mentor en salud", "cambiar de sector a salud"])
+        let cofundador = OpcionesAlta.busca[0]
+        m.buscaElegidas = []
+        m.alternar(cofundador, en: .busca)
+        #expect(!m.necesitaArea)
+        #expect(m.puedeSeguir)
+    }
+
     @Test func borradorSeGuardaYSeRestaura() {
         let almacen = UserDefaults(suiteName: "kith.test.borrador")!
         almacen.removePersistentDomain(forName: "kith.test.borrador")
