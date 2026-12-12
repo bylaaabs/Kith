@@ -272,9 +272,9 @@ main > section, body > footer { position: relative; }
 .g-tira__obj { display: flex; flex-direction: column; align-items: center; flex: none; }
 .g-tira__svg { height: var(--alto); width: auto; --g-taza: #FFFFFF; --g-cafe: var(--k-noche); }
 .g-tira__dato { margin-top: 20px; font: 400 var(--k-text-dato)/1.4 var(--k-font-dato); letter-spacing: 0.02em; color: var(--k-cielo); white-space: nowrap; }
-@media (max-width: 899px) {
+/* La tira entera pide unos 1.100 px: por debajo de 1200 se desliza de lado y asoma el objeto siguiente */
+@media (max-width: 1199px) {
   .g-tira {
-    --alto: 112px;
     justify-content: flex-start; gap: 24px;
     margin-left: calc(-1 * var(--k-margen)); margin-right: calc(-1 * var(--k-margen));
     padding: 0 var(--k-margen) 12px;
@@ -283,6 +283,7 @@ main > section, body > footer { position: relative; }
   .g-tira::before { left: var(--k-margen); right: auto; width: 960px; }
   .g-tira__obj { scroll-snap-align: start; }
 }
+@media (max-width: 899px) { .g-tira { --alto: 112px; } }
 .g-defin { margin-top: var(--g-bloque); border-top: 2px solid var(--g-linea); }
 .g-defin__fila { row-gap: 8px; padding: 24px 0; border-bottom: 2px solid var(--g-linea); }
 .g-defin dt { grid-column: 1 / -1; font: 700 var(--k-text-h3)/1.2 var(--k-font-display); }
@@ -379,8 +380,15 @@ main > section, body > footer { position: relative; }
 .g-secundarios td.k-dato { white-space: nowrap; }
 .g-secundarios td:last-child { color: var(--k-pizarra); }
 .g-secundarios tbody th { white-space: nowrap; }
+.g-sinc { white-space: nowrap; }
 .g-token { display: block; margin-top: 2px; color: var(--g-tinta-2); white-space: nowrap; }
-@media (max-width: 699px) { .g-secundarios td:last-child { font-size: 13px; } }
+@media (max-width: 699px) {
+  /* En 390 cada secundario es una fila de muestra, nombre y hex, con el uso debajo */
+  .g-secundarios tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 12px 0; border-bottom: 2px solid var(--g-linea); }
+  .g-secundarios th, .g-secundarios td { padding: 0; border: 0; }
+  .g-secundarios td:last-child { grid-column: 2 / -1; margin-top: 4px; font-size: 13px; }
+  .g-secundarios td.k-dato { text-align: right; }
+}
 .g-matriz__caja { overflow-x: auto; }
 .g-matriz { border-collapse: separate; border-spacing: 8px; margin: -8px; width: calc(100% + 16px); table-layout: fixed; }
 .g-matriz th { padding: 0 4px 4px 0; font: 500 14px/1.2 var(--k-font-texto); color: var(--k-pizarra); text-align: left; vertical-align: bottom; }
@@ -418,6 +426,7 @@ main > section, body > footer { position: relative; }
 .g-familia__pesos li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: clamp(18px, 2vw, 28px); line-height: 1.25; color: var(--g-tinta-2); }
 .g-familia__glifos { min-width: 0; overflow-wrap: anywhere; }
 .g-familia__pesos .k-dato { flex: none; color: var(--k-cielo); }
+.g-familia__pesos--mono li { font-size: clamp(15px, 1.75vw, 24px); }
 @media (min-width: 900px) {
   .g-familia__nombre { grid-column: 1 / 9; }
   .g-familia__pesos { grid-column: 1 / 9; grid-row: 2; }
@@ -437,8 +446,9 @@ main > section, body > footer { position: relative; }
 .g-escala__m { color: var(--k-blanco); overflow-wrap: anywhere; text-wrap: balance; }
 .g-escala__d { color: var(--k-cielo); line-height: 1.7; }
 
-/* La carta anotada: cada fila es [trozo de carta][nota]. En 390 la nota entra en la carta, en pizarra */
-.g-uso { display: grid; }
+/* La carta anotada: cada fila es [trozo de carta][nota]. Si la carta y sus notas no caben (440 + 24 + 176),
+   la nota entra en la carta, en pizarra: en 390 y en la franja de 900 a 1300 */
+.g-uso { display: grid; container-type: inline-size; }
 .g-uso__fila { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 24px; align-items: center; }
 .g-uso__carta { padding: 0 28px; background: var(--k-blanco); color: var(--k-noche); }
 .g-uso__fila:first-child .g-uso__carta { padding-top: 28px; padding-bottom: 20px; border-radius: 14px 14px 0 0; }
@@ -454,7 +464,7 @@ main > section, body > footer { position: relative; }
 .g-uso__tapado { display: block; width: 62%; height: 14px; border-radius: 7px; background: var(--k-noche); }
 .g-uso__nota { position: relative; padding-left: 44px; color: var(--k-cielo); }
 .g-uso__nota::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 1px; background: var(--k-cielo); }
-@media (max-width: 699px) {
+@container (max-width: 639px) {
   .g-uso__fila { grid-template-columns: 1fr; }
   .g-uso__nota { padding: 2px 20px 12px; background: var(--k-blanco); color: var(--k-pizarra); font-size: 12px; }
   .g-uso__nota::before { content: none; }
@@ -535,7 +545,7 @@ main > section, body > footer { position: relative; }
   .g-regla__pista { height: 32px; margin-inline: 12px; }
 }
 
-.g-curvas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.g-curvas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 @media (min-width: 700px) { .g-curvas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .g-curvas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; } }
 .g-curva {
@@ -552,8 +562,12 @@ main > section, body > footer { position: relative; }
 .g-curva .k-dato { color: var(--k-pizarra); line-height: 1.6; }
 .g-curva__d > span { display: block; white-space: nowrap; }
 .g-curva__d .g-token { margin: 0; color: var(--k-noche); }
-.g-corte { display: none; }
-@media (max-width: 699px) { .g-corte { display: inline; } }
+/* Móvil: una curva por fila, el dibujo a la izquierda y los valores a la derecha, sin cortar ningún token */
+@media (max-width: 699px) {
+  .g-curva { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 20px; row-gap: 6px; align-items: start; }
+  .g-curva svg { grid-row: 1 / 3; margin-bottom: 0; }
+  .g-curva__n { align-self: end; }
+}
 
 .g-bloque > .g-tiempos { margin-top: 72px; }
 .g-tiempos { position: relative; height: 168px; border-top: 2px solid var(--k-noche); }
@@ -664,6 +678,7 @@ main > section, body > footer { position: relative; }
 /* El punto de color de .k-aviso (tokens.css) se apaga en la guía: DIRECCION §8 lo quita. Avisado al dueño de tokens */
 .g-bandeja .k-aviso::before { content: none; }
 .g-sombras { display: flex; flex-wrap: wrap; gap: 40px; padding-bottom: 8px; }
+.g-sombras figure { flex: 0 1 260px; }
 .g-pregunta { max-width: 560px; border-top: 2px solid var(--g-linea); border-bottom: 2px solid var(--g-linea); }
 .g-pregunta summary {
   position: relative; display: flex; align-items: center; min-height: 64px; padding-right: 40px;

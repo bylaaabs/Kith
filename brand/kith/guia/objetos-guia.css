@@ -10,8 +10,9 @@
 
 /* ── El sobre (landing/estilos.css, bloque «El sobre», líneas 223 a 278 y 311 a 343) ── */
 .g-sobres { gap: 40px; }
-/* En escritorio, cerrado a la izquierda (en pequeño, como llega) y abierto a la derecha a su medida */
-@media (min-width: 1100px) {
+/* En escritorio, cerrado a la izquierda (en pequeño, como llega) y abierto a la derecha a su medida.
+   Los dos juntos piden 236 + 32 + 464 = 732 px: caben en siete columnas a partir de 1440; por debajo, uno encima de otro */
+@media (min-width: 1440px) {
   .g-sobres { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 32px; }
   .g-sobres__uno:first-child .obj-sobre { --S: 236px; }
 }

@@ -20,6 +20,10 @@
   .g-apl--pegatina { grid-column: 8 / 13; }
   .g-apl--deck { grid-column: 1 / 13; }
 }
+/* Las dos pantallas piden 544 px: hasta 1280 no caben en seis columnas, así que icono y pantallas van a todo el ancho */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .g-apl--icono, .g-apl--pantallas { grid-column: 1 / 13; }
+}
 
 /* ── Icono de app: esquina tipo iOS (22.5 %), taza del favicon 1.5 % a la izquierda por el asa ── */
 .g-iconos { display: flex; align-items: flex-end; gap: 24px; }
@@ -62,11 +66,13 @@
 .g-movil__isla { position: absolute; top: 9px; left: 50%; width: 80px; height: 24px; margin-left: -40px; border-radius: 12px; background: var(--k-noche); }
 .g-movil[data-fondo="noche"] .g-movil__isla { background: #000; }
 .g-movil__frase { align-self: stretch; font: 800 24px/1.05 var(--k-font-display); letter-spacing: -0.03em; text-wrap: balance; }
-.g-movil__sobre { --S: 216px !important; margin-top: calc(216px * 0.62) !important; }
-.g-movil__sobre .carta { padding: 11px 12px; }
-.g-movil__sobre .carta__porque { font-size: 12.5px; line-height: 1.25; }
-.g-movil__sobre .carta__filas { margin-top: 8px; }
-.g-movil__sobre .carta__filas > div { min-height: 24px; padding: 2px 0; gap: 6px; }
+/* En la app la carta sale entera del sobre (sube 0.88 S en vez de 0.637): se leen el porqué y las cuatro filas.
+   Sobre de 200 para que quepan la frase, la carta, el sobre y los dos botones en 844 de alto */
+.g-movil__sobre { --S: 200px !important; margin-top: calc(200px * 0.86) !important; }
+.g-movil__sobre .carta { padding: 10px 11px; transform: translateY(calc(var(--S) * -0.88 * var(--sube))); }
+.g-movil__sobre .carta__porque { font-size: 12px; line-height: 1.22; }
+.g-movil__sobre .carta__filas { margin-top: 6px; }
+.g-movil__sobre .carta__filas > div { min-height: 22px; padding: 2px 0; gap: 6px; }
 .g-movil__sobre .g-dt { font-size: 10px; }
 .g-movil__sobre .g-dd { font-size: 11.5px; white-space: nowrap; }
 .g-movil__sobre .dato { font-size: 12px; }
