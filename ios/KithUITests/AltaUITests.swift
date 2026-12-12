@@ -1,39 +1,31 @@
 import XCTest
 
-/// Alta entera por la demo (sin Apple): nombre, rol, busca, ofrece, regla y el sobre final, hasta ver propuestas.
-/// Necesita el servidor local en el puerto 8796 (`PORT=8796 DEMO=1 node server/api/index.ts`).
+/// Recorrido real de una cuenta nueva. Usar un simulador sin sesión previa
+/// y el servidor de demo local en el puerto 8796.
 final class AltaUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    /// Carpeta de capturas.
-    private let carpeta = "/private/tmp/claude-502/s/248123077238/scratchpad/caps"
+    private var carpeta: String {
+        ProcessInfo.processInfo.environment["KITH_CAPTURAS"] ?? NSTemporaryDirectory() + "kith-capturas"
+    }
 
     @MainActor
     func testAltaPorLaDemoHastaLasPropuestas() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-kith.serverURL", "http://localhost:8796", "-kith.paso", "bienvenida"]
+        app.launchArguments = ["-kith.serverURL", "http://localhost:8796", "-kith.paso", "bienvenida", "-kithSinBorrador"]
         app.launch()
 
-        XCTAssertTrue(app.buttons["Entrar con la demo"].waitForExistence(timeout: 15))
-        sleep(3)
+        let sobre = app.buttons["bienvenida.abrir"].firstMatch
+        XCTAssertTrue(sobre.waitForExistence(timeout: 15))
+        XCTAssertTrue(sobre.wait(for: \.isHittable, toEqual: true, timeout: 6))
         captura(app, "onb-01-bienvenida")
-        app.buttons["Entrar con la demo"].tap()
-
-        // Nombre
-        let nombre = app.textFields.firstMatch
-        XCTAssertTrue(nombre.waitForExistence(timeout: 5))
-        sleep(1)
-        captura(app, "onb-02-nombre")
-        nombre.tap()
-        nombre.typeText("Lucía Prado")
-        app.buttons["Empezar"].tap()
+        sobre.tap()
 
         // Rol y ciudad
         XCTAssertTrue(app.staticTexts["¿A qué te dedicas?"].waitForExistence(timeout: 8))
         sleep(1)
+        captura(app, "onb-02-rol")
         app.buttons["Product manager"].tap()
-        captura(app, "onb-03-rol")
-        app.buttons["Esto soy"].tap()
 
         // Busca
         XCTAssertTrue(app.staticTexts["¿Qué buscas ahora?"].waitForExistence(timeout: 5))
@@ -41,7 +33,7 @@ final class AltaUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Esto busco"].isEnabled)
         app.buttons["Un cofundador técnico"].tap()
         app.buttons["Mi primer cliente"].tap()
-        captura(app, "onb-04-busca")
+        captura(app, "onb-03-busca")
         app.buttons["Esto busco"].tap()
 
         // Ofrece
@@ -51,26 +43,48 @@ final class AltaUITests: XCTestCase {
         let detalle = app.textFields.firstMatch
         detalle.tap()
         detalle.typeText("apps móviles de consumo")
-        captura(app, "onb-05-ofrece")
+        captura(app, "onb-04-ofrece")
         app.staticTexts["¿En qué te piden consejo?"].tap()
         app.buttons["Esto aporto"].tap()
 
         // Regla
         XCTAssertTrue(app.buttons["Que vaya al grano"].waitForExistence(timeout: 5))
         sleep(1)
+        captura(app, "onb-05-regla")
         app.buttons["Que vaya al grano"].tap()
-        captura(app, "onb-06-regla")
-        app.buttons["Enviar mi carta"].tap()
+
+        XCTAssertTrue(app.staticTexts["¿Cómo te llamas?"].waitForExistence(timeout: 5))
+        let nombre = app.textFields.element(boundBy: 0)
+        let correo = app.textFields.element(boundBy: 1)
+        let ver = app.buttons["Ver mi carta"]
+        XCTAssertTrue(ver.waitForExistence(timeout: 5))
+        XCTAssertFalse(ver.isEnabled)
+        nombre.tap()
+        nombre.typeText("Lucía Prado")
+        XCTAssertFalse(ver.isEnabled)
+        correo.tap()
+        correo.typeText("lucia")
+        XCTAssertFalse(ver.isEnabled)
+        correo.typeText("@example.com")
+        XCTAssertTrue(ver.wait(for: \.isEnabled, toEqual: true, timeout: 3))
+        captura(app, "onb-06-datos")
+        ver.tap()
+
+        XCTAssertTrue(app.staticTexts["Esta es tu carta."].waitForExistence(timeout: 5))
+        let demo = app.buttons["Entrar con la demo"]
+        XCTAssertTrue(demo.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        captura(app, "onb-07-firma")
+        demo.tap()
 
         // Sobre final
         for (i, t) in [(1, 0.4), (2, 1.0), (3, 0.9), (4, 0.9), (5, 0.9)] {
             Thread.sleep(forTimeInterval: t)
-            captura(app, "onb-07-sobre-\(i)")
+            captura(app, "onb-08-sobre-\(i)")
         }
         // Propuestas
         XCTAssertTrue(app.tabBars.buttons["Hoy"].waitForExistence(timeout: 40))
         sleep(2)
-        captura(app, "onb-08-propuestas")
+        captura(app, "onb-09-propuestas")
     }
 
     @MainActor
