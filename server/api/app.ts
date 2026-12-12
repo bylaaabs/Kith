@@ -6,7 +6,7 @@ import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
 import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
-import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
+import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { disponibilidadPorDefecto, horaParaQuedada, normalizarDisponibilidad } from "./huecos.ts";
 
 export type Opciones = {
@@ -453,7 +453,8 @@ export async function crearApp(o: Opciones = {}) {
       const nombre = String(body.nombre ?? "").trim(), email = String(body.email ?? "").trim().toLowerCase();
       if (!nombre) falla(400, "Falta tu nombre.");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) falla(400, "Ese correo no parece válido.");
-      const comunidad = comunidadesDe(db, yo)[0] ?? COMUNIDAD_POR_DEFECTO;
+      if (body.comunidad !== undefined && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
+      const comunidad = (body.comunidad as string | undefined) ?? comunidadPrincipal(db, yo);
       q(`INSERT INTO registros (email, nombre, comunidad, usuario, en) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (email) DO UPDATE SET nombre = excluded.nombre, comunidad = excluded.comunidad, usuario = excluded.usuario, en = excluded.en`)
         .run(email, nombre, comunidad, yo, ahora());
@@ -587,8 +588,10 @@ export async function crearApp(o: Opciones = {}) {
       if (leer().length === 0) {
         const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
         const ya = new Set<string>();
-        for (const pm of ((await motor.proponerSemana(sala)).get(yo) ?? []).map((x) => desde(x, yo)).slice(0, POR_SEMANA)) {
-          if (pm.b === yo || ya.has(pm.b) || !compartenComunidad(db, yo, pm.b)) continue;
+        // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
+        const validas = ((await motor.proponerSemana(sala)).get(yo) ?? []).map((x) => desde(x, yo)).filter((pm) => compartenComunidad(db, yo, pm.b));
+        for (const pm of validas.slice(0, POR_SEMANA)) {
+          if (pm.b === yo || ya.has(pm.b)) continue;
           ya.add(pm.b);
           insertarPropuesta(pm, { evento: ev });
         }

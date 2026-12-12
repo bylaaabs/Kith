@@ -9,8 +9,8 @@ export const COMUNIDADES: Record<string, string> = {
 export const COMUNIDAD_POR_DEFECTO = "claude-community-madrid";
 const ORDEN = Object.keys(COMUNIDADES);
 
-export const esComunidad = (id: unknown): id is string => typeof id === "string" && id in COMUNIDADES;
-export const nombreComunidad = (id: string) => COMUNIDADES[id] ?? id;
+export const esComunidad = (id: unknown): id is string => typeof id === "string" && Object.hasOwn(COMUNIDADES, id);
+export const nombreComunidad = (id: string) => (Object.hasOwn(COMUNIDADES, id) ? COMUNIDADES[id] : id);
 
 export function comunidadesDe(db: DB, id: string): string[] {
   const fila = db.prepare("SELECT comunidades FROM usuarios WHERE id = ?").get(id) as { comunidades?: string } | undefined;
@@ -32,4 +32,10 @@ export function comunidadEnComun(db: DB, a: string, b: string): string | undefin
   const comunes = enComun(db, a, b);
   const primera = ORDEN.find((c) => comunes.includes(c)) ?? comunes[0];
   return primera ? nombreComunidad(primera) : undefined;
+}
+
+// Comunidad de origen de una persona (id): la primera de la lista cerrada a la que pertenece.
+export function comunidadPrincipal(db: DB, id: string): string {
+  const suyas = comunidadesDe(db, id);
+  return ORDEN.find((c) => suyas.includes(c)) ?? suyas[0] ?? COMUNIDAD_POR_DEFECTO;
 }
