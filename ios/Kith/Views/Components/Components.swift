@@ -97,16 +97,21 @@ struct Pill: View {
 }
 
 /// Lockup de marca: el logo de Kith (vector del kit, #57), todo en una tinta. Sin "by Nova": Kith es un SaaS propio.
-/// El wordmark ya lleva la gota: una sola forma, una sola tinta (nunca una i de otro color).
 struct KithWordmark: View {
     var tinta: Color = Theme.textPrimary
     var alto: CGFloat = 30
 
     var body: some View {
-        KithArtwork(mark: .wordmark).fill(tinta)
+        HStack(alignment: .bottom, spacing: 8) {
+            ZStack {
+                KithArtwork(mark: .wordmark).fill(tinta)
+                KithArtwork(mark: .drop).fill(tinta)
+            }
             .frame(width: alto * 976 / 383, height: alto)
-            .accessibilityElement()
-            .accessibilityLabel("Kith")
+        }
+        .foregroundStyle(tinta)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Kith")
     }
 }
 

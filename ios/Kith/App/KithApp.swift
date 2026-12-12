@@ -217,8 +217,10 @@ struct MainTabView: View {
                 }
                 // iOS 26: el rol .search es la forma pública de llevar una pestaña a su propia burbuja a la derecha
                 // (la barra de la persona). No lleva `.searchable`: es Yo, no una búsqueda.
-                Tab("Yo", image: "KithYo", value: AppModel.Tab.yo, role: .search) {
+                Tab(value: AppModel.Tab.yo, role: .search) {
                     MeView()
+                } label: {
+                    Label("Yo", image: "KithYo")
                 }
             }
             .modifier(BarraKith26())
