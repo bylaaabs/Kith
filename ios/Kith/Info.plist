@@ -22,6 +22,8 @@
 	<string>1</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>KITH_SERVER_URL</key>
+	<string>$(KITH_SERVER_URL)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -34,6 +36,8 @@
 	</array>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Kith añade tu quedada al Calendario solo si se lo pides. No lee tus eventos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>En iPhone 14 y posteriores Kith usa la cámara, sin grabar nada, para orientar la flecha hacia la persona con la que has quedado.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kith busca el iPhone de la otra persona cerca de ti para revelar quién es al juntarlos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -164,6 +164,45 @@ struct ShakeDetectorTests {
         #expect(!burst(0.6))      // dentro de la pausa
         #expect(burst(3))
     }
+
+    /// Serie a 50 Hz: `f(t)` en g durante `segundos`.
+    private func serie(_ segundos: Double, _ f: (Double) -> Double) -> Bool {
+        var d = ShakeDetector()
+        var fired = false
+        for i in 0..<Int(segundos * 50) {
+            let t = Double(i) / 50
+            fired = d.add(magnitude: f(t), at: t) || fired
+        }
+        return fired
+    }
+
+    @Test func sacudidaNormalDispara() {
+        // ~4 Hz, picos de 1,8 g: |sin| da dos picos por ciclo.
+        #expect(serie(1.0) { 0.1 + 1.7 * abs(sin(2 * .pi * 2 * $0)) })
+    }
+
+    @Test func sacudidaSuaveDe1_5gDispara() {
+        #expect(serie(1.2) { 0.05 + 1.5 * abs(sin(2 * .pi * 1.8 * $0)) })
+    }
+
+    @Test func golpeEnLaMesaNoDispara() {
+        // Pico fuerte y rebote muy rápido que se apaga (muestras cada 20 ms).
+        let golpe: [Double] = [0.05, 3.2, 0.5, 2.1, 0.3, 1.5, 0.2, 0.9, 0.1, 0.4, 0.05, 0.05]
+        var d = ShakeDetector()
+        var fired = false
+        for (i, m) in golpe.enumerated() { fired = d.add(magnitude: m, at: Double(i) * 0.02) || fired }
+        #expect(!fired)
+    }
+
+    @Test func andarNoDispara() {
+        // Pasos a 2 Hz, aceleración del usuario de hasta ~0,7 g.
+        #expect(!serie(5) { 0.15 + 0.55 * abs(sin(2 * .pi * 1 * $0)) })
+    }
+
+    @Test func vibracionRapidaSinBajarNoCuenta() {
+        // Señal pegada por encima del umbral: sin histéresis contaría muchos picos.
+        #expect(!serie(1) { 1.6 + 0.2 * sin(2 * .pi * 10 * $0) })
+    }
 }
 
 struct TapDetectorTests {
@@ -178,6 +217,29 @@ struct TapDetectorTests {
 
     @Test func unaLecturaLejosReinicia() {
         #expect(run([0.05, 0.3, 0.05, nil, 0.05]) == [false, false, false, false, false])
+    }
+
+    @Test func lecturasPegadasDeUWBDisparan() {
+        // Con UWB a pocos centímetros la distancia se queda en 0,15-0,2 m y se repite.
+        #expect(run([0.6, 0.18, 0.18]) == [false, false, true])
+    }
+
+    @Test func perderAlOtroPegadoEsTap() {
+        var d = TapDetector()
+        _ = d.update(distance: 0.25)
+        let pegado = d.objectLost()
+        #expect(pegado)
+        var lejos = TapDetector()
+        _ = lejos.update(distance: 1.2)
+        let perdidoLejos = lejos.objectLost()
+        #expect(!perdidoLejos)
+    }
+
+    @Test func nombreMultipeerSiempreValido() {
+        #expect(PeerLink.displayName(for: "") == "kith-anon")
+        #expect(PeerLink.displayName(for: "R001") == "kith-R001")
+        let largo = PeerLink.displayName(for: String(repeating: "ñ😀a", count: 40))
+        #expect(largo.utf8.count <= 63 && !largo.isEmpty)
     }
 
     @Test func tapManualSinUWB() {

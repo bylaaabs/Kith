@@ -14,6 +14,7 @@ struct EncounterFlowView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     let mode: Mode
     let encounter: Encounter
@@ -46,7 +47,7 @@ struct EncounterFlowView: View {
                         withAnimation(.smooth) { phase = .caraACara }
                     }
                 case .caraACara:
-                    FaceToFaceView(encounter: encounter, demo: app.encuentroSimulado, tapping: tapping, status: status)
+                    FaceToFaceView(encounter: encounter, demo: app.encuentroSimulado, hasQuedada: quedadaId != nil, tapping: tapping, status: status)
                 case .revelado(let c):
                     RevealView(conexion: c) { withAnimation(.smooth) { phase = .valoracion(c) } }
                 case .valoracion(let c):
@@ -68,13 +69,24 @@ struct EncounterFlowView: View {
             }
         }
         .sensoryFeedback(.success, trigger: revealCount)
-        .onAppear(perform: start)
-        .onDisappear { encounter.stop() }
+        .onAppear {
+            app.mantenerPantalla(true)
+            start()
+        }
+        .onDisappear {
+            app.mantenerPantalla(false)
+            encounter.stop()
+        }
+        .onChange(of: scenePhase) { _, fase in
+            if fase == .active { encounter.resume() }
+        }
         .onChange(of: encounter.distance) {
-            encounter.check()
             if phase == .buscar, let d = encounter.distance, d < 1.5 {
                 withAnimation(.smooth) { phase = .caraACara }
             }
+        }
+        .onChange(of: encounter.tapped) { _, tapped in
+            if tapped, phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
         }
         .task(id: pollingId) { await poll() }
     }
@@ -90,12 +102,24 @@ struct EncounterFlowView: View {
         return nil
     }
 
+    private var quedadaId: String? {
+        if case .quedada(let q) = mode { return q.id }
+        return nil
+    }
+
     private func start() {
         let u = app.usuario
+        let qid = quedadaId
         encounter.onTap = { peerId in Task { await tap(peerId: peerId) } }
+        // Cada token propio nuevo se sube al servidor, por si Multipeer no llega a conectar.
+        encounter.onMyToken = { token in
+            guard let qid, !app.demoMode else { return }
+            Task { _ = try? await app.service.llegado(quedada: qid, niToken: token) }
+        }
         encounter.start(
             myId: u?.id ?? "yo",
             nombre: u?.nombre ?? "Kith",
+            grupo: qid,
             peerTokenFromServer: quedada?.otroNiToken,
             simulate: app.encuentroSimulado)
     }
@@ -104,21 +128,19 @@ struct EncounterFlowView: View {
     private func poll() async {
         guard case .quedada(let q) = mode else { return }
         while !Task.isCancelled {
-            if let nueva = await app.intentar({ try await $0.quedada(id: q.id) }) {
+            if let nueva = await app.intentar(sinFallbackDemo: true, reintentos: 0, silencioso: true, { try await $0.quedada(id: q.id) }) {
                 quedada = nueva
-                if let token = nueva.otroNiToken, !encounter.finder.running {
-                    encounter.finder.run(peerTokenBase64: token)
-                }
+                encounter.serverToken(nueva.otroNiToken)
             }
             try? await Task.sleep(for: .seconds(2))
         }
     }
 
     /// POST /api/tap. Conecta solo si los dos lo envían en menos de 30 s: reintenta mientras tanto.
+    /// En una quedada (también la que crea el agitar) se manda siempre el id de la quedada.
     private func tap(peerId: String?) async {
         guard !tapping else { return }
-        // Sin par por Multipeer (demo con un solo iPhone) vale el id de la quedada (contrato v1.1).
-        let otroId = peerId ?? quedada?.id ?? (app.encuentroSimulado ? DemoData.otroDeLaQuedada : nil)
+        let otroId = quedadaId ?? peerId ?? (app.encuentroSimulado ? DemoData.otroDeLaQuedada : nil)
         guard let otroId else {
             status = "Aún no veo el otro iPhone. Acercaos un poco más."
             encounter.resetTap()
@@ -128,16 +150,27 @@ struct EncounterFlowView: View {
         defer { tapping = false }
         let deadline = Date.now.addingTimeInterval(30)
         while Date.now < deadline, !Task.isCancelled {
-            guard let r = await app.intentar({ try await $0.tap(con: otroId) }) else { break }
-            if r.estado == .conectados, let c = r.conexion {
-                revealCount += 1
-                withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }
+            do {
+                let r = try await app.service.tap(con: otroId)
+                if r.estado == .conectados, let c = r.conexion {
+                    revealCount += 1
+                    withAnimation(.spring(duration: 0.6, bounce: 0.25)) { phase = .revelado(c) }
+                    return
+                }
+                status = "Esperando al otro iPhone…"
+            } catch KithError.sinRespuesta {
+                status = "Sin conexión con el servidor. Reintentando…"
+            } catch is CancellationError {
                 return
+            } catch {
+                status = error.localizedDescription
+                break
             }
-            status = "Esperando al otro iPhone…"
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(1.5))
         }
-        status = "No ha llegado la confirmación del otro iPhone. Probad otra vez."
+        if status == nil || status == "Esperando al otro iPhone…" || status?.hasPrefix("Sin conexión") == true {
+            status = "No ha llegado la confirmación del otro iPhone. Probad otra vez."
+        }
         encounter.resetTap()
     }
 }
@@ -200,8 +233,17 @@ private struct FindView: View {
 
     private var detail: String {
         if let a = encounter.angle, encounter.distance != nil { return Bearing.text(angle: a) }
+        if encounter.distance != nil, !encounter.simulated {
+            if encounter.finder.usesCameraAssistance || encounter.finder.needsMovement {
+                return "Mueve un poco el iPhone para orientar la flecha."
+            }
+            if !encounter.finder.providesDirection {
+                return "Este iPhone mide la distancia, no la dirección. Gira despacio: el número baja al acercarte."
+            }
+            return "Apunta con la parte de arriba del iPhone hacia delante."
+        }
         if encounter.link.isConnected { return "Estáis a pocos metros. Mira a tu alrededor." }
-        if encounter.noUWB && !encounter.simulated { return "Este iPhone no mide la dirección. Te avisamos cuando esté cerca." }
+        if encounter.noUWB && !encounter.simulated { return "Este iPhone no mide la distancia. Pulsad «Ya nos vemos» cuando estéis cara a cara." }
         return "Buscando su iPhone…"
     }
 }
@@ -243,6 +285,7 @@ private struct ArrowRadar: View {
 private struct FaceToFaceView: View {
     let encounter: Encounter
     let demo: Bool
+    let hasQuedada: Bool
     let tapping: Bool
     let status: String?
     @State private var float = false
@@ -267,16 +310,16 @@ private struct FaceToFaceView: View {
             if let status {
                 Text(status).font(.footnote).foregroundStyle(Theme.textSecondary).multilineTextAlignment(.center)
             }
-            if encounter.canConfirmManually {
+            if hasQuedada || encounter.link.isConnected || encounter.simulated {
                 Button {
-                    encounter.confirmTogether()
+                    encounter.confirmTogether(allowed: hasQuedada)
                 } label: {
                     if tapping { ProgressView().tint(Theme.onAccent) } else { Text("Estamos juntos") }
                 }
                 .buttonStyle(.kithPrimary)
                 .disabled(tapping)
             }
-            Text("Acercad la parte de arriba de los dos iPhone. Como AirDrop: al tocaros, os veréis las caras.")
+            Text("Acercad la parte de arriba de los dos iPhone. Como AirDrop: al tocaros, os veréis las caras. Si no salta solo, basta con que uno pulse «Estamos juntos».")
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)

@@ -1,12 +1,18 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Estado global: sesión, servidor, modo demo y paso del alta.
 @Observable
 final class AppModel {
     enum Paso: String { case bienvenida, perfil, entrevista, listo }
 
-    static let defaultServerURL = "http://localhost:8787"
+    /// URL fijada al compilar (`KITH_SERVER_URL` en `Config/Server.local.xcconfig` → Info.plist).
+    static let defaultServerURL: String = {
+        let v = (Bundle.main.object(forInfoDictionaryKey: "KITH_SERVER_URL") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return v.hasPrefix("http") ? v : "http://localhost:8787"
+    }()
 
     var serverURL: String {
         didSet { UserDefaults.standard.set(serverURL, forKey: Keys.server) }
@@ -21,7 +27,8 @@ final class AppModel {
         get { demoManual || demoAutomatico }
         set { demoManual = newValue; demoAutomatico = false }
     }
-    /// El servidor responde pero está en modo demo (`/api/salud` → `demo: true`): un solo iPhone, el otro es del kit.
+    /// El servidor arrancó en modo demo (`DEMO=1` → `/api/salud` `demo: true`): un solo iPhone, el otro es del kit.
+    /// No se activa porque el motor esté degradado (`motor_degradado`).
     var servidorDemo = false
     /// Modo demo local o del servidor: se puede simular el encuentro y pulsar "Estamos juntos".
     var encuentroSimulado: Bool { demoMode || servidorDemo }
@@ -134,19 +141,48 @@ final class AppModel {
         selectedTab = .propuestas
     }
 
-    /// Llama al servicio. Si el servidor no responde, cambia a modo demo y reintenta una vez.
-    /// Los errores se muestran en una alerta y devuelve `nil`.
+    /// Llama al servicio. Los errores se muestran en una alerta (salvo `silencioso`) y devuelve `nil`.
+    /// - `sinFallbackDemo`: para lo que pasa entre dos iPhone reales (tap, agitar, la quedada en Buscar).
+    ///   Si el servidor no responde reintenta `reintentos` veces y nunca pasa a demo: la demo inventaría
+    ///   a la otra persona.
+    /// - Sin él (pantallas de solo lectura): reintenta una vez y, si sigue sin responder, pasa a modo demo.
     @discardableResult
-    func intentar<T: Sendable>(_ op: @Sendable (any KithService) async throws -> T) async -> T? {
-        do {
-            return try await op(service)
-        } catch KithError.sinRespuesta where !demoMode {
-            activarDemoAutomatico()
-            do { return try await op(demo) } catch { errorMessage = error.localizedDescription }
-        } catch is CancellationError {
-        } catch {
-            errorMessage = error.localizedDescription
+    func intentar<T: Sendable>(
+        sinFallbackDemo: Bool = false, reintentos: Int = 2, silencioso: Bool = false,
+        _ op: @Sendable (any KithService) async throws -> T
+    ) async -> T? {
+        var intento = 0
+        while true {
+            do {
+                return try await op(service)
+            } catch KithError.sinRespuesta where !demoMode {
+                let maximo = sinFallbackDemo ? reintentos : 1
+                if intento < maximo, !Task.isCancelled {
+                    intento += 1
+                    try? await Task.sleep(for: .milliseconds(600))
+                    continue
+                }
+                if sinFallbackDemo {
+                    if !silencioso { errorMessage = "El servidor no responde. Revisa la wifi y Yo › Servidor." }
+                    return nil
+                }
+                activarDemoAutomatico()
+                do { return try await op(demo) } catch { if !silencioso { errorMessage = error.localizedDescription } }
+            } catch is CancellationError {
+            } catch {
+                if !silencioso { errorMessage = error.localizedDescription }
+            }
+            return nil
         }
-        return nil
+    }
+
+    // MARK: - Pantalla encendida
+
+    @ObservationIgnored private var pantallaEncendida = 0
+
+    /// Mientras haya alguna pantalla de encuentro o evento abierta, el iPhone no se bloquea solo.
+    func mantenerPantalla(_ encendida: Bool) {
+        pantallaEncendida = max(0, pantallaEncendida + (encendida ? 1 : -1))
+        UIApplication.shared.isIdleTimerDisabled = pantallaEncendida > 0
     }
 }

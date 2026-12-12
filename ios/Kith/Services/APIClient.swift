@@ -125,7 +125,10 @@ nonisolated struct APIClient: KithService {
         struct In: Encodable { let en: String }
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return try await post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en)))
+        // El servidor espera hasta 6 s a que agite el otro y otros 6 s a que exista la propuesta.
+        var largo = self
+        largo.timeout = max(timeout, 16)
+        return try await largo.post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en)))
     }
 
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo {

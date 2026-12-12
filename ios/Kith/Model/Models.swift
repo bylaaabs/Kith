@@ -137,6 +137,8 @@ nonisolated struct Salud: Codable, Sendable {
     var version: String?
     var motor: String?          // "real" | "stub"
     var motivo: String?
+    /// El motor real falló o no está: responde el stub (no implica modo demo).
+    var motorDegradado: Bool? = nil
 }
 
 nonisolated struct ParejaDemo: Codable, Sendable {
