@@ -54,4 +54,54 @@ struct RumboTests {
         #expect(Rumbo.textoMinutos(720) == "12 min")
         #expect(Rumbo.textoMinutos(3900) == "1 h 05 min")
     }
+
+    @Test func alineadoConHisteresis() {
+        #expect(Rumbo.alineado(10, antes: false))
+        #expect(!Rumbo.alineado(20, antes: false))
+        #expect(Rumbo.alineado(20, antes: true))
+        #expect(!Rumbo.alineado(-30, antes: true))
+    }
+
+    @Test func llegadaConPrecisionYSinParpadeo() {
+        #expect(Rumbo.llegado(distancia: 20, precision: 10, antes: false))
+        #expect(!Rumbo.llegado(distancia: 40, precision: 10, antes: false))
+        // Dentro de un café el GPS dice ±60 m: a 50 m ya cuenta.
+        #expect(Rumbo.llegado(distancia: 50, precision: 60, antes: false))
+        // Posición inservible: no decide.
+        #expect(!Rumbo.llegado(distancia: 5, precision: 300, antes: false))
+        #expect(!Rumbo.llegado(distancia: 5, precision: nil, antes: false))
+        // Una vez llegado, un salto del GPS no lo deshace.
+        #expect(Rumbo.llegado(distancia: 200, precision: 10, antes: true))
+    }
+
+    @Test func direccionConPalabras() {
+        #expect(Rumbo.textoDireccion(0) == "Delante de ti, a las 12")
+        #expect(Rumbo.textoDireccion(90) == "A tu derecha, a las 3")
+        #expect(Rumbo.textoDireccion(-90) == "A tu izquierda, a las 9")
+        #expect(Rumbo.textoDireccion(40) == "Ligeramente a la derecha, a la 1")
+        #expect(Rumbo.textoDireccion(180) == "Detrás de ti, a las 6")
+        #expect(Rumbo.textoDireccion(-150) == "Detrás, a la izquierda, a las 7")
+    }
+}
+
+@Suite("Minutos andando de un local")
+struct MinutosLocalTests {
+    private func local(_ json: String) throws -> Local {
+        try KithJSON.decoder().decode(Local.self, from: Data(json.utf8))
+    }
+
+    @Test func sinZonaNoHayMinutos() throws {
+        let l = try local(#"{"id":"L001","nombre":"Bar","barrio":"Cuzco","patrocinado":true,"lat":40.4614,"lon":-3.6919}"#)
+        #expect(l.minutosA == nil && l.textoMinutos == nil)
+    }
+
+    @Test func conLasDosZonasParaLosDos() throws {
+        let l = try local(#"{"id":"L001","nombre":"Bar","barrio":"Cuzco","minutos_a":4,"minutos_b":9,"patrocinado":true,"lat":40.4614,"lon":-3.6919}"#)
+        #expect(l.textoMinutos == "9 min para los dos")
+    }
+
+    @Test func soloLaMiaDesdeTi() throws {
+        let l = try local(#"{"id":"L001","nombre":"Bar","barrio":"Cuzco","minutos_a":6,"patrocinado":false,"lat":40.4614,"lon":-3.6919}"#)
+        #expect(l.textoMinutos == "6 min desde ti")
+    }
 }

@@ -60,6 +60,8 @@ nonisolated protocol KithService: Sendable {
     func verComo(papel: PapelPresentacion) async throws -> Sesion
     /// Solo demo: entra como una persona del kit (Ana = R031, Bruno = R038) y devuelve su sesión.
     func entrarDemo(persona id: String) async throws -> Sesion
+    /// v1.4: zona aproximada para los minutos andando (el servidor la redondea a ~200 m).
+    func compartirZona(lat: Double, lon: Double) async throws
 }
 
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
@@ -82,6 +84,7 @@ extension KithService {
     }
     func verComo(papel: PapelPresentacion) async throws -> Sesion { throw KithError.servidor("Solo disponible en la demo.") }
     func entrarDemo(persona id: String) async throws -> Sesion { throw KithError.servidor("Solo disponible en la demo.") }
+    func compartirZona(lat: Double, lon: Double) async throws {}
 }
 
 nonisolated enum KithError: LocalizedError, Sendable {

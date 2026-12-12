@@ -160,7 +160,7 @@ test("agitar empareja a dos que agitan en ±3 s y a nadie más", async () => {
     const [ta, tb, tc, td] = await Promise.all(["R050", "R051", "R052", "R053"].map(entrar));
     const ev = (await llamar("GET", "/api/eventos/actual", ta)).json;
     assert.equal(ev.nombre, "Hackathon Claude × Nova");
-    assert.ok(Math.abs(ev.lat - 40.459) < 0.01 && Math.abs(ev.lon + 3.7) < 0.01 && ev.radio_m === 250);
+    assert.ok(Math.abs(ev.lat - 40.4498) < 0.001 && Math.abs(ev.lon + 3.7085) < 0.001 && ev.radio_m === 250);
     assert.equal(ev.dentro, false, "aún sin check-in");
     assert.equal((await llamar("POST", `/api/eventos/${ev.id}/checkin`, ta)).json.ok, true);
     assert.equal((await llamar("GET", "/api/eventos/actual", ta)).json.dentro, true);
@@ -198,7 +198,8 @@ test("locales: patrocinados con más puja primero y nunca fuera de la distancia 
     const pat = ls.filter((l: any) => l.patrocinado);
     assert.deepEqual(ls.slice(0, pat.length), pat, "patrocinados delante");
     assert.equal(pat[0].id, "L001");
-    assert.ok(ls.every((l: any) => l.minutos_a > 0 && l.minutos_b > 0));
+    // Sin quedada no hay "otro": solo mis minutos (DEMO=1 inventa mi zona por id).
+    assert.ok(ls.every((l: any) => l.minutos_a > 0 && l.minutos_b === undefined));
   } finally {
     await app.cerrar();
   }

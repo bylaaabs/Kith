@@ -144,6 +144,11 @@ nonisolated struct APIClient: KithService {
         return try await post("/api/quedadas/\(esc(id))/llegado", In(niToken: niToken))
     }
 
+    func compartirZona(lat: Double, lon: Double) async throws {
+        struct In: Encodable { let lat: Double; let lon: Double }
+        _ = try await post("/api/yo/ubicacion", In(lat: lat, lon: lon), as: OK.self)
+    }
+
     func tap(con otroId: String) async throws -> RespuestaTap {
         struct In: Encodable { let con: String }
         return try await post("/api/tap", In(con: otroId))

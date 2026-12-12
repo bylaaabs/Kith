@@ -5,7 +5,7 @@ import { abrirDB, type DB } from "./db.ts";
 import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type Motor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
-import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, zona, type LocalFila, type Punto } from "./locales.ts";
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
 import { CAMPOS_PRIVADOS, depurar, esAnonimo, identificables, limpiarTextoLibre, nivelVisible, problemas, rolVisible } from "../agents/anonimato.ts";
@@ -293,14 +293,24 @@ export async function crearApp(o: Opciones = {}) {
     const cx = ciudadNorm(usuario(x)?.ciudad), cy = ciudadNorm(usuario(y)?.ciudad);
     return !!cx && cx === cy;
   };
+  // Por dónde anda alguien: la zona (~200 m) que mandó su app. Solo en DEMO=1 se inventa una fija por id; si no, null y sin minutos.
+  function puntoDe(id: string): Punto | null {
+    const u = usuario(id);
+    if (u && u.zona_lat != null && u.zona_lon != null) return { lat: u.zona_lat, lon: u.zona_lon };
+    return cfg.demo ? ubicacionDe(id) : null;
+  }
+  function distanciaKm(a: string, b: string): number | undefined {
+    const pa = puntoDe(a), pb = puntoDe(b);
+    return pa && pb ? Math.round(km(pa, pb) * 10) / 10 : undefined;
+  }
   function ficha(otroId: string, yo: string) {
     const u = usuario(otroId) ?? {};
     const prohibidos = prohibidosDe(otroId, yo);
     const sector = seguro(u.sector || "", prohibidos);
     return {
       rol: rolVisible(u.puesto || "", prohibidos, sector), nivel: nivelVisible(u.nivel || ""), ciudad: seguro(u.ciudad || "", prohibidos), sector,
-      // La distancia es simulada alrededor de Nova House: solo tiene sentido si los dos estáis en la misma ciudad.
-      ...(mismaCiudad(yo, otroId) ? { distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10 } : {}),
+      // Solo si los dos sois de la misma ciudad y hay zona de los dos (la que manda la app; en DEMO=1, una fija por id).
+      ...(mismaCiudad(yo, otroId) && distanciaKm(yo, otroId) !== undefined ? { distancia_km: distanciaKm(yo, otroId) } : {}),
       ...(comunidadEnComun(db, yo, otroId) ? { comunidad: comunidadEnComun(db, yo, otroId) } : {}),
     };
   }
@@ -364,7 +374,7 @@ export async function crearApp(o: Opciones = {}) {
 
   const filasLocales = () => (q("SELECT * FROM locales").all() as Fila[]).map((l): LocalFila => ({ ...l, patrocinado: !!l.patrocinado } as LocalFila));
   const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : filasLocales().find((l) => l.id === id));
-  const sugeridos = (yo: string, otro: string) => ordenarLocales(ubicacionDe(yo), ubicacionDe(otro), filasLocales());
+  const sugeridos = (yo: string, otro: string) => ordenarLocales(puntoDe(yo), puntoDe(otro), filasLocales());
 
   // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
   const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
@@ -393,7 +403,7 @@ export async function crearApp(o: Opciones = {}) {
       // Café directo de una presentación: ya sabes con quién quedas (nombre y foto), pero no su puesto ni su empresa.
       ...(esDirecta(x) ? { otra: { ...revelada(otro), puesto: "", empresa: "" } } : {}),
       locales: sugeridos(yo, otro),
-      ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
+      ...(l ? { local: aLocal(l, puntoDe(yo), puntoDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
       ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo, propuesta_por: x.propuesta_por === "kith" ? "kith" : x.propuesta_por === yo ? "yo" : "otro" } : {}),
       ...(x.propuesta_por === "kith" ? { yo_acepto: !!(soyA ? x.acepta_a : x.acepta_b), otro_acepto: !!(soyA ? x.acepta_b : x.acepta_a) } : {}),
@@ -1034,6 +1044,20 @@ export async function crearApp(o: Opciones = {}) {
       return verUsuario(usuario(yo)!);
     }],
 
+    // Zona para los minutos andando: la app manda su posición cuando tiene permiso y aquí se redondea a ~200 m antes de guardarla.
+    ["POST", /^\/api\/yo\/ubicacion$/, ({ yo, body }) => {
+      const lat = Number(body.lat), lon = Number(body.lon);
+      if (typeof body.lat !== "number" || typeof body.lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+        falla(400, "lat y lon tienen que ser números válidos.");
+      const z = zona(lat, lon);
+      q("UPDATE usuarios SET zona_lat = ?, zona_lon = ?, zona_en = ? WHERE id = ?").run(z.lat, z.lon, ahora(), yo);
+      return { ok: true };
+    }],
+    ["DELETE", /^\/api\/yo\/ubicacion$/, ({ yo }) => {
+      q("UPDATE usuarios SET zona_lat = NULL, zona_lon = NULL, zona_en = NULL WHERE id = ?").run(yo);
+      return { ok: true };
+    }],
+
     // Repaso semanal: el agente entiende si sigue valiendo, si añade algo o si lo cambia (sin Claude, un guion).
     // Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen con lo nuevo.
     ["POST", /^\/api\/repaso$/, async ({ yo, body }) => {
@@ -1225,7 +1249,7 @@ export async function crearApp(o: Opciones = {}) {
     ["GET", /^\/api\/locales$/, ({ yo, query }) => {
       const qid = query.get("quedada");
       if (qid) return sugeridos(yo, otroDe(quedadaDe(qid, yo), yo));
-      return ordenarLocales(ubicacionDe(yo), NOVA_HOUSE, filasLocales());
+      return ordenarLocales(puntoDe(yo), null, filasLocales());
     }],
   ];
 

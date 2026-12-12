@@ -30,7 +30,7 @@ struct PropuestaKithCard: View {
                         .foregroundStyle(Theme.noche)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    Text("\(local.barrio) · \(max(local.minutosA, local.minutosB)) min para los dos")
+                    Text([local.barrio, local.textoMinutos].compactMap { $0 }.joined(separator: " · "))
                         .font(.kithTexto(14, .medium))
                         .foregroundStyle(Theme.pizarra)
                         .lineLimit(1)

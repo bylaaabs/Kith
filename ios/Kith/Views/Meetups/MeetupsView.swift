@@ -7,6 +7,8 @@ struct MeetupsView: View {
     @State private var quedadas: [Quedada]?
     @State private var anteriores: [Conexion] = []
     @State private var path: [String] = []
+    /// Quedada que se abre para marcar la llegada nada más abrirla.
+    @State private var llegarEn: String?
     /// No llegaron las quedadas: se enseña "Reintentar" en vez de un esqueleto eterno.
     @State private var fallo = false
     @State private var juntas = false
@@ -54,7 +56,9 @@ struct MeetupsView: View {
                     } else {
                         if let proxima = enCurso.first {
                             VStack(alignment: .leading, spacing: 10) {
-                                QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] })
+                                QuedadaHero(quedada: proxima, onAbrir: { path = [proxima.id] },
+                                            // «He llegado» (en el ticket o al final de la ruta) abre la quedada y marca la llegada.
+                                            onLlegado: { llegarEn = proxima.id; path = [proxima.id] })
                                 if proxima.sePuedeAceptar { aceptarDesdeLista(proxima) }
                             }
                             .id(proxima.id)
@@ -90,9 +94,11 @@ struct MeetupsView: View {
             .tint(.white)
             .kithFondo(.faro)
             .barraKith()
-            .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id) }
+            .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id, llegarAlAbrir: llegarEn == id) }
             .refreshable { await cargar() }
             .task { await cargar() }
+            // Minutos andando de verdad: si Kith ya tiene permiso de ubicación, manda tu zona (~200 m) y recarga.
+            .task { if await ZonaKith.shared.actualizar(app) { await cargar() } }
             .task(id: hayEspera && path.isEmpty) {
                 while hayEspera, path.isEmpty, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(2))
@@ -102,7 +108,7 @@ struct MeetupsView: View {
             }
             .onAppear(perform: abrirPendiente)
             .onChange(of: app.quedadaAbierta) { abrirPendiente() }
-            .onChange(of: path) { _, nuevo in if nuevo.isEmpty { Task { await cargar() } } }
+            .onChange(of: path) { _, nuevo in if nuevo.isEmpty { llegarEn = nil; Task { await cargar() } } }
         }
     }
 

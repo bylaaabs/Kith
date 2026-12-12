@@ -33,6 +33,41 @@ nonisolated enum Rumbo {
         abs(relativo) <= margen
     }
 
+    /// Con histéresis para que el ruido de la brújula no haga parpadear ni vibrar: entra a 12°, sale a 25°.
+    static func alineado(_ relativo: Double, antes: Bool, entra: Double = 12, sale: Double = 25) -> Bool {
+        abs(relativo) <= (antes ? sale : entra)
+    }
+
+    /// Has llegado: a menos de 35 m (o del radio de error del GPS si es mayor, hasta 100 m).
+    /// Con una posición de peor precisión no se decide nada. Una vez dentro, se queda dentro.
+    static func llegado(distancia: Double, precision: Double?, antes: Bool, umbral: Double = 35, precisionMaxima: Double = 100) -> Bool {
+        if antes { return true }
+        guard let precision, precision >= 0, precision <= precisionMaxima else { return false }
+        return distancia < max(umbral, precision)
+    }
+
+    /// Hacia dónde queda el sitio, dicho con palabras (VoiceOver): "Delante de ti", "A tu derecha, a las 3"…
+    static func textoDireccion(_ relativo: Double) -> String {
+        let a = abs(relativo)
+        let lado = relativo > 0 ? "derecha" : "izquierda"
+        let base: String
+        switch a {
+        case ...15: base = "Delante de ti"
+        case ...60: base = "Ligeramente a la \(lado)"
+        case ...120: base = "A tu \(lado)"
+        case ...165: base = "Detrás, a la \(lado)"
+        default: base = "Detrás de ti"
+        }
+        let h = hora(relativo)
+        return "\(base), \(h == 1 ? "a la" : "a las") \(h)"
+    }
+
+    /// Posición de reloj: 12 al frente, 3 a la derecha, 6 detrás, 9 a la izquierda.
+    static func hora(_ relativo: Double) -> Int {
+        let h = Int((normalizar(relativo) / 30).rounded()) % 12
+        return h == 0 ? 12 : h
+    }
+
     /// Siguiente ángulo para animar la flecha por el camino corto (de 359° a 1° gira 2°, no 358°).
     static func acumular(anterior: Double, nuevo: Double) -> Double {
         var delta = normalizar(nuevo - anterior)

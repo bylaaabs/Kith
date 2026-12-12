@@ -291,11 +291,17 @@ struct QuedadaHero: View {
     @State private var enCalendario = false
     /// Ruta a pie y brújula dentro de la app (nada abre Apple Maps).
     @State private var ruta = false
+    @State private var llegarAlCerrar = false
     /// Sube cada vez que se guarda el evento: vibra solo al guardar, no al abrir una quedada que ya estaba.
     @State private var guardados = 0
 
     private var puedeLlegar: Bool {
         permitirLlegar ?? (Formato.esHoy(quedada.hora) || quedada.yoLlegado)
+    }
+
+    /// «He llegado» al final de la ruta: lo mismo que enseñaría el talón del ticket.
+    private var llegarDesdeRuta: Bool {
+        (quedada.estado == .confirmada && puedeLlegar) || quedada.estado == .llegado
     }
 
     var body: some View {
@@ -335,8 +341,16 @@ struct QuedadaHero: View {
             if DebugNav.abrir == "ruta", mostrarPregunta, quedada.local != nil { ruta = true }
             #endif
         }
-        .fullScreenCover(isPresented: $ruta) {
-            if let local = quedada.local { RutaView(local: local) }
+        // «He llegado» dentro de la ruta: se marca al cerrarse la ruta (la búsqueda se abre encima del ticket, no de la ruta).
+        .fullScreenCover(isPresented: $ruta, onDismiss: {
+            guard llegarAlCerrar else { return }
+            llegarAlCerrar = false
+            (onLlegado ?? onAbrir)()
+        }) {
+            // Solo cuando el ticket también deja llegar (hoy, o ya llegado): si el café es otro día, la ruta no marca nada.
+            if let local = quedada.local {
+                RutaView(local: local, onLlegado: llegarDesdeRuta ? { llegarAlCerrar = true } : nil)
+            }
         }
         .sensoryFeedback(Haptics.confirmar, trigger: guardados)
         .sheet(isPresented: $calendario) {
