@@ -327,6 +327,12 @@ export async function crearApp(o: Opciones = {}) {
     return q("SELECT * FROM conexiones WHERE id = ?").get(id) as Fila;
   }
 
+  // Solo se revela con una quedada confirmada/llegado del par o, sin quedada, estando los dos en el evento de hoy.
+  const quedadaValida = (yo: string, otro: string) => !!q(`SELECT 1 FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?))
+    AND estado IN ('confirmada', 'llegado', 'conectados') LIMIT 1`).get(yo, otro, otro, yo);
+  const juntosEnEvento = (yo: string, otro: string) => !!q(`SELECT 1 FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
+    JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro);
+
   function tap(yo: string, con: string) {
     let otro = con;
     if (con?.startsWith("Q")) otro = otroDe(quedadaDe(con, yo), yo); // sin Multipeer (persona del kit): el id de la quedada
@@ -340,8 +346,10 @@ export async function crearApp(o: Opciones = {}) {
     const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
       .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
     if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
+    const enQuedada = quedadaValida(yo, otro);
+    if (!enQuedada && !juntosEnEvento(yo, otro)) falla(403, "Para conectar hace falta una quedada confirmada o estar en el mismo evento.");
     const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
-    if (esAuto(otro) || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
+    if ((enQuedada && esAuto(otro)) || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
     q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
     return { estado: "esperando" };
   }
@@ -398,21 +406,22 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/demo\/entrar$/, ({ body }) => {
       const u = usuario(String(body.persona_id ?? ""));
-      if (!u) falla(404, "No existe esa persona.");
+      if (!u || !u.kit) falla(404, "No existe esa persona.");
       const token = randomUUID();
       q("INSERT INTO tokens VALUES (?, ?, ?)").run(token, u!.id, ahora());
       return { token, usuario: verUsuario(u!) };
     }, true],
 
     // Modo "dos iPhone": propuesta mutua entre dos usuarios (match: true la deja ya en quedada).
-    ["POST", /^\/api\/demo\/pareja$/, async ({ body }) => {
+    ["POST", /^\/api\/demo\/pareja$/, async ({ yo, body }) => {
       const a = String(body.a ?? ""), b = String(body.b ?? "");
       if (!usuario(a) || !usuario(b) || a === b) falla(400, "Necesito dos personas distintas: { a, b }.");
+      if (yo !== a && yo !== b) falla(403, "Solo puedes emparejarte tú.");
       const id = insertarPropuesta(await contenidoPar(a, b), body.match ? { resp: 1 } : {});
       const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila;
       const quedada_id = body.match ? crearQuedada(p) : undefined;
       return { propuesta_id: id, ...(quedada_id ? { quedada_id } : {}) };
-    }, true],
+    }],
 
     ["POST", /^\/api\/alta$/, async ({ body }) => {
       if (!body.apple_user || !body.nombre) falla(400, "Faltan apple_user y nombre.");

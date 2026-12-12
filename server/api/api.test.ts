@@ -208,7 +208,7 @@ test("modo dos iPhone: /api/demo/pareja crea una propuesta mutua y alta + entrev
     assert.equal(r.json.usuario.regla, "directo y con contexto");
 
     const tb = await entrar("R030");
-    const par = (await llamar("POST", "/api/demo/pareja", undefined, { a: alta.usuario.id, b: "R030", match: true })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", alta.token, { a: alta.usuario.id, b: "R030", match: true })).json;
     assert.ok(par.propuesta_id && par.quedada_id);
     const qs = (await llamar("GET", "/api/quedadas", tb)).json;
     assert.equal(qs[0].id, par.quedada_id);
@@ -356,7 +356,7 @@ test("match: Kith propone la quedada (franja común + local patrocinado), los do
   try {
     const a = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-a", nombre: "A", disponibilidad: ["lab-manana", "fin-tarde"] })).json;
     const b = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-b", nombre: "B", disponibilidad: ["fin-tarde"] })).json;
-    const par = (await llamar("POST", "/api/demo/pareja", undefined, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
     let qa = (await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json;
     assert.equal(qa.estado, "propuesta");
     assert.equal(qa.propuesta_por, "kith");
@@ -383,7 +383,7 @@ test("match: \"Cambiar\" sobre la propuesta de Kith pasa a la lógica de siempre
   try {
     const a = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-c", nombre: "C" })).json;
     const b = (await llamar("POST", "/api/alta", undefined, { apple_user: "apple-d", nombre: "D" })).json;
-    const par = (await llamar("POST", "/api/demo/pareja", undefined, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
     let qa = (await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json;
     assert.equal(qa.propuesta_por, "kith");
     assert.ok(qa.hora, "sin disponibilidad: mañana a las 18:00");
