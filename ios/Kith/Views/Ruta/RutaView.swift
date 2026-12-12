@@ -322,7 +322,12 @@ struct RutaView: View {
     /// Pinta la ruta guardada. Con `cerca`, solo si pasa a menos de 150 m de ti (si no, engañaría).
     @discardableResult
     private func usarGuardada(cerca: CLLocationCoordinate2D?) -> Bool {
-        guard let g = guardada ?? AlmacenRutas.cargar(localId: local.id) else { return false }
+        // En el paseo de demo se pinta justo lo que anda el paseante (también la ruta sintética si no hay guardada).
+        let delPaseo = paseo.map { p in
+            RutaGuardada(coords: p.coords.map { [$0.latitude, $0.longitude] }, distancia: p.total,
+                         eta: p.total / max(p.velocidad, 0.1), fecha: .now)
+        }
+        guard let g = guardada ?? delPaseo ?? AlmacenRutas.cargar(localId: local.id) else { return false }
         let puntos = g.coordenadas
         guard puntos.count >= 2 else { return false }
         if let cerca {
