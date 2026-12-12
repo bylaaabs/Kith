@@ -90,6 +90,7 @@ const prints = Array.from({length:16}, (_,i) => {
 });
 let pending = false;
 let lastRoute = -1;
+const root = document.documentElement;
 const written = {};
 const storyTargets = [story];
 const journeyTargets = [journey];
@@ -102,15 +103,17 @@ function renderScroll(){
   const position = clamp(1 - cardRect.top / intro.offsetHeight);
   const atBar = clamp(1 - barRect.top / height);
   const still = reduce.matches;
-  const opening = still ? Number(position > .5) : ease((position-.12)/.74);
   const extra = journey.offsetHeight - mesa.offsetHeight;
   const flip = still ? 1 : ease((atBar-.38)/.35);
   const travel = still ? 1 : clamp((height*.27-barRect.top)/(height*.27+extra));
 
-  const open = position > .5;
+  // The envelope opens as a timed animation once you start scrolling, not frame by frame with the scroll:
+  // on the iPhone scroll-linked updates always land a frame late and the opening looked jerky.
+  const open = story.classList.contains('open') ? position > .06 : position > .15;
   story.classList.toggle('open',open);
-  intro.inert = mobile.matches && position >= .4;
-  card.inert = mobile.matches && position <= .37;
+  root.classList.toggle('opened',open);
+  intro.inert = mobile.matches && open;
+  card.inert = mobile.matches && !open;
   // Each value goes only to the elements that use it, and only when it changes:
   // writing on <html> restyled the whole page on every scroll frame.
   const set = (key,n) => {
@@ -119,11 +122,6 @@ function renderScroll(){
     written[key] = value;
     for(const node of targets[key] ?? storyTargets) node.style.setProperty('--'+key,value);
   };
-  set('opening',opening);
-  set('fold',ease(opening*2.35));
-  set('lift',ease((opening-.32)/.68));
-  set('exit',mobile.matches ? (still ? Number(position>.36) : ease((position-.12)/.28)) : 0);
-  set('entry',still ? 1 : ease((position-.37)/.26));
   set('flip',flip);
 
   set('arrive',still ? 1 : ease((atBar-.53)/.32));
@@ -333,18 +331,62 @@ function edgeColour(){
 addEventListener('scroll', edgeColour, {passive:true});
 edgeColour();
 
-// Once the letter's button leaves the screen, a copy stays pinned at the top until the next waitlist button shows up.
+// Once the letter's button has left the screen, a copy waits pinned at the top. When the next waitlist
+// button (under the map) arrives, the copy flies down onto it and stays there as that button.
+// var, not let: renderScroll() calls syncFloating() at load, before this line runs.
+var floatState = 'hidden';
+var landingFrame = 0;
 function syncFloating(){
   const floating = el('.float-cta');
+  const skip = el('#mesa .skip');
   const inView = node => {
     if(!node || !node.offsetParent) return false;
     const r = node.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight;
   };
-  const letterGone = story.classList.contains('open') ? el('.letter-cta').getBoundingClientRect().bottom < 70 : scrollY > story.offsetHeight;
-  const show = letterGone && !inView(el('#mesa .skip')) && !inView(el('.reveal .btn')) && el('#lista').getBoundingClientRect().top > innerHeight && !signup.open;
-  floating.classList.toggle('show', show);
-  floating.inert = !show;
+  const letterGone = story.classList.contains('open') ? el('.letter-cta').getBoundingClientRect().bottom < 0 : scrollY > story.offsetHeight;
+  const blocked = inView(el('.reveal .btn')) || el('#lista').getBoundingClientRect().top < innerHeight || signup.open;
+  const skipRect = skip.offsetParent ? skip.getBoundingClientRect() : null;
+  const skipArrived = skipRect && skipRect.top < innerHeight - skipRect.height - 24 && skipRect.bottom > 0;
+  let next = 'top';
+  if(!letterGone || blocked) next = 'hidden';
+  else if(skipArrived) next = floatState === 'top' || floatState === 'landing' ? 'landing' : 'landed';
+  if(next === floatState) return;
+  const previous = floatState;
+  floatState = next;
+  if(next === 'landing') return land(floating, skip);
+  cancelAnimationFrame(landingFrame);
+  skip.style.visibility = '';
+  floating.style.transform = '';
+  floating.style.animation = '';
+  if(previous !== 'landing') floating.style.transition = '';
+  floating.classList.toggle('show', next === 'top');
+  floating.inert = next !== 'top';
+  // Coming back from a cancelled landing, let the CSS transition carry it home.
+  requestAnimationFrame(() => { floating.style.transition = ''; });
+}
+function land(floating, skip){
+  const rest = floating.getBoundingClientRect();
+  const start = performance.now();
+  skip.style.visibility = 'hidden';
+  floating.style.animation = 'none';
+  floating.style.transition = 'none';
+  const step = now => {
+    const t = reduce.matches ? 1 : clamp((now - start) / 650);
+    const e = 1 - Math.pow(1 - t, 3);
+    const target = skip.getBoundingClientRect();
+    const dx = target.left + target.width/2 - (rest.left + rest.width/2);
+    const dy = target.top + target.height/2 - (rest.top + rest.height/2);
+    floating.style.transform = `translate(calc(-50% + ${dx*e}px), ${dy*e}px)`;
+    if(t < 1) { landingFrame = requestAnimationFrame(step); return; }
+    floatState = 'landed';
+    skip.style.visibility = '';
+    floating.classList.remove('show');
+    floating.inert = true;
+    floating.style.transform = '';
+    requestAnimationFrame(() => { floating.style.transition = ''; floating.style.animation = ''; });
+  };
+  landingFrame = requestAnimationFrame(step);
 }
 signup.addEventListener('close', syncFloating);
 signup.addEventListener('toggle', syncFloating);

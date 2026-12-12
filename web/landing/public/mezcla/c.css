@@ -315,7 +315,7 @@ form .btn{background:#0058dc;box-shadow:0 6px 16px #0058dc30;margin-top:16px}
   40%{translate:0 0;scale:1}
 }
 @keyframes glow{0%,52%,100%{box-shadow:0 4px 10px #005bd433,0 0 0 0 #ffffff00}12%{box-shadow:0 10px 22px #005bd455,0 0 0 6px #ffffff99}40%{box-shadow:0 4px 10px #005bd433,0 0 0 12px #ffffff00}}
-.story.open .letter-cta{animation:hop 2.2s cubic-bezier(.3,.7,.4,1) .9s infinite,glow 2.2s ease-out .9s infinite}
+.story.open .letter-cta{animation:hop 2.2s cubic-bezier(.3,.7,.4,1) 1.4s infinite}
 .story.open .letter-cta:hover,.story.open .letter-cta:focus-visible{animation:none;scale:1.04;background:#0a6af0}
 #carta .explore{font-size:13px;font-weight:600;min-height:36px;opacity:.72}
 #carta .explore span{font-size:15px}
@@ -359,3 +359,43 @@ html.at-end{background:var(--paper)}
 .float-cta:after{content:"↗"}
 .float-cta.show{transform:translate(-50%,0);opacity:1;animation:hop 2.2s cubic-bezier(.3,.7,.4,1) 1.2s infinite}
 .float-cta:hover{background:#0a6af0}
+
+/* The envelope opens as a timed animation (GPU transitions) once scrolling starts, instead of following the scroll
+   frame by frame: on the iPhone that always lagged a frame behind and the opening stuttered. */
+.story .art .envelope{transform:rotate(7deg);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.story.open .art .envelope{transform:translateY(31%) rotate(1deg)}
+.story .flap{transform:none;z-index:2;transition:transform .45s ease-in-out .3s,z-index 0s .5s}
+.story.open .flap{transform:rotateX(-180deg);z-index:0;transition-delay:0s,.22s}
+.story .letter{transform:none;transition:transform .45s cubic-bezier(.4,0,.6,1)}
+.story.open .letter{transform:translateY(-77%);transition:transform .6s cubic-bezier(.2,.8,.2,1) .3s}
+.story .note{opacity:0;transition:opacity .2s}
+.story.open .note{opacity:1;transition:opacity .35s .5s}
+.story .seal{opacity:1;transition:opacity .2s .45s}
+.story .trail{opacity:.78;transition:opacity .2s .45s}
+.story.open .seal,.story.open .trail{opacity:0;transition-delay:0s}
+.story .intro>*{opacity:1;translate:0 0;transition:opacity .35s,translate .35s}
+.story.open .intro>*{opacity:0;translate:0 -18px}
+.story #carta>*{opacity:0;translate:0 12px;transition:opacity .3s,translate .3s}
+.story.open #carta>*{opacity:1;translate:0 0;transition-delay:.7s}
+.sky:after{opacity:.002;transition:opacity .9s}
+html.opened .sky:after{opacity:1}
+@media(min-width:781px) and (min-height:501px){
+  .story.open .art .envelope{transform:translateX(-23vw) translateY(31%) rotate(1deg)}
+}
+@media(max-width:780px) and (min-height:501px){
+  .story .art .envelope{transform:translateY(32px) rotate(7deg)}
+  .story.open .art .envelope{transform:translateY(calc(32px + 17% + 19svh)) rotate(1deg)}
+}
+@media(max-width:780px) and (min-height:501px) and (max-height:700px){
+  .story .art .envelope{transform:translateY(28px) rotate(6deg)}
+  .story.open .art .envelope{transform:translateY(calc(28px + 14% + 17svh)) rotate(1deg)}
+}
+/* A ring that pulses out of the button: transform and opacity only, so it never repaints the letter. */
+.story .letter-cta{position:relative;will-change:transform}
+.story .letter-cta:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 3px #ffffffd9;opacity:0;pointer-events:none}
+.story.open .letter-cta:before{animation:ring 2.2s ease-out 1.4s infinite}
+@keyframes ring{0%,8%{opacity:0;scale:1}14%{opacity:.9;scale:1}45%,100%{opacity:0;scale:1.08 1.4}}
+/* The waitlist link under the map is the same pill the pinned copy lands on. */
+#mesa .skip{display:inline-flex;align-items:center;justify-content:center;gap:.35em;justify-self:center;align-self:center;width:auto;height:48px;padding:0 22px;border-radius:99px;background:#0058dc;color:white;font:750 16px/1 Allo,system-ui;text-decoration:none;box-shadow:0 8px 24px #00366f4d}
+#mesa .skip:after{content:"↗"}
+#mesa .skip:hover{background:#0a6af0}
