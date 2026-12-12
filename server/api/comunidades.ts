@@ -34,8 +34,8 @@ export function comunidadEnComun(db: DB, a: string, b: string): string | undefin
   return primera ? nombreComunidad(primera) : undefined;
 }
 
-// Comunidad de origen de una persona (id): la primera de la lista cerrada a la que pertenece.
+// Comunidad de origen de una persona (id): la del alta, que es la primera que se guardó en su lista
+// (no la primera por orden de visualización: un del kit en el evento es de Nova aunque también esté en Claude Community Madrid).
 export function comunidadPrincipal(db: DB, id: string): string {
-  const suyas = comunidadesDe(db, id);
-  return ORDEN.find((c) => suyas.includes(c)) ?? suyas[0] ?? COMUNIDAD_POR_DEFECTO;
+  return comunidadesDe(db, id)[0] ?? COMUNIDAD_POR_DEFECTO;
 }

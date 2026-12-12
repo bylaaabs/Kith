@@ -1,4 +1,4 @@
-# Contrato app iOS ↔ servidor ↔ motor (v1.3)
+# Contrato app iOS ↔ servidor ↔ motor (v1.4)
 
 Una sola fuente de verdad. Si hay que cambiarlo, se cambia aquí primero y se avisa.
 
@@ -48,25 +48,30 @@ type Quedada = {
   estado: "eligiendo" | "propuesta" | "confirmada" | "llegado" | "conectados" | "cancelada"
   yo_llegado: boolean, otro_llegado: boolean
   otro_ni_token?: string              // base64 del NIDiscoveryToken del otro, solo cuando los dos han llegado
+  a_ciegas: boolean                   // v1.4: por defecto true; false en las quedadas directas de una presentación (la otra persona ya se ve)
   pregunta: string
 }
 type PersonaRevelada = { id: string, nombre: string, foto_url?: string, puesto: string, empresa: string, ciudad: string }
 type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: string,
                   pregunta?: string, servido?: boolean, origen: "quedada" | "evento" | "encuentro" | "presentacion",
                   comunidad?: string }   // v1.3
-// v1.3. Presentaciones de tu red, 24 h después de un encuentro. Ana (tiene a Carla en su red) y Bruno quedan;
-// Ana ve a Carla, Bruno ve el porqué sin el nombre y Carla recibe la petición. Sin el sí de Carla no se comparte nada.
+// v1.3, papeles corregidos en v1.4. Presentaciones de tu red, 24 h después de un encuentro. Ana (tiene a Carla en su red)
+// y Bruno (a quien le interesa) quedan; Ana ve a Carla, Bruno ve el porqué sin el nombre y Carla recibe la petición.
+// Sin el sí de Carla no se comparte nada de ella con Bruno.
 type Presentacion = {
   id: string, conexion_id: string,
-  papel: "presentas" | "te_presentan" | "recibes",   // el papel es el de TU pantalla: recibes = Ana; presentas = Carla; te_presentan = Bruno (ver la tabla de abajo)
+  papel: "presentas" | "recibes" | "te_presentan",   // el papel es el de TU pantalla (tabla de abajo)
   estado: "sugerida" | "propuesta" | "aceptada" | "rechazada",
   porque: string, con_cafe: boolean, quedada_id?: string,
-  otra?: PersonaRevelada   // solo en "presentas" (Carla ve a Bruno), "recibes" (Ana ve a Carla) y en "te_presentan" cuando estado = "aceptada"
+  pedida?: boolean         // v1.4: Bruno ya se lo ha pedido a Ana; solo aparece si es true, en la tarjeta de Ana (presentas) y en la de Bruno (recibes)
+  otra?: PersonaRevelada   // ver la tabla de abajo
 }
-// Quién es quién (fuente de verdad para servidor y app; el plan de #55 los nombraba al revés y vale este contrato):
-//   Ana   = tiene a Carla en su red, quedó con Bruno.   papel `recibes`      ve a Carla (`otra`) y decide presentar.
-//   Carla = la presentada.                              papel `presentas`    ve a Bruno (`otra`) y acepta o pasa.
-//   Bruno = a quien le interesa Carla.                  papel `te_presentan` ve solo `porque`; `otra` (Carla) solo con estado `aceptada`.
+// Quién es quién (decisión de Antonio, v1.4; vale sobre el plan de #55 y sobre la v1.3 de este fichero):
+//   Ana   = tiene a Carla en su red, quedó con Bruno.  papel `presentas`    ve a Carla en `otra` (nombre, foto, porqué) y decide presentar.
+//   Bruno = a quien le interesa Carla.                  papel `recibes`      ve solo `porque`; `otra` (Carla) solo con estado `aceptada`. Puede "pedírselo a Ana".
+//   Carla = la presentada.                              papel `te_presentan` ve a Bruno en `otra` (nombre y porqué) para aceptar o pasar.
+// El puesto y la empresa de nadie se ven antes del café: `PersonaRevelada.puesto` y `empresa` van vacíos ("") en `Presentacion.otra`
+// hasta que hay tap (después, en Mi red, sí).
 type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ciudad: string,
                  foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean,
                  disponibilidad: Franja[],   // v1.2
@@ -102,10 +107,11 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s (la propuesta trae `quedada_id`: el tap va en modo quedada). El servidor espera hasta 6 s a que llegue el otro y otros 6 s a la propuesta (timeout del cliente: 16 s). Si nadie llega devuelve `{}` y cierra el agitado: uno que llegue después no se empareja con él. Solo con `DEMO=1` (o `KIT_AGITA=1`) empareja con alguien del kit si no agita nadie más |
 | `POST /api/demo/pareja` | `{ a, b, match? }` | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone) |
 | `GET /api/presentaciones` | | `Presentacion[]` (v1.3). Se generan de forma perezosa al pedirlo, 24 h después de cada conexión, como máximo 2 por encuentro, 0 si ninguna es buena |
-| `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien recibe (Ana). Carla pasa a verla como `presentas` con estado `propuesta` |
-| `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla. Con `acepta: true` y `con_cafe`, nace una quedada directa entre Bruno y Carla (no a ciegas, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
+| `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien presenta (Ana, papel `presentas`). Carla pasa a verla como `te_presentan` con estado `propuesta` |
+| `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla (papel `te_presentan`). Con `acepta: true` Bruno ve ya a Carla (`otra`); con `acepta: true` y `con_cafe` nace una quedada directa entre Bruno y Carla (`a_ciegas: false`, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
+| `POST /api/presentaciones/:id/pedir` | | `Presentacion` (v1.4). Solo Bruno (papel `recibes`), mientras el estado es `sugerida`. Avisa a Ana de que Bruno quiere esa presentación (su `Presentacion` pasa a `pedida: true`; no cambia el estado). Repetirlo no avisa dos veces. 403 si no es Bruno, 409 si ya no está `sugerida` |
 | `POST /api/demo/adelantar` | `{ conexion_id? }` | `{ ok }`. Retrasa 24 h la conexión (por defecto la última del usuario) para enseñar las presentaciones. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
-| `POST /api/registro` | `{ nombre, email, comunidad? }` | `{ ok }`. 400 si falta el nombre, el correo no es válido o la comunidad no existe. Se guarda con `comunidad` (la indicada, o la de origen de quien se registra: Claude Community Madrid antes que Nova) |
+| `POST /api/registro` | `{ nombre, email, comunidad? }` | `{ ok }`. 400 si falta el nombre, el correo no es válido o la comunidad no existe. Se guarda con `comunidad` (la indicada, o la de origen del alta de quien se registra: la primera de su lista, no la primera por orden) |
 | `GET /api/stats` | | `{ altas: { total, por_comunidad: { [id]: number } } }` (registros de nombre y correo) |
 | `GET /api/locales` | `?quedada=Q…` | `Local[]` (patrocinados primero, dentro de la distancia máxima) |
 
@@ -129,5 +135,7 @@ Notas:
 - **Quedada propuesta por Kith (v1.2).** Al hacer match el servidor crea la quedada en `propuesta` con `propuesta_por: "kith"`: hora = primera franja común de los dos en los próximos 7 días (al menos 1 h después; mañana 10:00, comida 13:30, tarde 18:00, hora de Madrid); si no hay común, la primera de cualquiera de los dos; si ninguno tiene, mañana a las 18:00. Local = el primero de `ordenarLocales` (patrocinados primero dentro de la distancia máxima). La app enseña "Kith os propone: jueves 18:00 en <local>" con **Aceptar** (`/confirmar`) y **Cambiar** (`/proponer`). Las personas del kit tienen una disponibilidad fija por su id y aceptan solas. Las quedadas del agitar siguen naciendo `confirmada` en Nova House.
 - Si tú aceptas y el otro pasa, sigues viendo `aceptada` (no se revela el rechazo) hasta que caduca.
 - `PerfilTexto` = los campos de `Persona` en `server/agents/personas.ts` (puesto, empresa, ciudad y respuestas p09…p26).
-- **Comunidades (v1.3).** Cada usuario tiene `comunidades` (ids internos `nova`, `claude-community-madrid`; los 200 del kit en `nova`, los 40 del evento E001 también en `claude-community-madrid`). Las propuestas, la sala del evento y el agitar solo juntan a personas que comparten alguna; el servidor lo comprueba siempre antes de guardar una propuesta, tenga el motor real o el stub. `Quedada` añade `a_ciegas: boolean` (por defecto `true`; `false` en las quedadas directas de una presentación).
+- **Comunidades (v1.3).** Cada usuario tiene `comunidades` (ids internos `nova`, `claude-community-madrid`; los 200 del kit en `nova`, los 40 del evento E001 también en `claude-community-madrid`). Las propuestas, la sala del evento y el agitar solo juntan a personas que comparten alguna; el servidor lo comprueba siempre antes de guardar una propuesta, tenga el motor real o el stub. `Quedada.a_ciegas` (v1.4): `true` salvo en las quedadas directas de una presentación.
+- **Presentaciones en el servidor (v1.4).** Bruno nunca ve un rechazo: si Carla dice que no, su tarjeta sigue en `propuesta`; Ana sí ve `rechazada`. Carla (y cualquiera que no esté en la presentación) recibe 404 en las acciones mientras Ana no haya presentado; un participante con otro papel recibe 403. `quedada_id` solo lo ven Bruno y Carla. Las propuestas del café directo llevan `evento = "presentacion"` en la base y no cuentan en las 3 semanales; el tap de un café directo contra una persona del kit conecta solo. En esa quedada `otro.rol` va vacío (el puesto no se ve antes del café).
+- **Demo de presentaciones (v1.4).** Dos iPhone (Ana y Bruno); Carla es una persona del kit que acepta sola a los 3 s. Con `DEMO=1` `GET /api/red` de R007 trae sus 7 encuentros sembrados (335 en todo el kit) de `server/data/demo/red-sembrada.json` (todos ya pasados, no generan presentaciones) y el café de hace 2 h con la pareja, que es el que `POST /api/demo/adelantar` deja a 26 h. `CARLA_ACEPTA_MS` cambia los 3 s. En Yo hay un botón oculto "Ver como Carla" para enseñar su tarjeta. Basta un sentido: Ana presenta a Carla a Bruno.
 - `/api/salud` añade `motor: "real" | "stub"` y `motivo`.

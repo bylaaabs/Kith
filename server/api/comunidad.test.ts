@@ -116,11 +116,11 @@ test("registro: pide nombre y correo válidos, guarda uno por correo y /api/stat
     const fila = app.db.prepare("SELECT * FROM registros WHERE email = 'ana@ejemplo.com'").get() as any;
     assert.equal(fila.nombre, "Ana R.");
     assert.equal(fila.usuario, "R007");
-    assert.equal(fila.comunidad, "claude-community-madrid"); // R007 es de las dos: manda la comunidad de la sala
-    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 2, por_comunidad: { "claude-community-madrid": 2 } } });
+    assert.equal(fila.comunidad, "nova"); // R007 es de las dos: manda la de origen del alta (la primera guardada), no la primera por orden
+    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 2, por_comunidad: { nova: 1, "claude-community-madrid": 1 } } });
     assert.equal((await llamar("POST", "/api/registro", demo.token, { nombre: "Eva", email: "eva@ejemplo.com", comunidad: "inventada" })).status, 400);
     await llamar("POST", "/api/registro", demo.token, { nombre: "Eva", email: "eva@ejemplo.com", comunidad: "nova" });
-    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 3, por_comunidad: { "claude-community-madrid": 2, nova: 1 } } });
+    assert.deepEqual((await llamar("GET", "/api/stats")).json, { altas: { total: 3, por_comunidad: { nova: 2, "claude-community-madrid": 1 } } });
   } finally {
     await app.cerrar();
   }
