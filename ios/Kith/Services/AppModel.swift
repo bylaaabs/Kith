@@ -40,6 +40,8 @@ final class AppModel {
     var selectedTab: Tab = .propuestas
     /// Quedada que hay que abrir (al hacer match desde Propuestas).
     var quedadaAbierta: String?
+    /// Al abrirla, ir directo a cambiar sitio y hora ("Cambiar" en el match).
+    var cambiarQuedada = false
 
     enum Tab: Hashable { case propuestas, quedadas, red, yo }
 
@@ -53,7 +55,7 @@ final class AppModel {
         simularEnEvento || ubicacion.dentro(de: evento)
     }
 
-    /// Solo en DEBUG: `-kithPantalla tirada|tirada-evento|evento|match|porque|final|quedadas|quedadas-abajo|quedadas-vacia|quedada-confirmada|quedada-elegir` abre esa pantalla con datos de demo.
+    /// Solo en DEBUG: `-kithPantalla tirada|tirada-evento|evento|match|match-propuesta|porque|final|quedadas|quedadas-abajo|quedadas-vacia|quedada-confirmada|quedada-elegir|quedada-kith|entrevista|disponibilidad` abre esa pantalla con datos de demo.
     let pantallaDebug: String?
 
     static var esSimulador: Bool {
@@ -87,12 +89,12 @@ final class AppModel {
         demo = DemoService(pantalla: d.string(forKey: "kithPantalla"))
         if let pantalla = pantallaDebug {
             demoAutomatico = true
-            paso = .listo
+            paso = pantalla == "entrevista" || pantalla == "disponibilidad" ? .entrevista : .listo
             usuario = DemoData.usuario
             simularEnEvento = pantalla != "tirada" && pantalla != "final"
             if pantalla.hasPrefix("quedada") {
                 selectedTab = .quedadas
-                quedadaAbierta = ["quedada-confirmada": "Q-P1", "quedada-elegir": "Q-P2"][pantalla]
+                quedadaAbierta = ["quedada-confirmada": "Q-P1", "quedada-elegir": "Q-P2", "quedada-kith": "Q-P3"][pantalla]
             }
         }
         #else

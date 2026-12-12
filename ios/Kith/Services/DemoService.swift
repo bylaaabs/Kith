@@ -53,6 +53,12 @@ actor DemoService: KithService {
 
     func yo() async throws -> Usuario { usuario }
 
+    func guardarDisponibilidad(_ franjas: [String]) async throws -> Usuario {
+        try await pausa(0.3)
+        usuario.disponibilidad = Franjas.normalizar(franjas)
+        return usuario
+    }
+
     func repaso(texto: String) async throws -> Usuario {
         try await pausa()
         let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -79,10 +85,7 @@ actor DemoService: KithService {
         propuestas[i].estado = .match
         propuestas[i].quedadaId = qid
         if !quedadas.contains(where: { $0.id == qid }) {
-            quedadas.append(Quedada(
-                id: qid, propuestaId: p.id, otro: p.otro, locales: DemoData.locales,
-                local: nil, hora: nil, propuestaPorMi: nil, estado: .eligiendo,
-                yoLlegado: false, otroLlegado: false, otroNiToken: nil, pregunta: p.pregunta))
+            quedadas.append(DemoData.quedadaDeKith(p, yo: usuario.disponibilidad ?? []))
         }
         return propuestas[i]
     }
@@ -100,6 +103,9 @@ actor DemoService: KithService {
         quedadas[i].local = quedadas[i].locales.first { $0.id == localId }
         quedadas[i].hora = hora
         quedadas[i].propuestaPorMi = true
+        quedadas[i].propuestaPor = "yo"
+        quedadas[i].yoAcepto = nil
+        quedadas[i].otroAcepto = nil
         // La otra persona confirma enseguida en la demo.
         quedadas[i].estado = .confirmada
         return quedadas[i]
@@ -107,6 +113,8 @@ actor DemoService: KithService {
 
     func confirmar(quedada id: String) async throws -> Quedada {
         let i = try indice(id)
+        // Propuesta de Kith: en la demo la otra persona ya ha aceptado.
+        if quedadas[i].propuestaPorKith { quedadas[i].yoAcepto = true }
         quedadas[i].estado = .confirmada
         return quedadas[i]
     }
@@ -184,12 +192,28 @@ nonisolated enum DemoData {
         fotoUrl: nil,
         busca: ["Pasar a producto en una startup de logística"],
         ofrece: ["Diseño de producto y research con usuarios"],
-        regla: "Directa y por la mañana", novaImportado: true)
+        regla: "Directa y por la mañana", novaImportado: true,
+        disponibilidad: ["lab-manana", "lab-tarde", "fin-manana"])
+
+    /// Disponibilidad fija de la otra persona de cada propuesta (como el kit en el servidor).
+    static let disponibilidadDe: [String: [String]] = [
+        "P1": ["lab-tarde", "fin-comida"], "P2": ["lab-comida", "fin-manana"], "P3": ["lab-manana", "lab-tarde"],
+    ]
+
+    /// Al hacer match Kith ya trae sitio (el primero: patrocinado) y la primera franja común.
+    static func quedadaDeKith(_ p: Propuesta, yo: [String], ahora: Date = .now) -> Quedada {
+        let hora = Franjas.horaParaQuedada(yo, disponibilidadDe[p.id] ?? ["lab-tarde"], desde: ahora)
+        return Quedada(
+            id: "Q-\(p.id)", propuestaId: p.id, otro: p.otro, locales: locales,
+            local: locales.first, hora: ISO8601DateFormatter().string(from: hora), propuestaPorMi: false, estado: .propuesta,
+            yoLlegado: false, otroLlegado: false, otroNiToken: nil, pregunta: p.pregunta,
+            propuestaPor: "kith", yoAcepto: false, otroAcepto: true)
+    }
 
     static let preguntasEntrevista = [
         "Ya sé de dónde vienes. Ahora dime: ¿qué buscas estos próximos meses?",
         "Perfecto. ¿Y en qué podrías ayudar tú a otros?",
-        "Última: ¿cómo te gusta que te escriban y cuándo te viene bien quedar?",
+        "Última: ¿cómo te gusta que te escriban?",
     ]
 
     static let locales = [
@@ -267,7 +291,7 @@ nonisolated enum DemoData {
         return [
             quedada(propuestas[0], .confirmada, local: locales[0], hora: en(1, 9, 0), porMi: true),
             quedada(propuestas[1], .eligiendo, local: nil, hora: nil, porMi: nil),
-            quedada(propuestas[2], .propuesta, local: locales[1], hora: en(2, 18, 30), porMi: false),
+            quedadaDeKith(propuestas[2], yo: usuario.disponibilidad ?? [], ahora: now),
         ]
     }
 
