@@ -41,6 +41,14 @@ final class PatronAnillos {
         lanzar { try Self.patronCrecer(duracion: duracion) }
     }
 
+    /// Golpecitos rígidos y ligeros cada ~0,12 s, como el mecanismo de una impresora.
+    func imprimir(duracion: TimeInterval) {
+        lanzar {
+            let n = max(2, Int(duracion / 0.12))
+            return try CHHapticPattern(events: (0..<n).map { Self.pulso(Double($0) * 0.12, 0.32, 0.85) }, parameters: [])
+        }
+    }
+
     private func lanzar(_ patron: () throws -> CHHapticPattern) {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         do {

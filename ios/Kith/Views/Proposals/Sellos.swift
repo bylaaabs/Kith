@@ -8,11 +8,11 @@ struct CitaVerificadaView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("«\(texto)»")
-                .font(.callout)
+                .font(.kith(.callout))
                 .fixedSize(horizontal: false, vertical: true)
             Label("Frase literal de su perfil", systemImage: "checkmark.seal.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.accent)
+                .font(.kith(.caption, .semibold))
+                .foregroundStyle(Theme.cielo)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -26,8 +26,8 @@ struct CitaVerificadaView: View {
 struct SelloEncontradoConNova: View {
     var body: some View {
         Label("Encontrado con Nova", systemImage: "sparkle.magnifyingglass")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Theme.accent)
+            .font(.kith(.caption, .semibold))
+            .foregroundStyle(Theme.cielo)
             .padding(.horizontal, 10)
             .frame(minHeight: 24)
             .background(Theme.surface2, in: .capsule)

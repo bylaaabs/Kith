@@ -54,11 +54,13 @@ struct SobreView<Carta: View>: View, Animatable {
     var abre: Double
     var selloEscala: CGFloat = 1
     var selloOpacidad: Double = 1
+    /// 0 = lavado (sin wordmark, pliegues ni sello), 1 = nítido.
+    var detalle: Double = 1
     @ViewBuilder var carta: () -> Carta
 
-    var animatableData: Double {
-        get { abre }
-        set { abre = newValue }
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(abre, detalle) }
+        set { abre = newValue.first; detalle = newValue.second }
     }
 
     private let giro = 156.0
@@ -81,7 +83,7 @@ struct SobreView<Carta: View>: View, Animatable {
                 .opacity(abre < canto ? 1 : 0)
             PosoView(size: max(48, ancho * 0.16))
                 .scaleEffect(selloEscala)
-                .opacity(selloOpacidad * max(0, min(1, (0.55 - abre) / 0.25)))
+                .opacity(detalle * selloOpacidad * max(0, min(1, (0.55 - abre) / 0.25)))
                 .rotationEffect(.degrees(s * 14))
                 .position(x: ancho / 2, y: altoSolapa * CGFloat(cos(s * giro * .pi / 180)))
         }
@@ -100,6 +102,7 @@ struct SobreView<Carta: View>: View, Animatable {
                     .overlay(KithLogoTaza().stroke(Theme.noche, style: StrokeStyle(lineWidth: 3.5 * ancho * 0.3 / 198, lineCap: .round)))
                     .frame(width: ancho * 0.3, height: ancho * 0.3 * 94 / 198)
                     .padding(.bottom, ancho * 0.09)
+                    .opacity(detalle)
                     .accessibilityHidden(true)
             }
     }
@@ -111,7 +114,7 @@ struct SobreView<Carta: View>: View, Animatable {
                 if dentro {
                     Pliegue().stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 } else {
-                    Pliegue().stroke(Theme.cielo, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    Pliegue().stroke(Theme.cielo, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)).opacity(detalle)
                 }
             }
             .frame(width: ancho, height: altoSolapa)
