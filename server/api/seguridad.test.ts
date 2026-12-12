@@ -215,3 +215,62 @@ test("kit: una persona con el token en uso (otro iPhone) no contesta sola", asyn
     assert.equal((await llamar("GET", `/api/quedadas/${par.quedada_id}`, a.token)).json.otro_acepto, false);
   } finally { await app.cerrar(); }
 });
+
+test("tap: en una quedada cancelada responde 409 con su motivo, y una ya conectada devuelve la conexión", async () => {
+  let reloj = Date.parse("2026-12-12T12:00:00Z");
+  const { app, llamar, alta } = await arrancar({ ahora: () => reloj });
+  try {
+    const a = await alta("ap-tq1", "Ana Real"), b = await alta("ap-tq2", "Bea Real");
+    const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+    const qid = par.quedada_id;
+    await llamar("POST", `/api/quedadas/${qid}/confirmar`, a.token);
+    await llamar("POST", `/api/quedadas/${qid}/confirmar`, b.token);
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, a.token)).json.estado, "confirmada");
+    // A pulsa: B ve en la quedada que A ya ha pulsado.
+    assert.equal((await llamar("POST", "/api/tap", a.token, { con: qid })).json.estado, "esperando");
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, b.token)).json.otro_tap, true);
+    assert.equal((await llamar("GET", `/api/quedadas/${qid}`, a.token)).json.otro_tap, undefined);
+    const c = (await llamar("POST", "/api/tap", b.token, { con: qid })).json;
+    assert.equal(c.estado, "conectados");
+    // Pasada la ventana, reabrir la pantalla y pulsar sigue llevando a la misma conexión.
+    reloj += 10 * 60_000;
+    const otra = (await llamar("POST", "/api/tap", a.token, { con: qid })).json;
+    assert.equal(otra.estado, "conectados");
+    assert.equal(otra.conexion.id, c.conexion.id);
+    assert.equal(otra.conexion.otra.id, b.usuario.id);
+
+    const par2 = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: "R030", match: true })).json;
+    await llamar("POST", `/api/quedadas/${par2.quedada_id}/cancelar`, a.token);
+    const r = await llamar("POST", "/api/tap", a.token, { con: par2.quedada_id });
+    assert.equal(r.status, 409);
+    assert.match(r.json.error, /cancelado/);
+  } finally { await app.cerrar(); }
+});
+
+test("tap «cerca»: en demo conecta con alguien del kit que está en el evento; en modo real o sin check-in, no", async () => {
+  {
+    const { app, llamar, alta } = await arrancar({ kitAgita: true });
+    try {
+      const a = await alta("ap-cerca", "Ana Real");
+      const ev = (await llamar("GET", "/api/eventos/actual", a.token)).json;
+      assert.equal(ev.dentro, false);
+      assert.equal((await llamar("POST", "/api/tap", a.token, { con: "cerca" })).status, 403, "sin check-in no hay evento en común");
+      await llamar("POST", `/api/eventos/${ev.id}/checkin`, a.token);
+      assert.equal((await llamar("GET", "/api/eventos/actual", a.token)).json.dentro, true);
+      const r = (await llamar("POST", "/api/tap", a.token, { con: "cerca" })).json;
+      assert.equal(r.estado, "conectados");
+      assert.equal(r.conexion.origen, "evento");
+      assert.ok(r.conexion.otra.nombre);
+    } finally { await app.cerrar(); }
+  }
+  {
+    const { app, llamar, alta } = await arrancar({ kitAgita: false });
+    try {
+      const a = await alta("ap-cerca2", "Ana Real");
+      const ev = (await llamar("GET", "/api/eventos/actual", a.token)).json;
+      await llamar("POST", `/api/eventos/${ev.id}/checkin`, a.token);
+      assert.equal((await llamar("POST", "/api/tap", a.token, { con: "cerca" })).status, 400, "sin demo no se inventa a nadie");
+      assert.equal((await llamar("GET", "/api/red", a.token)).json.length, 0);
+    } finally { await app.cerrar(); }
+  }
+});

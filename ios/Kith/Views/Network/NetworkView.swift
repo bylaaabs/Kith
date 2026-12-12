@@ -6,6 +6,9 @@ struct NetworkView: View {
     @Environment(AppModel.self) private var app
     @State private var conexiones: [Conexion]?
     @State private var meeting = false
+    /// Sin quedada ni check-in no hay con quién conectar: se explica antes de abrir el encuentro.
+    @State private var sinEncuentro = false
+    @State private var comprobando = false
     @State private var rating: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
@@ -58,14 +61,17 @@ struct NetworkView: View {
             .kithFondo(.red)
             .barraKith()
             .overlay(alignment: .topTrailing) {
-                Button { meeting = true } label: {
-                    Image(systemName: "plus")
-                        .font(.kith(.headline, .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: Theme.minTouch, height: Theme.minTouch)
-                        .kithGlass(in: Circle())
+                Button { Task { await abrirEncuentro() } } label: {
+                    Group {
+                        if comprobando { ProgressView().tint(.white) } else { Image(systemName: "plus") }
+                    }
+                    .font(.kith(.headline, .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: Theme.minTouch, height: Theme.minTouch)
+                    .kithGlass(in: Circle())
                 }
                 .buttonStyle(.softPlain)
+                .disabled(comprobando)
                 .accessibilityLabel("He conocido a alguien")
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 8)
@@ -80,6 +86,17 @@ struct NetworkView: View {
             .sensoryFeedback(Haptics.presentado, trigger: hito) { _, nuevo in nuevo != nil }
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
                 EncounterFlowView(mode: .encuentro, encounter: encounter)
+            }
+            .sensoryFeedback(Haptics.elegir, trigger: sinEncuentro) { _, abierta in abierta }
+            .sheet(isPresented: $sinEncuentro) {
+                ConectarEnPersonaHoja { tab in
+                    sinEncuentro = false
+                    app.selectedTab = tab
+                }
+                .presentationDetents([.medium])
+                .presentationBackground { FondoKith(fondo: .red) }
+                .presentationCornerRadius(Theme.cardRadius)
+                .presentationDragIndicator(.visible)
             }
             .sheet(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
                 PresentacionesHoja(nombres: nombresPorConexion)
@@ -131,6 +148,21 @@ struct NetworkView: View {
         .frame(maxWidth: .infinity)
         .entradaKith(0.08)
         .padding(.top, 48)
+    }
+
+    /// El servidor solo acepta un tap con alguien de tu quedada confirmada o de tu mismo evento. Desde aquí
+    /// no hay quedada: se abre el encuentro solo si has hecho check-in en el evento de hoy.
+    private func abrirEncuentro() async {
+        guard !comprobando else { return }
+        comprobando = true
+        defer { comprobando = false }
+        let evento = await app.intentar(reintentos: 1, silencioso: true) { try await $0.eventoActual() }
+        switch evento {
+        // Sin respuesta no se sabe si has hecho check-in: se abre el encuentro, que dice claro si no hay red.
+        case .none: meeting = true
+        case .some(.some(let e)) where e.dentro == true: meeting = true
+        default: sinEncuentro = true
+        }
     }
 
     private func cargar() async {
@@ -283,5 +315,34 @@ private struct ConnectionRow: View {
         }
         .kithFila()
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Lo que se ve al pulsar «+» sin quedada ni evento: cómo se añade a alguien a Tus kith, y a dónde ir.
+private struct ConectarEnPersonaHoja: View {
+    let ir: (AppModel.Tab) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "iphone.radiowaves.left.and.right")
+                .font(.kith(.title, .semibold))
+                .accessibilityHidden(true)
+            Text("Conectar en persona")
+                .font(.kithDisplay(28, .heavy, relativeTo: .title))
+                .accessibilityAddTraits(.isHeader)
+            Text("A Tus kith solo llega gente con la que te has visto. Juntad los iPhone en una quedada confirmada, o haz check-in en el evento y conecta con quien esté dentro.")
+                .font(.kithTexto(16, .semibold))
+                .foregroundStyle(Theme.blancoSuave)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("Ver mis quedadas") { ir(.quedadas) }
+                .buttonStyle(BotonBlancoKith())
+            Button("Ir a Hoy") { ir(.propuestas) }
+                .buttonStyle(.kithSecondary)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 28)
+        .padding(.bottom, 12)
     }
 }

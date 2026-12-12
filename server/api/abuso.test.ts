@@ -305,7 +305,7 @@ test("quedadas: cancelar libera a los dos, no revela quién ni deja rastro de ll
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/cancelar`, a.token)).status, 200, "cancelar dos veces es inocuo");
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/confirmar`, b.token)).status, 409);
     assert.equal((await llamar("POST", `/api/quedadas/${qid}/proponer`, b.token, { local_id: "L001", hora: horaValida() })).status, 409);
-    assert.equal((await llamar("POST", "/api/tap", b.token, { con: qid })).status, 403, "ya no se puede conectar por esa quedada");
+    assert.equal((await llamar("POST", "/api/tap", b.token, { con: qid })).status, 409, "ya no se puede conectar por esa quedada (como confirmar y proponer)");
     const nueva = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
     assert.notEqual(nueva.quedada_id, qid, "tras cancelar, el par puede volver a quedar");
   } finally { await app.cerrar(); }
