@@ -10,7 +10,10 @@ struct ProposalsView: View {
     @State private var busy: String?
     @State private var pagina: String?
     @State private var salida: (id: String, arriba: Bool)?
-    @State private var arrastre: CGFloat = 0
+    /// La primera carga de la tirada ha fallado (y aún no hay nada que enseñar).
+    @State private var fallo = false
+    /// Propuesta cuyo «Quedamos» no llegó al servidor: vuelve la tarjeta con «No se envió · Reintentar».
+    @State private var noEnviada: String?
     @State private var porQue: Propuesta?
     @State private var matchCon: Propuesta?
     @State private var avisoEvento = false
@@ -91,7 +94,10 @@ struct ProposalsView: View {
     @ViewBuilder
     private var contenido: some View {
         if semana == nil {
-            CargandoSobre().frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if fallo { errorCarga } else { CargandoSobre() }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if baraja.isEmpty {
             final.frame(maxHeight: .infinity)
         } else {
@@ -119,36 +125,43 @@ struct ProposalsView: View {
         }
     }
 
+    /// El sí solo se da con el botón de la tarjeta: deslizar para leer nunca acepta un café.
     private func tarjeta(_ p: Propuesta) -> some View {
-        let saliendo = salida?.id == p.id
-        let arriba = salida?.arriba ?? true
-        let dy = pagina == p.id ? min(0, arrastre) : 0
+        let saliendo = salida?.id == p.id && salida?.arriba == false
         return ProposalCard(
             propuesta: p,
             busy: busy == p.id,
             demo: app.usuario?.demo == true,
             onPorQue: { porQue = p },
             onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
-            .offset(y: saliendo ? (arriba ? -1000 : 0) : dy)
-            .scaleEffect(saliendo && !arriba ? 0.85 : 1)
-            .rotationEffect(.degrees(saliendo && arriba && !reduceMotion ? -4 : 0))
+            .overlay(alignment: .bottom) {
+                if noEnviada == p.id && p.estado == .pendiente {
+                    Button("No se envió · Reintentar") { Task { await responder(p, acepta: true) } }
+                        .buttonStyle(BotonBlancoKith())
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 8)
+                        .transition(.opacity)
+                }
+            }
+            .scaleEffect(saliendo ? 0.85 : 1)
             .opacity(saliendo ? 0 : 1)
-            .simultaneousGesture(deslizarArriba(p))
+            .accessibilityAction(named: "Quedamos") { Task { await responder(p, acepta: true) } }
+            .accessibilityAction(named: "Pasar") { Task { await responder(p, acepta: false) } }
     }
 
-    /// Deslizar la tarjeta hacia arriba = "Aceptar el café".
-    private func deslizarArriba(_ p: Propuesta) -> some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onChanged { v in
-                guard p.estado == .pendiente, busy == nil, abs(v.translation.height) > abs(v.translation.width) * 1.5 else { return }
-                arrastre = v.translation.height
-            }
-            .onEnded { v in
-                let acepta = p.estado == .pendiente && busy == nil && v.translation.height < -140
-                    && abs(v.translation.height) > abs(v.translation.width) * 1.5
-                withAnimation(.spring(duration: 0.35)) { arrastre = 0 }
-                if acepta { Task { await responder(p, acepta: true) } }
-            }
+    /// No hay conexión y aún no tenemos tirada.
+    private var errorCarga: some View {
+        VStack(spacing: 14) {
+            Text("No hemos podido traer tus propuestas")
+                .font(.kithDisplay(22, .heavy, relativeTo: .title2))
+            Text("Comprueba la conexión y vuelve a intentarlo.")
+                .font(.kithTexto(16))
+            Button("Reintentar") { fallo = false; Task { await cargar() } }
+                .buttonStyle(BotonBlancoKith())
+                .frame(maxWidth: 240)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 32)
     }
 
     /// Fin de la tirada: empuja fuera de la app, no a seguir mirando.
@@ -178,7 +191,7 @@ struct ProposalsView: View {
     private func cargar() async {
         async let s = app.intentar { try await $0.propuestas() }
         async let e = app.intentar { try await $0.eventoActual() }
-        if let s = await s { semana = s }
+        if let s = await s { semana = s; fallo = false } else if semana == nil { fallo = true }
         eventoServidor = (await e) ?? nil
         if pagina == nil { pagina = baraja.first?.id }
         if enEvento { avisarEvento() }
@@ -211,14 +224,16 @@ struct ProposalsView: View {
         guard busy == nil else { return }
         busy = p.id
         defer { busy = nil }
-        if acepta { aceptadas += 1 }
+        noEnviada = nil
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.15)) {
             salida = (p.id, acepta)
         }
-        guard let nueva = await app.intentar({ try await $0.responder(propuesta: p.id, acepta: acepta) }) else {
-            withAnimation(.spring) { salida = nil }
+        guard let nueva = await app.intentar(reintentos: 0, silencioso: true, { try await $0.responder(propuesta: p.id, acepta: acepta) }) else {
+            withAnimation(.spring) { salida = nil; if acepta { noEnviada = p.id } }
             return
         }
+        // El háptico del sí, solo cuando el servidor lo ha confirmado.
+        if acepta { aceptadas += 1 }
         let restantes = baraja.filter { $0.id != p.id }
         if let i = semana?.propuestas.firstIndex(where: { $0.id == p.id }) {
             if nueva.estado == .aceptada {
