@@ -18,7 +18,11 @@ type Ficha = {            // lo que se ve ANTES del tap: nada que identifique (v
   sector: string
   distancia_km?: number
 }
-type Cita = { campo: string, texto: string }   // campo del perfil, texto literal. Sin persona_id; nunca de trayectoria ni rol_actual
+type Cita = {
+  campo: string, texto: string   // campo del perfil, texto literal. Sin persona_id; nunca de trayectoria ni rol_actual
+  verificada: boolean            // el verificador comprobó que el texto está literal en ese campo del perfil (dataset de Nova o Nova Recruiter)
+  del_otro: boolean              // true = frase de la otra persona; false = frase tuya
+}
 type Propuesta = {
   id: string
   otro: Ficha
@@ -26,6 +30,7 @@ type Propuesta = {
   porque_para_el_otro: string
   pregunta: string                    // primera pregunta para romper el hielo
   citas: Cita[]
+  origen: "nova" | "dataset" | "kith"   // de dónde viene la otra persona: red de Nova Recruiter, dataset del hackathon o usuario de Kith. Solo el origen, nada que la identifique
   estado: "pendiente" | "aceptada" | "pasada" | "match" | "caducada"
   quedada_id?: string                 // cuando estado = "match"
   semana: string                      // "2026-W50"
@@ -53,7 +58,8 @@ type Conexion = { id: string, otra: PersonaRevelada, donde: string, cuando: stri
                   pregunta?: string, servido?: boolean, origen: "quedada" | "evento" | "encuentro" }
 type Usuario = { id: string, nombre: string, puesto: string, empresa: string, ciudad: string,
                  foto_url?: string, busca: string[], ofrece: string[], regla?: string, nova_importado: boolean,
-                 disponibilidad: Franja[] }   // v1.2
+                 disponibilidad: Franja[],    // v1.2
+                 demo?: true }                // solo si la cuenta se creó con "Entrar con la demo" (persona del kit). La app pinta los sellos de verificación únicamente en ese modo
 // v1.2. Entre semana (lab) o fin de semana (fin) × mañana 9-12 / comida 13-16 / tarde 17-20, hora de Madrid.
 type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-comida" | "fin-tarde"
 ```

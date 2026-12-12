@@ -68,7 +68,9 @@ test("la vista limpia datos crudos de una persona candidata (kit, Nova o real): 
     assert.ok(v, "la propuesta cruda aparece");
     const salida = JSON.stringify(v);
     assert.doesNotMatch(salida, /bea|quintero|acme|nubeca|ella|ingeniera|38 años|@|https?:|612|\(P26\)|empresas objetivo|persona_id|R001|U[0-9a-f]{10}/i, salida);
-    assert.deepEqual(Object.keys(v.citas[0]).sort(), ["campo", "texto"]);
+    assert.deepEqual(Object.keys(v.citas[0]).sort(), ["campo", "del_otro", "texto", "verificada"]);
+    assert.equal(v.citas[0].verificada, false, "sin la marca valida del verificador no se sella");
+    assert.equal(v.origen, "kith");
     assert.equal(v.citas.length, 1, "solo la cita limpia, sin trayectoria");
     assert.equal(v.otro.rol, "Desarrollo backend");
     assert.equal(v.otro.nivel, "");
@@ -107,3 +109,39 @@ test("la ficha de una persona del kit sale sin género, sin id y sin nombre en t
     }
   } finally { await app.cerrar(); }
 });
+
+test("cita verificada y origen: salen sin identificar a nadie y solo se sella lo que el verificador comprobó", async () => {
+  const { app, llamar, alta } = await arrancar();
+  try {
+    const a = await alta("ap-vv1", "Ana Real");
+    const bea = await alta("ap-vv2", "Bea Quintero");
+    const nova = alta_nova(app);
+    const ins = app.db.prepare(`INSERT INTO propuestas (id, a, b, semana, puntuacion, porque_a, porque_b, pregunta, citas, verificada, creada)
+                                VALUES (?, ?, ?, ?, 0, 'Esta persona busca producto', 'Buscas producto', '¿Qué estás construyendo?', ?, ?, 1)`);
+    const cita = (id: string, valida: boolean) => JSON.stringify([
+      { persona_id: id, campo: "p11_conexiones_que_buscas", texto: "Alguien que me cuente cómo pasar a dirección de producto", valida },
+      { persona_id: a.usuario.id, campo: "p09_reto_profesional", texto: "Encontrar mi primer cliente", valida: true },
+    ]);
+    ins.run("Pnova", a.usuario.id, nova, semanaISO(Date.now()), cita(nova, true), 1);
+    ins.run("Pkith", a.usuario.id, bea.usuario.id, semanaISO(Date.now()), cita(bea.usuario.id, true), 0);
+    const props = (await llamar("GET", "/api/propuestas", a.token)).json.propuestas as any[];
+    const n = props.find((p) => p.id === "Pnova"), k = props.find((p) => p.id === "Pkith");
+    assert.equal(n.origen, "nova");
+    assert.deepEqual(n.citas.map((c: any) => [c.del_otro, c.verificada]), [[true, true], [false, true]]);
+    assert.equal(k.origen, "kith");
+    assert.deepEqual(k.citas.map((c: any) => c.verificada), [false, false], "propuesta no verificada: ninguna cita lleva sello");
+    assert.doesNotMatch(JSON.stringify([n, k]), /persona_id|NV-|valida|U[0-9a-f]{10}|quintero/i);
+    const demo = (await llamar("POST", "/api/demo/entrar", undefined, { persona_id: "R010" })).json;
+    assert.equal(demo.usuario.demo, true);
+    assert.equal((await llamar("GET", "/api/yo", a.token)).json.demo, undefined);
+    const delKit = (await llamar("GET", "/api/propuestas", demo.token)).json.propuestas as any[];
+    assert.ok(delKit.length && delKit.every((p) => p.origen === "dataset" || p.origen === "nova"));
+  } finally { await app.cerrar(); }
+});
+
+function alta_nova(app: { db: any }): string {
+  const id = "NV-test1";
+  app.db.prepare(`INSERT INTO usuarios (id, kit, nombre, puesto, empresa, ciudad, sector, nivel, busca, ofrece, nova_importado)
+                  VALUES (?, 2, 'Yolanda I.', 'Product Manager', 'Acme', 'Madrid', 'Software', 'Senior', '[]', '[]', 1)`).run(id);
+  return id;
+}

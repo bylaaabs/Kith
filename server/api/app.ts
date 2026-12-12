@@ -173,6 +173,8 @@ export async function crearApp(o: Opciones = {}) {
       ...(u.foto_url ? { foto_url: u.foto_url } : {}),
       busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
       disponibilidad: disponibilidadDe(u.id),
+      // Cuenta entrada con "Entrar con la demo" (persona del kit): la app solo enseña los sellos de verificación en ese modo.
+      ...(u.kit ? { demo: true } : {}),
     };
   }
   // Qué no puede verse de una persona antes del tap: su nombre, su empresa y las del historial (kit) o las del perfil (real).
@@ -208,10 +210,13 @@ export async function crearApp(o: Opciones = {}) {
   const textoVisible = (t: string, prohibidos: string[], respaldo: string) => depurar(String(t ?? ""), prohibidos) || respaldo;
   const PREGUNTA_NEUTRA = "¿En qué estás ahora que te esté costando más de lo que esperabas?";
   const preguntaVisible = (t: string, prohibidos: string[]) => (t && esAnonimo(t, prohibidos) ? t : PREGUNTA_NEUTRA);
-  // Cita = { campo, texto } (nunca el id de quien la dijo); sin biografía y solo si pasa el filtro.
-  const citasVisibles = (crudas: string | null | undefined, prohibidos: string[]) =>
+  // Cita = { campo, texto, verificada, del_otro } (nunca el id de quien la dijo); sin biografía y solo si pasa el filtro.
+  // verificada = el verificador comprobó que el texto está literal en ese campo del perfil (valida) y la propuesta pasó entera.
+  const citasVisibles = (crudas: string | null | undefined, prohibidos: string[], otro: string, propuestaVerificada: boolean) =>
     (json(crudas) as Fila[]).filter((c) => typeof c?.texto === "string" && typeof c?.campo === "string" && !CAMPOS_PRIVADOS.has(c.campo) && esAnonimo(c.texto, prohibidos))
-      .map((c) => ({ campo: c.campo as string, texto: c.texto as string }));
+      .map((c) => ({ campo: c.campo as string, texto: c.texto as string, verificada: propuestaVerificada && c.valida === true, del_otro: c.persona_id === otro }));
+  // De dónde sale la otra persona: red de Nova Recruiter (NV-…), dataset del hackathon (kit = 1) o usuario de Kith.
+  const origenDe = (id: string): "nova" | "dataset" | "kith" => (esNovaId(id) || usuario(id)?.kit === 2 ? "nova" : usuario(id)?.kit === 1 ? "dataset" : "kith");
 
   // Nombre, empresa y correo propios se suman a lo que ya quita limpiarTextoLibre (URL, email, teléfono, edad…).
   const limpiar = (t: string, u: Fila) => limpiarTextoLibre(t, [u.nombre, u.empresa, String(u.email ?? "").split("@")[0]].filter(Boolean));
@@ -232,7 +237,7 @@ export async function crearApp(o: Opciones = {}) {
       id: p.id, otro: fichaOtro,
       porque_para_ti: textoVisible(soyA ? p.porque_a : p.porque_b, prohibidos, `Esta persona puede aportarte: ${tags.te_aporta.join(", ")}. Su perfil: ${perfilLc(fichaOtro.rol)}.`),
       porque_para_el_otro: textoVisible(soyA ? p.porque_b : p.porque_a, prohibidos, `Puedes aportarle: ${tags.le_aportas.join(", ")}.`),
-      pregunta: preguntaVisible(p.pregunta, prohibidos), citas: citasVisibles(p.citas, prohibidos), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
+      pregunta: preguntaVisible(p.pregunta, prohibidos), citas: citasVisibles(p.citas, prohibidos, otro, !!p.verificada), origen: origenDe(otro), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
       encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
       ...tags,
     };
