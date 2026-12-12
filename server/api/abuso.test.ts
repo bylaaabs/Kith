@@ -226,8 +226,11 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/presentaciones\\/([^/]+)\\/presentar$": "/api/presentaciones/P-no-existe/presentar",
       "^\\/api\\/presentaciones\\/([^/]+)\\/responder$": "/api/presentaciones/P-no-existe/responder",
       "^\\/api\\/presentaciones\\/([^/]+)\\/pedir$": "/api/presentaciones/P-no-existe/pedir",
-      "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar",
+      "^\\/api\\/demo\\/adelantar$": "/api/demo/adelantar", "^\\/api\\/salir$": "/api/salir",
     };
+    // Cerrar sesión y eliminar la cuenta van con una cuenta desechable: el barrido sigue con la de Ana.
+    const desechable = await alta("raro-desechable", "Dani");
+    const tokenDe = (r: { metodo: string; patron: string }) => (r.metodo === "DELETE" || r.patron === "^\\/api\\/salir$" ? desechable.token : a.token);
     const rutas = app.rutas as { metodo: string; patron: string }[];
     for (const r of rutas) assert.ok(plantillas[r.patron], `ruta sin cubrir en el barrido: ${r.metodo} ${r.patron}`);
     const raros: unknown[] = [null, [], [1, 2], 5, "texto", true, "x".repeat(100_000), {}];
@@ -237,7 +240,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
     const mal: string[] = [];
     for (const r of rutas) {
       const ruta = plantillas[r.patron];
-      for (const t of [a.token, undefined]) {
+      for (const t of [tokenDe(r), undefined]) {
         if (r.metodo === "GET") { const s = (await llamar("GET", ruta, t)).status; if (s >= 500) mal.push(`GET ${ruta} ${s}`); continue; }
         for (const cuerpo of raros) {
           const s = (await llamar(r.metodo, ruta, t, undefined, { crudo: JSON.stringify(cuerpo) })).status;

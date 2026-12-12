@@ -36,7 +36,7 @@ export type Opciones = {
 };
 
 type Fila = Record<string, any>;
-type Ctx = { yo: string; body: Fila; params: string[]; query: URLSearchParams };
+type Ctx = { yo: string; token: string; body: Fila; params: string[]; query: URLSearchParams };
 class ErrorHttp extends Error {
   codigo: number;
   reintentarS?: number;
@@ -63,6 +63,7 @@ const POR_SEMANA = 3;
 const RADIO_EVENTO_M = 250;
 const MAX_CUERPO = 64 * 1024;
 const MAX_ITEMS = 6; // frases de busca/ofrece que se guardan
+const MAX_BUSCA_REPASO = 3;
 const ACTIVO_MS = 3 * 60_000; // un token usado en los últimos 3 min cuenta como "alguien lo maneja"
 
 export function semanaISO(ms: number): string {
@@ -166,6 +167,9 @@ export async function crearApp(o: Opciones = {}) {
 
   // ---------- Vistas ----------
   const usuario = (id: string): Fila | undefined => q("SELECT * FROM usuarios WHERE id = ?").get(id) as Fila | undefined;
+  // Id tecleado: exacto, o con las mayúsculas de verdad (U + hex en minúsculas; R…/NV-… en mayúsculas).
+  const idDe = (t: string): string | undefined =>
+    [t, t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(), t.toUpperCase()].find((x) => !!usuario(x));
   // Controlada = alguien usó su token hace poco (un login de hace una hora no la deja muda).
   // Último uso por usuario, en memoria: al reiniciar vale la fecha de creación del token.
   const ultimoUso = new Map<string, number>();
@@ -650,13 +654,28 @@ export async function crearApp(o: Opciones = {}) {
     }, true],
 
     // Modo "dos iPhone": propuesta mutua entre dos usuarios (match: true la deja ya en quedada).
+    // Los ids se teclean a mano (U + hex en minúsculas, R/NV- en mayúsculas): se aceptan con cualquier mayúscula.
     ["POST", /^\/api\/demo\/pareja$/, async ({ yo, body }) => {
-      const a = String(body.a ?? ""), b = String(body.b ?? "");
-      if (!usuario(a) || !usuario(b) || a === b) falla(400, "Necesito dos personas distintas: { a, b }.");
+      const a0 = String(body.a ?? "").trim(), b0 = String(body.b ?? "").trim();
+      if (!a0 || !b0) falla(400, "Necesito dos personas distintas: { a, b }.");
+      const a = idDe(a0), b = idDe(b0);
+      if (!a || !b) falla(404, `No existe esa persona (${!a ? a0 : b0}). Copia su id desde Yo › Ajustes en su iPhone.`);
+      if (a === b) falla(400, "Ese id es el tuyo: pon el de la otra persona.");
       // Con dos iPhone reales sigue funcionando; las personas del kit solo en demo.
-      if (!cfg.atajosDemo && (usuario(a)!.kit || usuario(b)!.kit)) falla(403, "Solo en el modo demo.");
+      if (!cfg.atajosDemo && (usuario(a!)!.kit || usuario(b!)!.kit)) falla(403, "Solo en el modo demo.");
       if (yo !== a && yo !== b) falla(403, "Solo puedes emparejarte tú.");
-      const id = insertarPropuesta(await contenidoPar(a, b), body.match ? { resp: 1 } : {});
+      // Idempotente: si ya hay quedada viva o propuesta sin cerrar entre los dos, se devuelve esa.
+      const viva = q(`SELECT id, propuesta_id FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
+                      ORDER BY creada DESC LIMIT 1`).get(a, b, b, a) as Fila | undefined;
+      if (viva) return { propuesta_id: viva.propuesta_id, quedada_id: viva.id };
+      const pendiente = q(`SELECT * FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL AND quedada_id IS NULL
+                           AND COALESCE(resp_a, 1) = 1 AND COALESCE(resp_b, 1) = 1 ORDER BY creada DESC LIMIT 1`).get(a, b, b, a, semanaISO(ahora())) as Fila | undefined;
+      if (pendiente) {
+        if (!body.match) return { propuesta_id: pendiente.id };
+        q("UPDATE propuestas SET resp_a = 1, resp_b = 1 WHERE id = ?").run(pendiente.id);
+        return { propuesta_id: pendiente.id, quedada_id: crearQuedada(q("SELECT * FROM propuestas WHERE id = ?").get(pendiente.id) as Fila) };
+      }
+      const id = insertarPropuesta(await contenidoPar(a!, b!), body.match ? { resp: 1 } : {});
       const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila;
       const quedada_id = body.match ? crearQuedada(p) : undefined;
       return { propuesta_id: id, ...(quedada_id ? { quedada_id } : {}) };
@@ -769,14 +788,58 @@ export async function crearApp(o: Opciones = {}) {
       return verUsuario(usuario(yo)!);
     }],
 
-    ["POST", /^\/api\/repaso$/, ({ yo, body }) => {
+    // Repaso semanal: el agente entiende si sigue valiendo, si añade algo o si lo cambia (sin Claude, un guion).
+    // Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen con lo nuevo.
+    ["POST", /^\/api\/repaso$/, async ({ yo, body }) => {
       const repaso = textoOpc(body.texto, "texto", 5000);
       if (!repaso) falla(400, "Falta el texto del repaso.");
-      const limpio = limpiar(repaso, usuario(yo)!);
+      const u = usuario(yo)!;
+      const limpio = limpiar(repaso, u);
       if (!limpio) falla(400, "El repaso no tiene texto que guardar: sin enlaces ni datos de contacto.");
-      const busca = [limpio, ...json(usuario(yo)!.busca)].slice(0, 3);
-      q("UPDATE usuarios SET busca = ? WHERE id = ?").run(JSON.stringify(busca), yo);
-      return verUsuario(usuario(yo)!);
+      const actual = json(u.busca) as string[];
+      const r = await gastando(yo, (m) => m.interpretarRepaso?.(limpio, actual) ?? Promise.resolve(null));
+      if (!r) falla(400, "No he entendido qué buscas ahora. Cuéntalo con algo más de detalle: a quién y para qué.");
+      const busca = r!.busca.map((t) => limpiar(t, u)).filter(Boolean).slice(0, MAX_BUSCA_REPASO);
+      if (r!.accion !== "sigue" && busca.length) {
+        q("UPDATE usuarios SET busca = ? WHERE id = ?").run(JSON.stringify(busca), yo);
+        const semana = semanaISO(ahora());
+        q(`DELETE FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL AND quedada_id IS NULL
+             AND resp_a IS NULL AND resp_b IS NULL`).run(yo, yo, semana);
+        buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
+        precalcularPropuestas(yo);
+      }
+      return { ...verUsuario(usuario(yo)!), repaso: { accion: busca.length ? r!.accion : "sigue" } };
+    }],
+
+    // Cerrar sesión: este token deja de valer en el servidor.
+    ["POST", /^\/api\/salir$/, ({ token }) => {
+      q("DELETE FROM tokens WHERE token = ?").run(token);
+      return { ok: true };
+    }],
+
+    // Eliminar la cuenta (App Store 5.1.1(v)): borra a la persona y todo lo suyo. Las personas del kit no se borran.
+    ["DELETE", /^\/api\/yo$/, ({ yo }) => {
+      const u = usuario(yo)!;
+      if (u.kit) falla(409, "Las personas de la demo no se pueden eliminar. Cierra sesión.");
+      db.exec("BEGIN");
+      try {
+        const de = (sql: string, n: number) => q(sql).run(...Array(n).fill(yo));
+        de("DELETE FROM presentaciones WHERE presenta = ? OR a_quien = ? OR presentado = ?", 3);
+        de("DELETE FROM presentaciones_hechas WHERE conexion_id IN (SELECT id FROM conexiones WHERE a = ? OR b = ?)", 2);
+        de("DELETE FROM conexiones WHERE a = ? OR b = ?", 2);
+        de("DELETE FROM quedadas WHERE a = ? OR b = ?", 2);
+        de("DELETE FROM propuestas WHERE a = ? OR b = ?", 2);
+        de("DELETE FROM taps WHERE de = ? OR a = ?", 2);
+        de("DELETE FROM agitados WHERE usuario = ? OR con = ?", 2);
+        de("DELETE FROM checkins WHERE usuario = ?", 1);
+        de("DELETE FROM registros WHERE usuario = ?", 1);
+        de("DELETE FROM gasto_usuario WHERE usuario = ?", 1);
+        de("DELETE FROM tokens WHERE usuario = ?", 1);
+        de("DELETE FROM usuarios WHERE id = ?", 1);
+        db.exec("COMMIT");
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+      ultimoUso.delete(yo);
+      return { ok: true };
     }],
 
     ["GET", /^\/api\/propuestas$/, async ({ yo }) => {
@@ -952,7 +1015,7 @@ export async function crearApp(o: Opciones = {}) {
     };
     try {
       if (req.method === "OPTIONS") {
-        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT" });
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, PUT, DELETE" });
         return res.end();
       }
       let url: URL;
@@ -971,10 +1034,10 @@ export async function crearApp(o: Opciones = {}) {
             pasa(limites.hora("altas:global", limites.cfg.altasGlobalHora), "altas en Kith");
           } else if (metodo === "POST" && url.pathname === "/api/demo/entrar") pasa(limites.hora(`demo:${ip}`, limites.cfg.demoIpHora), "entradas de demo desde esta conexión");
         }
-        let yo = "";
+        let yo = "", token = "";
         if (!publica) {
           // Solo "Authorization: Bearer <token>": un token pelado o con otro esquema no vale.
-          const token = (req.headers.authorization ?? "").match(/^Bearer +(\S+)$/i)?.[1];
+          token = (req.headers.authorization ?? "").match(/^Bearer +(\S+)$/i)?.[1] ?? "";
           const fila = token ? (q("SELECT usuario FROM tokens WHERE token = ?").get(token) as Fila | undefined) : undefined;
           if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
           yo = fila.usuario;
@@ -983,9 +1046,9 @@ export async function crearApp(o: Opciones = {}) {
         }
         let params: string[];
         try { params = m.slice(1).map(decodeURIComponent); } catch { return falla(400, "La dirección no es válida."); }
-        const body = req.method === "POST" || req.method === "PUT" ? await leerCuerpo(req) : {};
+        const body = req.method === "POST" || req.method === "PUT" || req.method === "DELETE" ? await leerCuerpo(req) : {};
         if (!publica) limitarRuta(metodo, url.pathname, yo, body);
-        return enviar(200, await fn({ yo, body, params, query: url.searchParams }));
+        return enviar(200, await fn({ yo, token, body, params, query: url.searchParams }));
       }
       enviar(encontrada ? 405 : 404, { error: encontrada ? "Método no permitido." : "Ruta no encontrada." });
     } catch (e) {

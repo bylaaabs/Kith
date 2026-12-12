@@ -102,7 +102,9 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/perfil` | `{ rol: string, ciudad: string, busca: string[], ofrece: string[], regla?: string }` (alta sin chat, todo de una vez) | `{ usuario: Usuario, candidatos: number }` (candidatos = personas del dataset y de Nova entre las que se busca). 400 si busca u ofrece quedan vacíos tras quitar datos personales. Lanza la búsqueda en Nova en segundo plano |
 | `GET /api/yo` | | `Usuario` |
 | `PUT /api/yo` | `{ disponibilidad: Franja[] }` (v1.2; ids desconocidos se ignoran) | `Usuario` |
-| `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). Se guarda sin URL, email, teléfono, edad, nombre ni empresa y con máximo 300 caracteres; si no queda nada, 400 | `Usuario` |
+| `DELETE /api/yo` | | `{ ok: true }`. Elimina la cuenta y todo lo suyo (propuestas, quedadas, conexiones, presentaciones, tokens). 409 para personas del kit |
+| `POST /api/salir` | | `{ ok: true }`. Cerrar sesión: el token deja de valer |
+| `POST /api/repaso` | `{ texto }` (repaso semanal de 30 s). El agente (Claude; sin Claude o en `DEMO=1`, un guion) decide si **sigue** ("sí, sigue valiendo": no cambia nada), **añade** algo nuevo a `busca` o lo **sustituye** ("ya no busco…"). Sin duplicados, máximo 3. Se guarda sin URL, email, teléfono, edad, nombre ni empresa; si no queda nada que entender, 400. Si cambia, Nova busca de nuevo y las propuestas de la semana que nadie ha tocado se rehacen | `Usuario & { repaso: { accion: "sigue"\|"anade"\|"sustituye" } }` |
 | `GET /api/propuestas` | | `{ semana, propuestas: Propuesta[], nadie_encaja: boolean }` |
 | `POST /api/propuestas/:id/responder` | `{ acepta: boolean }` | `Propuesta` (si el otro ya aceptó → `match` y `quedada_id`; la quedada nace ya propuesta por Kith, ver Notas). **409** si la propuesta está `caducada` (de otra semana): no crea nada |
 | `GET /api/quedadas` | | `Quedada[]` |
@@ -118,7 +120,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 | `POST /api/eventos/:id/checkin` | | `{ ok }` |
 | `GET /api/eventos/:id/sala` | | `{ propuestas: Propuesta[] }` (quién te conviene en la sala, a ciegas) |
 | `POST /api/eventos/:id/agitar` | `{ en: string }` (ISO del agitado) | `{ otro?: Ficha, propuesta?: Propuesta }` si otra persona agitó en ±3 s (la propuesta trae `quedada_id`: el tap va en modo quedada). El servidor espera hasta 6 s a que llegue el otro y otros 6 s a la propuesta (timeout del cliente: 16 s). Si nadie llega devuelve `{}` y cierra el agitado: uno que llegue después no se empareja con él. Solo con `DEMO=1` (o `KIT_AGITA=1`) empareja con alguien del kit si no agita nadie más |
-| `POST /api/demo/pareja` | `{ a, b, match? }` | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone). Sin `DEMO=1` ni `ATAJOS_DEMO=1`, 403 si `a` o `b` es del kit |
+| `POST /api/demo/pareja` | `{ a, b, match? }` (ids sin importar mayúsculas) | `{ propuesta_id, quedada_id? }` (prueba con dos iPhone). 404 si un id no existe. Idempotente: si ya hay quedada viva o propuesta abierta entre los dos, devuelve esa. Sin `DEMO=1` ni `ATAJOS_DEMO=1`, 403 si `a` o `b` es del kit |
 | `GET /api/presentaciones` | | `Presentacion[]` (v1.3). Se generan de forma perezosa al pedirlo, 24 h después de cada conexión, como máximo 2 por encuentro, 0 si ninguna es buena |
 | `POST /api/presentaciones/:id/presentar` | `{ con_cafe: boolean }` | `Presentacion`. Solo quien presenta (Ana, papel `presentas`). Carla pasa a verla como `te_presentan` con estado `propuesta` |
 | `POST /api/presentaciones/:id/responder` | `{ acepta: boolean }` | `Presentacion`. Solo Carla (papel `te_presentan`). Con `acepta: true` Bruno ve ya a Carla (`otra`); con `acepta: true` y `con_cafe` nace una quedada directa entre Bruno y Carla (`a_ciegas: false`, no cuenta en las 3 semanales); su tap crea una conexión `origen: "presentacion"` |
