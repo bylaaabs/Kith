@@ -299,6 +299,11 @@ struct QuedadaHero: View {
         permitirLlegar ?? (Formato.esHoy(quedada.hora) || quedada.yoLlegado)
     }
 
+    /// «He llegado» al final de la ruta: lo mismo que enseñaría el talón del ticket.
+    private var llegarDesdeRuta: Bool {
+        (quedada.estado == .confirmada && puedeLlegar) || quedada.estado == .llegado
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             TicketView {
@@ -342,7 +347,10 @@ struct QuedadaHero: View {
             llegarAlCerrar = false
             (onLlegado ?? onAbrir)()
         }) {
-            if let local = quedada.local { RutaView(local: local, onLlegado: { llegarAlCerrar = true }) }
+            // Solo cuando el ticket también deja llegar (hoy, o ya llegado): si el café es otro día, la ruta no marca nada.
+            if let local = quedada.local {
+                RutaView(local: local, onLlegado: llegarDesdeRuta ? { llegarAlCerrar = true } : nil)
+            }
         }
         .sensoryFeedback(Haptics.confirmar, trigger: guardados)
         .sheet(isPresented: $calendario) {
