@@ -251,7 +251,7 @@ struct MainTabView: View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
             ConServidor { ProposalsView() }
-                .tabItem { Label { Text("Hoy") } icon: { Image("KithPropuestas") } }
+                .tabItem { Label { Text("Home") } icon: { Image("KithPropuestas") } }
                 .tag(AppModel.Tab.propuestas)
             ConServidor { MeetupsView() }
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
