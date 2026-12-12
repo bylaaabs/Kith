@@ -1,2 +1,18 @@
-# server/nova/ — Stream A
-Cliente de Nova Recruiter (MCP).
+# server/nova/: Nova Recruiter (Stream A, Antonio)
+
+"La persona que falta": busca fuera de la sala, en los perfiles de Nova Recruiter (MCP por HTTP con OAuth).
+
+```bash
+cd server/nova && npm install
+node login.ts                     # una vez por máquina: abre el navegador, pulsa Permitir
+node buscar-cli.ts R007           # usa lo que busca esa persona del dataset (P11)
+node buscar-cli.ts "Head of Product in Barcelona"
+NOVA_DEBUG=1 node buscar-cli.ts R007   # tiempos por paso
+```
+
+- El token se guarda en `.nova-auth.json` (ignorado por git, permisos 600) y se renueva solo.
+- Flujo: `agent_search_criteria` (texto a criterios, ~4-24 s) → `search_update` (~1 s) → `search_execute` (**~95 s**).
+- Se piden 15, se ordenan por encaje de Nova y se quedan los de 50 % o más (quita ruido como "CPO" = Chief People Officer).
+- Buscar no gasta créditos de contacto (300 antes y después).
+
+**Ojo para la demo:** una búsqueda tarda unos 2 minutos. Hay que lanzarla en segundo plano al darse de alta y enseñar el resultado cuando llegue, o tenerla precalculada.
