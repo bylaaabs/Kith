@@ -53,6 +53,7 @@ ios/
   Config/Signing.xcconfig     equipo de firma
   Kith/
     App/KithApp.swift         raíz, alta y TabView (Propuestas, Quedadas, Mi red, Yo)
+    Assets.xcassets           icono y color de acento
     Theme/Theme.swift         colores, medidas y estilos: único archivo para rebrandear
     Model/Models.swift        tipos de shared/api.md (Codable, snake_case ↔ camelCase)
     Logic/EncounterLogic.swift detección de agitar y de tap, flecha (puro, con tests)
