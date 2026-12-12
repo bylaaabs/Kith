@@ -65,7 +65,7 @@ struct BrujulaRelevo: View {
             }
         } keyframes: { _ in
             KeyframeTrack(\.p) {
-                LinearKeyframe(0, duration: 0.001)
+                MoveKeyframe(0)
                 CubicKeyframe(0.55, duration: 0.35)
                 SpringKeyframe(1, duration: 0.35, spring: .bouncy(duration: 0.35, extraBounce: 0.1))
             }

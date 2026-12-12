@@ -52,7 +52,11 @@ struct RutaView: View {
 
     /// La quedada de hoy en este sitio, si la hay: con ella la ruta ofrece buscar a la persona al llegar.
     private var quedadaAqui: Quedada? {
-        quedadas.first { $0.local?.id == local.id && [.confirmada, .llegado].contains($0.estado) }
+        // Igual que «He llegado» en la quedada: solo la de hoy (o ya llegada, o en demo), nunca una de otro día.
+        quedadas.first { q in
+            q.local?.id == local.id && [.confirmada, .llegado].contains(q.estado)
+                && (Formato.esHoy(q.hora) || q.yoLlegado || app.encuentroSimulado || app.atajosDemo)
+        }
     }
 
     private var siguienteRelevo: Relevo.Fase {
@@ -95,7 +99,10 @@ struct RutaView: View {
             .onChange(of: siguienteRelevo) { _, nueva in
                 if reduceMotion { relevo = nueva } else { withAnimation(Movimiento.llegada) { relevo = nueva } }
             }
-            .fullScreenCover(item: $buscando) { q in
+            .fullScreenCover(item: $buscando, onDismiss: {
+                // Al volver del buscador (o del revelado) el aviso refleja el estado real enseguida.
+                Task { if let todas = await app.intentar(silencioso: true, { try await $0.quedadas() }) { quedadas = todas } }
+            }) { q in
                 EncounterFlowView(mode: .quedada(q), encounter: encounter)
             }
     }
