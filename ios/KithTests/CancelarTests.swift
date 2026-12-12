@@ -22,6 +22,7 @@ struct CancelarTests {
 
     @Test func sincronizarQuitaElRecordatorio() async {
         let centro = CentroFalso()
+        centro.pendientePermiso = false // ya concedido: el permiso solo se pide con «Avisarme»
         let r = Recordatorios(centro: centro, ahora: { [ahora] in ahora })
         await r.sincronizar(quedada(.confirmada))
         #expect(centro.pendientes["kith.recordatorio.QC"] != nil)
