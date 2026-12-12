@@ -51,8 +51,7 @@ struct ProposalsView: View {
             .foregroundStyle(Color.white)
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
-            .safeAreaInset(edge: .top, spacing: 0) { KithWordmark(tinta: .white, alto: 46).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.margin).padding(.vertical, 8) }
-            .toolbar(.hidden, for: .navigationBar)
+            .barraKith()
             .navigationDestination(isPresented: $abrirEvento) {
                 if let evento { EventView(evento: evento) }
             }

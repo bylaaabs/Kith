@@ -133,13 +133,13 @@ struct MainTabView: View {
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
-            ConServidor { ProposalsView() }.cabeceraKith()
+            ConServidor { ProposalsView() }
                 .tabItem { Label { Text("Hoy") } icon: { Image("KithPropuestas") } }
                 .tag(AppModel.Tab.propuestas)
-            ConServidor { MeetupsView() }.cabeceraKith()
+            ConServidor { MeetupsView() }
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
                 .tag(AppModel.Tab.quedadas)
-            ConServidor { NetworkView() }.cabeceraKith()
+            ConServidor { NetworkView() }
                 .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
                 .tag(AppModel.Tab.red)
             MeView()
