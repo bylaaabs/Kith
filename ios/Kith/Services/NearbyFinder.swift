@@ -15,6 +15,8 @@ final class NearbyFinder: NSObject {
     private(set) var angle: Double?
     private(set) var running = false
     private(set) var lastError: String?
+    /// El usuario no ha dado el permiso de «Dispositivos cercanos» (`NIError.userDidNotAllow`).
+    private(set) var permisoDenegado = false
     /// La cámara aún no ha orientado la flecha: hay que mover un poco el iPhone.
     private(set) var needsMovement = false
 
@@ -111,6 +113,7 @@ final class NearbyFinder: NSObject {
         peerToken = nil
         peerTokenFromPeer = false
         running = false
+        permisoDenegado = false
         needsMovement = false
         restarts = 0
         distance = nil
@@ -171,6 +174,7 @@ final class NearbyFinder: NSObject {
         arSession?.pause()
         arSession = nil
         let denied = (error as? NIError)?.code == .userDidNotAllow
+        if denied { permisoDenegado = true }
         guard !denied, restarts < 3, let token = peerToken else { return }
         // Sesión nueva (y token propio nuevo, que se reenvía) contra el mismo token del otro.
         restarts += 1
