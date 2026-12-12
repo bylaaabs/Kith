@@ -76,6 +76,16 @@ final class Recordatorios {
     }
 
     func sincronizar(_ q: Quedada) async { await sincronizar([q]) }
+
+    /// Al cerrar sesión o eliminar la cuenta: ningún recordatorio de esta cuenta sigue en el iPhone.
+    static func quitarTodos() async {
+        let centro = UNUserNotificationCenter.current()
+        let prefijo = identificador("")
+        let pendientes = await centro.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefijo) }
+        let entregados = await centro.deliveredNotifications().map(\.request.identifier).filter { $0.hasPrefix(prefijo) }
+        centro.removePendingNotificationRequests(withIdentifiers: pendientes)
+        centro.removeDeliveredNotifications(withIdentifiers: entregados)
+    }
 }
 
 /// El centro de notificaciones de verdad.
