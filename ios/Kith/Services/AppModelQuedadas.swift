@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 
 extension APIClient {
     /// Cualquiera de los dos puede cancelar hasta que os conectáis. Los dos veis "cancelada", sin decir quién.
@@ -21,7 +20,7 @@ extension AppModel {
     }
 
     /// "No puedo ir": cancela el café para los dos. Quita el recordatorio de 1 h (y la Live Activity, si la hay)
-    /// y devuelve la quedada nueva. Si falla, el mensaje queda en `errorMessage`.
+    /// y devuelve la quedada nueva (la vibración la pone la hoja). Si falla, el mensaje queda en `errorMessage`.
     func cancelar(_ q: Quedada) async -> Quedada? {
         let id = q.id
         let nueva: Quedada? = await intentar(reintentos: 1) { s in
@@ -30,7 +29,6 @@ extension AppModel {
         }
         guard let nueva else { return nil }
         await Recordatorios.shared.sincronizar(nueva)
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         return nueva
     }
 }

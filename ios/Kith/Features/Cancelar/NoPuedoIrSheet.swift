@@ -4,6 +4,8 @@ import SwiftUI
 /// Los dos botones pesan lo mismo: no hay presión para quedarse.
 struct NoPuedoIrSheet: View {
     let quedada: Quedada
+    /// Se llama en cuanto el servidor confirma, con la hoja aún abierta. Quien la presenta debe aplicar el cambio
+    /// al cerrarse (`onDismiss`), no aquí, para que se vea la confirmación.
     var alCancelar: (Quedada) -> Void = { _ in }
 
     @Environment(AppModel.self) private var app
@@ -34,6 +36,7 @@ struct NoPuedoIrSheet: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(cancelando)
+        .sensoryFeedback(Haptics.golpeMedio, trigger: hecho) { _, nuevo in nuevo }
     }
 
     private var pregunta: some View {
