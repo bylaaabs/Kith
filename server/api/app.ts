@@ -106,6 +106,9 @@ export async function crearApp(o: Opciones = {}) {
   const q = (sql: string) => db.prepare(sql);
   // Con ATAJOS_DEMO=1 (servidor real con los atajos para ensayar) también: así Ana y Bruno traen su café de ayer.
   if (cfg.atajosDemo) sembrarRedDemo(db, ahora);
+  // db.ts siembra 40 personas del kit en el evento E001 para que la sala no salga vacía: eso es solo de la demo.
+  // En modo real la sala y los asistentes son solo quienes han hecho check-in de verdad.
+  else db.prepare("DELETE FROM checkins WHERE usuario IN (SELECT id FROM usuarios WHERE kit = 1)").run();
 
   // ---------- Límites de ritmo, presupuesto por persona y Apple ----------
   const limites = o.limites ? crearLimites(configLimites(o.limites), ahora) : undefined;
@@ -171,8 +174,9 @@ export async function crearApp(o: Opciones = {}) {
   const ultimoUso = new Map<string, number>();
   const controlado = (id: string) =>
     (ultimoUso.get(id) ?? 0) > ahora() - ACTIVO_MS || !!q("SELECT 1 FROM tokens WHERE usuario = ? AND creado > ? LIMIT 1").get(id, ahora() - ACTIVO_MS);
-  // Persona del kit que nadie maneja desde un móvil: contesta sola.
-  const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
+  // Persona del kit que nadie maneja desde un móvil: contesta sola. Solo con DEMO=1 o ATAJOS_DEMO=1: en modo real
+  // nadie del dataset ni de Nova acepta, confirma, llega ni hace tap por su cuenta (mandaría a alguien a un café con quien no existe).
+  const esAuto = (id: string) => cfg.atajosDemo && !!usuario(id)?.kit && !controlado(id);
 
   // Guardada si la hay; las personas del kit tienen una fija por su id.
   function disponibilidadDe(id: string): string[] {
@@ -214,7 +218,8 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales().some((p) => esNovaId(otroDe(p, yo)))) return;
     const lista = (await gastando(yo, (m) => m.proponerPara(yo))).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && esNovaId(pm.b));
-    const pm = lista[0];
+    const conocidos = yaConocidosOPasados(yo);
+    const pm = lista.find((x) => !conocidos.has(x.b));
     if (!pm || !usuario(pm.b)) return;
     const hoy = actuales();
     if (hoy.length >= POR_SEMANA) {
@@ -244,13 +249,19 @@ export async function crearApp(o: Opciones = {}) {
     identificables(...ids.flatMap((id) => { const k = kitPorId.get(id); const u = usuario(id); return k ? [k] : u ? [personaDeUsuario(u)] : []; }));
   // Solo sale lo que pasa el filtro; si no, vacío (la ciudad o el sector de un usuario real son texto libre de Nova).
   const seguro = (t: string, prohibidos: string[]) => (t && esAnonimo(t, prohibidos) ? t : "");
+  const ciudadNorm = (c: unknown) => String(c ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+  const mismaCiudad = (x: string, y: string) => {
+    const cx = ciudadNorm(usuario(x)?.ciudad), cy = ciudadNorm(usuario(y)?.ciudad);
+    return !!cx && cx === cy;
+  };
   function ficha(otroId: string, yo: string) {
     const u = usuario(otroId) ?? {};
     const prohibidos = prohibidosDe(otroId, yo);
     const sector = seguro(u.sector || "", prohibidos);
     return {
       rol: rolVisible(u.puesto || "", prohibidos, sector), nivel: nivelVisible(u.nivel || ""), ciudad: seguro(u.ciudad || "", prohibidos), sector,
-      distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10,
+      // La distancia es simulada alrededor de Nova House: solo tiene sentido si los dos estáis en la misma ciudad.
+      ...(mismaCiudad(yo, otroId) ? { distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10 } : {}),
       ...(comunidadEnComun(db, yo, otroId) ? { comunidad: comunidadEnComun(db, yo, otroId) } : {}),
     };
   }
@@ -321,6 +332,8 @@ export async function crearApp(o: Opciones = {}) {
     const prop = q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined;
     return {
       id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? { ...ficha(otro, yo), rol: "" } : ficha(otro, yo), // el puesto no se ve antes del café
+      // Café directo de una presentación: ya sabes con quién quedas (nombre y foto), pero no su puesto ni su empresa.
+      ...(esDirecta(x) ? { otra: { ...revelada(otro), puesto: "", empresa: "" } } : {}),
       locales: sugeridos(yo, otro),
       ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
@@ -382,6 +395,13 @@ export async function crearApp(o: Opciones = {}) {
   const propuestasDeLaSemana = (id: string) =>
     (q("SELECT COUNT(*) AS n FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").get(id, id, semanaISO(ahora())) as Fila).n as number;
 
+  // Gente con la que ya tienes conexión o cuya propuesta pasaste (cualquier semana): no se te vuelve a proponer.
+  const conectadosCon = (yo: string) => (q("SELECT a, b FROM conexiones WHERE a = ? OR b = ?").all(yo, yo) as Fila[]).map((c) => otroDe(c, yo) as string);
+  const yaConocidosOPasados = (yo: string) => new Set([
+    ...conectadosCon(yo),
+    ...(q("SELECT a, b FROM propuestas WHERE (a = ? AND resp_a = 0) OR (b = ? AND resp_b = 0)").all(yo, yo) as Fila[]).map((p) => otroDe(p, yo) as string),
+  ]);
+
   const generando = new Map<string, Promise<void>>();
   // Empieza a calcular las propuestas sin esperar a que se pidan. GET /api/propuestas se engancha a este mismo cálculo.
   function precalcularPropuestas(yo: string) {
@@ -395,6 +415,8 @@ export async function crearApp(o: Opciones = {}) {
     const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales.length >= POR_SEMANA) return;
     const ya = new Set(actuales.map((p) => otroDe(p, yo)));
+    // Nunca vuelve a salir a ciegas quien ya está en Tus kith ni quien pasaste.
+    for (const id of yaConocidosOPasados(yo)) ya.add(id);
     // Los que ya tienen el tope esta semana no cuentan: el motor propone entre el resto y nunca se queda corto por ellos.
     const llenos = (q("SELECT x AS id FROM (SELECT a AS x FROM propuestas WHERE semana = ? AND evento IS NULL UNION ALL SELECT b FROM propuestas WHERE semana = ? AND evento IS NULL) GROUP BY x HAVING COUNT(*) >= ?").all(semana, semana, POR_SEMANA) as Fila[]).map((f) => f.id as string);
     // Última barrera: solo gente de tu comunidad, con el motor que sea.
@@ -499,13 +521,22 @@ export async function crearApp(o: Opciones = {}) {
     const previa = q("SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(yo, otro, otro, yo) as Fila | undefined;
     motor.registrarSenal({ de: yo, a: otro, tipo: "tap" });
     motor.registrarSenal({ de: otro, a: yo, tipo: "tap" });
-    if (previa) return previa;
+    const datosQuedada = (y: Fila) => ({
+      origen: esDirecta(y) ? "presentacion" : "quedada",
+      donde: localPorId(y.local)?.nombre ?? "Quedada",
+      pregunta: (q("SELECT pregunta FROM propuestas WHERE id = ?").get(y.propuesta_id) as Fila | undefined)?.pregunta ?? null,
+    });
+    if (previa) {
+      // Ya os conocíais (p. ej. el café sembrado de Ana y Bruno): la conexión pasa a ser este café, con su sitio, hora y pregunta.
+      if (!x) return previa;
+      const d = datosQuedada(x);
+      q("UPDATE conexiones SET donde = ?, cuando = ?, origen = ?, pregunta = ?, quedada_id = ? WHERE id = ?")
+        .run(d.donde, new Date(ahora()).toISOString(), d.origen, d.pregunta, x.id, previa.id);
+      return q("SELECT * FROM conexiones WHERE id = ?").get(previa.id) as Fila;
+    }
     let donde = "En persona", origen = "encuentro", pregunta: string | null = null;
-    if (x) {
-      origen = esDirecta(x) ? "presentacion" : "quedada";
-      donde = localPorId(x.local)?.nombre ?? "Quedada";
-      pregunta = (q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.pregunta ?? null;
-    } else {
+    if (x) ({ origen, donde, pregunta } = datosQuedada(x));
+    else {
       const ev = q(`SELECT e.lugar FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
                     JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro) as Fila | undefined;
       if (ev) { origen = "evento"; donde = ev.lugar; }
@@ -516,9 +547,17 @@ export async function crearApp(o: Opciones = {}) {
     return q("SELECT * FROM conexiones WHERE id = ?").get(id) as Fila;
   }
 
-  // Solo se revela con una quedada confirmada/llegado del par o, sin quedada, estando los dos en el evento de hoy.
-  const quedadaValida = (yo: string, otro: string) => !!q(`SELECT 1 FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?))
-    AND estado IN ('confirmada', 'llegado', 'conectados') LIMIT 1`).get(yo, otro, otro, yo);
+  // Llegar y hacer tap solo cerca de la hora del café: de 30 min antes a 3 h después (sin hora, como las del agitar, siempre).
+  // Con DEMO=1 o ATAJOS_DEMO=1 no hay ventana: la demo ensaya el café a cualquier hora.
+  const VENTANA_ANTES_MS = 30 * 60_000, VENTANA_DESPUES_MS = 3 * 3600_000;
+  const enHora = (x: Fila) => {
+    if (cfg.atajosDemo || !x.hora) return true;
+    const h = Date.parse(x.hora);
+    return !Number.isFinite(h) || (ahora() >= h - VENTANA_ANTES_MS && ahora() <= h + VENTANA_DESPUES_MS);
+  };
+  // Solo se revela con una quedada confirmada/llegado del par (a su hora) o, sin quedada, estando los dos en el evento de hoy.
+  const quedadaValida = (yo: string, otro: string) => (q(`SELECT * FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?))
+    AND estado IN ('confirmada', 'llegado', 'conectados')`).all(yo, otro, otro, yo) as Fila[]).some((x) => x.estado === "conectados" || enHora(x));
   const juntosEnEvento = (yo: string, otro: string) => !!q(`SELECT 1 FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
     JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro);
 
@@ -581,7 +620,7 @@ export async function crearApp(o: Opciones = {}) {
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
       if (!f.con && cfg.kitAgita) {
-        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id));
+        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id) && !conectadosCon(yo).includes(id));
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
@@ -599,14 +638,20 @@ export async function crearApp(o: Opciones = {}) {
   }
 
   const presentaciones = montarPresentaciones({
-    db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada,
+    db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada, controlado,
     personas: fuente.personas, insertarPropuesta, crearQuedada, aceptarKith, programar,
   });
 
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
   const rutas: Ruta[] = [
-    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, atajos: cfg.atajosDemo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
+    ["GET", /^\/api\/salud$/, () => {
+      // Fuera de DEMO=1, sin clave de Claude el motor real solo usa plantillas: también es un motor degradado.
+      const sinClaude = !cfg.demo && motor.origen === "real" && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && process.env.KITH_CLAUDE !== "1";
+      const degradado = motor.origen === "stub" || motor.degradado() || sinClaude;
+      const motivo = sinClaude && !motor.degradado() ? "sin ANTHROPIC_API_KEY: el motor real va con plantillas, sin Claude" : motor.motivo();
+      return { ok: true, demo: cfg.demo, atajos: cfg.atajosDemo, motor_degradado: degradado, version: VERSION, motor: motor.origen, motivo };
+    }, true],
 
     // Entrar como cualquier persona del kit solo con DEMO=1 o ATAJOS_DEMO=1: en el servidor público
     // (modo real) dejaría suplantarlas. La app no usa esta ruta (el alta de demo va por /api/alta con demo-…).
@@ -626,9 +671,18 @@ export async function crearApp(o: Opciones = {}) {
       // Con dos iPhone reales sigue funcionando; las personas del kit solo en demo.
       if (!cfg.atajosDemo && (usuario(a)!.kit || usuario(b)!.kit)) falla(403, "Solo en el modo demo.");
       if (yo !== a && yo !== b) falla(403, "Solo puedes emparejarte tú.");
-      const id = insertarPropuesta(await contenidoPar(a, b), body.match ? { resp: 1 } : {});
+      // En modo real hace falta el sí de los dos: se crea una propuesta que tú ya aceptas y la otra persona decide.
+      // Cuenta en las 3 semanales de cada uno; match: true solo con DEMO=1 o ATAJOS_DEMO=1.
+      const real = !cfg.atajosDemo, otro = yo === a ? b : a;
+      if (real) {
+        if (propuestasDeLaSemana(yo) >= POR_SEMANA || propuestasDeLaSemana(otro) >= POR_SEMANA) falla(409, "Ya tenéis las propuestas de esta semana.");
+        if (q("SELECT 1 FROM propuestas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND semana = ? AND evento IS NULL")
+          .get(a, b, b, a, semanaISO(ahora()))) falla(409, "Ya tenéis una propuesta esta semana.");
+      }
+      const id = insertarPropuesta(await contenidoPar(a, b), !real && body.match ? { resp: 1 } : {});
+      if (real) q(`UPDATE propuestas SET resp_${yo === a ? "a" : "b"} = 1 WHERE id = ?`).run(id);
       const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila;
-      const quedada_id = body.match ? crearQuedada(p) : undefined;
+      const quedada_id = !real && body.match ? crearQuedada(p) : undefined;
       return { propuesta_id: id, ...(quedada_id ? { quedada_id } : {}) };
     }],
 
@@ -645,7 +699,7 @@ export async function crearApp(o: Opciones = {}) {
           .catch((e) => { throw e instanceof ErrorApple ? new ErrorHttp(e.codigo, e.message) : e; });
         if (sub !== appleUser) falla(401, "No hemos podido comprobar tu cuenta de Apple. Vuelve a entrar con Apple.");
         verificado = true;
-      } else if (appleVerificar && !esDemo) falla(401, "Falta la comprobación de tu cuenta de Apple. Actualiza la app y vuelve a entrar.");
+      } else if (appleVerificar && (!esDemo || !cfg.atajosDemo)) falla(401, "Falta la comprobación de tu cuenta de Apple. Actualiza la app y vuelve a entrar.");
       // Las cuentas demo-… son siempre nuevas, con sufijo propio del servidor: nadie puede reentrar en una ajena.
       let u = esDemo ? undefined : (q("SELECT * FROM usuarios WHERE apple_user = ?").get(appleUser) as Fila | undefined);
       if (u && !verificado) falla(409, "Esa cuenta ya existe. Entra con Apple desde la app para recuperarla.");
@@ -801,6 +855,7 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/quedadas\/([^/]+)\/llegado$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
       if (!["confirmada", "llegado"].includes(x.estado)) falla(409, "La quedada no está confirmada.");
+      if (!enHora(x)) falla(409, "Aún no es la hora de vuestro café: podrás marcar que has llegado desde media hora antes.");
       if (body.ni_token != null && (typeof body.ni_token !== "string" || body.ni_token.length > 4000)) falla(400, "ni_token tiene que ser texto de menos de 4000 caracteres.");
       const lado = x.a === yo ? "a" : "b";
       q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
@@ -855,12 +910,13 @@ export async function crearApp(o: Opciones = {}) {
       q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev, yo, ahora());
       const leer = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev) as Fila[];
       if (leer().length === 0) {
-        const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
-        const ya = new Set<string>();
+        // A quien ya conoces no te lo propone la sala: el motor elige solo entre el resto.
+        const ya = new Set<string>(conectadosCon(yo));
+        const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string).filter((id) => !ya.has(id));
         // El filtro de comunidad va antes del tope: los de fuera no gastan los huecos.
         const validas = ((await gastando(yo, (m) => m.proponerSemana(sala))).get(yo) ?? []).map((x) => desde(x, yo)).filter((pm) => compartenComunidad(db, yo, pm.b));
-        for (const pm of validas.slice(0, POR_SEMANA)) {
-          if (pm.b === yo || ya.has(pm.b)) continue;
+        for (const pm of validas.filter((x) => x.b !== yo && !ya.has(x.b)).slice(0, POR_SEMANA)) {
+          if (ya.has(pm.b)) continue;
           ya.add(pm.b);
           insertarPropuesta(pm, { evento: ev });
         }

@@ -155,6 +155,7 @@ test("barrido de anonimato con DEMO=1: 0 filtraciones", async () => {
 
 test("barrido de anonimato con el motor real (sin clave de Claude): 0 filtraciones", async () => {
   const r = await revisar(false);
-  assert.ok(r.respuestas > 300 && r.quedadas > 10 && r.salas > 10, JSON.stringify({ r: r.respuestas, q: r.quedadas, s: r.salas }));
+  // En modo real las personas del kit no aceptan solas: solo hay quedadas entre usuarios reales que se dicen que sí.
+  assert.ok(r.respuestas > 300 && r.quedadas > 3 && r.salas > 10, JSON.stringify({ r: r.respuestas, q: r.quedadas, s: r.salas }));
   assert.deepEqual(r.fallos, [], `${JSON.stringify(r.contador)}\n${r.fallos.join("\n")}`);
 });

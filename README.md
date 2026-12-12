@@ -26,12 +26,12 @@ La primera vez, `npm start`, `npm run demo` y `npm test` instalan solos las depe
   
   Responde en menos de un segundo y no gasta créditos. `KITH_MOTOR=stub` fuerza el motor de respaldo.
 - `GET /api/salud` dice si está en demo (`demo: true`) y qué motor usa (`real` o `stub`).
-- **Demo con un iPhone**: `POST /api/demo/entrar {"persona_id":"R031"}` da un token (solo con `DEMO=1` o `ATAJOS_DEMO=1`). Las personas del kit contestan solas a los `KIT_RETRASO_MS` (4000 por defecto): aceptan, proponen sitio y hora, llegan y hacen tap.
+- **Demo con un iPhone**: `POST /api/demo/entrar {"persona_id":"R031"}` da un token (solo con `DEMO=1` o `ATAJOS_DEMO=1`). Las personas del kit contestan solas a los `KIT_RETRASO_MS` (4000 por defecto): aceptan, proponen sitio y hora, llegan y hacen tap. Solo con `DEMO=1` o `ATAJOS_DEMO=1`: en modo real nadie del kit contesta solo.
 - **Presentaciones**: Ana es R031 y Bruno es R038; los dos tienen sembrado un café de ayer. `POST /api/demo/adelantar` mueve 24 h atrás sus conexiones recientes, y Carla (R037) aparece presentada.
-- **Demo con dos iPhone**: cada uno entra con una persona distinta. `POST /api/demo/pareja {"a":"R031","b":"R038","match":true}` les crea la quedada para probar Buscar y el tap entre los dos móviles.
+- **Demo con dos iPhone**: cada uno entra con una persona distinta. `POST /api/demo/pareja {"a":"R031","b":"R038","match":true}` les crea la quedada para probar Buscar y el tap entre los dos móviles. Sin `DEMO=1` ni `ATAJOS_DEMO=1` solo crea la propuesta: la otra persona tiene que aceptarla.
 - **Desplegar en un servidor** (Docker, https con túnel de Cloudflare): `docs/despliegue.md`.
 - **Apuntar la app**: pega la URL de `npm run tunel` (`https://….trycloudflare.com`; la primera vez tarda ~20 s en responder). Con el iPhone en la misma wifi también vale `http://<IP del Mac>:8787`.
-- **Variables**: `PORT`, `DEMO=1`, `ATAJOS_DEMO=1`, `KITH_MOTOR=stub`, `KITH_PRESUPUESTO_USD` (tope de gasto de Claude, 25 por defecto), `KIT_RETRASO_MS`, `KIT_AGITA=0`, `MOTOR_TIMEOUT_MS`, `KITH_DB`.
+- **Variables**: `PORT`, `DEMO=1`, `ATAJOS_DEMO=1`, `KITH_MOTOR=stub`, `KITH_PRESUPUESTO_USD` (tope de gasto de Claude, 25 por defecto), `KIT_RETRASO_MS`, `KIT_AGITA=0`, `CARLA_ACEPTA_MS` (cuánto tarda Carla en aceptar sola una presentación, 3000 por defecto; si alguien está en "Ver como Carla", no acepta sola), `KITH_LIMITES` (límites de ritmo: encendidos salvo con `DEMO=1`; `KITH_LIMITES=0` los apaga y `KITH_LIMITES=1` los enciende también en demo; están en memoria, reiniciar el servidor los pone a cero), `MOTOR_TIMEOUT_MS`, `KITH_DB`.
 - **Motor** (`server/agents`, ver su README): si falla o tarda, el servidor usa `server/api/motor-stub.ts` y lo marca como degradado. La conmutación está solo en `server/api/motor.ts`.
 
 ## Para empezar (equipo)
