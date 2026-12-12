@@ -5,6 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { CAMPOS_CITABLES, type Persona } from "./personas.ts";
 import type { Candidato } from "./preseleccion.ts";
+import { identificables, esAnonimo } from "./anonimato.ts";
 
 export { MODELO } from "./comun.ts";
 import { MODELO, conPresupuesto, clienteClaude } from "./comun.ts";
@@ -98,14 +99,7 @@ type Textos = Pick<PropuestaMotor, "porque_para_a" | "porque_para_b" | "pregunta
 const VACIAS_V = new Set("sobre entre desde hasta para porque donde cuando quien quiere puede tiene tienes buscas busca ofrece persona alguien gente otros otras mucho muchos todos todas tambien ademas puedes podria esta este estos estas".split(" "));
 const significativas = (s: string) => new Set(normalizarTexto(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !VACIAS_V.has(w)));
 
-// Nombres y empresas de las dos personas: nada de esto puede salir antes del tap.
-export function identificables(...ps: Persona[]): string[] {
-  const t = ps.flatMap((p) => [p.nombre.split(/\s+/)[0], ...p.historial.map((h) => h.empresa), p.empresaActual?.empresa ?? ""]);
-  return [...new Set(t.map((x) => x.trim()).filter((x) => x.length >= 3))];
-}
-const contiene = (texto: string, termino: string) =>
-  new RegExp(`(^|[^\\p{L}])${termino.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "iu").test(texto);
-export const esAnonimo = (texto: string, prohibidos: string[]) => !prohibidos.some((t) => contiene(texto, t));
+export { identificables, esAnonimo };
 
 // Comprueba: (a) citas literales en su campo; (b) cada porqué habla del otro (cita suya y palabras de su ficha);
 // (c) nada identificable (nombre, empresa) antes del tap; (d) los dos porqués y la pregunta presentes.

@@ -90,7 +90,7 @@ final class Voice {
 
 /// Cierres que se ejecutan fuera del hilo principal (audio y reconocimiento). Se crean aquí,
 /// fuera del actor principal, para que no hereden su aislamiento.
-private nonisolated enum VoiceBridge {
+nonisolated enum VoiceBridge {
     static func requestSpeechAuthorization() async -> Bool {
         await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
             SFSpeechRecognizer.requestAuthorization { status in

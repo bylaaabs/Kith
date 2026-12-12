@@ -77,11 +77,26 @@ targets:
         CODE_SIGN_STYLE: Automatic
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Kith.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kith
+  KithUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: KithUITests
+    dependencies:
+      - target: Kith
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.laaabs.kith.uitests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        TEST_TARGET_NAME: Kith
 schemes:
   Kith:
     build:
       targets:
         Kith: all
         KithTests: [test]
+        KithUITests: [test]
     test:
-      targets: [KithTests]
+      targets: [KithTests, KithUITests]

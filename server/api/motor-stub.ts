@@ -1,6 +1,7 @@
 // Motor sin IA ni red: propuestas plausibles con la preselección del motor (server/agents/preseleccion.ts).
 // Lo usa el servidor en modo demo, si no existe server/agents/index.ts o si el motor real falla.
 import { preseleccionar } from "../agents/preseleccion.ts";
+import { esAnonimo, identificables } from "../agents/anonimato.ts";
 import type { Persona, Relacion } from "../agents/personas.ts";
 
 export type Cita = { campo: string; texto: string };
@@ -44,16 +45,22 @@ const A_TI: [RegExp, string][] = [
   [/^busca mentor/, "buscas mentor"], [/coincidieron en/, "coincidisteis en"],
 ];
 
-function porque(pistas: string[], otro: Persona): string {
-  let base = pistas.find((p) => !p.startsWith("ya se conocen")) ?? "os mueve algo parecido";
+// Nada que identifique antes del tap: se descartan las pistas con empresa ("trabaja en X", "coincidieron en X") y las
+// referencias internas "(P26)"; si el texto sigue sin pasar el filtro del motor real (nombre o empresa) se usa uno genérico.
+const REFERENCIA = /\s*\(P\d+\)/g;
+function porque(pistas: string[], otro: Persona, prohibidos: string[]): string {
+  const limpias = pistas.filter((p) => !/^(ya se conocen|trabaja en|coincidieron en)/.test(p)).map((p) => p.replace(REFERENCIA, ""));
+  let base = limpias.find((p) => esAnonimo(p, prohibidos)) ?? "os mueve algo parecido";
   for (const [re, por] of A_TI) base = base.replace(re, por);
-  const ofrece = otro.campos.p22_puede_ayudar ? ` Puede ayudarte con: ${otro.campos.p22_puede_ayudar.split(";")[0].trim().toLowerCase()}.` : "";
+  const ayuda = otro.campos.p22_puede_ayudar.split(";")[0].trim().toLowerCase();
+  const ofrece = ayuda && esAnonimo(ayuda, prohibidos) ? ` Puede ayudarte con: ${ayuda}.` : "";
   return `${base[0].toUpperCase()}${base.slice(1)}.${ofrece}`;
 }
 
-function pregunta(a: Persona, b: Persona): string {
-  const reto = trozo(a.campos.p09_reto_profesional || a.campos.p11_conexiones_que_buscas).split(/\s+/).slice(0, 10).join(" ").replace(/[.,;:]$/, "");
-  const tema = trozo(b.campos.p22_tema_mentoria || b.campos.rol_actual || "");
+function pregunta(a: Persona, b: Persona, prohibidos: string[]): string {
+  const anonimo = (t: string) => (esAnonimo(t, prohibidos) ? t : "");
+  const reto = anonimo(trozo(a.campos.p09_reto_profesional || a.campos.p11_conexiones_que_buscas).split(/\s+/).slice(0, 10).join(" ").replace(/[.,;:]$/, ""));
+  const tema = anonimo(trozo(b.campos.p22_tema_mentoria || b.campos.rol_actual || ""));
   if (reto && tema) return `Tú sabes de "${tema}". Yo ando con esto: "${reto}…". ¿Por dónde empezarías?`;
   return tema ? `¿Qué es lo más útil que has aprendido sobre "${tema}"?` : "¿En qué estás ahora mismo que te quite el sueño?";
 }
@@ -78,12 +85,13 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
       .slice(0, POR_SEMANA)
       .map(({ c, vuelta, pa, pb }) => {
         const b = c.persona;
+        const prohibidos = identificables(quien, b);
         const citas = [cita(b, ["p22_tema_mentoria", "trayectoria", "rol_actual"]), cita(quien, ["p11_conexiones_que_buscas", "p09_reto_profesional"])]
-          .filter((x): x is Cita => x !== null);
+          .filter((x): x is Cita => x !== null && esAnonimo(x.texto, prohibidos));
         return {
           a: id, b: b.id, puntuacion: Math.min(pa, pb) + (pa + pb) / 10, puntuacion_a: pa, puntuacion_b: pb,
-          porque_para_a: porque(c.pistas, b), porque_para_b: porque(vuelta?.pistas ?? [], quien),
-          pregunta: pregunta(quien, b), citas, verificada: true, fuente: "stub" as const,
+          porque_para_a: porque(c.pistas, b, prohibidos), porque_para_b: porque(vuelta?.pistas ?? [], quien, prohibidos),
+          pregunta: pregunta(quien, b, prohibidos), citas, verificada: true, fuente: "stub" as const,
         };
       });
   }

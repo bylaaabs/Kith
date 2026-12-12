@@ -9,7 +9,7 @@
     "start": "node server/api/index.ts",
     "demo": "DEMO=1 node server/api/index.ts",
     "tunel": "node scripts/tunel.ts",
-    "test": "node --test server/api/",
+    "test": "node --test server/api/*.test.ts",
     "reset": "rm -f server/data/kith.db server/data/kith.db-shm server/data/kith.db-wal",
     "nova": "npm --prefix server/nova install --silent && npm --prefix server/agents install --silent && node server/agents/generar-nova.ts",
     "bench": "node server/agents/bench.ts"

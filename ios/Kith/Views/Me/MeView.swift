@@ -95,15 +95,16 @@ struct MeView: View {
             serverStatus = "La URL no es válida."
             return
         }
-        app.serverURL = url
         serverStatus = "Comprobando…"
         Task {
             do {
                 let salud = try await APIClient(baseURL: parsed, token: nil, timeout: 4).salud()
+                app.serverURL = url
                 app.servidorDemo = salud.demo
                 let motor = salud.motorDegradado == true ? " Motor degradado (\(salud.motor ?? "?")): las propuestas salen del stub." : ""
                 serverStatus = (salud.demo ? "Conectado (servidor en modo demo, un solo iPhone)." : "Conectado.") + motor
                 app.demoMode = false
+                app.descartarSesionDemo()
             } catch {
                 serverStatus = "No responde. Comprueba que el Mac y el iPhone están en la misma wifi y que el servidor está arrancado."
             }
