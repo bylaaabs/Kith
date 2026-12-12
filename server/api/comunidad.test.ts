@@ -284,3 +284,14 @@ test("alta: ids heredados del prototipo (constructor, __proto__) no son comunida
     await app.cerrar();
   }
 });
+
+test("alta y registro con comunidad: null equivalen a no mandarla (un cliente JS manda null)", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const alta = await llamar("POST", "/api/alta", undefined, { apple_user: "demo-nulo", nombre: "Nulo", comunidad: null });
+    assert.equal(alta.status, 200);
+    assert.deepEqual(comunidadesDeId(app, alta.json.usuario.id), ["claude-community-madrid"]);
+    const reg = await llamar("POST", "/api/registro", alta.json.token, { nombre: "Nulo", email: "nulo@example.com", comunidad: null });
+    assert.equal(reg.status, 200);
+  } finally { await app.cerrar(); }
+});

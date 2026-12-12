@@ -649,7 +649,7 @@ export async function crearApp(o: Opciones = {}) {
       // Las cuentas demo-… son siempre nuevas, con sufijo propio del servidor: nadie puede reentrar en una ajena.
       let u = esDemo ? undefined : (q("SELECT * FROM usuarios WHERE apple_user = ?").get(appleUser) as Fila | undefined);
       if (u && !verificado) falla(409, "Esa cuenta ya existe. Entra con Apple desde la app para recuperarla.");
-      if (body.comunidad !== undefined && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
+      if (body.comunidad != null && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
       if (!u) {
         const id = nuevoId("U");
         const disp = normalizarDisponibilidad(body.disponibilidad);
@@ -671,7 +671,7 @@ export async function crearApp(o: Opciones = {}) {
       const nombre = String(body.nombre ?? "").trim(), email = String(body.email ?? "").trim().toLowerCase();
       if (!nombre) falla(400, "Falta tu nombre.");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) falla(400, "Ese correo no parece válido.");
-      if (body.comunidad !== undefined && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
+      if (body.comunidad != null && !esComunidad(body.comunidad)) falla(400, "Esa comunidad no existe.");
       const comunidad = (body.comunidad as string | undefined) ?? comunidadPrincipal(db, yo);
       q(`INSERT INTO registros (email, nombre, comunidad, usuario, en) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (email) DO UPDATE SET nombre = excluded.nombre, comunidad = excluded.comunidad, usuario = excluded.usuario, en = excluded.en`)
