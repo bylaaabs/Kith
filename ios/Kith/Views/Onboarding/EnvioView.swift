@@ -101,7 +101,7 @@ struct EnvioView: View {
                         .id(titulo)
                         .font(.kithDisplay(30, .heavy, relativeTo: .title))
                         .tracking(-0.6)
-                        .foregroundStyle(Theme.noche)
+                        .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, Theme.margin)
                         .transition(.asymmetric(
@@ -153,7 +153,7 @@ struct EnvioView: View {
                 .transition(.opacity)
             }
         }
-        .foregroundStyle(Theme.noche)
+        .foregroundStyle(Color.white)
         .frame(maxWidth: .infinity)
     }
 
@@ -161,7 +161,7 @@ struct EnvioView: View {
     private func isla(y: CGFloat) -> some View {
         Capsule().fill(Color.black)
             .frame(width: 126, height: 37)
-            .scaleEffect((islaGolpe ? 1.25 : 1) * (islaLatido ? 1.08 : 1), anchor: .top)
+            .scaleEffect((islaGolpe ? 1.25 : 1) * (islaLatido ? 1.035 : 1), anchor: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.top, y)
             .allowsHitTesting(false)
@@ -230,7 +230,7 @@ struct EnvioView: View {
         await mostrarCuenta(r.candidatos)
         // El sobre espera en la isla (pulso suave) lo que tarde la primera respuesta de propuestas (con motor real, ~13 s).
         withAnimation(.smooth) { buscandoCafe = true }
-        if !reduceMotion { withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) { islaLatido = true } }
+        if !reduceMotion { withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) { islaLatido = true } }
         _ = await app.intentar(reintentos: 0, silencioso: true) { try await $0.propuestas() }
         guard !Task.isCancelled else { return }
         app.paso = .listo

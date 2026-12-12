@@ -93,7 +93,7 @@ struct MeetupsView: View {
             .foregroundStyle(Theme.textPrimary)
             .tint(.white)
             .kithFondo(.faro)
-            .toolbar(.hidden, for: .navigationBar)
+            .barraKith()
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id, llegarAlAbrir: llegarEn == id) }
             .refreshable { await cargar() }
             .task { await cargar() }

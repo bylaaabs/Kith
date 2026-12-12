@@ -40,6 +40,7 @@ struct AltaView: View {
     var body: some View {
         ZStack {
             FondoKith(fondo: .bienvenida)
+                .overlay(Theme.azul700.opacity(0.74).ignoresSafeArea())
             if enviando {
                 EnvioView(modelo: modelo) { paso in
                     // Error del servidor en busca u ofrece: se vuelve a ese paso con el mensaje.
@@ -239,15 +240,15 @@ struct AltaView: View {
             } onCompletion: { result in
                 Task { await firmarConApple(result) }
             }
-            .signInWithAppleButtonStyle(.black)
-            Capsule().fill(Color.black)
+            .signInWithAppleButtonStyle(.white)
+            Capsule().fill(Color.white)
                 .overlay {
                     HStack(spacing: 8) {
                         Image(systemName: "apple.logo")
                         Text("Firmar con Apple")
                     }
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Theme.noche)
                 }
                 .allowsHitTesting(false)
         }
