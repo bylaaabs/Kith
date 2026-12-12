@@ -1,37 +1,68 @@
 import SwiftUI
 
-/// Yo: perfil (busca / ofrece), repaso semanal de 30 s, servidor.
+/// Yo: tu ficha, el repaso semanal y cerrar sesión. Lo técnico (servidor, preparar el iPhone, demo)
+/// queda detrás de una pulsación larga sobre el wordmark.
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
+    @State private var ajustes = false
     @State private var preparacion = PreparacionDemo()
 
     var body: some View {
-        @Bindable var app = app
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack {
+                        KithWordmark()
+                            .contentShape(.rect)
+                            .onLongPressGesture(minimumDuration: 0.8) { ajustes = true }
+                            .accessibilityAction(named: "Ajustes") { ajustes = true }
+                        Spacer(minLength: 0)
+                    }
+                    Text("Yo").font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                    if let u = app.usuario { ProfileCard(usuario: u) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button { reviewing = true } label: {
+                            Text("Repaso semanal (30 s)")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 18)
+                                .frame(minHeight: Theme.buttonHeight)
+                                .background(Theme.surface, in: .rect(cornerRadius: Theme.cardRadius))
+                        }
+                        .buttonStyle(.plain)
+                        .font(.kith(.headline))
+                        Text("Tu agente te pregunta si sigue valiendo lo que buscas. Sin chat.")
+                            .font(.kithTexto(14)).foregroundStyle(Theme.textSecondary)
+                    }
+                    Button("Cerrar sesión") { app.cerrarSesion() }
+                        .font(.kith(.headline))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                }
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
+            .sheet(isPresented: $reviewing) {
+                WeeklyReviewView()
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground(Theme.background)
+            }
+            .sheet(isPresented: $ajustes) { ajustesDemo }
+        }
+    }
+
+    private var ajustesDemo: some View {
         NavigationStack {
             Form {
-                Section {
-                    if let u = app.usuario {
-                        ProfileCard(usuario: u)
-                            .listRowInsets(.init())
-                            .listRowBackground(Color.clear)
-                    }
-                }
-                Section {
-                    Button {
-                        reviewing = true
-                    } label: {
-                        Label("Repaso semanal (30 s)", systemImage: "waveform")
-                    }
-                } footer: {
-                    Text("Tu agente te pregunta si sigue valiendo lo que buscas. Nada más: sin chat.")
-                }
                 ServidorSection()
                 Section {
                     Button {
                         Task { await preparacion.preparar(ubicacion: app.ubicacion) }
                     } label: {
-                        Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone para la demo", systemImage: "checklist")
+                        Label(preparacion.preparando ? "Preparando…" : "Preparar este iPhone", systemImage: "checklist")
                     }
                     .disabled(preparacion.preparando)
                     ForEach(preparacion.pasos) { paso in
@@ -40,22 +71,16 @@ struct MeView: View {
                         }
                     }
                 } footer: {
-                    Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demo. Acepta todos.")
+                    Text("Pide uno a uno los permisos del encuentro (red local, dispositivos cercanos, cámara y ubicación) para que no salten en mitad de la demostración. Acepta todos.")
                 }
                 DemoPairSection()
-                Section {
-                    Button("Cerrar sesión", role: .destructive) { app.cerrarSesion() }
-                }
             }
             .scrollContentBackground(.hidden)
-            .navigationTitle("Yo")
-            .task { if let u = await app.intentar({ try await $0.yo() }) { app.usuario = u } }
-            .sheet(isPresented: $reviewing) {
-                WeeklyReviewView()
-                    .presentationDetents([.medium, .large])
-                    .presentationBackground(Theme.background)
-            }
+            .background(Theme.background)
+            .navigationTitle("Ajustes")
+            .navigationBarTitleDisplayMode(.inline)
         }
+        .presentationDetents([.large])
     }
 }
 
@@ -197,11 +222,11 @@ struct DemoPairSection: View {
     var body: some View {
         @Bindable var app = app
         Section {
-            Toggle("Estoy en el evento", isOn: $app.simularEnEvento)
+            Toggle("Estoy en el sitio", isOn: $app.simularEnEvento)
             TextField("Id de la otra persona (U… o R…)", text: $otherId)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
-            Button("Emparejarnos con match") { Task { await pair() } }
+            Button("Emparejarnos") { Task { await pair() } }
                 .disabled(otherId.trimmingCharacters(in: .whitespaces).isEmpty || app.usuario == nil)
             if let result {
                 Text(result).font(.kith(.footnote)).foregroundStyle(Theme.textSecondary)
@@ -209,7 +234,7 @@ struct DemoPairSection: View {
         } header: {
             Text("Demo")
         } footer: {
-            Text("«Estoy en el evento» simula que estás en el sitio del evento (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
+            Text("«Estoy en el sitio» simula que estás en el sitio (sin GPS). Tu id: \(app.usuario?.id ?? "—"). Crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone.")
         }
     }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Mi red: solo gente vista en persona. El tap es la única forma de añadir a alguien.
+/// Tus kith: solo gente con la que ya te has tomado un café. El tap es la única forma de añadir a alguien.
 struct NetworkView: View {
     @Environment(AppModel.self) private var app
     @State private var conexiones: [Conexion]?
@@ -10,39 +10,43 @@ struct NetworkView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Button {
-                        meeting = true
-                    } label: {
-                        Label("He conocido a alguien", systemImage: "iphone.radiowaves.left.and.right")
-                            .font(.kith(.headline))
-                            .frame(minHeight: Theme.minTouch)
-                    }
-                    .listRowBackground(Theme.surface)
-                } footer: {
-                    Text("Juntad los iPhone para conectar. No hay otra forma: solo entra quien has visto en persona.")
-                }
-
-                if let conexiones {
-                    if conexiones.isEmpty {
-                        EmptyStateView(title: "Tu red está vacía", systemImage: "person.2",
-                                       message: "Cuando os juntéis en persona y hagáis tap, aparecerá aquí.")
-                            .listRowBackground(Color.clear)
-                    } else {
-                        Section("\(conexiones.count) personas") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Tus kith")
+                        .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                        .padding(.bottom, 4)
+                    if let conexiones {
+                        if conexiones.isEmpty {
+                            vacio
+                        } else {
+                            Text("\(conexiones.count) \(conexiones.count == 1 ? "persona" : "personas")")
+                                .font(.kithDato(13, .medium, relativeTo: .footnote))
+                                .foregroundStyle(Theme.textSecondary)
                             ForEach(conexiones) { c in
                                 ConnectionRow(conexion: c) { rating = c }
-                                    .listRowBackground(Theme.surface)
                             }
                         }
+                    } else {
+                        ForEach(0..<2, id: \.self) { _ in FilaFantasma() }
                     }
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 }
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .scrollContentBackground(.hidden)
-            .navigationTitle("Mi red")
+            .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .topTrailing) {
+                Button { meeting = true } label: {
+                    Image(systemName: "plus")
+                        .font(.kith(.headline, .semibold))
+                        .foregroundStyle(Theme.noche)
+                        .frame(width: Theme.minTouch, height: Theme.minTouch)
+                        .background(Theme.azul, in: .circle)
+                }
+                .accessibilityLabel("He conocido a alguien")
+                .padding(.trailing, Theme.margin)
+                .padding(.top, 8)
+            }
             .refreshable { await cargar() }
             .task { await cargar() }
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
@@ -56,11 +60,42 @@ struct NetworkView: View {
         }
     }
 
+    private var vacio: some View {
+        VStack(spacing: 18) {
+            DosTazas(size: 88)
+            Text("Aún no tienes kith. Tu primer café lo cambia.")
+                .font(.kithDisplay(22, .bold, relativeTo: .title3))
+                .multilineTextAlignment(.center)
+            Button("Ver mi café de esta semana") { app.selectedTab = .propuestas }
+                .buttonStyle(.kithPrimary)
+                .padding(.horizontal, 24)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 60)
+    }
+
     private func cargar() async {
         if let c = await app.intentar({ try await $0.red() }) { conexiones = c }
     }
 }
 
+/// Dos filas fantasma mientras carga.
+private struct FilaFantasma: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var tenue = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Theme.cardRadius)
+            .fill(Theme.surface)
+            .frame(height: 84)
+            .opacity(tenue ? 0.5 : 1)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: tenue)
+            .onAppear { tenue = true }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Servilleta pequeña: nombre en Gabarito, puesto y empresa en Onest, dónde y cuándo en Martian Mono.
 private struct ConnectionRow: View {
     let conexion: Conexion
     let onRate: () -> Void
@@ -69,31 +104,29 @@ private struct ConnectionRow: View {
         HStack(spacing: 12) {
             PersonAvatar(nombre: conexion.otra.nombre, fotoUrl: conexion.otra.fotoUrl)
             VStack(alignment: .leading, spacing: 2) {
-                Text(conexion.otra.nombre).font(.kith(.headline))
+                Text(conexion.otra.nombre)
+                    .font(.kithDisplay(17, .bold, relativeTo: .headline))
+                    .foregroundStyle(Theme.noche)
                 Text([conexion.otra.puesto, conexion.otra.empresa].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.kith(.subheadline)).foregroundStyle(Theme.textSecondary)
-                Label("\(conexion.donde) · \(Formato.dia(conexion.cuando))", systemImage: origenIcon)
-                    .font(.kith(.caption)).foregroundStyle(Theme.textSecondary)
+                    .font(.kithTexto(15)).foregroundStyle(Theme.pizarra)
+                Text("\(conexion.donde) · \(Formato.dia(conexion.cuando))")
+                    .font(.kithDato(12, .medium, relativeTo: .caption)).foregroundStyle(Theme.pizarra)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
             if conexion.servido == nil {
                 Button("Valorar", action: onRate)
-                    .font(.kith(.footnote, .semibold))
-                    .buttonStyle(.bordered)
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(Theme.azul700)
                     .frame(minHeight: Theme.minTouch)
             } else if conexion.servido == true {
-                Image(systemName: "hand.thumbsup.fill").foregroundStyle(Theme.accent)
-                    .accessibilityLabel("Os sirvió")
+                Text("Os sirvió")
+                    .font(.kithTexto(14, .semibold))
+                    .foregroundStyle(Theme.azul700)
             }
         }
-        .padding(.vertical, 4)
-    }
-
-    private var origenIcon: String {
-        switch conexion.origen {
-        case .quedada: "cup.and.saucer"
-        case .evento: "person.3"
-        case .encuentro: "hand.wave"
-        }
+        .padding(14)
+        .background(Color.white, in: .rect(cornerRadius: Theme.cardRadius))
+        .accessibilityElement(children: .contain)
     }
 }
