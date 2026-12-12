@@ -168,7 +168,8 @@ struct EncounterFlowView: View {
         anunciar("Estáis a un paso. Juntad los iPhone.")
         Task {
             try? await Task.sleep(for: .milliseconds(1200))
-            guard !Task.isCancelled else { return }
+            // Si en ese 1,2 s llegó el tap (revelado) o se canceló, no se pisa la fase.
+            guard !Task.isCancelled, phase == .buscar else { llegando = false; return }
             withAnimation(.smooth) { phase = .caraACara }
             llegando = false
         }
