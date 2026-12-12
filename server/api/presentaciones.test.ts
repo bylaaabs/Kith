@@ -11,6 +11,7 @@ const ANA = RED.pareja.a as string;                  // R007: tiene a Carla en s
 const BRUNO = RED.pareja.b as string;                // a quien le interesa
 const CARLA = RED.presentaciones[0].presentado as string; // persona del kit, acepta sola
 const nombreDe = (id: string) => dataset.personas.find((p) => p.id === id)!.nombre;
+const pila = (id: string) => nombreDe(id).split(" ")[0];
 const HORA = 3600000;
 
 async function arrancar(o: Opciones = {}) {
@@ -75,7 +76,10 @@ test("(Task 10) Ana ve a Carla; Bruno solo el porqué; Carla nada hasta que Ana 
     const deAna = await sugerida();
     assert.equal(deAna.otra.id, CARLA);
     assert.equal(deAna.otra.nombre, nombreDe(CARLA));
-    assert.ok(deAna.porque);
+    // Cada papel lee su porqué, de tú y con los nombres que puede ver.
+    const cita = RED.presentaciones[0].cita.texto as string;
+    assert.ok(deAna.porque.startsWith(`${pila(CARLA)} dice «${cita}»`), deAna.porque);
+    assert.ok(deAna.porque.includes(`${pila(BRUNO)} busca`), deAna.porque);
     assert.equal(deAna.otra.puesto, "");
     assert.equal(deAna.otra.empresa, "");
 
@@ -83,6 +87,8 @@ test("(Task 10) Ana ve a Carla; Bruno solo el porqué; Carla nada hasta que Ana 
     assert.equal(deBruno.papel, "recibes");
     assert.equal(deBruno.otra, undefined);
     assert.equal(deBruno.id, deAna.id);
+    assert.ok(deBruno.porque.startsWith(`Alguien de la red de ${pila(ANA)} dice «${cita}»`), deBruno.porque);
+    assert.ok(deBruno.porque.includes("lo que buscas") && !deBruno.porque.includes(pila(BRUNO)) && !deBruno.porque.includes(pila(CARLA)), deBruno.porque);
     assert.deepEqual((await llamar("GET", "/api/presentaciones", tc)).json, []);
 
     const pres = await llamar("POST", `/api/presentaciones/${deAna.id}/presentar`, ta, { con_cafe: false });
@@ -90,6 +96,7 @@ test("(Task 10) Ana ve a Carla; Bruno solo el porqué; Carla nada hasta que Ana 
     assert.equal(pres.json.estado, "propuesta");
     const deCarla = (await llamar("GET", "/api/presentaciones", tc)).json[0];
     assert.equal(deCarla.papel, "te_presentan");
+    assert.ok(deCarla.porque.startsWith(`${pila(BRUNO)} busca «`) && deCarla.porque.endsWith(`y tú dices «${cita}».`), deCarla.porque);
     assert.equal(deCarla.estado, "propuesta");
     assert.equal(deCarla.otra.id, BRUNO);
     assert.equal(deCarla.otra.nombre, nombreDe(BRUNO));

@@ -10,9 +10,30 @@ export type Sugerencia = {
   a_quien: string; // id de quien recibe la presentación (Bruno)
   presentado: string; // id del contacto presentado (Carla)
   puntos: number;
-  porque: string;
+  porque: string; // visto por quien presenta; cada papel lee el suyo con porquePara()
   cita: { campo: CampoCitable; texto: string }; // texto aparece literal en persona(presentado).campos[campo]
+  lo_que_busca: string; // frase de quien recibe que encaja con la cita ("" si no hay una clara)
 };
+
+export type Papel = "presentas" | "recibes" | "te_presentan";
+const primerNombre = (n?: string | null) => String(n ?? "").trim().split(/\s+/)[0] ?? "";
+
+/**
+ * El porqué según quién lo lee, siempre de tú. Ana presenta, Bruno recibe, Carla es la presentada.
+ * Bruno no sabe quién es Carla hasta que ella acepta (`aceptada`).
+ */
+export function porquePara(papel: Papel, x: { cita: string; busca?: string; presenta?: string; recibe?: string; presentado?: string; aceptada?: boolean }): string {
+  const ana = primerNombre(x.presenta) || "alguien de tu red";
+  const bruno = primerNombre(x.recibe) || "la otra persona";
+  const carla = primerNombre(x.presentado) || "Esta persona";
+  const busca = x.busca?.trim();
+  if (papel === "presentas") return busca ? `${carla} dice «${x.cita}» y ${bruno} busca «${busca}».` : `${carla} dice «${x.cita}» y encaja con lo que busca ${bruno}.`;
+  if (papel === "recibes") {
+    const quien = x.aceptada && x.presentado ? primerNombre(x.presentado) : `Alguien de la red de ${ana}`;
+    return busca ? `${quien} dice «${x.cita}» y encaja con lo que buscas: «${busca}».` : `${quien} dice «${x.cita}» y encaja con lo que buscas.`;
+  }
+  return busca ? `${bruno} busca «${busca}» y tú dices «${x.cita}».` : `${bruno} busca algo que encaja con lo que tú dices: «${x.cita}».`;
+}
 
 export type EntradaPresentaciones = {
   a: Persona;
@@ -88,11 +109,12 @@ function evaluar(quien: Persona, presenta: Persona, candidata: Persona, pesos: P
       const n = [...raices(frase)].reduce((t, r) => t + (enCita.has(r) ? (pesos.get(r) ?? 0) : 0), 0);
       if (n > max) { max = n; lo_que_busca = recorta(frase); }
     }
+  // Texto guardado (sin el nombre de quien se presenta): el servidor enseña a cada papel el suyo con porquePara().
   const otra = quien.nombre || "la otra persona";
   const porque = lo_que_busca
     ? `Dice «${mejor.frase}» y ${otra} busca «${lo_que_busca}».`
     : `Dice «${mejor.frase}» y encaja con lo que busca ${otra}.`;
-  return { presenta: presenta.id, a_quien: quien.id, presentado: candidata.id, puntos, porque, cita: { campo: mejor.campo, texto: mejor.frase } };
+  return { presenta: presenta.id, a_quien: quien.id, presentado: candidata.id, puntos, porque, cita: { campo: mejor.campo, texto: mejor.frase }, lo_que_busca };
 }
 
 export function sugerirPresentaciones({ a, b, personas, redDe, bloqueados = [], umbral = UMBRAL }: EntradaPresentaciones): Sugerencia[] {

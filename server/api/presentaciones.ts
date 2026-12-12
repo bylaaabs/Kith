@@ -2,7 +2,7 @@
 // sugiere presentar a alguien de la red de uno a otro. Ana = presentas, Bruno = recibes, Carla = te_presentan.
 // Sin el sí de Carla no se comparte nada de ella con Bruno, y el puesto de nadie se ve antes del café.
 import { readFileSync, existsSync } from "node:fs";
-import { sugerirPresentaciones } from "../agents/presentaciones.ts";
+import { sugerirPresentaciones, porquePara, type Papel } from "../agents/presentaciones.ts";
 import type { DB } from "./db.ts";
 import type { Persona } from "./kit.ts";
 
@@ -53,7 +53,7 @@ export function montarPresentaciones(d: Deps) {
       if (!a || !b) continue;
       for (const s of sugerirPresentaciones({ a, b, personas, redDe })) {
         q(`INSERT INTO presentaciones (id, conexion_id, presenta, a_quien, presentado, porque, cita, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(d.nuevoId("S"), c.id, s.presenta, s.a_quien, s.presentado, s.porque, JSON.stringify(s.cita), ahora());
+          .run(d.nuevoId("S"), c.id, s.presenta, s.a_quien, s.presentado, s.porque, JSON.stringify({ ...s.cita, busca: s.lo_que_busca }), ahora());
       }
     }
   }
@@ -62,8 +62,19 @@ export function montarPresentaciones(d: Deps) {
   // El puesto y la empresa van vacíos hasta el café (en Mi red, después del tap, sí).
   const sinPuesto = (id: string) => ({ ...d.revelada(id), puesto: "", empresa: "" });
 
+  // Cada papel lee su porqué, de tú: Ana "Carla dice… y Bruno busca…", Bruno "Alguien de la red de Ana dice…",
+  // Carla "Bruno busca… y tú dices…". Filas antiguas sin cita guardada: el porqué de Ana.
+  function porqueDe(p: Fila, papel: Papel): string {
+    let cita: { texto?: string; busca?: string } = {};
+    try { cita = JSON.parse(p.cita ?? "{}") ?? {}; } catch { /* fila antigua */ }
+    if (!cita.texto) return p.porque;
+    const nombre = (id: string) => d.revelada(id).nombre as string | undefined;
+    return porquePara(papel, { cita: cita.texto, busca: cita.busca, presenta: nombre(p.presenta), recibe: nombre(p.a_quien), presentado: nombre(p.presentado), aceptada: p.estado === "aceptada" });
+  }
+
   function ver(p: Fila, yo: string) {
-    const base = { id: p.id, conexion_id: p.conexion_id, porque: p.porque, con_cafe: !!p.con_cafe };
+    const papel: Papel = yo === p.presenta ? "presentas" : yo === p.a_quien ? "recibes" : "te_presentan";
+    const base = { id: p.id, conexion_id: p.conexion_id, porque: porqueDe(p, papel), con_cafe: !!p.con_cafe };
     if (yo === p.presenta) {
       return { ...base, papel: "presentas", estado: p.estado, otra: sinPuesto(p.presentado), ...(p.pedida ? { pedida: true } : {}) };
     }
@@ -137,7 +148,8 @@ export function montarPresentaciones(d: Deps) {
   function cafeDirecto(p: Fila) {
     const pid = d.insertarPropuesta({
       a: p.a_quien, b: p.presentado, puntuacion: 0, puntuacion_a: 0, puntuacion_b: 0, verificada: true, citas: [],
-      porque_para_a: p.porque, porque_para_b: p.porque, pregunta: "¿Qué te gustaría contarle?",
+      // Bruno (a) y Carla (b) leen cada uno el suyo; ya se conocen los nombres (Carla ha aceptado).
+      porque_para_a: porqueDe({ ...p, estado: "aceptada" }, "recibes"), porque_para_b: porqueDe({ ...p, estado: "aceptada" }, "te_presentan"), pregunta: "¿Qué te gustaría contarle?",
     }, { evento: EVENTO_PRESENTACION, resp: 1 });
     const qid = d.crearQuedada(q("SELECT * FROM propuestas WHERE id = ?").get(pid) as Fila);
     q("UPDATE presentaciones SET quedada_id = ? WHERE id = ?").run(qid, p.id);
