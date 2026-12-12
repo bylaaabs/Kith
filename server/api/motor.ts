@@ -1,0 +1,66 @@
+// Único punto de conmutación entre el motor real y el stub.
+// - Si existe server/agents/index.ts, exporta la interfaz de shared/api.md y no estamos en DEMO=1: motor real.
+// - Si no existe, no carga (faltan dependencias) o DEMO=1: motor-stub.ts.
+// - Si una llamada al real falla o tarda más de MOTOR_TIMEOUT_MS, responde el stub y el servidor pasa a modo demo.
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { crearMotorStub, type Fuente, type Motor } from "./motor-stub.ts";
+
+export type { Motor, PropuestaMotor, Senal, Turno, PerfilTexto, Cita } from "./motor-stub.ts";
+export type MotorConEstado = Motor & { origen: "real" | "stub"; degradado: () => boolean; motivo: () => string };
+
+const INDICE = fileURLToPath(new URL("../agents/index.ts", import.meta.url));
+const FUNCIONES = ["etiquetar", "proponerSemana", "proponerPara", "turnoEntrevista", "importarNova", "registrarSenal"] as const;
+
+async function cargarReal(): Promise<{ motor?: Motor; motivo: string }> {
+  if (!existsSync(INDICE)) return { motivo: "server/agents/index.ts aún no existe" };
+  try {
+    const m = (await import(INDICE)) as Partial<Motor>;
+    const faltan = FUNCIONES.filter((f) => typeof m[f] !== "function");
+    if (faltan.length) return { motivo: `al motor le faltan: ${faltan.join(", ")}` };
+    return { motor: m as Motor, motivo: "motor real" };
+  } catch (e) {
+    return { motivo: `no carga el motor real: ${(e as Error).message.split("\n")[0]}` };
+  }
+}
+
+export async function crearMotor(opts: { demo: boolean; fuente: Fuente; timeoutMs?: number }): Promise<MotorConEstado> {
+  const stub = crearMotorStub(opts.fuente);
+  const { motor: real, motivo: m0 } = opts.demo ? { motor: undefined, motivo: "DEMO=1" } : await cargarReal();
+  let degradado = !real;
+  let motivo = m0;
+  const timeout = opts.timeoutMs ?? Number(process.env.MOTOR_TIMEOUT_MS ?? 45000);
+
+  async function llamar<K extends Exclude<(typeof FUNCIONES)[number], "registrarSenal">>(f: K, args: Parameters<Motor[K]>): Promise<Awaited<ReturnType<Motor[K]>>> {
+    const usarStub = () => (stub[f] as (...a: unknown[]) => Promise<Awaited<ReturnType<Motor[K]>>>)(...args);
+    if (!real || degradado) return usarStub();
+    try {
+      let t: NodeJS.Timeout | undefined;
+      const limite = new Promise<never>((_, rej) => { t = setTimeout(() => rej(new Error(`${f} tardó más de ${timeout} ms`)), timeout); });
+      try {
+        return await Promise.race([(real[f] as (...a: unknown[]) => Promise<Awaited<ReturnType<Motor[K]>>>)(...args), limite]);
+      } finally { clearTimeout(t); }
+    } catch (e) {
+      degradado = true;
+      motivo = `motor real falló (${(e as Error).message}); sigo con el stub`;
+      console.warn(`[motor] ${motivo}`);
+      return usarStub();
+    }
+  }
+
+  console.log(`[motor] ${real ? "real" : "stub"} (${motivo})`);
+  return {
+    origen: real ? "real" : "stub",
+    degradado: () => degradado,
+    motivo: () => motivo,
+    etiquetar: (p) => llamar("etiquetar", [p]),
+    proponerSemana: (ids) => llamar("proponerSemana", [ids]),
+    proponerPara: (id) => llamar("proponerPara", [id]),
+    turnoEntrevista: (h, p) => llamar("turnoEntrevista", [h, p]),
+    importarNova: (c) => llamar("importarNova", [c]),
+    registrarSenal: (s) => {
+      stub.registrarSenal(s);
+      if (real && !degradado) try { real.registrarSenal(s); } catch (e) { console.warn(`[motor] registrarSenal: ${(e as Error).message}`); }
+    },
+  };
+}

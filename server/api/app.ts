@@ -1,0 +1,545 @@
+// Servidor HTTP de Kith: contrato v1 de shared/api.md.
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+import { abrirDB, type DB } from "./db.ts";
+import { dataset, type Persona } from "./kit.ts";
+import { crearMotor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
+import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, type LocalFila } from "./locales.ts";
+
+export type Opciones = {
+  db?: string;               // ruta del SQLite (":memory:" en los tests)
+  demo?: boolean;            // DEMO=1: sin red, todo con el stub
+  retrasoKitMs?: number;     // cuánto tardan en contestar las personas del kit
+  ventanaTapMs?: number;     // los dos taps deben llegar en menos de esto
+  ventanaAgitarMs?: number;  // dos agitados emparejan si están a ± esto
+  esperaAgitarMs?: number;   // cuánto espera un agitado a que llegue otro
+  kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit en la sala
+  motorTimeoutMs?: number;
+  ahora?: () => number;
+};
+
+type Fila = Record<string, any>;
+type Ctx = { yo: string; body: Fila; params: string[]; query: URLSearchParams };
+class ErrorHttp extends Error {
+  codigo: number;
+  constructor(codigo: number, mensaje: string) { super(mensaje); this.codigo = codigo; }
+}
+const falla = (codigo: number, mensaje: string): never => { throw new ErrorHttp(codigo, mensaje); };
+
+export const VERSION = "1";
+const POR_SEMANA = 3;
+
+export function semanaISO(ms: number): string {
+  const d = new Date(ms);
+  const dia = (d.getUTCDay() + 6) % 7;
+  const jueves = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dia + 3));
+  const enero = new Date(Date.UTC(jueves.getUTCFullYear(), 0, 4));
+  const n = 1 + Math.round(((jueves.getTime() - enero.getTime()) / 86400000 - 3 + ((enero.getUTCDay() + 6) % 7)) / 7);
+  return `${jueves.getUTCFullYear()}-W${String(n).padStart(2, "0")}`;
+}
+
+const nuevoId = (prefijo: string) => `${prefijo}${randomUUID().replace(/-/g, "").slice(0, 10)}`;
+const json = (s: string | null | undefined, def: any = []) => { try { return s ? JSON.parse(s) : def; } catch { return def; } };
+
+export async function crearApp(o: Opciones = {}) {
+  const ahora = o.ahora ?? (() => Date.now());
+  const cfg = {
+    demo: o.demo ?? process.env.DEMO === "1",
+    retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 4000),
+    ventanaTap: o.ventanaTapMs ?? 30000,
+    ventanaAgitar: o.ventanaAgitarMs ?? 3000,
+    esperaAgitar: o.esperaAgitarMs ?? 3000,
+    kitAgita: o.kitAgita ?? process.env.KIT_AGITA !== "0",
+  };
+  const db: DB = abrirDB(o.db ?? ":memory:");
+  const q = (sql: string) => db.prepare(sql);
+
+  // ---------- Personas para el motor (kit + usuarios reales) ----------
+  function personaDeUsuario(u: Fila): Persona {
+    const busca = json(u.busca).join(". "), ofrece = json(u.ofrece).join("; ");
+    return {
+      id: u.id, nombre: u.nombre, ciudad: u.ciudad, area: u.sector, seniority: u.nivel,
+      campos: {
+        rol_actual: u.puesto, trayectoria: ofrece, p09_reto_profesional: busca, p10_objetivos: busca, p11_conexiones_que_buscas: busca,
+        p12_mayor_frustracion: "", p22_puede_ayudar: ofrece, p22_tema_mentoria: ofrece, p25_que_te_hace_contestar: u.regla ?? "",
+      },
+      empresasObjetivo: [], empresaActual: null, historial: [], contratando: "", mensajesMes: "",
+    };
+  }
+  const fuente = {
+    personas: () => [...dataset.personas, ...(q("SELECT * FROM usuarios WHERE kit = 0").all() as Fila[]).map(personaDeUsuario)],
+    relaciones: dataset.relaciones,
+  };
+  const motor: MotorConEstado = await crearMotor({ demo: cfg.demo, fuente, timeoutMs: o.motorTimeoutMs });
+
+  // ---------- Temporizadores de las personas del kit ----------
+  const timers = new Set<NodeJS.Timeout>();
+  function programar(fn: () => void | Promise<void>, ms = cfg.retrasoKit) {
+    const t = setTimeout(async () => {
+      timers.delete(t);
+      try { await fn(); } catch (e) { console.warn(`[kit] ${(e as Error).message}`); }
+    }, ms);
+    timers.add(t);
+  }
+
+  // ---------- Vistas ----------
+  const usuario = (id: string): Fila | undefined => q("SELECT * FROM usuarios WHERE id = ?").get(id) as Fila | undefined;
+  const controlado = (id: string) => !!q("SELECT 1 FROM tokens WHERE usuario = ? LIMIT 1").get(id);
+  // Persona del kit que nadie maneja desde un móvil: contesta sola.
+  const esAuto = (id: string) => !!usuario(id)?.kit && !controlado(id);
+
+  function verUsuario(u: Fila) {
+    return {
+      id: u.id, nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad,
+      ...(u.foto_url ? { foto_url: u.foto_url } : {}),
+      busca: json(u.busca), ofrece: json(u.ofrece), ...(u.regla ? { regla: u.regla } : {}), nova_importado: !!u.nova_importado,
+    };
+  }
+  function ficha(otroId: string, yo: string) {
+    const u = usuario(otroId) ?? {};
+    return {
+      rol: u.puesto || "Profesional", nivel: u.nivel || "", ciudad: u.ciudad || "", sector: u.sector || "",
+      distancia_km: Math.round(km(ubicacionDe(yo), ubicacionDe(otroId)) * 10) / 10,
+    };
+  }
+  function revelada(id: string) {
+    const u = usuario(id) ?? {};
+    return { id, nombre: u.nombre, ...(u.foto_url ? { foto_url: u.foto_url } : {}), puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad };
+  }
+  const otroDe = (fila: Fila, yo: string) => (fila.a === yo ? fila.b : fila.a);
+
+  function verPropuesta(p: Fila, yo: string) {
+    const soyA = p.a === yo;
+    const mia = soyA ? p.resp_a : p.resp_b;
+    const estado = p.quedada_id ? "match" : mia === 0 ? "pasada" : p.semana !== semanaISO(ahora()) ? "caducada" : mia === 1 ? "aceptada" : "pendiente";
+    return {
+      id: p.id, otro: ficha(otroDe(p, yo), yo),
+      porque_para_ti: soyA ? p.porque_a : p.porque_b, porque_para_el_otro: soyA ? p.porque_b : p.porque_a,
+      pregunta: p.pregunta, citas: json(p.citas), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
+    };
+  }
+
+  const filasLocales = () => (q("SELECT * FROM locales").all() as Fila[]).map((l): LocalFila => ({ ...l, patrocinado: !!l.patrocinado } as LocalFila));
+  const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : filasLocales().find((l) => l.id === id));
+  const sugeridos = (yo: string, otro: string) => ordenarLocales(ubicacionDe(yo), ubicacionDe(otro), filasLocales());
+
+  function verQuedada(x: Fila, yo: string) {
+    const soyA = x.a === yo, otro = otroDe(x, yo);
+    const yoLlego = !!(soyA ? x.llegado_a : x.llegado_b), otroLlego = !!(soyA ? x.llegado_b : x.llegado_a);
+    const niOtro = soyA ? x.ni_b : x.ni_a;
+    const l = localPorId(x.local);
+    const prop = q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined;
+    return {
+      id: x.id, propuesta_id: x.propuesta_id, otro: ficha(otro, yo),
+      locales: sugeridos(yo, otro),
+      ...(l ? { local: aLocal(l, ubicacionDe(yo), ubicacionDe(otro)) } : {}),
+      ...(x.hora ? { hora: x.hora } : {}),
+      ...(x.propuesta_por ? { propuesta_por_mi: x.propuesta_por === yo } : {}),
+      estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
+      ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
+      pregunta: prop?.pregunta ?? "",
+    };
+  }
+  function verConexion(c: Fila, yo: string) {
+    const mio = c.a === yo ? c.servido_a : c.servido_b;
+    return {
+      id: c.id, otra: revelada(otroDe(c, yo)), donde: c.donde, cuando: c.cuando,
+      ...(c.pregunta ? { pregunta: c.pregunta } : {}), ...(mio === null || mio === undefined ? {} : { servido: !!mio }), origen: c.origen,
+    };
+  }
+
+  const propuestaDe = (id: string, yo: string) => {
+    const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila | undefined;
+    if (!p || (p.a !== yo && p.b !== yo)) falla(404, "No encuentro esa propuesta.");
+    return p!;
+  };
+  const quedadaDe = (id: string, yo: string) => {
+    const x = q("SELECT * FROM quedadas WHERE id = ?").get(id) as Fila | undefined;
+    if (!x || (x.a !== yo && x.b !== yo)) falla(404, "No encuentro esa quedada.");
+    return x!;
+  };
+
+  // ---------- Propuestas ----------
+  function insertarPropuesta(pm: PropuestaMotor, extra: { evento?: string; resp?: number } = {}) {
+    const id = nuevoId("P");
+    q(`INSERT INTO propuestas (id, a, b, semana, evento, puntuacion, porque_a, porque_b, pregunta, citas, verificada, resp_a, resp_b, creada)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, pm.a, pm.b, semanaISO(ahora()), extra.evento ?? null, pm.puntuacion ?? 0, pm.porque_para_a, pm.porque_para_b,
+        pm.pregunta, JSON.stringify(pm.citas ?? []), pm.verificada === false ? 0 : 1, extra.resp ?? null, extra.resp ?? null, ahora());
+    return id;
+  }
+  // Normaliza: la propuesta siempre desde "yo" (a = yo).
+  const desde = (pm: PropuestaMotor, yo: string): PropuestaMotor => pm.a === yo ? pm : {
+    ...pm, a: pm.b, b: pm.a, puntuacion_a: pm.puntuacion_b, puntuacion_b: pm.puntuacion_a, porque_para_a: pm.porque_para_b, porque_para_b: pm.porque_para_a,
+  };
+  async function contenidoPar(a: string, b: string): Promise<PropuestaMotor> {
+    const m = await motor.proponerSemana([a, b]);
+    const pm = [...(m.get(a) ?? []), ...(m.get(b) ?? [])].find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+    return pm ? desde(pm, a) : {
+      a, b, puntuacion: 0, puntuacion_a: 0, puntuacion_b: 0, verificada: true, citas: [],
+      porque_para_a: "Habéis coincidido aquí y vuestros perfiles se complementan.", porque_para_b: "Habéis coincidido aquí y vuestros perfiles se complementan.",
+      pregunta: "¿Qué te ha traído hoy aquí?",
+    };
+  }
+
+  const generando = new Map<string, Promise<void>>();
+  async function asegurarSemana(yo: string) {
+    const semana = semanaISO(ahora());
+    const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
+    if (actuales.length >= POR_SEMANA) return;
+    const ya = new Set(actuales.map((p) => otroDe(p, yo)));
+    const lista = (await motor.proponerPara(yo)).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && pm.b !== yo);
+    let hueco = POR_SEMANA - actuales.length;
+    for (const pm of lista) {
+      if (hueco <= 0) break;
+      if (ya.has(pm.b) || !usuario(pm.b)) continue;
+      insertarPropuesta(pm);
+      ya.add(pm.b);
+      hueco--;
+    }
+  }
+
+  function crearQuedada(p: Fila, extra: { local?: string; estado?: string } = {}) {
+    if (p.quedada_id) return p.quedada_id as string;
+    const id = nuevoId("Q");
+    q("INSERT INTO quedadas (id, propuesta_id, a, b, estado, local, creada) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, p.id, p.a, p.b, extra.estado ?? "eligiendo", extra.local ?? null, ahora());
+    q("UPDATE propuestas SET quedada_id = ? WHERE id = ?").run(id, p.id);
+    const auto = [p.a, p.b].find(esAuto);
+    if (auto && !extra.estado) programar(() => kitPropone(id, auto));
+    return id;
+  }
+
+  // Hora que propone el kit: dentro de ~2 h, en punto o y media.
+  function horaPropuesta() {
+    const d = new Date(ahora() + 2 * 3600000);
+    d.setUTCMinutes(d.getUTCMinutes() < 30 ? 30 : 60, 0, 0);
+    return d.toISOString();
+  }
+  function kitPropone(quedadaId: string, kit: string) {
+    const x = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
+    if (!x || x.estado !== "eligiendo") return;
+    const l = sugeridos(otroDe(x, kit), kit)[0];
+    if (!l) return;
+    q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta' WHERE id = ?").run(l.id, horaPropuesta(), kit, quedadaId);
+  }
+
+  function responder(p: Fila, yo: string, acepta: boolean) {
+    const col = p.a === yo ? "resp_a" : "resp_b";
+    q(`UPDATE propuestas SET ${col} = ? WHERE id = ?`).run(acepta ? 1 : 0, p.id);
+    const otro = otroDe(p, yo);
+    motor.registrarSenal({ de: yo, a: otro, tipo: acepta ? "acepta" : "pasa" });
+    const f = q("SELECT * FROM propuestas WHERE id = ?").get(p.id) as Fila;
+    if (f.resp_a === 1 && f.resp_b === 1) crearQuedada(f);
+    else if (acepta && esAuto(otro) && (p.a === otro ? f.resp_a : f.resp_b) === null) {
+      programar(() => {
+        const g = q("SELECT * FROM propuestas WHERE id = ?").get(p.id) as Fila;
+        if (g && g[col] === 1) responder(g, otro, true);
+      });
+    }
+  }
+
+  // ---------- Tap ----------
+  function conectar(yo: string, otro: string) {
+    q("DELETE FROM taps WHERE (de = ? AND a = ?) OR (de = ? AND a = ?)").run(yo, otro, otro, yo);
+    const x = q(`SELECT * FROM quedadas WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND estado NOT IN ('cancelada', 'conectados')
+                 ORDER BY creada DESC LIMIT 1`).get(yo, otro, otro, yo) as Fila | undefined;
+    if (x) q("UPDATE quedadas SET estado = 'conectados' WHERE id = ?").run(x.id);
+    const previa = q("SELECT * FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(yo, otro, otro, yo) as Fila | undefined;
+    motor.registrarSenal({ de: yo, a: otro, tipo: "tap" });
+    motor.registrarSenal({ de: otro, a: yo, tipo: "tap" });
+    if (previa) return previa;
+    let donde = "En persona", origen = "encuentro", pregunta: string | null = null;
+    if (x) {
+      origen = "quedada";
+      donde = localPorId(x.local)?.nombre ?? "Quedada";
+      pregunta = (q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.pregunta ?? null;
+    } else {
+      const ev = q(`SELECT e.lugar FROM eventos e JOIN checkins c1 ON c1.evento = e.id AND c1.usuario = ?
+                    JOIN checkins c2 ON c2.evento = e.id AND c2.usuario = ? WHERE e.actual = 1`).get(yo, otro) as Fila | undefined;
+      if (ev) { origen = "evento"; donde = ev.lugar; }
+    }
+    const id = nuevoId("C");
+    q("INSERT INTO conexiones (id, a, b, donde, cuando, pregunta, origen, quedada_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, yo, otro, donde, new Date(ahora()).toISOString(), pregunta, origen, x?.id ?? null);
+    return q("SELECT * FROM conexiones WHERE id = ?").get(id) as Fila;
+  }
+
+  function tap(yo: string, con: string) {
+    let otro = con;
+    if (con?.startsWith("Q")) otro = otroDe(quedadaDe(con, yo), yo); // sin Multipeer (persona del kit): el id de la quedada
+    if (!otro || otro === yo || !usuario(otro)) falla(400, "No sé con quién has hecho tap.");
+    const t = ahora();
+    const reciente = q(`SELECT * FROM conexiones WHERE ((a = ? AND b = ?) OR (a = ? AND b = ?)) AND cuando >= ?`)
+      .get(otro, yo, yo, otro, new Date(t - cfg.ventanaTap).toISOString()) as Fila | undefined;
+    if (reciente) return { estado: "conectados", conexion: verConexion(reciente, yo) };
+    const suyo = q("SELECT en FROM taps WHERE de = ? AND a = ?").get(otro, yo) as Fila | undefined;
+    if (esAuto(otro) || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
+    q("INSERT INTO taps (de, a, en) VALUES (?, ?, ?) ON CONFLICT (de, a) DO UPDATE SET en = excluded.en").run(yo, otro, t);
+    return { estado: "esperando" };
+  }
+
+  // ---------- Agitar ----------
+  const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  async function emparejarAgitados(evento: string, miFila: number, yo: string, otro: string, suFila?: number) {
+    // Primero se reservan los dos (síncrono) para que nadie más se cuele mientras el motor contesta.
+    q("UPDATE agitados SET con = ? WHERE id = ?").run(otro, miFila);
+    if (suFila) q("UPDATE agitados SET con = ? WHERE id = ?").run(yo, suFila);
+    const pid = insertarPropuesta(await contenidoPar(yo, otro), { evento, resp: 1 });
+    const p = q("SELECT * FROM propuestas WHERE id = ?").get(pid) as Fila;
+    crearQuedada(p, { local: LOCAL_EVENTO.id, estado: "confirmada" });
+    q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(pid, miFila, suFila ?? -1);
+  }
+  async function agitar(yo: string, evento: string, en: string) {
+    if (!q("SELECT 1 FROM eventos WHERE id = ?").get(evento)) falla(404, "No encuentro ese evento.");
+    q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(evento, yo, ahora());
+    const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
+    const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
+    const par = q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(en - ?) <= ? AND recibido >= ?
+                   ORDER BY ABS(en - ?) LIMIT 1`).get(evento, yo, t, cfg.ventanaAgitar, ahora() - 15000, t) as Fila | undefined;
+    if (par) await emparejarAgitados(evento, fila, yo, par.usuario, par.id);
+    else {
+      const fin = Date.now() + cfg.esperaAgitar;
+      while (Date.now() < fin) {
+        const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
+        if (f.con) break;
+        await dormir(50);
+      }
+      const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
+      if (!f.con && cfg.kitAgita) {
+        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter(esAuto);
+        const kit = kits[Math.floor(Math.random() * kits.length)];
+        if (kit) await emparejarAgitados(evento, fila, yo, kit);
+      }
+    }
+    for (let i = 0; i < 100; i++) { // espera a que el otro lado termine de crear la propuesta
+      const f = q("SELECT con, propuesta_id FROM agitados WHERE id = ?").get(fila) as Fila;
+      if (!f.con) return {};
+      if (f.propuesta_id) return { otro: ficha(f.con, yo), propuesta: verPropuesta(propuestaDe(f.propuesta_id, yo), yo) };
+      await dormir(20);
+    }
+    return {};
+  }
+
+  // ---------- Rutas ----------
+  type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
+  const rutas: Ruta[] = [
+    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo || motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
+
+    ["POST", /^\/api\/demo\/entrar$/, ({ body }) => {
+      const u = usuario(String(body.persona_id ?? ""));
+      if (!u) falla(404, "No existe esa persona.");
+      const token = randomUUID();
+      q("INSERT INTO tokens VALUES (?, ?, ?)").run(token, u!.id, ahora());
+      return { token, usuario: verUsuario(u!) };
+    }, true],
+
+    // Modo "dos iPhone": propuesta mutua entre dos usuarios (match: true la deja ya en quedada).
+    ["POST", /^\/api\/demo\/pareja$/, async ({ body }) => {
+      const a = String(body.a ?? ""), b = String(body.b ?? "");
+      if (!usuario(a) || !usuario(b) || a === b) falla(400, "Necesito dos personas distintas: { a, b }.");
+      const id = insertarPropuesta(await contenidoPar(a, b), body.match ? { resp: 1 } : {});
+      const p = q("SELECT * FROM propuestas WHERE id = ?").get(id) as Fila;
+      const quedada_id = body.match ? crearQuedada(p) : undefined;
+      return { propuesta_id: id, ...(quedada_id ? { quedada_id } : {}) };
+    }, true],
+
+    ["POST", /^\/api\/alta$/, async ({ body }) => {
+      if (!body.apple_user || !body.nombre) falla(400, "Faltan apple_user y nombre.");
+      let u = q("SELECT * FROM usuarios WHERE apple_user = ?").get(body.apple_user) as Fila | undefined;
+      if (!u) {
+        const id = nuevoId("U");
+        const nova = body.nova_perfil ? await motor.importarNova(String(body.nova_perfil)) : null;
+        q(`INSERT INTO usuarios (id, apple_user, email, nombre, puesto, empresa, ciudad, nova_importado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(id, body.apple_user, body.email ?? null, body.nombre, String(nova?.puesto ?? ""), String(nova?.empresa ?? ""),
+            String(nova?.ciudad ?? "Madrid"), nova ? 1 : 0);
+        u = usuario(id)!;
+      }
+      const token = randomUUID();
+      q("INSERT INTO tokens VALUES (?, ?, ?)").run(token, u.id, ahora());
+      return { token, usuario: verUsuario(u) };
+    }, true],
+
+    ["POST", /^\/api\/entrevista\/turno$/, async ({ yo, body }) => {
+      const u = usuario(yo)!;
+      const r = await motor.turnoEntrevista(Array.isArray(body.historial) ? body.historial : [], { nombre: u.nombre, puesto: u.puesto, empresa: u.empresa, ciudad: u.ciudad });
+      if (r.terminado && r.perfil) {
+        q("UPDATE usuarios SET busca = ?, ofrece = ?, regla = ? WHERE id = ?")
+          .run(JSON.stringify(r.perfil.busca ?? []), JSON.stringify(r.perfil.ofrece ?? []), r.perfil.regla ?? null, yo);
+      }
+      return { ...(r.pregunta ? { pregunta: r.pregunta } : {}), terminado: r.terminado, ...(r.terminado ? { usuario: verUsuario(usuario(yo)!) } : {}) };
+    }],
+
+    ["GET", /^\/api\/yo$/, ({ yo }) => verUsuario(usuario(yo)!)],
+
+    ["POST", /^\/api\/repaso$/, ({ yo, body }) => {
+      const texto = String(body.texto ?? "").trim();
+      if (!texto) falla(400, "Falta el texto del repaso.");
+      const busca = [texto, ...json(usuario(yo)!.busca)].slice(0, 3);
+      q("UPDATE usuarios SET busca = ? WHERE id = ?").run(JSON.stringify(busca), yo);
+      return verUsuario(usuario(yo)!);
+    }],
+
+    ["GET", /^\/api\/propuestas$/, async ({ yo }) => {
+      if (!generando.has(yo)) generando.set(yo, asegurarSemana(yo).finally(() => generando.delete(yo)));
+      await generando.get(yo);
+      const semana = semanaISO(ahora());
+      const filas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL ORDER BY creada").all(yo, yo, semana) as Fila[];
+      return { semana, propuestas: filas.map((p) => verPropuesta(p, yo)), nadie_encaja: filas.length === 0 };
+    }],
+
+    ["POST", /^\/api\/propuestas\/([^/]+)\/responder$/, ({ yo, body, params }) => {
+      const p = propuestaDe(params[0], yo);
+      if (typeof body.acepta !== "boolean") falla(400, "Falta acepta: true o false.");
+      if (p.quedada_id) return verPropuesta(p, yo);
+      responder(p, yo, body.acepta);
+      return verPropuesta(propuestaDe(p.id, yo), yo);
+    }],
+
+    ["GET", /^\/api\/quedadas$/, ({ yo }) =>
+      (q("SELECT * FROM quedadas WHERE a = ? OR b = ? ORDER BY creada DESC").all(yo, yo) as Fila[]).map((x) => verQuedada(x, yo))],
+
+    ["GET", /^\/api\/quedadas\/([^/]+)$/, ({ yo, params }) => verQuedada(quedadaDe(params[0], yo), yo)],
+
+    ["POST", /^\/api\/quedadas\/([^/]+)\/proponer$/, ({ yo, body, params }) => {
+      const x = quedadaDe(params[0], yo);
+      if (!["eligiendo", "propuesta"].includes(x.estado)) falla(409, "Esta quedada ya está cerrada.");
+      const l = localPorId(String(body.local_id ?? ""));
+      if (!l || !body.hora || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
+      q("UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta' WHERE id = ?").run(l!.id, body.hora, yo, x.id);
+      const otro = otroDe(x, yo);
+      if (esAuto(otro)) programar(() => {
+        const y = q("SELECT * FROM quedadas WHERE id = ?").get(x.id) as Fila;
+        if (y?.estado === "propuesta" && y.propuesta_por === yo) q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
+      });
+      return verQuedada(quedadaDe(x.id, yo), yo);
+    }],
+
+    ["POST", /^\/api\/quedadas\/([^/]+)\/confirmar$/, ({ yo, params }) => {
+      const x = quedadaDe(params[0], yo);
+      if (x.estado === "confirmada") return verQuedada(x, yo);
+      if (x.estado !== "propuesta") falla(409, "Aún no hay sitio y hora que confirmar.");
+      if (x.propuesta_por === yo) falla(409, "La tiene que confirmar la otra persona.");
+      q("UPDATE quedadas SET estado = 'confirmada' WHERE id = ?").run(x.id);
+      return verQuedada(quedadaDe(x.id, yo), yo);
+    }],
+
+    ["POST", /^\/api\/quedadas\/([^/]+)\/llegado$/, ({ yo, body, params }) => {
+      const x = quedadaDe(params[0], yo);
+      if (!["confirmada", "llegado"].includes(x.estado)) falla(409, "La quedada no está confirmada.");
+      const lado = x.a === yo ? "a" : "b";
+      q(`UPDATE quedadas SET llegado_${lado} = 1, ni_${lado} = COALESCE(?, ni_${lado}), estado = 'llegado' WHERE id = ?`).run(body.ni_token ?? null, x.id);
+      const otro = otroDe(x, yo), ladoOtro = lado === "a" ? "b" : "a";
+      if (esAuto(otro) && !x[`llegado_${ladoOtro}`]) programar(() => {
+        q(`UPDATE quedadas SET llegado_${ladoOtro} = 1 WHERE id = ? AND estado = 'llegado'`).run(x.id);
+      });
+      return verQuedada(quedadaDe(x.id, yo), yo);
+    }],
+
+    ["POST", /^\/api\/tap$/, ({ yo, body }) => tap(yo, String(body.con ?? ""))],
+
+    ["GET", /^\/api\/red$/, ({ yo }) =>
+      (q("SELECT * FROM conexiones WHERE a = ? OR b = ? ORDER BY cuando DESC").all(yo, yo) as Fila[]).map((c) => verConexion(c, yo))],
+
+    ["POST", /^\/api\/conexiones\/([^/]+)\/valoracion$/, ({ yo, body, params }) => {
+      const c = q("SELECT * FROM conexiones WHERE id = ?").get(params[0]) as Fila | undefined;
+      if (!c || (c.a !== yo && c.b !== yo)) falla(404, "No encuentro esa conexión.");
+      if (typeof body.servido !== "boolean") falla(400, "Falta servido: true o false.");
+      q(`UPDATE conexiones SET servido_${c!.a === yo ? "a" : "b"} = ? WHERE id = ?`).run(body.servido ? 1 : 0, c!.id);
+      motor.registrarSenal({ de: yo, a: otroDe(c!, yo), tipo: body.servido ? "servido" : "no_servido" });
+      return verConexion(q("SELECT * FROM conexiones WHERE id = ?").get(c!.id) as Fila, yo);
+    }],
+
+    ["GET", /^\/api\/eventos\/actual$/, () => {
+      const e = q("SELECT * FROM eventos WHERE actual = 1 LIMIT 1").get() as Fila | undefined;
+      if (!e) return null;
+      const n = (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(e.id) as Fila).n;
+      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: n };
+    }],
+
+    ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, params }) => {
+      if (!q("SELECT 1 FROM eventos WHERE id = ?").get(params[0])) falla(404, "No encuentro ese evento.");
+      q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(params[0], yo, ahora());
+      return { ok: true };
+    }],
+
+    ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, async ({ yo, params }) => {
+      const ev = params[0];
+      if (!q("SELECT 1 FROM eventos WHERE id = ?").get(ev)) falla(404, "No encuentro ese evento.");
+      q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev, yo, ahora());
+      const leer = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev) as Fila[];
+      if (leer().length === 0) {
+        const sala = (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).map((r) => r.usuario as string);
+        const ya = new Set<string>();
+        for (const pm of ((await motor.proponerSemana(sala)).get(yo) ?? []).map((x) => desde(x, yo)).slice(0, POR_SEMANA)) {
+          if (pm.b === yo || ya.has(pm.b)) continue;
+          ya.add(pm.b);
+          insertarPropuesta(pm, { evento: ev });
+        }
+      }
+      return { propuestas: leer().map((p) => verPropuesta(p, yo)) };
+    }],
+
+    ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""))],
+
+    ["GET", /^\/api\/locales$/, ({ yo, query }) => {
+      const qid = query.get("quedada");
+      if (qid) return sugeridos(yo, otroDe(quedadaDe(qid, yo), yo));
+      return ordenarLocales(ubicacionDe(yo), NOVA_HOUSE, filasLocales());
+    }],
+  ];
+
+  async function leerCuerpo(req: http.IncomingMessage): Promise<Fila> {
+    const trozos: Buffer[] = [];
+    for await (const t of req) trozos.push(t as Buffer);
+    const texto = Buffer.concat(trozos).toString("utf8").trim();
+    if (!texto) return {};
+    try { return JSON.parse(texto); } catch { return falla(400, "El cuerpo no es JSON válido."); }
+  }
+
+  const server = http.createServer(async (req, res) => {
+    const enviar = (codigo: number, datos: unknown) => {
+      res.writeHead(codigo, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+      res.end(JSON.stringify(datos));
+    };
+    try {
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST" });
+        return res.end();
+      }
+      const url = new URL(req.url ?? "/", "http://kith");
+      let encontrada = false;
+      for (const [metodo, patron, fn, publica] of rutas) {
+        const m = url.pathname.match(patron);
+        if (!m) continue;
+        encontrada = true;
+        if (metodo !== req.method) continue;
+        let yo = "";
+        if (!publica) {
+          const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+          const fila = token ? (q("SELECT usuario FROM tokens WHERE token = ?").get(token) as Fila | undefined) : undefined;
+          if (!fila) return enviar(401, { error: "Sesión no válida. Vuelve a entrar." });
+          yo = fila.usuario;
+        }
+        const body = req.method === "POST" ? await leerCuerpo(req) : {};
+        return enviar(200, await fn({ yo, body, params: m.slice(1).map(decodeURIComponent), query: url.searchParams }));
+      }
+      enviar(encontrada ? 405 : 404, { error: encontrada ? "Método no permitido." : "Ruta no encontrada." });
+    } catch (e) {
+      if (e instanceof ErrorHttp) return enviar(e.codigo, { error: e.message });
+      console.error(e);
+      enviar(500, { error: "Algo ha fallado en el servidor." });
+    }
+  });
+
+  async function cerrar() {
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    const cerrado = new Promise<void>((r) => server.close(() => r()));
+    server.closeAllConnections();
+    await cerrado;
+    db.close();
+  }
+
+  return { server, db, motor, cfg, cerrar };
+}
