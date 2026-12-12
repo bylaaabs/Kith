@@ -92,6 +92,12 @@ let pending = false;
 let lastRoute = -1;
 const root = document.documentElement;
 const written = {};
+const ranges = {};
+function setRange(key, px){
+  if(ranges[key] === px) return;
+  ranges[key] = px;
+  root.style.setProperty('--'+key, px+'px');
+}
 const storyTargets = [story];
 const journeyTargets = [journey];
 const targets = {opening:[story,el('.sky')],flip:journeyTargets,arrive:journeyTargets,approach:journeyTargets};
@@ -109,6 +115,15 @@ function renderScroll(){
 
   // The envelope opens as a timed animation once you start scrolling, not frame by frame with the scroll:
   // on the iPhone scroll-linked updates always land a frame late and the opening looked jerky.
+  // Scroll offsets where the envelope sequence (--p0/--p1) and the map sequence (--b0/--b1) start and end,
+  // for the CSS scroll-driven animations. Written only when they change (load, resize, toolbar).
+  const cardTop = Math.round(cardRect.top + scrollY);
+  const barTop = Math.round(barRect.top + scrollY);
+  setRange('p0', Math.max(0, cardTop - intro.offsetHeight));
+  setRange('p1', cardTop);
+  setRange('ih', intro.offsetHeight);
+  setRange('b0', Math.max(0, barTop - Math.round(height)));
+  setRange('b1', barTop);
   const open = story.classList.contains('open') ? position > .06 : position > .15;
   story.classList.toggle('open',open);
   root.classList.toggle('opened',open);
@@ -357,7 +372,9 @@ function syncFloating(){
   if(next === 'landing') return land(floating, skip);
   cancelAnimationFrame(landingFrame);
   skip.style.visibility = '';
+  skip.style.opacity = '';
   floating.style.transform = '';
+  floating.style.opacity = '';
   floating.style.animation = '';
   if(previous !== 'landing') floating.style.transition = '';
   floating.classList.toggle('show', next === 'top');
@@ -378,12 +395,19 @@ function land(floating, skip){
     const dx = target.left + target.width/2 - (rest.left + rest.width/2);
     const dy = target.top + target.height/2 - (rest.top + rest.height/2);
     floating.style.transform = `translate(calc(-50% + ${dx*e}px), ${dy*e}px)`;
+    // Over the last third of the flight the pill fades into the text link it lands on.
+    const melt = clamp((t - .65) / .35);
+    floating.style.opacity = 1 - melt;
+    skip.style.opacity = melt;
+    skip.style.visibility = melt > 0 ? '' : 'hidden';
     if(t < 1) { landingFrame = requestAnimationFrame(step); return; }
     floatState = 'landed';
     skip.style.visibility = '';
     floating.classList.remove('show');
     floating.inert = true;
     floating.style.transform = '';
+    floating.style.opacity = '';
+    skip.style.opacity = '';
     requestAnimationFrame(() => { floating.style.transition = ''; floating.style.animation = ''; });
   };
   landingFrame = requestAnimationFrame(step);
