@@ -93,7 +93,7 @@ type Franja = "lab-manana" | "lab-comida" | "lab-tarde" | "fin-manana" | "fin-co
 
 | Método y ruta | Entrada | Salida |
 |---|---|---|
-| `GET /api/salud` | | `{ ok, demo, version, motor, motivo, motor_degradado }`. `demo` es `true` solo si el servidor arrancó con `DEMO=1`; que el motor real falle o sea el stub va aparte en `motor_degradado` (la app no simula nada por eso) |
+| `GET /api/salud` | | `{ ok, demo, atajos, version, motor, motivo, motor_degradado }`. `demo` es `true` solo si el servidor arrancó con `DEMO=1`. `atajos` es `true` con `DEMO=1` o `ATAJOS_DEMO=1`: rutas `/api/demo/*` con el kit y red sembrada de Ana y Bruno, también en un servidor real con dos iPhone (la app enseña los atajos de demo con `atajos`, sin simular encuentros); que el motor real falle o sea el stub va aparte en `motor_degradado` (la app no simula nada por eso) |
 | `POST /api/demo/entrar` | `{ persona_id: "R007" }` | `{ token, usuario: Usuario }`. Solo con `DEMO=1` o `ATAJOS_DEMO=1`; si no, 404 |
                  disponibilidad: Franja[],   // v1.2
                  comunidades: string[],      // v1.3: nombres visibles

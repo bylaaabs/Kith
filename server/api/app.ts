@@ -104,7 +104,8 @@ export async function crearApp(o: Opciones = {}) {
   cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
   const q = (sql: string) => db.prepare(sql);
-  if (cfg.demo) sembrarRedDemo(db, ahora);
+  // Con ATAJOS_DEMO=1 (servidor real con los atajos para ensayar) también: así Ana y Bruno traen su café de ayer.
+  if (cfg.atajosDemo) sembrarRedDemo(db, ahora);
 
   // ---------- Límites de ritmo, presupuesto por persona y Apple ----------
   const limites = o.limites ? crearLimites(configLimites(o.limites), ahora) : undefined;
@@ -605,7 +606,7 @@ export async function crearApp(o: Opciones = {}) {
   // ---------- Rutas ----------
   type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
   const rutas: Ruta[] = [
-    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
+    ["GET", /^\/api\/salud$/, () => ({ ok: true, demo: cfg.demo, atajos: cfg.atajosDemo, motor_degradado: motor.origen === "stub" || motor.degradado(), version: VERSION, motor: motor.origen, motivo: motor.motivo() }), true],
 
     // Entrar como cualquier persona del kit solo con DEMO=1 o ATAJOS_DEMO=1: en el servidor público
     // (modo real) dejaría suplantarlas. La app no usa esta ruta (el alta de demo va por /api/alta con demo-…).
