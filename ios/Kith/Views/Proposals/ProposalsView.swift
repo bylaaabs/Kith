@@ -49,18 +49,7 @@ struct ProposalsView: View {
                 if !sobres.hayAbierto {
                     cabecera.padding(.horizontal, Theme.margin)
                 }
-                if let evento, !tarjetaCerrada, !sobres.hayAbierto {
-                    if enEvento {
-                        EventHeroCard(evento: evento, onEntrar: { abrirEvento = true }, onCerrar: { cerrarTarjeta(evento) })
-                            .padding(.horizontal, Theme.margin)
-                            .transition(salidaTarjeta)
-                    } else {
-                        EventChip(evento: evento, distancia: app.ubicacion.distancia(a: evento),
-                                  onAbrir: { abrirEvento = true }, onCerrar: { cerrarTarjeta(evento) })
-                            .padding(.horizontal, Theme.margin)
-                        .transition(salidaTarjeta)
-                    }
-                }
+                // Los eventos viven solo en la pestaña Eventos: Home no enseña la tarjeta ni el aviso del evento.
                 // La elección de los 6 sobres no se funde con la pantalla: sus sobres entran con escala.
                 contenido
                     .entradaKith(0.12, sinFundido: true)
@@ -115,7 +104,6 @@ struct ProposalsView: View {
             .task(id: pasadaReciente?.id) { await caducarDeshacer() }
             .onChange(of: app.latidoSolicitudes) { _, _ in revisarVigilada() }
             .task(id: evento?.id) { vigilarUbicacion() }
-            .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
             .onChange(of: app.selectedTab) { _, t in
                 if t == .propuestas { Task { await cargar() } }
                 else { abrirEvento = false }
