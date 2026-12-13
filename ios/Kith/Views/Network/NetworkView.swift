@@ -150,12 +150,10 @@ struct NetworkView: View {
             .fullScreenCover(isPresented: $meeting, onDismiss: { Task { await cargar() } }) {
                 EncounterFlowView(mode: .encuentro, encounter: encounter)
             }
-            .sheet(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
+            // A pantalla completa con su botón de cerrar: el mapa se arrastra y una hoja tiraba hacia abajo sin querer.
+            .fullScreenCover(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
                 PresentacionesHoja(nombres: nombresPorConexion, red: conexiones ?? [])
-                    .presentationDetents([.large])
-                    .presentationBackground { FondoKith(fondo: .match) }
-                    .presentationCornerRadius(Theme.cardRadius)
-                    .presentationDragIndicator(.visible)
+                    .background { FondoKith(fondo: .match).ignoresSafeArea() }
             }
             .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
                 RatingView(conexion: c) { rating = nil }
