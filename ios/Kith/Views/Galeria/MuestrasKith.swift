@@ -15,7 +15,8 @@ nonisolated enum MuestrasKith {
         let u = usuario
         // Primero el usuario: `guardarSesion` con la misma persona no borra lo guardado de la cuenta real.
         app.usuario = u
-        app.guardarSesion(Sesion(token: tokenGaleria, usuario: u), persistir: false)
+        // Un token por modo: lo que guarda la caché sin red de un modo («Vacío») no sale en otro («Sin red»).
+        app.guardarSesion(Sesion(token: modo == .datos ? tokenGaleria : "\(tokenGaleria)-\(modo.rawValue)", usuario: u), persistir: false)
         app.presentaciones = []
         return app
     }
