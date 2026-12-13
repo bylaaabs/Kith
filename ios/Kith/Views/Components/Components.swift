@@ -100,10 +100,10 @@ struct KithWordmark: View {
     var alto: CGFloat = 30
 
     var body: some View {
-        Image(enApp ? "KithInterfaz" : "KithLogoClaro")
+        Image(enApp ? "KithOriginal" : "KithLogoClaro")
             .renderingMode(.template)
             .resizable().scaledToFit()
-            .frame(width: alto * (enApp ? 1025.0 / 383 : 1006.0 / 390), height: alto)
+            .frame(width: alto * (enApp ? 976.0 / 383 : 1006.0 / 390), height: alto)
             .foregroundStyle(tinta)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Kith")
