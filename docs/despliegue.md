@@ -12,7 +12,7 @@ De un servidor vacío a `/api/salud` respondiendo. Todo corre en Docker: no hace
 Requisitos: Docker con el plugin `compose` y `git`.
 
 ```bash
-git clone https://github.com/bylaaabs/Claude-x-Nova.git kith && cd kith
+git clone https://github.com/bylaaabs/Kith.git kith && cd kith
 cp .env.example .env
 nano .env    # ANTHROPIC_API_KEY, NOVA_API_KEY, PORT y, si hay túnel, TUNNEL_TOKEN
 ```
