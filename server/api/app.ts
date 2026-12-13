@@ -609,6 +609,8 @@ export async function crearApp(o: Opciones = {}) {
       q("DELETE FROM propuestas WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").run(...par);
       q("DELETE FROM taps WHERE (de = ? AND a = ?) OR (de = ? AND a = ?)").run(...par);
     }
+    // Los seis sobres vuelven a salir: fuera los del kit que acompañaban a los compañeros en tu elección.
+    q("DELETE FROM propuestas WHERE a = ? AND evento IN ('candidata', 'descartada')").run(yo);
     // Los agitados sueltos de los dos (sin par) tampoco deben emparejar con nadie al repetir.
     for (const id of [yo, ...otros]) q("DELETE FROM agitados WHERE usuario = ? AND propuesta_id IS NULL").run(id);
     salaCalculada.clear();
@@ -648,8 +650,34 @@ export async function crearApp(o: Opciones = {}) {
     !!q("SELECT 1 FROM propuestas WHERE a = ? AND semana = ? AND evento IN ('candidata', 'descartada') LIMIT 1").get(yo, semanaISO(ahora()));
   const descartar = (id: unknown) => q("UPDATE propuestas SET evento = 'descartada' WHERE id = ? AND evento = 'candidata'").run(id);
 
+  // Equipo de la demo (#150): seis sobres cerrados, eliges tantos como compañeros tengas (2 con el equipo completo)
+  // y, elijas los que elijas, salen ellos. Los otros sobres son gente del kit que nunca se abre: se descartan al elegir.
+  function asegurarEleccionEquipo(yo: string) {
+    if (tieneEleccion(yo)) return;
+    const semana = semanaISO(ahora());
+    const companeros = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
+    const hueco = MAX_CANDIDATAS - companeros.length;
+    if (!companeros.length || hueco <= 0) return;
+    const ya = new Set(companeros.map((p) => otroDe(p, yo)));
+    const kit = (q("SELECT id FROM usuarios WHERE kit > 0 ORDER BY rowid").all() as Fila[]).map((f) => f.id as string).filter((id) => !ya.has(id)).slice(0, hueco);
+    const base = ahora();
+    kit.forEach((otro, i) => {
+      const id = insertarPropuesta({ a: yo, b: otro, puntuacion: 0, puntuacion_a: 0, puntuacion_b: 0, verificada: true, citas: [],
+        porque_para_a: "Sobre cerrado.", porque_para_b: "Sobre cerrado.", pregunta: "¿Qué te ha traído hoy aquí?" } as PropuestaMotor, { evento: "candidata" });
+      q("UPDATE propuestas SET creada = ? WHERE id = ?").run(base + i, id);
+    });
+  }
+  // Los compañeros repartidos entre los sobres del kit, siempre en el mismo sitio (no salen los dos primeros).
+  function mezclarEquipo(companeros: Fila[], senuelos: Fila[]) {
+    const todas = [...senuelos];
+    const huecos = [1, 4, 2, 5, 0, 3];
+    companeros.forEach((c, i) => todas.splice(Math.min(huecos[i] ?? todas.length, todas.length), 0, c));
+    return todas;
+  }
+
   async function asegurarEleccion(yo: string) {
     await parejaDemo(yo);
+    if (ELECCION && soloEquipo(yo)) return asegurarEleccionEquipo(yo);
     if (!ELECCION || soloEquipo(yo)) return asegurarSemana(yo);
     if (tieneEleccion(yo)) return; // ya se generó esta semana
     const semana = semanaISO(ahora());
@@ -675,7 +703,18 @@ export async function crearApp(o: Opciones = {}) {
     const semana = semanaISO(ahora());
     const propias = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL ORDER BY creada").all(yo, yo, semana) as Fila[];
     let eleccion: Record<string, unknown> | null = null;
-    if (ELECCION) {
+    if (ELECCION && soloEquipo(yo)) {
+      const senuelos = filasEleccion(yo, "candidata");
+      const companeros = propias();
+      if (senuelos.length && companeros.length) {
+        eleccion = {
+          pendiente: true, elegir: companeros.length, candidatas: mezclarEquipo(companeros, senuelos.slice(0, Math.max(0, MAX_CANDIDATAS - companeros.length))).map((c) => verPropuesta(c, yo)),
+          motor_real: motor.origen === "real" && !motor.degradado(), con_claude: true,
+        };
+        return { semana, propuestas: [], nadie_encaja: false, eleccion };
+      }
+      senuelos.forEach((c) => descartar(c.id));
+    } else if (ELECCION) {
       for (const c of filasEleccion(yo, "candidata")) if (propuestasDeLaSemana(c.b as string) >= POR_SEMANA) descartar(c.id);
       let candidatas = filasEleccion(yo, "candidata");
       const elegir = POR_SEMANA - propias().length;
@@ -692,6 +731,21 @@ export async function crearApp(o: Opciones = {}) {
     }
     const filas = propias();
     return { semana, propuestas: filas.map((p) => verPropuesta(p, yo)), nadie_encaja: filas.length === 0 && eleccion === null, eleccion };
+  }
+
+  // El equipo elige a ciegas: cualquier combinación válida de sus seis sobres deja a los compañeros y descarta el resto.
+  function elegirEquipo(yo: string, ids: unknown) {
+    const senuelos = filasEleccion(yo, "candidata");
+    const companeros = q("SELECT id FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semanaISO(ahora())) as Fila[];
+    const elegir = companeros.length;
+    const n = Array.isArray(ids) && ids.every((x) => typeof x === "string") ? new Set(ids as string[]).size : -1;
+    if (!Array.isArray(ids) || n !== ids.length || n < 0) falla(400, `Elige exactamente ${elegir} sobres.`);
+    if (!senuelos.length && tieneEleccion(yo)) return vistaEleccion(yo); // ya elegido: repetir devuelve lo mismo
+    const suyos = new Set([...senuelos, ...companeros].map((f) => f.id as string));
+    if ((ids as string[]).some((x) => !suyos.has(x))) falla(404, "Ese sobre no es tuyo.");
+    if ((ids as string[]).length !== elegir) falla(400, `Elige exactamente ${elegir} sobres.`);
+    for (const c of senuelos) descartar(c.id);
+    return vistaEleccion(yo);
   }
 
   async function esperarEleccion(yo: string) {
@@ -1308,6 +1362,7 @@ export async function crearApp(o: Opciones = {}) {
     // Elegir 3 de las candidatas (#150). Idempotente: repetir con los mismos ids ya elegidos devuelve lo mismo.
     ["POST", /^\/api\/propuestas\/elegir$/, async ({ yo, body }) => {
       await esperarEleccion(yo);
+      if (ELECCION && soloEquipo(yo)) return elegirEquipo(yo, body.ids);
       const semana = semanaISO(ahora());
       const ids = body.ids;
       const hechas = q("SELECT id FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
