@@ -116,6 +116,8 @@ final class AgitarGlobal {
         let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         for ventana in escenas.flatMap(\.windows) where !ventana.isHidden {
             var vc = ventana.rootViewController?.presentedViewController
+            // La pantalla de agitar no cuenta (otro agitado vuelve a buscar); lo que se abra encima (el encuentro), sí.
+            if ventana === AgitarVentana.shared.ventana { vc = vc?.presentedViewController }
             while let p = vc {
                 if (p.modalPresentationStyle == .fullScreen || p.modalPresentationStyle == .overFullScreen), !p.isBeingDismissed {
                     return true

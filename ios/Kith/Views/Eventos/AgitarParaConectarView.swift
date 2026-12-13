@@ -1,17 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// La hoja "Agitar para conectar" va en su propia ventana, como `AlertaKithVentana`: así sale encima de
-/// cualquier pantalla, también de otra hoja abierta. Al cerrarla, la ventana se esconde.
+/// Agitar a pantalla completa, en su propia ventana (como `AlertaKithVentana`): sale encima de todo, también de
+/// otra hoja abierta. Al cerrarla, la ventana se esconde y la app vuelve a recibir el agitado del sistema.
 @MainActor
 final class AgitarVentana {
     static let shared = AgitarVentana()
-    private var ventana: UIWindow?
+    private(set) var ventana: UIWindow?
     private let modelo = Modelo()
 
     @Observable final class Modelo {
         var abierta = false
-        /// Sube con cada agitado: la hoja vuelve a buscar.
+        /// Sube con cada agitado: la pantalla vuelve a buscar.
         var agitados = 0
         var instante: Date = .now
     }
@@ -22,7 +22,7 @@ final class AgitarVentana {
             let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             guard let escena = escenas.first(where: { $0.activationState == .foregroundActive }) ?? escenas.first else { return }
             let v = UIWindow(windowScene: escena)
-            // Por debajo de la alerta de Kith: un error sale encima de la hoja.
+            // Por debajo de la alerta de Kith: un error sale encima.
             v.windowLevel = .normal + 1
             v.backgroundColor = .clear
             let host = UIHostingController(rootView: RaizAgitar(modelo: modelo, cerrar: { [weak self] in self?.esconder() })
@@ -41,38 +41,15 @@ final class AgitarVentana {
         }
     }
 
-    /// Agitado desde cualquier pantalla: con un evento en curso en el que ya estás (o en cuya zona estás),
-    /// va directo a su pantalla «Agita para descubrir» y el agitado cuenta. Sin evento o sin check-in,
-    /// la hoja que agita en cualquier sitio (con quien agita cerca). Con otra hoja abierta encima, también
-    /// la hoja: cambiar de pestaña por debajo no se vería.
+    /// Agitado desde cualquier pantalla: siempre la pantalla de agitar. El servidor busca a quien agita a la vez
+    /// cerca (en el evento o no); el check-in solo pone la etiqueta del evento.
     func agitado(_ app: AppModel, en instante: Date) async {
-        #if DEBUG
-        if AgitarEjemplo.estado() != nil { mostrar(app, en: instante); return }
-        #endif
-        if Self.hayHojaAbierta() { mostrar(app, en: instante); return }
-        let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) ?? []
-        guard let e = lista.first(where: \.enCurso),
-              AgitarParaConectarView.dentro(e) || app.estaEnEvento(e),
-              !Self.hayHojaAbierta() else {
-            mostrar(app, en: instante)
-            return
-        }
-        app.selectedTab = .eventos
-        EventosNav.shared.abrirAgitando(e, en: instante)
-    }
-
-    /// Hay una hoja de la app abierta (ficha, valoración…) en la ventana principal.
-    private static func hayHojaAbierta() -> Bool {
-        let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return escenas.flatMap(\.windows).contains { v in
-            !v.isHidden && v.windowLevel == .normal && v.rootViewController?.presentedViewController.map { !$0.isBeingDismissed } == true
-        }
+        mostrar(app, en: instante)
     }
 
     private func esconder() {
         AgitarGlobal.shared.enHoja = nil
         ventana?.isHidden = true
-        // La ventana de la app vuelve a recibir el agitado del sistema.
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first { $0 !== ventana && $0.windowLevel == .normal }?.makeKey()
     }
@@ -85,7 +62,7 @@ private struct RaizAgitar: View {
     var body: some View {
         Color.clear
             .ignoresSafeArea()
-            .sheet(isPresented: $modelo.abierta, onDismiss: cerrar) {
+            .fullScreenCover(isPresented: $modelo.abierta, onDismiss: cerrar) {
                 AgitarParaConectarView(agitados: modelo.agitados, instante: modelo.instante)
             }
             .preferredColorScheme(.dark)
@@ -93,10 +70,10 @@ private struct RaizAgitar: View {
     }
 }
 
-/// "Agitar para conectar" en cualquier sitio: busca a quien agita a la vez y cerca de ti (±5 s, ≤ 200 m).
-/// Dentro de un evento con check-in se agita en su pantalla (EventView); aquí, el resto: sin evento, o con un
-/// evento en curso en el que aún no has entrado (que se ofrece como segunda opción). Cada agitado con la hoja
-/// abierta vuelve a buscar. Tras el match, el mismo encuentro (juntar los iPhone y revelar) que en el evento.
+/// Agitar para conectar, a pantalla completa. Coreografía: agitado (el iPhone tiembla y saltan gotas) → buscando
+/// (ondas de cristal, latido háptico) → encontrado (dos gotas se atraen) → fusión (chocan y se funden en el
+/// símbolo de Kith) → la tarjeta de la otra persona sube y el encuentro (juntar los iPhone y revelar) se abre solo.
+/// Cada agitado con la pantalla abierta vuelve a buscar.
 struct AgitarParaConectarView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -116,13 +93,13 @@ struct AgitarParaConectarView: View {
 
     @State private var estado: Estado = .cargando
     @State private var respuesta: RespuestaAgitar?
-    /// Evento en curso en el que aún no has entrado: «Estoy en …» lleva a su sala.
-    @State private var eventoSinEntrar: Evento?
-    @State private var entrando = false
+    /// Ya se han fundido las gotas: sube la tarjeta.
+    @State private var fundido = false
     @State private var abriendo = false
     @State private var quedadaEncuentro: Quedada?
     @State private var encuentroSinQuedada = false
     @State private var encounter = Encounter()
+    @State private var haptica = HapticaAgitar()
 
     private var fase: AgitarEscena.Fase {
         switch estado {
@@ -134,44 +111,65 @@ struct AgitarParaConectarView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 18) {
-                    AgitarEscena(fase: fase, golpes: agitados)
-                    contenido
+        GeometryReader { geo in
+            ZStack {
+                FondoKith(fondo: .faro)
+                BurbujasKith(activa: fase == .buscando || fase == .match)
+                    .ignoresSafeArea()
+                VStack(spacing: 0) {
+                    barra
+                    Spacer(minLength: 0)
+                    AgitarEscena(fase: fase, golpes: agitados, alto: min(420, geo.size.height * 0.46), escala: 1.55)
+                    textos
+                        .padding(.horizontal, Theme.margin)
+                        .padding(.top, 8)
+                    Spacer(minLength: 0)
+                    abajo
+                        .padding(.horizontal, Theme.margin)
+                        .padding(.bottom, 16)
                 }
                 .foregroundStyle(.white)
-                .padding(.horizontal, Theme.margin)
-                .padding(.bottom, 32)
-                .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth, value: estado)
             }
-            .scrollContentBackground(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .background { FondoKith(fondo: .faro) }
-            .navigationTitle("Agitar para conectar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
-                if #available(iOS 26, *) {
-                    ToolbarItem(placement: .cancellationAction) { botonCerrar }.sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .cancellationAction) { botonCerrar }
-                }
+            .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.45), value: estado)
+            .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.28), value: fundido)
+        }
+        .cubiertaKith()
+        .statusBarHidden(fase == .match)
+        .task(id: agitados) {
+            haptica.preparar()
+            if agitados > 0 { haptica.agitado() }
+            await empezar(en: instante)
+        }
+        // Latido mientras busca: cada vez un poco más fuerte.
+        .task(id: estado == .buscando || estado == .cargando) {
+            guard estado == .buscando || estado == .cargando else { return }
+            var n: Float = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(850))
+                guard !Task.isCancelled else { return }
+                haptica.latido(min(1, n / 6)); n += 1
             }
         }
-        .tint(.white)
-        .presentationDetents([.large])
-        .kithHoja(.faro)
-        .task(id: agitados) { await empezar(en: instante) }
-        .onAppear { app.mantenerPantalla(true) }
-        .onDisappear { app.mantenerPantalla(false); app.ubicacion.parar() }
-        // Con quedada, el encuentro se abre solo cuando termina la fusión: un toque menos (como en el evento).
-        .task(id: respuesta?.propuesta?.id) {
+        .onChange(of: estado) { _, nuevo in
+            fundido = false
+            guard nuevo == .match else { return }
+            Task {
+                try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : AgitarEscena.choque + 0.45))
+                if estado == .match { fundido = true }
+            }
+        }
+        // Con quedada, el encuentro se abre solo cuando la tarjeta ya se ha visto: un toque menos.
+        .task(id: agitados * 1000 + (respuesta == nil ? 0 : 1)) {
             guard let qid = respuesta?.propuesta?.quedadaId else { return }
-            try? await Task.sleep(for: .seconds(reduceMotion ? 1.2 : 2.4))
-            guard !Task.isCancelled, EncuentroVisto.abrirSolo(quedadaId: qid, ocupado: quedadaEncuentro != nil || abriendo) else { return }
+            try? await Task.sleep(for: .seconds(reduceMotion ? 1.6 : 3.4))
+            // Cada agitado con match abre su encuentro, aunque la quedada sea la de otra vez (la demo se repite).
+            _ = qid
+            guard !Task.isCancelled, quedadaEncuentro == nil, !abriendo else { return }
             if let r = respuesta { await abrirEncuentro(r) }
         }
+        .onAppear { app.mantenerPantalla(true) }
+        .onDisappear { app.mantenerPantalla(false); app.ubicacion.parar(); haptica.parar() }
+        .accessibilityAction(named: "Agitar otra vez") { AgitarGlobal.shared.agitado(forzado: true) }
         .fullScreenCover(item: $quedadaEncuentro) { q in
             EncounterFlowView(mode: .quedada(q), encounter: encounter)
         }
@@ -182,82 +180,81 @@ struct AgitarParaConectarView: View {
 
     // MARK: - Piezas
 
-    private var botonCerrar: some View {
-        Button { dismiss() } label: { Image(systemName: "xmark") }
-            .buttonStyle(.kithRedondo)
-            .environment(\.cristalEnBarra, true)
-            .accessibilityLabel("Cerrar")
+    private var barra: some View {
+        HStack {
+            Button { dismiss() } label: { Image(systemName: "xmark") }
+                .buttonStyle(.kithRedondo)
+                .accessibilityLabel("Cerrar")
+            Spacer()
+            Text("Agitar para conectar")
+                .font(.kithTexto(15, .bold))
+                .foregroundStyle(Theme.blancoSuave)
+            Spacer()
+            Color.clear.frame(width: 44, height: 44)
+        }
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 6)
+        .opacity(fase == .match && !fundido ? 0 : 1)
+    }
+
+    private var textos: some View {
+        let (titulo, detalle): (String, String?) = switch estado {
+        case .cargando, .buscando: ("Buscando a quien agita contigo…", "Agitad a la vez, a unos pasos.")
+        case .sinUbicacion: ("Activa la ubicación para agitar",
+                             "Así sabemos que la otra persona está cerca de ti (a menos de 200 m). No guardamos dónde estás.")
+        case .nadie: ("Nadie ha agitado a la vez", "Agitad los dos a la vez, cerca. Vuelve a agitar cuando estéis listos.")
+        case .error(let m): ("No hemos podido buscar", "\(m) Vuelve a agitar para probar otra vez.")
+        case .match: (fundido ? "¡Habéis agitado a la vez!" : "¡Alguien ha agitado contigo!", nil)
+        }
+        return VStack(spacing: 10) {
+            Text(titulo)
+                .font(.kithDisplay(fase == .match ? 32 : 28, .heavy, relativeTo: .title))
+                .contentTransition(.opacity)
+                .accessibilityAddTraits(.isHeader)
+            if let detalle {
+                Text(detalle)
+                    .font(.kithTexto(17, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+                    .transition(.opacity)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .id(titulo)
+        .transition(.opacity.combined(with: .offset(y: 6)))
     }
 
     @ViewBuilder
-    private var contenido: some View {
+    private var abajo: some View {
         switch estado {
-        case .cargando:
-            texto("Agitando…", detalle: "Buscamos a quien agita a la vez cerca de ti.")
-        case .buscando:
-            texto("Buscando a quien agitó contigo…", detalle: "Agitad los dos a la vez, a unos pasos.")
         case .sinUbicacion(let denegada):
-            texto("Activa la ubicación para agitar",
-                  detalle: "Así sabemos que la otra persona está cerca de ti (a menos de 200 m). No guardamos dónde estás.")
             Button("Activar la ubicación", systemImage: "location.fill") {
                 if denegada, let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 else { Task { await empezar(en: .now) } }
             }
             .buttonStyle(BotonBlancoKith())
-            botonEvento
-        case .nadie:
-            texto("Nadie ha agitado a la vez", detalle: "Agitad los dos a la vez, cerca. Vuelve a agitar cuando estéis listos.")
-            botonEvento
-        case .error(let mensaje):
-            texto("No hemos podido buscar", detalle: "\(mensaje) Vuelve a agitar para probar otra vez.")
-            botonEvento
         case .match:
-            if let r = respuesta, let ficha = r.otro { tarjetaMatch(r, ficha: ficha) }
-        }
-    }
-
-    /// Con un evento en curso en el que aún no has entrado: entrar y agitar en su sala.
-    @ViewBuilder
-    private var botonEvento: some View {
-        if let e = eventoSinEntrar {
-            Button { Task { await entrar(e) } } label: {
-                if entrando { ProgressView().tint(.white).accessibilityLabel("Entrando en el evento") } else {
-                    Label("Estoy en \(e.nombre)", systemImage: "mappin.circle")
-                }
+            if fundido, let r = respuesta, let ficha = r.otro {
+                tarjetaMatch(r, ficha: ficha)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            .buttonStyle(.kithCristal)
-            .disabled(entrando)
-            .accessibilityHint("Entra en el evento y agita en su sala")
+        default:
+            // Agitar no tiene botón: solo la pista, abajo, en pequeño.
+            Label("Agita el iPhone", systemImage: "iphone.gen3.radiowaves.left.and.right")
+                .font(.kithTexto(15, .semibold))
+                .foregroundStyle(Theme.blancoSuave)
+                .opacity(estado == .nadie ? 1 : 0)
+                .accessibilityHidden(true)
         }
-    }
-
-    private func texto(_ titulo: String, detalle: String?) -> some View {
-        VStack(spacing: 8) {
-            Text(titulo)
-                .font(.kithDisplay(26, .heavy, relativeTo: .title2))
-                .accessibilityAddTraits(.isHeader)
-                .contentTransition(.opacity)
-            if let detalle {
-                Text(detalle)
-                    .font(.kithTexto(16, .semibold))
-                    .foregroundStyle(Theme.blancoSuave)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .transition(.opacity)
     }
 
     private func tarjetaMatch(_ r: RespuestaAgitar, ficha: Ficha) -> some View {
         let forma = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: 14) {
-            Text("¡Habéis agitado a la vez!")
-                .font(.kithDisplay(24, .heavy, relativeTo: .title3))
-                .accessibilityAddTraits(.isHeader)
             HStack(spacing: 12) {
                 BlindAvatar()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ficha.rol).font(.kithTexto(17, .bold))
+                    Text(ficha.rol).font(.kithTexto(18, .bold))
                     if let porque = r.propuesta?.porqueParaTi {
                         Text(porque)
                             .font(.kithTexto(15, .semibold))
@@ -287,62 +284,28 @@ struct AgitarParaConectarView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .kithGlass(in: forma)
-        .overlay(forma.strokeBorder(.white, lineWidth: 1.5))
-        .transition(reduceMotion ? .opacity : .asymmetric(
-            insertion: .scale(scale: 0.9, anchor: .top).combined(with: .opacity).animation(.spring(duration: 0.55, bounce: 0.3).delay(AgitarEscena.choque)),
-            removal: .opacity))
+        .overlay(forma.strokeBorder(.white.opacity(0.8), lineWidth: 1.2))
     }
 
     // MARK: - Acciones
 
-    /// El agitado que abrió la hoja ya cuenta: se busca enseguida. En un evento con check-in, en su sala;
-    /// si no, a quien agite cerca (hace falta la ubicación).
+    /// El agitado que abrió la pantalla ya cuenta: se busca enseguida a quien agita a la vez cerca.
+    /// La posición ayuda (sin ella, el servidor usa la del evento en el que estás o, en la demo, la sede).
     private func empezar(en instante: Date) async {
         if estado == .buscando { return }
         estado = .cargando
         respuesta = nil
         #if DEBUG
         if let ejemplo = AgitarEjemplo.estado() {
-            eventoSinEntrar = ejemplo.2
-            try? await Task.sleep(for: .milliseconds(900))
+            try? await Task.sleep(for: .milliseconds(1400))
             estado = ejemplo.0; respuesta = ejemplo.1; return
         }
         #endif
-        let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) ?? []
-        let enCurso = lista.first(where: \.enCurso)
-        if let e = enCurso, Self.dentro(e) {
-            await agitar(en: instante) { [id = e.id] servicio, en, pos in try await servicio.agitar(evento: id, en: en, posicion: pos) }
-            return
-        }
-        eventoSinEntrar = enCurso
-        await agitar(en: instante, cerca: true) { servicio, en, pos in
-            guard let pos else { throw KithError.servidor("Sin ubicación") }
-            return try await servicio.agitarCerca(en: en, posicion: pos)
-        }
-    }
-
-    /// Manda el servidor (`dentro`): la marca de este iPhone puede ser de otra cuenta. Solo sin ese dato
-    /// (servidor viejo) vale el check-in recordado en el iPhone.
-    static func dentro(_ e: Evento) -> Bool {
-        e.dentro ?? UserDefaults.standard.bool(forKey: "kith.checkin.\(e.id)")
-    }
-
-    private func agitar(en instante: Date, cerca: Bool = false,
-                        _ op: @escaping @Sendable (any KithService, Date, PosicionGPS?) async throws -> RespuestaAgitar) async {
-        var posicion = app.ubicacion.posicion
-        if cerca {
-            posicion = await app.ubicacion.esperarPosicion()
-            guard posicion != nil else {
-                estado = .sinUbicacion(denegada: app.ubicacion.denegada)
-                AccessibilityNotification.Announcement("Activa la ubicación para agitar.").post()
-                return
-            }
-        }
+        let posicion = await app.ubicacion.esperarPosicion(segundos: 3)
         estado = .buscando
         // Si se tardó en tener la ubicación, el instante del agitado ya no casa con el del otro: se usa ahora.
         let en = Date.now.timeIntervalSince(instante) < 2 ? instante : .now
-        let pos = posicion
-        guard let r = await app.intentar(reintentos: 0, silencioso: true, { try await op($0, en, pos) }) else {
+        guard let r = await app.intentar(reintentos: 0, silencioso: true, { try await $0.agitarCerca(en: en, posicion: posicion) }) else {
             let mensaje = app.ultimoError ?? "Vuelve a agitar en un momento."
             estado = mensaje.localizedCaseInsensitiveContains("ubicación") ? .sinUbicacion(denegada: app.ubicacion.denegada) : .error(mensaje)
             return
@@ -352,21 +315,10 @@ struct AgitarParaConectarView: View {
         AccessibilityNotification.Announcement(r.otro == nil ? "Nadie ha agitado a la vez." : "Habéis agitado a la vez.").post()
     }
 
-    private func entrar(_ e: Evento) async {
-        guard !entrando else { return }
-        entrando = true
-        defer { entrando = false }
-        let id = e.id
-        let posicion = app.ubicacion.posicion
-        guard let n = await app.intentar({ try await $0.checkin(evento: id, posicion: posicion) }) else { return }
-        UserDefaults.standard.set(true, forKey: "kith.checkin.\(id)")
-        var nuevo = e
-        if let n { nuevo.asistentes = n }
-        nuevo.dentro = true
-        // Ya dentro: a la pantalla del evento, donde se agita y se ve quién hay.
-        app.selectedTab = .eventos
-        EventosNav.shared.abrir = nuevo
-        dismiss()
+    /// Manda el servidor (`dentro`): la marca de este iPhone puede ser de otra cuenta. Solo sin ese dato
+    /// (servidor viejo) vale el check-in recordado en el iPhone.
+    static func dentro(_ e: Evento) -> Bool {
+        e.dentro ?? UserDefaults.standard.bool(forKey: "kith.checkin.\(e.id)")
     }
 
     private func abrirEncuentro(_ r: RespuestaAgitar) async {
@@ -381,25 +333,61 @@ struct AgitarParaConectarView: View {
     }
 }
 
+/// Gotas de cristal de Kith que suben despacio por toda la pantalla, como burbujas: el ambiente mientras se
+/// busca y en el match. Con «Reducir movimiento», nada.
+struct BurbujasKith: View {
+    let activa: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    @State private var desde: Date = .now
+
+    var body: some View {
+        if reducir {
+            Color.clear
+        } else {
+            TimelineView(.animation(paused: !activa)) { linea in
+                let t = linea.date.timeIntervalSince(desde)
+                Canvas { ctx, size in
+                    for i in 0..<22 {
+                        let periodo = 7 + 9 * Fisica.azar(41, i)
+                        let p = ((t + periodo * Fisica.azar(43, i)) / periodo).truncatingRemainder(dividingBy: 1)
+                        let x = size.width * Fisica.azar(47, i) + 18 * sin(t * (0.6 + Fisica.azar(53, i)) + Double(i))
+                        let y = size.height * (1.08 - 1.16 * p)
+                        let tam = 6 + 22 * Fisica.azar(59, i)
+                        let alfa = 0.5 * sin(.pi * p) * min(1, t / 0.8)
+                        let rect = CGRect(x: x - tam / 2, y: y - tam / 2, width: tam, height: tam)
+                        ctx.fill(Path(ellipseIn: rect), with: .radialGradient(
+                            Gradient(colors: [.white.opacity(alfa), Theme.cielo.opacity(0.55 * alfa), .white.opacity(0.05 * alfa)]),
+                            center: CGPoint(x: rect.minX + tam * 0.35, y: rect.minY + tam * 0.3), startRadius: 0, endRadius: tam * 0.75))
+                        ctx.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.35 * alfa)), lineWidth: 0.8)
+                    }
+                }
+            }
+            .opacity(activa ? 1 : 0)
+            .animation(.easeInOut(duration: 0.8), value: activa)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 #if DEBUG
 /// Para capturas: `-kithAgitar 1` agita al arrancar; `-kithAgitarEstado buscando|nadie|match|ubicacion|error` fija lo que enseña.
 enum AgitarEjemplo {
     static var lanzar: Bool { UserDefaults.standard.bool(forKey: "kithAgitar") }
 
-    static func estado() -> (AgitarParaConectarView.Estado, RespuestaAgitar?, Evento?)? {
+    static func estado() -> (AgitarParaConectarView.Estado, RespuestaAgitar?)? {
         guard let modo = UserDefaults.standard.string(forKey: "kithAgitarEstado") else { return nil }
-        let ahora = EventosEjemplo.lista("eventos")[0]
         switch modo {
-        case "buscando": return (.buscando, nil, nil)
-        case "nadie": return (.nadie, nil, ahora)
-        case "ubicacion": return (.sinUbicacion(denegada: false), nil, ahora)
-        case "error": return (.error("El servidor no responde."), nil, nil)
+        case "buscando": return (.buscando, nil)
+        case "nadie": return (.nadie, nil)
+        case "ubicacion": return (.sinUbicacion(denegada: false), nil)
+        case "error": return (.error("El servidor no responde."), nil)
         case "match":
             let ficha = Ficha(rol: "Responsable de producto", nivel: "Senior", ciudad: "Madrid", sector: "Producto", distanciaKm: nil)
             let p = Propuesta(id: "pa1", otro: ficha, porqueParaTi: "Lleva dos años montando agentes de ventas, justo lo que tú quieres lanzar.",
                               porqueParaElOtro: "", pregunta: "¿Qué agente te gustaría tener mañana?", citas: [], estado: .match,
                               quedadaId: nil, semana: "2026-W50")
-            return (.match, RespuestaAgitar(otro: ficha, propuesta: p), nil)
+            return (.match, RespuestaAgitar(otro: ficha, propuesta: p))
         default: return nil
         }
     }

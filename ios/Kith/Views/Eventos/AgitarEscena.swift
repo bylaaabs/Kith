@@ -13,6 +13,8 @@ struct AgitarEscena: View {
     /// Sube con cada agitado: un golpe de física y un chorro de gotas.
     let golpes: Int
     var alto: CGFloat = 230
+    /// Tamaño de todo (1 en una tarjeta; más a pantalla completa, donde las ondas salen por los bordes).
+    var escala: CGFloat = 1
 
     @Environment(\.accessibilityReduceMotion) private var reducir
     @State private var tGolpe: Date = .distantPast
@@ -59,6 +61,10 @@ struct AgitarEscena: View {
             ZStack {
                 Canvas { ctx, size in
                     let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                    // Se dibuja a escala alrededor del centro: vectorial, nítido a cualquier tamaño.
+                    ctx.translateBy(x: c.x, y: c.y)
+                    ctx.scaleBy(x: escala, y: escala)
+                    ctx.translateBy(x: -c.x, y: -c.y)
                     if actual == .buscando { EscenaDibujo.ondas(&ctx, centro: c, t: df) }
                     if actual == .reposo { EscenaDibujo.respirar(&ctx, centro: c, reloj: reloj) }
                     EscenaDibujo.onda(&ctx, centro: c, t: dg, radio0: 58, radio1: 150, dur: 0.7)
@@ -82,7 +88,7 @@ struct AgitarEscena: View {
     }
 
     /// Instante en que las dos gotas chocan (desde que llega el match).
-    static let choque: TimeInterval = 0.62
+    static let choque: TimeInterval = 0.8
 
     /// El iPhone en su círculo de cristal: un golpe amortiguado por agitado, un temblor suave mientras busca
     /// y, en reposo, un pequeño «agítame» cada 2,6 s.
@@ -103,11 +109,11 @@ struct AgitarEscena: View {
         }
         let latido = actual == .buscando ? 1 + 0.035 * sin(reloj * 2 * .pi * 1.1) : 1
         return Image(systemName: "iphone.gen3")
-            .font(.system(size: 58, weight: .regular))
+            .font(.system(size: 58 * escala, weight: .regular))
             .foregroundStyle(.white)
             .rotationEffect(.degrees(angulo), anchor: .bottom)
-            .offset(x: dx)
-            .frame(width: 124, height: 124)
+            .offset(x: dx * escala)
+            .frame(width: 124 * escala, height: 124 * escala)
             .kithGlass(in: Circle())
             .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
             .scaleEffect(latido)
@@ -117,15 +123,15 @@ struct AgitarEscena: View {
     private func fusion(_ t: TimeInterval) -> some View {
         let p = min(max(t / Self.choque, 0), 1)
         let atraccion = p * p * p // cada vez más deprisa, como dos imanes
-        let separacion = 128 * (1 - atraccion) + 16
-        let arco = -26 * sin(p * .pi)
+        let separacion = (128 * (1 - atraccion) + 16) * escala
+        let arco = -26 * sin(p * .pi) * escala
         let tras = t - Self.choque
         let simbolo = Fisica.muelle(t: tras, rigidez: 170, amortiguo: 11)
         let flota = tras > 0 ? 4 * sin(tras * 2.2) : 0
         return ZStack {
             if tras < 0.25 {
                 ForEach([-1.0, 1.0], id: \.self) { lado in
-                    GotaCristal(tamano: 58)
+                    GotaCristal(tamano: 58 * escala)
                         .rotationEffect(.degrees(lado * 25 * (1 - p)))
                         .offset(x: lado * separacion, y: arco)
                         .opacity(tras > 0 ? max(0, 1 - tras / 0.25) : 1)
@@ -134,12 +140,12 @@ struct AgitarEscena: View {
             if tras > 0 {
                 Image("SimboloCristal")
                     .resizable().scaledToFit()
-                    .frame(height: 150)
+                    .frame(height: 150 * escala)
                     .rotationEffect(.degrees(-38 + 8 * (1 - simbolo)))
                     .scaleEffect(0.35 + 0.65 * simbolo)
                     .opacity(min(1, tras / 0.18))
-                    .shadow(color: Theme.cielo.opacity(0.8), radius: 18 + 8 * sin(tras * 3), y: 0)
-                    .offset(y: flota)
+                    .shadow(color: Theme.cielo.opacity(0.8), radius: (18 + 8 * sin(tras * 3)) * escala, y: 0)
+                    .offset(y: flota * escala)
             }
         }
     }
@@ -151,14 +157,14 @@ struct AgitarEscena: View {
         if actual == .match {
             Image("SimboloCristal")
                 .resizable().scaledToFit()
-                .frame(height: 140)
+                .frame(height: 140 * escala)
                 .rotationEffect(.degrees(-38))
                 .transition(.opacity)
         } else {
             Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-                .font(.system(size: 58))
+                .font(.system(size: 58 * escala))
                 .foregroundStyle(.white)
-                .frame(width: 124, height: 124)
+                .frame(width: 124 * escala, height: 124 * escala)
                 .kithGlass(in: Circle())
                 .opacity(actual == .buscando ? 0.85 : 1)
                 .transition(.opacity)
@@ -316,6 +322,16 @@ final class HapticaAgitar {
         ], relativeTime: 0)
         reproducir([subida, golpe(1, 0.9, en: choque), golpe(0.55, 0.5, en: choque + 0.14), golpe(0.3, 0.3, en: choque + 0.3)],
                    curvas: [curva])
+    }
+
+    /// Mientras busca: un latido suave (dos toques), como un corazón.
+    func latido(_ fuerza: Float) {
+        reproducir([golpe(0.35 * fuerza + 0.15, 0.25, en: 0), golpe(0.22 * fuerza + 0.1, 0.2, en: 0.14)])
+    }
+
+    /// Al empezar: el golpe del agitado con un pequeño eco.
+    func agitado() {
+        reproducir([golpe(1, 0.8, en: 0), golpe(0.45, 0.4, en: 0.09)])
     }
 
     func nadie() {

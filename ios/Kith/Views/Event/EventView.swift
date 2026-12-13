@@ -110,8 +110,7 @@ struct EventView: View {
             if checkedIn { shake.start() }
             app.mantenerPantalla(true)
             if pestana == nil { pestana = app.selectedTab }
-            AgitarGlobal.shared.quitar(receptor)
-            receptor = AgitarGlobal.shared.registrar { if checkedIn { Task { await agitar() } } }
+            // Agitar aquí abre la pantalla de agitar, como en cualquier otra: ya no hay receptor propio.
         }
         .onDisappear {
             AgitarGlobal.shared.quitar(receptor)

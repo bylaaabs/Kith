@@ -56,8 +56,9 @@ struct EncounterFlowView: View {
         switch mode {
         case .quedada(let q):
             _quedada = State(initialValue: q)
-            // Sin su iPhone no hay nada que buscar: directamente a cara a cara.
-            _phase = State(initialValue: q.sinSuMovil ? .caraACara : .buscar)
+            // Sin su iPhone no hay nada que buscar: directamente a cara a cara. Tampoco en la quedada que nace al
+            // agitar (L000 en el evento, L00C en cualquier sitio): acabáis de agitar juntos, ya estáis al lado.
+            _phase = State(initialValue: q.sinSuMovil || ["L000", "L00C"].contains(q.local?.id ?? "") ? .caraACara : .buscar)
         case .encuentro:
             _phase = State(initialValue: .caraACara)
         }
@@ -777,6 +778,14 @@ private struct FaceToFaceView: View {
             guard !Task.isCancelled else { return }
             withAnimation(.smooth) { ayuda = !encounter.link.isConnected && !demo }
         }
+        #if DEBUG
+        // `-kithAutoJuntos 1`: pulsa «Estamos juntos» sola, para grabar el recorrido entero en el simulador.
+        .task {
+            guard UserDefaults.standard.string(forKey: "kithAutoJuntos") == "1" else { return }
+            try? await Task.sleep(for: .seconds(2.5))
+            encounter.confirmTogether(allowed: hasQuedada)
+        }
+        #endif
     }
 
     private func capsula(_ texto: String) -> some View {
