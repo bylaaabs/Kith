@@ -300,10 +300,16 @@ struct RutaView: View {
     private var flecha: some View {
         ZStack {
             Circle().fill(alineado || llegado ? Theme.accent : Theme.hielo)
-            Image(systemName: llegado ? "cup.and.saucer.fill" : "location.north.fill")
-                .font(.kith(.largeTitle, .bold))
-                .foregroundStyle(alineado || llegado ? Theme.textPrimary : Theme.azul700)
-                .rotationEffect(.degrees(llegado ? 0 : angulo))
+            if llegado {
+                Image(systemName: "cup.and.saucer.fill")
+                    .font(.kith(.largeTitle, .bold))
+                    .foregroundStyle(.white)
+            } else {
+                Aguja()
+                    .fill(alineado ? Color.white : Theme.azul700)
+                    .frame(width: 56, height: 56)
+                    .rotationEffect(.degrees(angulo))
+            }
         }
         .frame(width: 84, height: 84)
         .animation(reduceMotion ? nil : Movimiento.cambio, value: alineado)
