@@ -16,6 +16,8 @@ nonisolated protocol KithService: Sendable {
     /// Elimina la cuenta y todo lo suyo (`DELETE /api/yo`).
     func eliminarCuenta() async throws
     func propuestas() async throws -> PropuestasSemana
+    /// #150: POST /api/propuestas/elegir { ids }. Devuelve la semana ya elegida.
+    func elegir(ids: [String]) async throws -> PropuestasSemana
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta
     /// Una sola propuesta, sin motor ni tope: para esperar el sí de la otra persona.
     func propuesta(id: String) async throws -> Propuesta
