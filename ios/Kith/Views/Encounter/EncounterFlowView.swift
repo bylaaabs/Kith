@@ -636,13 +636,13 @@ private struct SoloDistancia: View {
             VStack(spacing: 4) {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(.system(size: radio * 0.16, weight: .semibold))
-                Text("Sin dirección")
+                Text("Gira despacio")
                     .font(.kithTexto(13, .semibold))
             }
             .foregroundStyle(.white)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sin dirección. Guíate por la distancia.")
+        .accessibilityLabel("Aún sin dirección. Gira despacio con el iPhone delante hasta que salga la flecha.")
     }
 }
 

@@ -1,4 +1,5 @@
 import ARKit
+import CoreMotion
 import Foundation
 import NearbyInteraction
 import simd
@@ -35,6 +36,15 @@ final class NearbyFinder: NSObject {
     @ObservationIgnored private var peerTokenFromPeer = false
     @ObservationIgnored private var restarts = 0
     @ObservationIgnored private var rumbo = RumboSuave()
+    /// Flecha anclada al mundo: el rumbo al otro se guarda con el giroscopio y la flecha sigue apuntando
+    /// aunque NearbyInteraction pierda la dirección (el otro detrás de ti) o mientras giras el iPhone.
+    @ObservationIgnored private var mundo = RumboMundo()
+    @ObservationIgnored private let movimiento = CMMotionManager()
+    /// Hacia dónde apunta tu iPhone ahora (giroscopio); nil sin CoreMotion.
+    @ObservationIgnored private var rumboPropio: Double?
+    /// Si la matriz de CoreMotion lleva los ejes del iPhone en filas (`true`) o en columnas: se decide en marcha
+    /// comparando con el yaw cuando el iPhone está plano, para no depender del convenio.
+    @ObservationIgnored private var ejesEnFilas: Bool?
 
     var supportsUWB: Bool {
         NISession.deviceCapabilities.supportsPreciseDistanceMeasurement
@@ -93,6 +103,8 @@ final class NearbyFinder: NSObject {
         distance = nil
         angle = nil
         rumbo.reiniciar()
+        mundo.reiniciar()
+        empezarMovimiento()
         session.run(config)
         running = true
     }
@@ -127,6 +139,37 @@ final class NearbyFinder: NSObject {
         distance = nil
         angle = nil
         rumbo.reiniciar()
+        mundo.reiniciar()
+        movimiento.stopDeviceMotionUpdates()
+        rumboPropio = nil
+    }
+
+    /// Giroscopio a 30 Hz: cada lectura vuelve a calcular la flecha con el rumbo guardado, así gira suave
+    /// al mover el iPhone aunque NearbyInteraction no mande nada nuevo.
+    private func empezarMovimiento() {
+        guard movimiento.isDeviceMotionAvailable, !movimiento.isDeviceMotionActive else { return }
+        movimiento.deviceMotionUpdateInterval = 1.0 / 30
+        movimiento.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: .main) { [weak self] m, _ in
+            guard let m else { return }
+            MainActor.assumeIsolated { self?.movido(m) }
+        }
+    }
+
+    private func movido(_ m: CMDeviceMotion) {
+        let r = m.attitude.rotationMatrix
+        let filasY = (r.m21, r.m22, r.m23), filasZ = (r.m31, r.m32, r.m33)
+        let colY = (r.m12, r.m22, r.m32), colZ = (r.m13, r.m23, r.m33)
+        if ejesEnFilas == nil, abs(m.gravity.z) > 0.85,
+           let f = RumboMundo.rumbo(ejeY: filasY, ejeZ: filasZ) {
+            // Plano y boca arriba: la parte de arriba apunta a yaw + 90°. Las filas coinciden si el convenio es ese.
+            let esperado = m.attitude.yaw + .pi / 2
+            ejesEnFilas = abs(Angulo.normalizado(f - esperado)) < 0.35
+        }
+        let filas = ejesEnFilas ?? true
+        rumboPropio = filas ? RumboMundo.rumbo(ejeY: filasY, ejeZ: filasZ) : RumboMundo.rumbo(ejeY: colY, ejeZ: colZ)
+        guard distance != nil, let h = rumboPropio,
+              let a = mundo.flecha(rumbo: h, en: ProcessInfo.processInfo.systemUptime) else { return }
+        angle = a
     }
 
     /// Según la documentación de `setARSession(_:)`: seguimiento del mundo con `worldAlignment = .gravity`,
@@ -150,7 +193,15 @@ final class NearbyFinder: NSObject {
     /// (antes parpadeaba en cada lectura sin dirección y casi no se veía).
     fileprivate func apply(_ object: NINearbyObject) {
         distance = object.distance
-        angle = rumbo.lectura(Self.rawAngle(object), en: ProcessInfo.processInfo.systemUptime)
+        let t = ProcessInfo.processInfo.systemUptime
+        let crudo = Self.rawAngle(object)
+        let directo = rumbo.lectura(crudo, en: t)
+        if let crudo, let h = rumboPropio {
+            // Con giroscopio: solo las lecturas de verdad (no la que se mantiene 1,5 s) fijan el rumbo en el mundo,
+            // y la flecha sale de ahí, también cuando no hay dirección.
+            mundo.lectura(relativo: crudo, rumbo: h, en: t)
+        }
+        angle = rumboPropio.flatMap { mundo.flecha(rumbo: $0, en: t) } ?? directo
         if angle != nil { needsMovement = false }
         onUpdate?(object.distance)
     }
@@ -167,6 +218,7 @@ final class NearbyFinder: NSObject {
         distance = nil
         angle = nil
         rumbo.reiniciar()
+        mundo.reiniciar()
         onLost?()
         switch reason {
         case .peerEnded:

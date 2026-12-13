@@ -138,6 +138,8 @@ struct SobresHoy<Carta: View>: View {
 
     private var abierto: String? { control.fase.abiertoId }
     private var alturaFila: CGFloat { SobresMedidas.altoFila }
+    /// Lo que mide la carta abierta sin limitarla, para escalarla si no cabe.
+    @State private var altoNaturalCarta: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 8) {
@@ -155,7 +157,9 @@ struct SobresHoy<Carta: View>: View {
 
     private func tablero(_ medida: CGSize) -> some View {
         let base = SobresMedidas.anchoCerrado(pantalla: medida.width, altoLibre: medida.height)
-        let altoCarta = max(0, medida.height - alturaFila - 16)
+        // 12 pt de aire por arriba: si la carta no cabe, se escala para no subirse a lo de encima (la tarjeta del evento).
+        let altoCarta = max(0, medida.height - alturaFila - 16 - 12)
+        let ajusteCarta = altoNaturalCarta > altoCarta && altoNaturalCarta > 0 ? max(0.6, altoCarta / altoNaturalCarta) : 1
         let layout = control.hayAbierto
             ? AnyLayout(HStackLayout(alignment: .bottom, spacing: SobresMedidas.huecoFila))
             : AnyLayout(VStackLayout(spacing: SobresMedidas.hueco))
@@ -177,6 +181,9 @@ struct SobresHoy<Carta: View>: View {
                     .id(p.id)
                     .padding(.horizontal, Theme.margin)
                     .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoNaturalCarta = $0 }
+                    .scaleEffect(ajusteCarta, anchor: .bottom)
                     .frame(height: altoCarta, alignment: .bottom)
                     .scaleEffect(fuera ? 1 : 0.18, anchor: ancla)
                     .offset(y: fuera ? 0 : alturaFila * 0.45)
