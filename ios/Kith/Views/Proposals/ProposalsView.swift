@@ -27,6 +27,8 @@ struct ProposalsView: View {
     @State private var pasadas = 0
     @State private var fallos = 0
     @State private var deshechas = 0
+    /// Último cambio hecho desde este iPhone: una lectura del vigilante anterior a él se ignora.
+    @State private var cambioLocal = Date.distantPast
 
     private var baraja: [Propuesta] {
         (semana?.propuestas ?? []).filter { $0.estado == .pendiente }
@@ -104,7 +106,7 @@ struct ProposalsView: View {
                 if app.selectedTab == .propuestas { await cargar() }
             }
             .task(id: pasadaReciente?.id) { await caducarDeshacer() }
-            .task { await vigilarCartasNuevas() }
+            .onChange(of: app.latidoSolicitudes) { _, _ in revisarVigilada() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
             .onChange(of: app.selectedTab) { _, t in
@@ -379,6 +381,7 @@ struct ProposalsView: View {
         busy = p.id
         pasadaReciente = nil
         revision += 1
+        cambioLocal = .now
         defer { busy = nil }
         if acepta {
             await guardarYEnviar(p)
@@ -422,6 +425,7 @@ struct ProposalsView: View {
     private func actualizar(_ nueva: Propuesta) {
         guard let i = semana?.propuestas.firstIndex(where: { $0.id == nueva.id }) else { return }
         revision += 1
+        cambioLocal = .now
         // Al despegar desaparece el original; no dejar que una transición lo vuelva a pintar.
         withAnimation(reduceMotion || sobres.volando ? nil : .snappy) {
             semana?.propuestas[i] = nueva
@@ -430,18 +434,25 @@ struct ProposalsView: View {
         sobres.recarga(baraja.map(\.id))
     }
 
-    /// Demo con dos iPhone (atajos activos): la carta de la otra persona llega cuando termina su alta.
-    /// Mientras Hoy está abierto se mira cada 4 s y solo se toca la tirada si hay cartas nuevas.
-    private func vigilarCartasNuevas() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(4))
-            let origen = revision
-            guard app.selectedTab == .propuestas, app.atajosDemo, busy == nil, !sobres.animando, semana?.requiereEleccion != true, matchCon == nil, let actual = semana,
-                  let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
-            // Cartas nuevas (alguien del equipo se ha dado de alta) o una solicitud nueva (la otra persona ha dicho que sí).
-            let firma = { (ps: [Propuesta]) in ps.map { "\($0.id)|\($0.estado.rawValue)|\($0.teLoPide == true)" } }
-            guard !Task.isCancelled, app.selectedTab == .propuestas, busy == nil, !sobres.animando, origen == revision, firma(s.propuestas) != firma(actual.propuestas) else { continue }
-            aplicar(s)
+    /// Demo con dos iPhone: el vigilante de AppModel lee la semana cada 2 s en cualquier pestaña.
+    /// Aquí se aplica si ha cambiado algo (cartas nuevas, una solicitud, un match), sin pisar una animación
+    /// ni un cambio tuyo posterior a esa lectura. Si la otra persona acepta tu solicitud, sale el match.
+    private func revisarVigilada() {
+        guard app.atajosDemo, busy == nil, !sobres.animando, matchCon == nil, semana?.requiereEleccion != true,
+              let actual = semana, let s = app.semanaVigilada, app.semanaVigiladaPedida > cambioLocal else { return }
+        let firma = { (ps: [Propuesta]) in ps.map { "\($0.id)|\($0.estado.rawValue)|\($0.teLoPide == true)|\($0.quedadaId ?? "")" } }
+        guard firma(s.propuestas) != firma(actual.propuestas) else { return }
+        let nuevoMatch = s.propuestas.first { p in
+            p.estado == .match && actual.propuestas.contains { $0.id == p.id && $0.estado != .match }
+        }
+        aplicar(s)
+        guard let nuevoMatch, app.selectedTab == .propuestas else { return }
+        // La hoja del evento no puede tapar el match: se cierra y el match sale cuando termina de irse.
+        if avisoEvento {
+            avisoEvento = false
+            Task { try? await Task.sleep(for: .milliseconds(450)); if matchCon == nil { matchCon = nuevoMatch } }
+        } else {
+            matchCon = nuevoMatch
         }
     }
 
@@ -453,6 +464,7 @@ struct ProposalsView: View {
             return
         }
         revision += 1
+        cambioLocal = .now
         aplicar(nueva)
     }
 

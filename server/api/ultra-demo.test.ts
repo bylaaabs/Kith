@@ -31,7 +31,7 @@ test("ultra demo: el equipo solo se ve entre sí y al conectar sale el grafo", a
     const ev = (await L("GET", "/api/eventos/actual", al.t)).j;
     for (const yo of [al, an]) assert.equal((await L("POST", `/api/eventos/${ev.id}/checkin`, yo.t, { lat: 40.4, lon: -3.6, precision: 10 })).s, 200);
     const sala = (await L("GET", `/api/eventos/${ev.id}/sala`, al.t)).j;
-    assert.ok(sala.asistentes > 2, "hay gente del kit en el evento");
+    assert.equal(sala.asistentes, 2, "el equipo solo cuenta a los suyos (Álvaro y Antonio), no a la gente del kit");
     assert.ok(sala.propuestas.length <= 1, "en la sala solo Antonio");
     // Agitar solo (sin Antonio): con kitAgita no le cae nadie del kit.
     const solo = (await L("POST", `/api/eventos/${ev.id}/agitar`, al.t, { en: new Date().toISOString() })).j;

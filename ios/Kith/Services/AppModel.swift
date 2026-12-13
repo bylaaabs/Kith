@@ -76,6 +76,35 @@ final class AppModel {
     /// Al abrirla, ir directo a cambiar sitio y hora ("Cambiar" en el match).
     var cambiarQuedada = false
 
+    // MARK: Solicitudes en directo (demo con dos iPhone)
+
+    /// Última lectura de `/api/propuestas` del vigilante, cuándo salió la petición y un latido por lectura.
+    /// Hoy la aplica en cuanto puede (aunque estés en otra pestaña), así una solicitud llega al momento
+    /// y al volver nunca se ve una copia vieja (un café pendiente que ya es match).
+    var semanaVigilada: PropuestasSemana?
+    var semanaVigiladaPedida = Date.distantPast
+    var latidoSolicitudes = 0
+
+    /// Sobres en los que la otra persona ya ha dicho que sí y tú aún no has contestado.
+    var solicitudesPendientes: Int {
+        semanaVigilada?.propuestas.filter { $0.estado == .pendiente && $0.teLoPide == true }.count ?? 0
+    }
+
+    /// Mira cada 2 s, en cualquier pestaña, mientras la app está abierta. Solo con atajos (servidor de la demo).
+    func vigilarSolicitudes() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, atajosDemo, usuario != nil else { continue }
+            let pedida = Date.now
+            let quien = usuario?.id
+            guard let s = await intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }),
+                  !Task.isCancelled, quien == usuario?.id else { continue }
+            semanaVigilada = s
+            semanaVigiladaPedida = pedida
+            latidoSolicitudes &+= 1
+        }
+    }
+
     enum Tab: Hashable { case propuestas, quedadas, red, yo }
 
     /// Tus kith (v. `AppModelRed`): cafés sin valorar (globo de la pestaña), el kith recién revelado

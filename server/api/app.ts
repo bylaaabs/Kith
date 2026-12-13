@@ -399,7 +399,9 @@ export async function crearApp(o: Opciones = {}) {
       pregunta: preguntaVisible(p.pregunta, prohibidos), citas: citasVisibles(p.citas, prohibidos, otro, !!p.verificada), origen: origenDe(otro), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
       comunidad: comunidadEnComun(db, yo, otro) ?? "",
       // Solicitud: la otra persona ya ha dicho que sí y tú aún no has contestado (la app abre ese sobre y lo dice).
-      ...(estado === "pendiente" && (soyA ? p.resp_b : p.resp_a) === 1 ? { te_lo_pide: true } : {}),
+      // Si ya sois kith (por el tap o el evento), no es una solicitud: no se vuelve a abrir el sobre.
+      ...(estado === "pendiente" && (soyA ? p.resp_b : p.resp_a) === 1
+        && !q("SELECT 1 FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(yo, otro, otro, yo) ? { te_lo_pide: true } : {}),
       encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
       ...tags,
     };
@@ -950,7 +952,10 @@ export async function crearApp(o: Opciones = {}) {
   // ---------- Evento: check-in con ubicación ----------
   const PRECISION_MAX_M = 150; // una precisión peor no ensancha más la geocerca
   const eventoOFalla = (id: string) => (q("SELECT * FROM eventos WHERE id = ?").get(id) as Fila | undefined) ?? falla(404, "No encuentro ese evento.");
-  const asistentesDe = (ev: string) => (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(ev) as Fila).n as number;
+  // Para el equipo de la demo (sandbox) solo cuentan los del equipo: nunca «40 aquí» por la gente precargada del kit.
+  const asistentesDe = (ev: string, yo?: string) => yo && soloEquipo(yo)
+    ? (q("SELECT usuario FROM checkins WHERE evento = ?").all(ev) as Fila[]).filter((f) => soloEquipo(f.usuario as string)).length
+    : (q("SELECT COUNT(*) AS n FROM checkins WHERE evento = ?").get(ev) as Fila).n as number;
   const fmtDistancia = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
   /** Comprueba que `body.lat/lon` está dentro de la geocerca (radio + precisión). Con DEMO=1 o ATAJOS_DEMO=1 no se mira. */
   function comprobarDentro(ev: Fila, body: Fila) {
@@ -975,9 +980,11 @@ export async function crearApp(o: Opciones = {}) {
     e.empieza == null || ahora() >= e.empieza ? (e.termina != null && ahora() > e.termina ? "terminado" : "en_curso") : "proximo";
   function vistaEvento(e: Fila, yo: string) {
     const estado = estadoEvento(e);
-    const inscritos = (q("SELECT COUNT(*) AS n FROM inscritos WHERE evento = ?").get(e.id) as Fila).n as number;
+    const inscritos = soloEquipo(yo)
+      ? (q("SELECT usuario FROM inscritos WHERE evento = ?").all(e.id) as Fila[]).filter((f) => soloEquipo(f.usuario as string)).length
+      : (q("SELECT COUNT(*) AS n FROM inscritos WHERE evento = ?").get(e.id) as Fila).n as number;
     return {
-      id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: estado === "proximo" ? inscritos : asistentesDe(e.id),
+      id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: estado === "proximo" ? inscritos : asistentesDe(e.id, yo),
       lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M,
       dentro: !!q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(e.id, yo),
       ...(e.empieza != null ? { empieza: new Date(e.empieza).toISOString() } : {}),
@@ -1082,7 +1089,7 @@ export async function crearApp(o: Opciones = {}) {
       // Te conviene aquí: lo que propone la sala, sin lo que ya pasaste. Ya conectados: los pares del agitar.
       propuestas: vistas.filter((v) => !v.agitar && (v.p.estado === "pendiente" || v.p.estado === "aceptada" || v.p.estado === "match")).map((v) => v.p),
       conectados: vistas.filter((v) => v.agitar).map((v) => v.p),
-      asistentes: asistentesDe(ev.id),
+      asistentes: asistentesDe(ev.id, yo),
     };
   }
 
@@ -1651,7 +1658,7 @@ export async function crearApp(o: Opciones = {}) {
     ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, body, params }) => {
       const ev = eventoOFalla(params[0]);
       asegurarCheckin(yo, ev, body);
-      return { ok: true, asistentes: asistentesDe(ev.id) };
+      return { ok: true, asistentes: asistentesDe(ev.id, yo) };
     }],
 
     ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, ({ yo, params }) => verSala(yo, eventoOFalla(params[0]))],
