@@ -110,17 +110,16 @@ struct AgitarParaConectarView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar", systemImage: "xmark") { dismiss() }
-                        .accessibilityLabel("Cerrar")
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .cancellationAction) { botonCerrar }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .cancellationAction) { botonCerrar }
                 }
             }
         }
         .tint(.white)
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground { FondoKith(fondo: .faro) }
-        .presentationCornerRadius(Theme.cardRadius)
+        .kithHoja(.faro)
         .sensoryFeedback(.success, trigger: respuesta?.propuesta?.id) { _, nuevo in nuevo != nil }
         .sensoryFeedback(Haptics.aviso, trigger: estado) { _, nuevo in if case .nadie = nuevo { true } else { false } }
         .task(id: agitados) { await empezar(en: instante) }
@@ -135,6 +134,12 @@ struct AgitarParaConectarView: View {
     }
 
     // MARK: - Piezas
+
+    private var botonCerrar: some View {
+        Button { dismiss() } label: { Image(systemName: "xmark") }
+            .buttonStyle(.kithRedondo)
+            .accessibilityLabel("Cerrar")
+    }
 
     @ViewBuilder
     private var icono: some View {
@@ -210,12 +215,8 @@ struct AgitarParaConectarView: View {
             Task { await agitar(e, en: .now) }
         } label: {
             Label("Agitar otra vez", systemImage: "arrow.clockwise")
-                .font(.kith(.headline))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                .contentShape(.capsule)
         }
-        .botonCristal()
+        .buttonStyle(.kithCristal)
         .accessibilityHint("Busca otra vez a quien agite a la vez que tú")
     }
 

@@ -357,6 +357,11 @@ extension PantallaGaleria {
             },
 
             // Eventos
+            p("eventos", .eventos, "Eventos", "El de ahora y los próximos", "ticket.fill") { EventosView() },
+            p("agitar", .eventos, "Agitar para conectar", "La hoja que sale al agitar el móvil", "iphone.gen3.radiowaves.left.and.right",
+              hoja: true, fondo: .faro) {
+                AgitarParaConectarView(agitados: 0, instante: .now)
+            },
             p("evento", .eventos, "Evento en curso", "La sala y a quién conocer", "ticket") {
                 if let e = MuestrasKith.eventoEnCurso { EventView(evento: e) } else { falta("evento") }
             },

@@ -159,25 +159,9 @@ struct BotonAgitar: View {
             AgitarGlobal.shared.agitado(forzado: true)
         } label: {
             Label("Agitar para conectar", systemImage: "iphone.gen3.radiowaves.left.and.right")
-                .font(.kith(.headline))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
-                .contentShape(.capsule)
         }
-        .botonCristal()
+        .buttonStyle(.kithCristal)
         .accessibilityHint("Busca a quien agite el móvil a la vez que tú en el evento")
         .accessibilityIdentifier("eventos.agitar")
-    }
-}
-
-extension View {
-    /// Botón de Cristal líquido en iOS 26; material con hundido suave antes.
-    @ViewBuilder
-    func botonCristal() -> some View {
-        if #available(iOS 26, *) {
-            buttonStyle(.glass)
-        } else {
-            buttonStyle(.softPlain).kithGlass(in: Capsule())
-        }
     }
 }
