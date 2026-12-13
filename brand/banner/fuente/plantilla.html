@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<!-- README graphics, with the Kith brand (blue #1193FF, night #050B14, white; Allo; separator "·"; no monospace).
+     Not opened by hand: scripts/banners.ts opens it in headless Chrome and saves each view as a 2x PNG.
+     View: ?v=hero | flujo | pantallas | arquitectura | instalar | pie | social | cabecera&t=Title&s=Second line&n=seed
+     Every path is relative to this file, so it renders offline from the repository. -->
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Allo; font-weight: 400; src: url("../../../ios/Kith/Fonts/Allo-Regular.ttf"); }
+@font-face { font-family: Allo; font-weight: 500; src: url("../../../ios/Kith/Fonts/Allo-Medium.ttf"); }
+@font-face { font-family: Allo; font-weight: 600; src: url("../../../ios/Kith/Fonts/Allo-SemiBold.ttf"); }
+@font-face { font-family: Allo; font-weight: 700; src: url("../../../ios/Kith/Fonts/Allo-Bold.ttf"); }
+@font-face { font-family: Allo; font-weight: 800; src: url("../../../ios/Kith/Fonts/Allo-ExtraBold.ttf"); }
+:root {
+  --blue: #1193ff; --sky: #4fb0ff; --deep: #066abd; --night: #050b14; --navy: #03192e;
+  --ink: #03192e; --ink-2: #4a5f75; --ink-3: #7a8ea3; --line: #d3e3f3; --mist: #e4f0fb; --tint: #d9ecff;
+  --soft: #cfe7ff; --on-blue-2: #e4f0fb; --dline: rgba(255, 255, 255, .28);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { font: 500 16px/1.45 Allo, sans-serif; color: var(--ink); }
+#v { position: relative; width: 1280px; overflow: hidden; }
+.band { background: linear-gradient(155deg, #4fb0ff 0%, #1193ff 42%, #0b80ea 75%, #066abd 100%); color: #fff; }
+.sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.over { position: relative; z-index: 1; }
+h1, h2 { font-weight: 800; margin: 0; letter-spacing: -.035em; line-height: 1; }
+.soft { color: var(--soft); }
+.logo { display: block; filter: drop-shadow(0 18px 30px rgba(3, 38, 74, .35)); }
+.head { position: relative; z-index: 1; text-align: center; }
+.head h2 { font-size: 60px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 18px; font: 700 15px/1 Allo; white-space: nowrap; }
+.pill.w { background: #fff; color: var(--deep); }
+.pill.n { background: var(--night); color: #fff; }
+.pill.g { background: rgba(255, 255, 255, .16); border: 1px solid var(--dline); color: #fff; }
+.pill.t { background: var(--tint); color: var(--deep); }
+.num { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 99px; background: #fff; color: var(--deep); font: 800 18px/1 Allo; flex: none; }
+.cap { display: flex; align-items: center; gap: 12px; font: 700 21px/1.2 Allo; letter-spacing: -.01em; color: #fff; }
+
+/* hero */
+.hero { height: 640px; }
+.hero .stage { height: 600px; display: grid; justify-items: center; align-content: center; text-align: center; }
+.hero .logo { width: 600px; margin-bottom: 34px; }
+.hero h1 { font-size: 76px; }
+.hero .line { margin-top: 26px; font: 600 22px/1 Allo; color: var(--on-blue-2); }
+
+/* how it works */
+.flujo { height: 880px; padding: 96px 40px 0; }
+.steps { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 52px; }
+.card { background: rgba(255, 255, 255, .14); border: 1px solid var(--dline); border-radius: 30px; padding: 24px; display: grid; gap: 18px; align-content: start; height: 505px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.card p { margin: 0; font: 500 17px/1.45 Allo; color: var(--on-blue-2); }
+.mock { background: #fff; color: var(--ink); border-radius: 22px; padding: 20px; height: 300px; box-shadow: 0 20px 40px rgba(3, 25, 46, .18); position: relative; overflow: hidden; }
+.mock .eyebrow { font: 700 12.5px/1 Allo; letter-spacing: .02em; color: var(--blue); text-transform: uppercase; }
+.blind { display: flex; align-items: center; gap: 14px; margin: 16px 0 14px; }
+.ava { width: 58px; height: 58px; border-radius: 99px; background: var(--tint); color: var(--deep); display: grid; place-items: center; font: 800 24px/1 Allo; flex: none; }
+.ava.q { background: linear-gradient(135deg, #cfe7ff, #8fc9ff); color: #fff; }
+.mock h3 { margin: 0; font: 800 22px/1.1 Allo; letter-spacing: -.02em; }
+.mock .meta { font: 500 14px/1.3 Allo; color: var(--ink-2); margin-top: 4px; }
+.hidden { height: 12px; border-radius: 99px; background: var(--navy); width: 62%; margin: 8px 0; }
+.hidden.s { width: 40%; opacity: .85; }
+.row { display: flex; justify-content: space-between; align-items: center; font: 500 14px/1.3 Allo; color: var(--ink-2); padding: 10px 0; border-top: 1px solid var(--mist); }
+.why { background: var(--mist); border-radius: 14px; padding: 10px 12px; margin-bottom: 9px; }
+.why b { display: block; font: 700 11.5px/1 Allo; color: var(--blue); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 5px; }
+.why span { font: 500 13.5px/1.35 Allo; color: var(--ink); }
+.ice { font: 700 14px/1.35 Allo; color: var(--ink); background: #fff; border: 1.5px solid var(--tint); border-radius: 14px; padding: 9px 12px; }
+.src { display: flex; gap: 8px; flex-wrap: wrap; }
+.tap { position: relative; height: 150px; }
+.phone-s { position: absolute; top: 18px; width: 74px; height: 128px; border-radius: 18px; background: var(--night); padding: 5px; }
+.phone-s i { display: block; width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(160deg, #4fb0ff, #1193ff); }
+.drop { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); width: 64px; }
+.reveal { text-align: center; }
+.reveal h3 { font-size: 26px; }
+.after { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 26px; }
+
+/* screens */
+.pantallas { height: 860px; padding: 96px 40px 0; }
+.phones { position: relative; z-index: 1; display: flex; justify-content: center; gap: 26px; margin-top: 48px; }
+.phones > div { display: grid; justify-items: center; gap: 16px; }
+.phone { width: 214px; height: 465px; border-radius: 38px; background: var(--night); padding: 7px; box-shadow: 0 24px 50px rgba(3, 25, 46, .3); }
+.phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 31px; }
+.phones .cap { font-size: 18px; }
+.phones .cap .num { width: 30px; height: 30px; font-size: 15px; }
+
+/* architecture */
+.arq { height: 900px; padding: 96px 40px 0; }
+.box { position: absolute; z-index: 1; border-radius: 24px; padding: 18px 20px; }
+.box h3 { margin: 0; font: 800 23px/1.1 Allo; letter-spacing: -.02em; }
+.box .p { font: 600 13.5px/1.35 Allo; margin-top: 6px; }
+.box .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.box .chip { font: 700 12px/1 Allo; border-radius: 99px; padding: 6px 10px; }
+.wb { background: #fff; color: var(--ink); box-shadow: 0 18px 36px rgba(3, 25, 46, .18); }
+.wb .p { color: var(--ink-2); } .wb .chip { background: var(--mist); color: var(--deep); }
+.nb { background: var(--night); color: #fff; }
+.nb .p { color: #aad8ff; } .nb .chip { background: rgba(17, 147, 255, .22); color: #cfe7ff; }
+.gb { background: rgba(255, 255, 255, .16); border: 1px solid var(--dline); color: #fff; }
+.gb .p { color: var(--on-blue-2); }
+.zone { position: absolute; z-index: 0; border-radius: 30px; background: rgba(3, 25, 46, .16); border: 1.5px dashed rgba(255, 255, 255, .5); }
+.zone .tag { position: absolute; left: 22px; top: 18px; font: 700 14px/1 Allo; color: #fff; letter-spacing: .01em; }
+.ico { width: 30px; height: 30px; margin-bottom: 10px; display: block; }
+.wires { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.wires path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.wires .d { stroke-dasharray: 2 8; }
+.wl { position: absolute; z-index: 3; font: 700 12.5px/1 Allo; color: #fff; background: var(--blue); border: 1px solid var(--dline); border-radius: 99px; padding: 6px 10px; white-space: nowrap; }
+
+/* install */
+.uso { padding: 96px 40px 0; height: 660px; }
+.cols { position: relative; z-index: 1; display: grid; gap: 22px; align-items: start; margin-top: 46px; grid-template-columns: 1fr 1.25fr 1fr; }
+.cols .cap { margin-bottom: 14px; }
+.term { background: var(--night); color: #aad8ff; border-radius: 22px; padding: 22px 24px; font: 600 16px/1.8 Allo; white-space: pre; box-shadow: 0 20px 40px rgba(3, 25, 46, .25); min-height: 190px; }
+.term .p { color: var(--blue); } .term .w { color: #fff; } .term .s { color: var(--ink-3); } .term .ok { color: #7fd0ff; }
+.note { position: relative; z-index: 1; text-align: center; margin-top: 30px; font: 600 18px/1.4 Allo; color: var(--on-blue-2); }
+
+/* footer */
+.pie { height: 420px; }
+.pie .stage { position: absolute; left: 0; right: 0; top: 70px; bottom: 0; display: grid; justify-items: center; align-content: center; gap: 22px; }
+.pie .logo { width: 430px; }
+.pie .by { font: 600 19px/1 Allo; color: var(--on-blue-2); }
+
+/* social preview */
+.social { height: 640px; }
+.social .stage { height: 640px; display: grid; justify-items: center; align-content: center; text-align: center; }
+.social .logo { width: 520px; margin-bottom: 30px; }
+.social h1 { font-size: 58px; }
+.social .line { margin-top: 22px; font: 600 24px/1 Allo; color: var(--on-blue-2); }
+.social .url { margin-top: 26px; }
+
+/* per-folder header */
+.cab { height: 300px; }
+.cab .stage { position: absolute; left: 72px; top: 0; height: 256px; display: flex; align-items: center; gap: 38px; }
+.cab .logo { width: 250px; filter: drop-shadow(0 12px 20px rgba(3, 38, 74, .35)); }
+.cab h1 { font-size: 72px; }
+.cab .s { font: 700 30px/1.15 Allo; letter-spacing: -.02em; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="v"></div>
+<script>
+const R = '../../../';
+const LOGO = R + 'web/landing/public/kith/kith-cristal.png';
+const DROP = R + 'web/landing/public/kith/cristal.png';
+const SHOT = R + 'ios/docs/capturas/';
+const logo = (w) => `<img class="logo" src="${LOGO}" alt="" style="width:${w}px">`;
+const ic = {
+  phone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>',
+  web: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>',
+};
+
+/* Glass bubbles like the app backgrounds (cielo-a/b): big soft circles with a bright rim, seeded so every view differs. */
+function sky(host, seed = 1, count = 7) {
+  const cv = document.createElement('canvas'); cv.className = 'sky'; host.prepend(cv);
+  const W = host.offsetWidth, H = host.offsetHeight, dpr = 2;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr);
+  let s = seed * 9301 + 49297; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let i = 0; i < count; i++) {
+    const edge = i % 2 ? 1 : 0;
+    const r = 120 + rnd() * 260;
+    const x = edge ? (rnd() < .5 ? -r * .35 + rnd() * 120 : W + r * .35 - rnd() * 120) : rnd() * W;
+    const y = rnd() * H;
+    const g = c.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(.7, 'rgba(255,255,255,.04)'); g.addColorStop(1, 'rgba(255,255,255,.10)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,.2)'; c.stroke();
+    c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.32)';
+    c.beginPath(); c.arc(x, y, r * .9, Math.PI * 1.08, Math.PI * 1.36); c.stroke();
+    c.lineWidth = 2.5; c.strokeStyle = 'rgba(255,255,255,.2)';
+    c.beginPath(); c.arc(x, y, r * .86, Math.PI * .15, Math.PI * .32); c.stroke();
+  }
+}
+
+/* The brand's "drops merge" (metaball) edge: a row of drops melting into the band through a goo filter.
+   What is outside the band stays transparent, so the image works on GitHub light and dark. */
+function drops(w, seed, y0, dir) {
+  let s = seed * 7919 + 104729; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  let out = '', x = -20;
+  while (x < w + 40) {
+    const r = 16 + rnd() * 26;
+    const y = y0 + dir * (rnd() * 22 - 4);
+    out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`;
+    if (rnd() < .18) out += `<circle cx="${(x + r + 8).toFixed(1)}" cy="${(y + dir * (r + 10 + rnd() * 10)).toFixed(1)}" r="${(4 + rnd() * 6).toFixed(1)}"/>`;
+    x += r * 1.6 + rnd() * 40;
+  }
+  return out;
+}
+function edges(el, { top = true, bottom = true, seed = 1 } = {}) {
+  const w = el.offsetWidth, h = el.offsetHeight, E = 44;
+  const y1 = top ? E : 0, y2 = bottom ? h - E : h;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>`
+    + `<filter id="goo" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs>`
+    + `<g filter="url(#goo)" fill="#000"><rect x="-40" y="${y1}" width="${w + 80}" height="${y2 - y1}"/>`
+    + (top ? drops(w, seed, y1, -1) : '') + (bottom ? drops(w, seed + 5, y2, 1) : '') + `</g></svg>`;
+  const url = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+  el.style.webkitMaskImage = url; el.style.maskImage = url;
+}
+const head = (a, b) => `<div class="head"><h2>${a}<br><span class="soft">${b}</span></h2></div>`;
+const ready = () => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = r; i.onerror = r; })));
+
+const q = new URLSearchParams(location.search), V = q.get('v') || 'hero', root = document.getElementById('v');
+const views = {
+  hero() {
+    root.className = 'band hero';
+    root.innerHTML = `<div class="stage over">${logo(600)}<h1>You won’t know who.<br><span class="soft">You’ll know why.</span></h1>
+      <div class="line">Blind coffees for communities · matched by Nova Recruiter and Claude</div></div>`;
+    sky(root, 3, 8); edges(root, { top: false, seed: 3 });
+  },
+  flujo() {
+    root.className = 'band flujo';
+    root.innerHTML = head('One card. One why.', 'One real coffee.') + `<div class="steps">
+      <div class="card"><div class="cap"><span class="num">1</span>A blind card</div>
+        <div class="mock"><span class="eyebrow">This week · 1 of 3</span>
+          <div class="blind"><div class="ava q">?</div><div><h3>Product Lead in logistics</h3><div class="meta">Senior · 1.2 km away</div></div></div>
+          <div class="row"><span>Name</span><span class="hidden s"></span></div>
+          <div class="row"><span>Company</span><span class="hidden s"></span></div>
+          <div class="row"><span>Community</span><span class="pill t" style="padding:6px 10px;font-size:12px">Claude Community Madrid</span></div>
+          <div class="row"><span>Where</span><span style="color:var(--ink)">Café near you both</span></div>
+        </div>
+        <p>Up to three people a week, picked for what you give each other. No name, no photo, no company.</p></div>
+      <div class="card"><div class="cap"><span class="num">2</span>The why, for both of you</div>
+        <div class="mock">
+          <div class="why"><b>Why it’s good for you</b><span>Four years building product at a last-mile startup: they can tell you how it works from the inside.</span></div>
+          <div class="why"><b>Why it’s good for them</b><span>They are hiring designers for their team this quarter, and you fit what they ask for.</span></div>
+          <div class="ice">“What separates a good logistics PM from an e-commerce one?”</div>
+        </div>
+        <div class="src"><span class="pill n">Nova Recruiter · who</span><span class="pill w">Claude · why</span></div>
+        <p>Nova Recruiter’s search criteria decide who fits. Claude writes the why for each side, quoting their profiles.</p></div>
+      <div class="card"><div class="cap"><span class="num">3</span>Coffee, tap, reveal</div>
+        <div class="mock">
+          <div class="tap"><div class="phone-s" style="left:22%;transform:rotate(-12deg)"><i></i></div><div class="phone-s" style="right:22%;transform:rotate(12deg)"><i></i></div><img class="drop" src="${DROP}" alt=""></div>
+          <div class="reveal"><div class="ava" style="margin:4px auto 10px">ID</div><h3>Iryna D.</h3><div class="meta">Senior product manager · now in your kith</div></div>
+        </div>
+        <p>Find each other with arrow and distance, then touch iPhones. Only the tap connects you and shows who it was.</p></div>
+    </div>
+    <div class="after"><span class="pill w">24 h later, your network introduces you to someone new</span></div>`;
+    return ready().then(() => { sky(root, 11, 7); edges(root, { seed: 11 }); });
+  },
+  pantallas() {
+    root.className = 'band pantallas';
+    const ph = (img, n, t) => `<div><div class="phone"><img src="${SHOT}${img}" alt=""></div><div class="cap"><span class="num">${n}</span>${t}</div></div>`;
+    root.innerHTML = head('The iOS app.', 'Native SwiftUI · iOS 17+') + `<div class="phones">
+      ${ph('ux-alvaro/59-propuesta-comunidad.png', 1, 'This week')}
+      ${ph('ui-quedadas/detalle-confirmada.png', 2, 'Coffee for two')}
+      ${ph('ui-encuentro/buscar.png', 3, 'Find each other')}
+      ${ph('ui-encuentro/revelado.png', 4, 'Revealed')}
+      ${ph('ui-red/tus-kith.png', 5, 'Your kith')}
+    </div>`;
+    return ready().then(() => { sky(root, 17, 7); edges(root, { seed: 17 }); });
+  },
+  arquitectura() {
+    root.className = 'band arq';
+    root.innerHTML = head('How it fits together.', 'One server, one domain.') + `
+      <div class="zone" style="left:300px;top:268px;width:700px;height:560px"><span class="tag">laaabs-2 · Docker Compose</span></div>
+      <div class="box wb" style="left:40px;top:330px;width:220px">${ic.phone}<h3>iOS app</h3><div class="p">SwiftUI · iOS 17+<br>TestFlight</div></div>
+      <div class="box wb" style="left:40px;top:590px;width:220px">${ic.web}<h3>Web</h3><div class="p">Landing and Madrid waitlist</div></div>
+      <div class="box nb" style="left:326px;top:470px;width:150px;text-align:center"><h3>Caddy</h3><div class="p">HTTPS · Let’s Encrypt</div></div>
+      <div class="box wb" style="left:530px;top:320px;width:200px"><h3>API</h3><div class="p">server/api<br>Node 26 · SQLite</div><div class="chips"><span class="chip">Demo mode</span></div></div>
+      <div class="box wb" style="left:776px;top:320px;width:200px"><h3>Engine</h3><div class="p">server/agents<br>Matching, both sides win</div><div class="chips"><span class="chip">Fallback stub</span></div></div>
+      <div class="box gb" style="left:776px;top:520px;width:200px"><h3 style="font-size:19px">Demo cache</h3><div class="p">server/agents/cache · Nova criteria, tags and whys, precomputed</div></div>
+      <div class="box wb" style="left:530px;top:640px;width:200px"><h3>Landing</h3><div class="p">web/landing<br>Node · SQLite</div></div>
+      <div class="box nb" style="left:1040px;top:290px;width:200px"><h3>Nova Recruiter</h3><div class="p">MCP · search criteria for each profile: who fits</div></div>
+      <div class="box nb" style="left:1040px;top:500px;width:200px"><h3>Claude</h3><div class="p">Tags every profile and writes the why for each side</div></div>
+      <span class="wl" style="left:300px;top:420px">kithbynova.com</span>
+      <svg class="wires" viewBox="0 0 1280 900">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L8 5L0 9z" fill="#fff"/></marker></defs>
+        <path d="M262 395 C 300 395, 300 500, 318 510" marker-end="url(#ar)"/>
+        <path d="M262 655 C 300 655, 300 540, 318 530" marker-end="url(#ar)"/>
+        <path d="M478 500 C 505 500, 500 390, 522 390" marker-end="url(#ar)"/>
+        <path d="M478 535 C 505 535, 500 705, 522 705" marker-end="url(#ar)"/>
+        <path d="M732 380 H768" marker-end="url(#ar)"/>
+        <path class="d" d="M876 470 V512"/>
+        <path d="M978 350 H1032" marker-end="url(#ar)"/>
+        <path d="M978 400 C 1010 400, 1010 560, 1032 560" marker-end="url(#ar)"/>
+      </svg>`;
+    sky(root, 23, 6); edges(root, { seed: 23 });
+  },
+  instalar() {
+    root.className = 'band uso';
+    root.innerHTML = head('One command.', 'No keys, no network, the real engine.') + `<div class="cols">
+      <div><div class="cap"><span class="num">1</span>Clone, with Node 26</div><div class="term"><span class="p">$</span> <span class="w">git clone https://github.com/
+  bylaaabs/Kith.git</span>
+<span class="p">$</span> <span class="w">cd Kith</span></div></div>
+      <div><div class="cap"><span class="num">2</span>Start the demo</div><div class="term"><span class="p">$</span> <span class="w">npm run demo</span>
+<span class="s">Modo demo: sin instalar las dependencias…</span>
+<span class="s">[motor] real (motor real)</span>
+<span class="ok">Kith escuchando en http://localhost:8787</span>
+<span class="ok">(DEMO=1, motor: real)</span></div></div>
+      <div><div class="cap"><span class="num">3</span>Check it</div><div class="term"><span class="p">$</span> <span class="w">curl localhost:8787/api/salud</span>
+<span class="ok">"ok": true,</span>
+<span class="ok">"demo": true,</span>
+<span class="ok">"motor": "real"</span></div></div>
+    </div>
+    <div class="note">Then point the iOS app at it · or open https://kithbynova.com</div>`;
+    sky(root, 29, 6); edges(root, { seed: 29 });
+  },
+  pie() {
+    root.className = 'band pie';
+    root.innerHTML = `<div class="stage over">${logo(430)}<div class="by">kithbynova.com · made by laaabs in Madrid</div></div>`;
+    sky(root, 31, 6); edges(root, { bottom: false, seed: 31 });
+  },
+  social() {
+    root.className = 'band social';
+    root.innerHTML = `<div class="stage over">${logo(520)}<h1>You won’t know who. <span class="soft">You’ll know why.</span></h1>
+      <div class="line">Blind coffees for communities · Nova Recruiter and Claude</div>
+      <div class="url"><span class="pill w">kithbynova.com</span></div></div>`;
+    sky(root, 5, 8);
+  },
+  cabecera() {
+    root.className = 'band cab';
+    const n = Number(q.get('n') || 0);
+    root.innerHTML = `<div class="stage over">${logo(250)}<div><h1>${q.get('t') || ''}</h1><div class="s soft">${q.get('s') || ''}</div></div></div>`;
+    sky(root, 41 + n, 5); edges(root, { top: false, seed: 41 + n });
+  },
+};
+document.fonts.load('800 40px Allo').then(() => document.fonts.load('500 16px Allo')).then(() => document.fonts.ready)
+  .then(ready).then(() => views[V]()).then(() => { document.title = 'listo'; window.__listo = true; });
+</script>
+</body>
+</html>

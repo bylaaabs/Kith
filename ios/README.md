@@ -1,3 +1,5 @@
+<img alt="Kith for iOS" src="../brand/banner/cabeceras/ios.png" width="100%">
+
 # Kith para iOS
 
 App nativa (SwiftUI, iOS 17+, Swift 6 con concurrencia estricta). La IA te propone cada semana a 3 personas a ciegas; quedáis; os encontráis con flecha y distancia como en Buscar; y solo al juntar los iPhone se revela quién es. **El tap es la única forma de conectar.**

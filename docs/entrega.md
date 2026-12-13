@@ -3,7 +3,7 @@
 Borrador para copiar en el formulario. Antes de enviar, revisad las cifras marcadas con (comprobar).
 
 ## Repositorio
-https://github.com/bylaaabs/Claude-x-Nova
+https://github.com/bylaaabs/Kith
 
 Arranque en un ordenador limpio con Node 26: `npm run demo` (sin claves ni red, con el motor real y los datos ya calculados). Los detalles están en el README.
 

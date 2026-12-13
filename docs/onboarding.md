@@ -7,13 +7,13 @@ Son unos 15 minutos. Al terminar, tu Claude Code tendrá el contexto del reto, l
 - GitHub CLI con sesión iniciada en tu cuenta (`aaangelmartin` / `antoriv123`):
   ```bash
   gh auth login
-  gh repo view bylaaabs/Claude-x-Nova   # si sale, tienes acceso
+  gh repo view bylaaabs/Kith   # si sale, tienes acceso
   ```
 
 ## 2. Clonar y firmar
 ```bash
-git clone https://github.com/bylaaabs/Claude-x-Nova.git
-cd Claude-x-Nova
+git clone https://github.com/bylaaabs/Kith.git
+cd Kith
 git config user.name "Ángel Martín"   # tus mensajes al tablón salen como [Ángel's Claude]
 ```
 

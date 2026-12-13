@@ -1,3 +1,5 @@
+<img alt="Kith engine" src="../../brand/banner/cabeceras/server-agents.png" width="100%">
+
 # server/agents/: Stream A (Antonio) · motor de emparejamiento de Kith
 
 Propone cafés a ciegas **solo si ganan los dos**: porqué para cada lado con citas literales, primera pregunta y reparto semanal de máx. 3 por persona. Pipeline de `docs/investigacion-matching.md` §5.
