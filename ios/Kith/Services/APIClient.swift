@@ -118,11 +118,11 @@ nonisolated struct APIClient: KithService {
     }
 
     func perfil(rol: String, ciudad: String, busca: [String], ofrece: [String], regla: String?) async throws -> RespuestaPerfil {
-        struct In: Encodable { let rol: String; let ciudad: String; let busca: [String]; let ofrece: [String]; let regla: String? }
+        struct In: Encodable { let rol: String; let ciudad: String; let busca: [String]; let ofrece: [String]; let regla: String?; let eleccion: Bool }
         // La búsqueda en Nova puede tardar: más margen que el resto de llamadas.
         var largo = self
         largo.timeout = max(timeout, 20)
-        return try await largo.post("/api/perfil", In(rol: rol, ciudad: ciudad, busca: busca, ofrece: ofrece, regla: regla))
+        return try await largo.post("/api/perfil", In(rol: rol, ciudad: ciudad, busca: busca, ofrece: ofrece, regla: regla, eleccion: true))
     }
 
     func yo() async throws -> Usuario { try await get("/api/yo") }
@@ -148,7 +148,11 @@ nonisolated struct APIClient: KithService {
         _ = try await request("DELETE", "/api/yo", body: Optional<Empty>.none, as: OK.self)
     }
 
-    func propuestas() async throws -> PropuestasSemana { try await conMotor.get("/api/propuestas") }
+    func propuestas() async throws -> PropuestasSemana { try await conMotor.get("/api/propuestas?eleccion=1") }
+    func elegir(ids: [String]) async throws -> PropuestasSemana {
+        struct In: Encodable { let ids: [String] }
+        return try await conMotor.post("/api/propuestas/elegir", In(ids: ids))
+    }
 
     /// La misma llamada con el margen del motor.
     private var conMotor: APIClient {
