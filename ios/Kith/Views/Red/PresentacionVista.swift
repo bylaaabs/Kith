@@ -73,7 +73,8 @@ extension PresentacionVista {
     var estaRevelada: Bool { papel == .recibes && estadoVisible == .aceptada && otra != nil }
 
     /// Hay un café al que ir (Bruno y Carla).
-    var puedeVerCafe: Bool { conCafe && quedadaId != nil && estado == .aceptada && papel != .presentas }
+    /// Solo mientras el café sigue a ciegas: tras el tap el servidor ya manda a la otra persona (`otra`) y ya sois kith.
+    var puedeVerCafe: Bool { conCafe && quedadaId != nil && estado == .aceptada && papel != .presentas && otra == nil }
 
     var titulo: String {
         switch papel {

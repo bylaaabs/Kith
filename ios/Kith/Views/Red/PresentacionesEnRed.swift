@@ -126,7 +126,7 @@ struct PresentacionesHoja: View {
 
     var body: some View {
         PresentacionesView(carga: carga, grafo: GrafoPresentaciones.desde(red: red, presentaciones: app.presentaciones),
-                           fallo: fallo, reintentar: { Task { await cargar() } }) { id, accion in
+                           fallo: fallo, reintentar: { Task { await cargar() } }, cerrar: { dismiss() }) { id, accion in
             await hacer(accion, en: id)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.3), value: app.presentaciones)
