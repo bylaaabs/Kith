@@ -108,3 +108,8 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
   - Kith es solo el grafo: tus kith alrededor de ti y, colgando, los caminos sin texto (un anillo late donde te toca a ti). La campana sustituye al «+» y abre las presentaciones en lista. Tocar un kith abre su ficha; tocar un camino, esa presentación. En la demo se añaden kith de ejemplo cuando ya tienes uno de verdad. Sin kith, en vez de «Aún no tienes kith» sales tú con tus sobres de la semana alrededor.
   - Corregido a mano: en la pestaña no se veían los nodos porque la animación de entrada esperaba un `onAppear` que no llegaba; en esa pantalla ya no la espera.
   - Pruebas: KithTests 217/217 y capturas en el simulador (con kith y sin kith).
+- Demo determinista, pedida por Álvaro (sesión principal de Álvaro, sin subagentes; avisado Antonio, que tenía reservadas la Home y los eventos):
+  - Sandbox: con atajos es del equipo cualquier nombre acabado en 1. El equipo solo se ve entre sí, con una carta por compañero, sin la elección de 6, y las cartas crecen al darse de alta otro. Sin límite de ritmo para el equipo: el 429 que encontró la revisión ya no puede bloquear la demo.
+  - Solicitudes: si la otra persona ya ha dicho que sí, tu carta lleva `te_lo_pide`. Home abre ese sobre sola y dice «Te ha pedido un café». El sondeo de la demo recoge también las solicitudes, no solo las cartas nuevas.
+  - Yo › Demo › «Rellenar con ejemplos»: los kith de ejemplo del grafo solo salen con este ajuste. Por defecto todo es real.
+  - Sobre el main de Antonio (con #172 y #173), comprobado también contra sus ramas en curso de eventos (sin conflictos). Servidor 171/171, KithTests 217/217 y captura en el simulador con la solicitud abierta.
