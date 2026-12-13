@@ -4,8 +4,8 @@ Un servidor Node sin dependencias (`server.ts`): sirve `public/` y guarda las al
 
 | Ruta | Qué es |
 |---|---|
-| `/` | Lleva a la versión C (`/mezcla/`), la waitlist de Madrid |
-| `/mezcla/` | Versión C: sobre, recorrido de la demo y formulario de waitlist (assets en `/kith/`) |
+| `/` | La landing: sobre, recorrido de la demo y waitlist de Madrid (assets en `/kith/`) |
+| `/mezcla/` | Redirige (301) a `/` conservando `?src=` y `utm_*` · `/legal`: términos y privacidad |
 | `/conoce/` · `/faro/` · `/manifiesto/` | Tres conceptos de marca (el que conoce a todos, faro de colores, manifiesto anti-ruido) |
 | `/v0/` | Versión sobria de referencia |
 | `POST /api/alta` | Crea o actualiza un alta (por email). Campos: `nombre, email, rol, ciudad, busca, ofrece, pro, origen, comunidad, acepto` |

@@ -16,7 +16,7 @@ p{margin:16px 0 24px}
 .pill span{font:24px/1 system-ui}
 .blue,.btn{background:var(--accent);color:white}
 .pill:active,.btn:active{transform:scale(.97)}
-.sky{color:white;background:linear-gradient(155deg,#004fbdbf,#005abeaa 60%,#0052b8ab),url(../kith/cielo-a-movil.jpg) center/cover,#057ce7;overflow:hidden;border-radius:0 0 36px 36px}
+.sky{color:white;background:linear-gradient(155deg,#004fbdbf,#005abeaa 60%,#0052b8ab),url(/kith/cielo-a-movil.jpg) center/cover,#057ce7;overflow:hidden;border-radius:0 0 36px 36px}
 header{position:relative;z-index:2;height:80px;display:flex;align-items:center;gap:36px}
 header a:first-child{margin-right:auto}
 header img{width:77px;height:auto}
@@ -50,7 +50,7 @@ h1{font-size:clamp(36px,11.8vw,66px)}
 [aria-expanded=true] .flap:before{background:#b0d8ff}
 [aria-expanded=true] #carta{transform:translateY(-61%);transition-delay:.49s}
 #mesa{display:grid;gap:32px;margin-block:56px;text-align:center;scroll-margin-top:28px}
-.stage{display:grid;place-items:center;position:relative;overflow:hidden;border-radius:32px;width:min(100%,470px);margin:auto;height:clamp(275px,80vw,400px);background:linear-gradient(#0059c18c,#0048b4b8),url(../kith/cielo-b-movil.jpg) center/cover;color:white}
+.stage{display:grid;place-items:center;position:relative;overflow:hidden;border-radius:32px;width:min(100%,470px);margin:auto;height:clamp(275px,80vw,400px);background:linear-gradient(#0059c18c,#0048b4b8),url(/kith/cielo-b-movil.jpg) center/cover;color:white}
 .stage>div{animation:appear .38s ease-out}
 @keyframes appear{from{opacity:0;transform:translateY(7px)}}
 .route{position:absolute;inset:0;display:grid;place-items:center}
@@ -71,7 +71,7 @@ h1{font-size:clamp(36px,11.8vw,66px)}
 .progress i:first-child,.progress .active{background:var(--accent)}
 .story p,#lista p{color:#466080;max-width:460px;margin-inline:auto}
 #lista{text-align:center;background:linear-gradient(#edf6ff,#fff);padding:56px 20px;border-radius:36px 36px 0 0}
-footer{background:linear-gradient(165deg,#0066c8c9,#0064ddd9 40%,#0068d745),url(../kith/cielo-b.jpg) center/cover,#057ce7;color:white;padding:28px 0 max(22px,env(safe-area-inset-bottom));border-radius:36px 36px 0 0;overflow:hidden}
+footer{background:linear-gradient(165deg,#0066c8c9,#0064ddd9 40%,#0068d745),url(/kith/cielo-b.jpg) center/cover,#057ce7;color:white;padding:28px 0 max(22px,env(safe-area-inset-bottom));border-radius:36px 36px 0 0;overflow:hidden}
 .credits{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 20px;font-size:14px}
 footer a{padding:10px 0}
 .wordmark{display:block;margin:16px auto 0}
@@ -79,7 +79,7 @@ footer a{padding:10px 0}
 body:has(dialog[open]){overflow:hidden}
 dialog{padding:0;width:min(92%,460px);max-height:90vh;max-height:90dvh;border:0;border-radius:28px;color:var(--text);overscroll-behavior:contain}
 dialog::backdrop{background:#00235a70;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.signup-banner{padding:22px 24px;background:linear-gradient(#0042b1ad,#0055bdcb),url(../kith/cielo-b-movil.jpg) center/cover;color:white}
+.signup-banner{padding:22px 24px;background:linear-gradient(#0042b1ad,#0055bdcb),url(/kith/cielo-b-movil.jpg) center/cover;color:white}
 .signup-banner h2{margin-top:20px;font-size:clamp(25px,6.8vw,32px)}
 .signup-banner p{margin:8px 0 0;font-size:16px}
 .close{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:50%;font:26px system-ui;color:white;background:#ffffff25}
@@ -95,7 +95,7 @@ input,select{width:100%;display:block;margin-top:5px;border:1px solid #b1c8e3;bo
 :disabled{opacity:.75;cursor:progress}
 @media(max-width:410px){.credits{justify-content:center;gap:0 20px}}
 @media(min-width:800px){
- .sky{background-image:linear-gradient(100deg,#004fbdbf,#0066d955),url(../kith/cielo-a.jpg);border-radius:0 0 56px 56px}
+ .sky{background-image:linear-gradient(100deg,#004fbdbf,#0066d955),url(/kith/cielo-a.jpg);border-radius:0 0 56px 56px}
  header{height:100px}
  header img{width:94px}
  .how{display:block;font-size:16px;text-decoration:none}
