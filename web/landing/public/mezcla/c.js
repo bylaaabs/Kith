@@ -363,6 +363,7 @@ edgeColour();
 // melts into it. Scrolling back reverses both.
 var floatState = 'hidden'; // var, not let: renderScroll() calls syncFloating() at load, before this line runs.
 var floatFrame = 0;
+var floatProgress = 0; // how far the landing flight got (0 at the top, 1 on the link), to reverse it from there
 const easeInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 // Box of the link's text, not of the link: on desktop the link is as wide as its column.
 function textBox(node){
@@ -387,6 +388,7 @@ function fly(floating, target, ms, onStep, onEnd){
   const step = now => {
     const t = reduce.matches ? 1 : clamp((now - start) / ms);
     const e = easeInOut(t);
+    floatProgress = e;
     const box = target();
     floating.style.transform = place(floating, {dx: box.dx*e, dy: box.dy*e, sx: 1 + (box.sx-1)*e, sy: 1 + (box.sy-1)*e});
     onStep?.(t);
@@ -417,7 +419,9 @@ function syncFloating(){
   const letterGone = ctaShown ? ctaBox.top <= restTop : scrollY > story.offsetHeight;
   const blocked = inView(el('.reveal .btn')) || el('#lista').getBoundingClientRect().top < innerHeight || signup.open;
   const skipBox = skip.offsetParent ? textBox(skip) : null;
-  const skipArrived = skipBox && skipBox.top < innerHeight - 70 && skipBox.bottom > 0;
+  // A little higher to come back than to land, so the pill does not flap at the threshold.
+  const line = innerHeight - (floatState === 'landed' || floatState === 'landing' ? 40 : 70);
+  const skipArrived = skipBox && skipBox.top < line && skipBox.bottom > 0;
   let next = 'top';
   if(!letterGone || blocked) next = 'hidden';
   else if(skipArrived) next = floatState === 'top' || floatState === 'landing' ? 'landing' : 'landed';
@@ -425,6 +429,32 @@ function syncFloating(){
   const previous = floatState;
   floatState = next;
   cancelAnimationFrame(floatFrame);
+  if(next === 'top' && (previous === 'landed' || previous === 'landing') && !blocked){
+    // Scrolling back up: the link lifts off as the pill and flies back to the top (the landing, reversed).
+    const from = previous === 'landed' ? 1 : floatProgress;
+    const start = performance.now();
+    floating.style.transition = 'none';
+    floating.style.animation = 'none';
+    floating.classList.add('show');
+    floating.inert = false;
+    const step = now => {
+      const t = reduce.matches ? 1 : clamp((now - start) / 700);
+      const k = from * (1 - easeInOut(t));
+      floatProgress = k;
+      const box = over(floating, textBox(skip));
+      floating.style.transform = place(floating, {dx: box.dx*k, dy: box.dy*k, sx: 1 + (box.sx-1)*k, sy: 1 + (box.sy-1)*k});
+      // The reverse of the melt: over the first part of the way up the link turns back into the pill.
+      const melt = clamp((k - .65) / .35);
+      floating.style.opacity = 1 - melt;
+      skip.style.opacity = melt;
+      skip.style.visibility = melt > 0 ? '' : 'hidden';
+      if(t < 1) { floatFrame = requestAnimationFrame(step); return; }
+      skip.style.visibility = skip.style.opacity = '';
+      settle(floating, true);
+    };
+    step(start); // first position in this same frame, so the pill never flashes at the top
+    return;
+  }
   if(next === 'top'){
     skip.style.visibility = skip.style.opacity = '';
     if(previous === 'hidden' && ctaShown && ctaBox.bottom > 0 && !blocked){
