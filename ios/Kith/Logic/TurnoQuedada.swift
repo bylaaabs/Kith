@@ -46,12 +46,22 @@ nonisolated extension Quedada {
 
     var noLlegasteis: Bool { noLlegasteis() }
 
-    /// Todavía se puede cambiar sitio u hora: eligiendo, propuesta, confirmada sin que nadie haya llegado, o una que ya pasó.
+    /// Ya has dicho que sí a lo que hay sobre la mesa (tu aceptación, o tu propia propuesta): no se puede cambiar.
+    var yaDijeSi: Bool {
+        switch estado {
+        case .confirmada, .llegado: true
+        case .propuesta: propuestaPorKith ? yoAcepto == true : propuestaPorMi == true
+        case .eligiendo, .conectados, .cancelada: false
+        }
+    }
+
+    /// Se puede cambiar sitio u hora: eligiendo, una propuesta a la que aún no has dicho que sí, o una que ya pasó sin veros.
+    /// Con la quedada confirmada solo se puede cancelar.
     var sePuedeCambiar: Bool {
         switch estado {
-        case .eligiendo, .propuesta: true
-        case .confirmada: (!yoLlegado && !otroLlegado) || noLlegasteis
-        case .llegado: noLlegasteis
+        case .eligiendo: true
+        case .propuesta: !yaDijeSi
+        case .confirmada, .llegado: noLlegasteis
         case .conectados, .cancelada: false
         }
     }

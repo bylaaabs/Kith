@@ -31,6 +31,8 @@ struct MeetupDetailView: View {
     @State private var errores = 0
     /// Aviso flotante, sin bloquear: "ha cambiado mientras tanto", sin conexión…
     @State private var aviso: String?
+    /// Hoja "Por qué os merece la pena" abierta sobre la propuesta.
+    @State private var porQue: PorQueRef?
     @Environment(\.scenePhase) private var scenePhase
     /// Ids de quedadas ya celebradas, separados por comas: el pico no se repite al volver a abrirlas.
     @AppStorage("kith.quedadas.selladas") private var selladas = ""
@@ -39,8 +41,7 @@ struct MeetupDetailView: View {
     private var mostrandoSelector: Bool {
         guard let q = quedada else { return false }
         if cambiando { return q.sePuedeCambiar }
-        guard q.estado == .eligiendo || q.estado == .propuesta else { return false }
-        return !(q.estado == .propuesta && (q.propuestaPorKith || q.propuestaPorMi != true))
+        return q.estado == .eligiendo
     }
 
     /// Esperando a la otra persona: se refresca cada 1,5 s.
@@ -110,6 +111,7 @@ struct MeetupDetailView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if mostrandoSelector, let q = quedada { botonProponer(q) }
         }
+        .sheet(item: $porQue) { PorQueQuedadaSheet(propuestaId: $0.id) }
         .sensoryFeedback(Haptics.pico, trigger: sellado) { _, s in s }
         .sensoryFeedback(Haptics.aterriza, trigger: aterrizajes)
         .sensoryFeedback(Haptics.confirmar, trigger: cancelados)
@@ -190,17 +192,19 @@ struct MeetupDetailView: View {
 
     @ViewBuilder
     private func chooser(_ q: Quedada) -> some View {
-        if q.estado == .propuesta, !cambiando, q.propuestaPorKith || q.propuestaPorMi != true {
+        if q.estado == .propuesta, !cambiando {
             let deKith = q.propuestaPorKith
+            let mia = q.propuestaPorMi == true
             VStack(alignment: .leading, spacing: 6) {
-                titulo(deKith ? "Kith os ha buscado sitio" : "Te propone café")
+                titulo(deKith ? "Kith os ha buscado sitio" : mia ? "Has propuesto café" : "Te propone café")
                 subtitulo("Con \(q.conQuien)").lineLimit(1)
             }
             .padding(.top, 6)
             PropuestaKithCard(
-                quedada: q, titulo: deKith ? "Kith os propone" : "Te propone", ocupado: busy,
+                quedada: q, titulo: deKith ? "Kith os propone" : mia ? "Has propuesto" : "Te propone", ocupado: busy,
                 onAceptar: { Task { await act(optimista: q.aceptando()) { try await $0.confirmar(quedada: q.id) } } },
-                onCambiar: { empezarACambiar(q) })
+                onCambiar: { empezarACambiar(q) },
+                onPorQue: q.esACiegas ? { porQue = PorQueRef(id: q.propuestaId) } : nil)
             if deKith {
                 nota("Elegido con vuestra disponibilidad, cerca de los dos. Si aceptáis los dos, queda cerrado.")
             }
@@ -230,21 +234,6 @@ struct MeetupDetailView: View {
             .buttonStyle(.softPlain)
             .disabled(busy)
             .accessibilityHint("Cancela el café para los dos")
-    }
-
-    /// "Cambiar sitio u hora" sobre el azul, en cristal.
-    private func enlaceCambiar(_ q: Quedada) -> some View {
-        Button { empezarACambiar(q) } label: {
-            Label("Cambiar sitio u hora", systemImage: "arrow.triangle.2.circlepath")
-                .font(.kith(.subheadline, .bold))
-                .foregroundStyle(Theme.textPrimary)
-                .padding(.horizontal, 18)
-                .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
-                .kithGlass(in: Capsule())
-        }
-        .buttonStyle(.softPlain)
-        .disabled(busy)
-        .accessibilityHint("Tendrá que confirmarlo de nuevo")
     }
 
     private func cancelar() {
@@ -278,31 +267,6 @@ struct MeetupDetailView: View {
             PasosQuedada(actual: PasoQuedada(q)).padding(.vertical, 4)
         }
 
-        if let aviso = avisoAlCambiar(q) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "info.circle.fill")
-                Text(aviso).fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.kithTexto(15, .semibold))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-            .accessibilityElement(children: .combine)
-        }
-
-        if q.estado == .propuesta, q.propuestaPorMi == true, !cambiando {
-            HStack(spacing: 10) {
-                Image(systemName: "hourglass").symbolEffect(.pulse, isActive: !reduceMotion)
-                Text("Has propuesto \(q.local?.nombre ?? "un sitio") · \(Formato.cuando(q.hora) ?? Formato.hora(q.hora)). Te avisamos cuando diga que sí.")
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.kithTexto(16, .semibold))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-            .accessibilityElement(children: .combine)
-        }
-
         MapaLocales(locales: q.locales, elegido: localId, onElegir: { id in
             withAnimation(Movimiento.cambio) { localId = id }
         })
@@ -333,14 +297,6 @@ struct MeetupDetailView: View {
         case .confirmada: return "Volver a vuestro café"
         default: return "Volver"
         }
-    }
-
-    /// Lo que pasa al proponer otra cosa: si ya había dicho que sí, tendrá que confirmarlo de nuevo.
-    private func avisoAlCambiar(_ q: Quedada) -> String? {
-        guard cambiando, !q.noLlegasteis else { return nil }
-        if q.estado == .confirmada { return "Ya teníais café. Si lo cambias, tendrá que confirmarlo de nuevo." }
-        if q.propuestaPorKith, q.otroAcepto == true { return "Ya había dicho que sí. Si lo cambias, tendrá que confirmarlo de nuevo." }
-        return nil
     }
 
     /// Las horas del servidor (franjas de los dos); con un servidor antiguo, las franjas de Kith de la próxima semana.
@@ -421,7 +377,6 @@ struct MeetupDetailView: View {
         // Tres temas para el café, preparados con Claude (v1.5). Apagado: ver Funciones.deQueHablar.
         if Funciones.deQueHablar { BotonDeQueHablar(quedada: q) }
         TarjetaAvisos(quedada: q)
-        if q.sePuedeCambiar { enlaceCambiar(q) }
         enlaceNoPuedo(q)
     }
 
@@ -627,6 +582,11 @@ struct MeetupDetailView: View {
             withAnimation(Movimiento.cambio) { aviso = nuevo.estado == .cancelada ? "Esta vez no ha podido ser" : "Ha cambiado mientras tanto" }
         }
         if !nuevo.sePuedeCambiar { cambiando = false }
+        // Ya habías dicho que sí y el otro propone otra cosa: vuelves a decidir.
+        if let antes, antes.yaDijeSi, nuevo.estado == .propuesta, !nuevo.yaDijeSi {
+            aterrizajes += 1
+            withAnimation(Movimiento.cambio) { aviso = "Te propone otro sitio u hora" }
+        }
         // El evento que guardaste ya no es el café de ahora: se avisa una vez y se deja de marcar "En tu calendario".
         if let antes, nuevo.estado != .cancelada, AccionesQuedada.enCalendario(antes),
            antes.hora != nuevo.hora || antes.local?.id != nuevo.local?.id {
