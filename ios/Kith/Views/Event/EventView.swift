@@ -33,8 +33,8 @@ struct EventView: View {
     @State private var abierta: Propuesta?
     @State private var porQue: Propuesta?
     @State private var matchCon: Propuesta?
-    @State private var respondiendo: String?
-    @State private var respuestas = 0
+    /// Fila de la sala abierta en su porqué (solo lectura: dentro del evento solo se conecta agitando).
+    @State private var porQueFila: Propuesta?
     @State private var ruta = false
 
     enum CargaSala { case nada, cargando, lista, error }
@@ -55,6 +55,10 @@ struct EventView: View {
                         .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                         .accessibilityAddTraits(.isHeader)
                     if checkedIn {
+                        Text("La mayoría acepta hablar más de lo que crees.")
+                            .font(.kithTexto(14, .medium))
+                            .foregroundStyle(Color.white.opacity(0.85))
+                            .padding(.top, -12)
                         shakeCard
                     } else {
                         entrada
@@ -96,7 +100,6 @@ struct EventView: View {
         .sensoryFeedback(.success, trigger: match?.propuesta?.id) { _, nuevo in nuevo != nil }
         .sensoryFeedback(.selection, trigger: sinPareja)
         .sensoryFeedback(.success, trigger: checkedIn) { _, dentro in dentro }
-        .sensoryFeedback(Haptics.confirmar, trigger: respuestas)
         .sensoryFeedback(Haptics.elegir, trigger: reintentos)
         .onAppear {
             shake.onShake = { Task { await agitar() } }
@@ -167,6 +170,7 @@ struct EventView: View {
         .sheet(item: $abierta) { p in
             cartaSala(sala.first { $0.id == p.id } ?? p)
         }
+        .sheet(item: $porQueFila) { PorQueSheet(propuesta: $0, demo: app.usuario?.demo == true) }
     }
 
     // MARK: - Entrada (sin check-in)
@@ -329,12 +333,17 @@ struct EventView: View {
             if !sala.isEmpty {
                 ForEach(Array(sala.enumerated()), id: \.element.id) { i, p in
                     if i > 0 { Rectangle().fill(Color.white.opacity(0.28)).frame(height: 1) }
-                    Button { abierta = p } label: {
+                    Button { if p.estado == .match { abierta = p } else { porQueFila = p } } label: {
                         FilaSala(propuesta: p)
                     }
                     .buttonStyle(.softPlain)
-                    .accessibilityHint("Abre la propuesta para ver el porqué y aceptar el café")
+                    .accessibilityHint(p.estado == .match ? "Abre la quedada" : "Muestra el porqué")
                 }
+                Label("Cuando le veas, agitad a la vez para conectar", systemImage: "iphone.gen3.radiowaves.left.and.right")
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.top, 12)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 switch carga {
                 case .nada, .cargando:
@@ -412,9 +421,9 @@ struct EventView: View {
         VStack(spacing: 0) {
             ProposalCard(
                 propuesta: p,
-                busy: respondiendo == p.id,
+                busy: false,
                 onPorQue: { porQue = p },
-                onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
+                onAnswer: { _ in })
             if p.estado == .match {
                 Button("Ver la quedada", systemImage: "cup.and.saucer.fill") {
                     abierta = nil
@@ -492,50 +501,6 @@ struct EventView: View {
             noMatch = r.otro == nil
         }
         if r.otro == nil { sinPareja += 1 }
-    }
-
-    /// Aceptar o pasar desde la carta de la sala. Si la otra persona ya había aceptado hay match al momento;
-    /// si no, se espera a que conteste (las del kit tardan un par de segundos) y sale el match a pantalla completa.
-    private func responder(_ p: Propuesta, acepta: Bool) async {
-        guard respondiendo == nil else { return }
-        respondiendo = p.id
-        defer { respondiendo = nil }
-        guard let nueva = await app.intentar({ try await $0.responder(propuesta: p.id, acepta: acepta) }) else { return }
-        respuestas += 1
-        withAnimation(.smooth) {
-            if let i = sala.firstIndex(where: { $0.id == p.id }) {
-                if nueva.estado == .pasada { sala.remove(at: i) } else { sala[i] = nueva }
-            }
-        }
-        switch nueva.estado {
-        case .match:
-            abierta = nil
-            try? await Task.sleep(for: .milliseconds(350))
-            matchCon = nueva
-        case .aceptada:
-            Task { await esperarMatch(nueva) }
-        default:
-            abierta = nil
-        }
-    }
-
-    /// Las propuestas de evento no salen en /api/propuestas: el match se ve en cuanto aparece su quedada.
-    private func esperarMatch(_ p: Propuesta) async {
-        for _ in 0..<40 {
-            try? await Task.sleep(for: .milliseconds(1500))
-            guard let qs = await app.intentar(reintentos: 0, silencioso: true, { try await $0.quedadas() }) else { continue }
-            guard let q = qs.first(where: { $0.propuestaId == p.id }) else { continue }
-            var m = sala.first { $0.id == p.id } ?? p
-            m.estado = .match
-            m.quedadaId = q.id
-            withAnimation(.smooth) {
-                if let i = sala.firstIndex(where: { $0.id == p.id }) { sala[i] = m }
-            }
-            if abierta?.id == p.id { abierta = nil }
-            try? await Task.sleep(for: .milliseconds(350))
-            if !hayPantallaEncima { matchCon = m }
-            return
-        }
     }
 
     private func abrirQuedada(_ p: Propuesta) {

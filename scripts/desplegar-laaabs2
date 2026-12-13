@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Despliega main en laaabs-2 (https://kithbynova.com) desde tu Mac, en un comando:
+#   scripts/desplegar-laaabs2            # main de origin
+#   scripts/desplegar-laaabs2 <rama|sha> # otra versión
+# Requisitos: entrar por SSH a laaabs-2 (Tailscale + clave cargada en el agente: ssh-add --apple-use-keychain ~/.ssh/laaabs_ed25519).
+# No sube credenciales: copia el código con git archive y deja ~/kith/.env (claves) y ~/kith/datos (bases) como están.
+set -euo pipefail
+HOST="${KITH_HOST:-laaabs-2}"
+REF="${1:-origin/main}"
+cd "$(git rev-parse --show-toplevel)"
+git fetch -q origin
+SHA="$(git rev-parse --short "$REF")"
+echo "→ Desplegando $REF ($SHA) en $HOST"
+# Copia limpia del código: se borra lo anterior salvo .env y datos/.
+ssh -o BatchMode=yes "$HOST" 'mkdir -p ~/kith && cd ~/kith && find . -mindepth 1 -maxdepth 1 ! -name .env ! -name datos -exec rm -rf {} +'
+git archive --format=tar "$REF" | ssh -o BatchMode=yes "$HOST" "tar -x -C ~/kith && echo $SHA > ~/kith/DESPLEGADO"
+ssh -o BatchMode=yes "$HOST" 'cd ~/kith && test -f .env || { echo "Falta ~/kith/.env en el servidor (ver .env.example)"; exit 1; }
+  sudo docker compose --profile https up -d --build --remove-orphans 2>&1 | tail -4
+  for i in $(seq 1 30); do curl -sf -m 3 http://127.0.0.1:8787/api/salud >/dev/null && break; sleep 2; done'
+echo "→ Comprobando desde fuera"
+curl -s -m 15 https://kithbynova.com/api/salud; echo
+curl -s -m 15 -o /dev/null -w "landing %{http_code}\n" https://kithbynova.com/
+echo "✓ laaabs-2 en $SHA"
