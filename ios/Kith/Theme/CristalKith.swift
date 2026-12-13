@@ -8,12 +8,19 @@ import SwiftUI
 private struct CristalInteractivo<S: InsettableShape>: ViewModifier {
     let shape: S
     @Environment(\.accessibilityReduceTransparency) private var solido
+    @Environment(\.cristalEnBarra) private var enBarra
 
     @ViewBuilder func body(content: Content) -> some View {
         if solido {
             content
                 .background(Theme.noche.opacity(0.55), in: shape)
                 .overlay { shape.strokeBorder(.white.opacity(0.7), lineWidth: 1) }
+        } else if enBarra {
+            // En la barra de navegación de iOS 26 el `glassEffect` sale cian claro y el símbolo blanco no se lee:
+            // ahí el cristal es un velo blanco translúcido con filo blanco, que sobre el azul se ve igual que en las páginas.
+            content
+                .background(Color.white.opacity(0.16), in: shape)
+                .overlay { shape.strokeBorder(.white.opacity(0.4), lineWidth: 1) }
         } else if #available(iOS 26.0, *) {
             content
                 .background(Theme.velo, in: shape)
@@ -24,6 +31,11 @@ private struct CristalInteractivo<S: InsettableShape>: ViewModifier {
                 .overlay { shape.strokeBorder(.white.opacity(0.45), lineWidth: 1) }
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Dentro de la barra de navegación (botones de `barraKith`).
+    @Entry var cristalEnBarra = false
 }
 
 extension View {
