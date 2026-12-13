@@ -28,14 +28,31 @@ struct BarraTapada: View {
 struct ConTapado: View {
     var tinta: Color = Theme.pizarra
     var fraccion: CGFloat = 0.62
+    /// `true`: cinco interrogaciones en vez de la barra.
+    var signos: Bool = false
 
     var body: some View {
         HStack(spacing: 10) {
             Text("Con:").font(.kithTexto(14, .medium)).foregroundStyle(tinta)
-            BarraTapada(fraccion: fraccion)
+            if signos { SignosTapados() } else { BarraTapada(fraccion: fraccion) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Con: se sabe al acabar el café")
+        .accessibilityLabel(signos ? "Con: persona sin desvelar" : "Con: se sabe al acabar el café")
+    }
+}
+
+/// Cinco interrogaciones: quién es se sabe al acabar el café.
+struct SignosTapados: View {
+    var color: Color = Theme.noche
+
+    var body: some View {
+        Text("?????")
+            .font(.kithDato(16, .semibold, relativeTo: .body))
+            .tracking(3)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Persona sin desvelar")
     }
 }
 
