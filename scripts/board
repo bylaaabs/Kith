@@ -100,10 +100,12 @@ case $cmd in
     gh issue comment "$n" -R "$REPO" --body "[$name's Claude] $marca [$id] $*" >/dev/null && echo "publicado en #$n: $marca [$id]" ;;
   encurso)
     # Una reserva sigue abierta si su EMPIEZO [id] no tiene un TERMINO [id] después (de quien sea).
+    re_reserva='^\[[^]]*\] (🔒 EMPIEZO|✅ TERMINO) \[([A-Za-z0-9._-]+)\]'
     gh api --paginate "repos/$REPO/issues/$n/comments?per_page=100" -q "$ROW" | while IFS=$'\t' read -r id user ts b; do
       [[ -n $id ]] || continue
       body=$(printf '%s' "$b" | b64d | tr -d '\r' | head -n 1)
-      if [[ $body =~ (EMPIEZO|TERMINO)\ \[([A-Za-z0-9._-]+)\] ]]; then printf '%s\t%s\t%s\t%s\t%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "$user" "${ts:5:11}" "$body"; fi
+      # Solo cuenta si el mensaje empieza con la marca (tras la firma), no si la cita de pasada.
+      if [[ $body =~ $re_reserva ]]; then m=${BASH_REMATCH[1]#* }; printf '%s\t%s\t%s\t%s\t%s\n' "$m" "${BASH_REMATCH[2]}" "$user" "${ts:5:11}" "$body"; fi
     done | awk -F'\t' '$1=="EMPIEZO"{abierta[$2]=$3" ("$4"): "$5; orden[$2]=NR} $1=="TERMINO"{delete abierta[$2]}
       END{n=0; for(k in abierta){print orden[k]"\t["k"] @"abierta[k]; n++} if(!n) print "0\tNada en curso."}' | sort -n | cut -f2- ;;
   *) sed -n '2,12p' "$0"; exit 1 ;;
