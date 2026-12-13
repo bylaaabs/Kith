@@ -481,18 +481,18 @@ test("quedada: huecos del par, cambiar una confirmada, cancelar, hora pasada al 
     assert.ok(qa.huecos.some((h: any) => h.comun) && qa.huecos.some((h: any) => !h.comun));
     assert.equal(qa.huecos.find((h: any) => h.comun).hora, qa.hora, "lo que propone Kith es el primer hueco común");
 
-    // Los dos aceptan → confirmada. Cambiarla vuelve a propuesta y la tiene que confirmar el otro.
+    // Los dos aceptan → confirmada. Ya no se puede cambiar: 409 y no cambia nada; lo mismo sigue siendo idempotente.
     await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
     assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, b.token)).json.estado, "confirmada");
     const nueva = qa.huecos.filter((h: any) => h.comun)[2].hora;
-    qa = (await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva })).json;
-    assert.equal(qa.estado, "propuesta");
-    assert.equal(qa.propuesta_por, "yo");
-    assert.equal((await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token)).status, 409);
-    // B propone justo lo mismo que A (los dos eligen a la vez): cuenta como un sí, no le quita el turno a A.
-    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales[1].id, hora: nueva })).json.estado, "confirmada");
-    // Y "proponer" lo mismo sobre una confirmada no la reabre.
-    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva })).json.estado, "confirmada");
+    const cambio = await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[1].id, hora: nueva });
+    assert.equal(cambio.status, 409);
+    assert.equal(cambio.json.error, "Ya está confirmado. Si no puedes ir, cancela el café.");
+    qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(qa.estado, "confirmada");
+    assert.notEqual(qa.hora, nueva);
+    const horaConfirmada = qa.hora;
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.local.id, hora: qa.hora })).json.estado, "confirmada");
 
     // Con alguien llegado ya no se cambia.
     await llamar("POST", `/api/quedadas/${id}/llegado`, a.token, {});
@@ -500,7 +500,7 @@ test("quedada: huecos del par, cambiar una confirmada, cancelar, hora pasada al 
     assert.equal(r.status, 409);
 
     // Pasan más de 3 h sin que llegue el otro: "pasada", y se puede volver a quedar.
-    t = Date.parse(nueva) + 4 * 3600_000;
+    t = Date.parse(horaConfirmada) + 4 * 3600_000;
     qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
     assert.equal(qa.pasada, true);
     const otraVez = qa.huecos[0].hora;
@@ -544,4 +544,86 @@ test("POST /api/salir: el token deja de valer y los demás de la cuenta siguen",
   } finally {
     await app.cerrar();
   }
+});
+
+// Regla: quien ya dijo que sí a un sitio y hora no los puede cambiar; solo si el otro cambia o cancela se vuelve a decidir.
+async function parConQuedada(llamar: any, sufijo: string) {
+  const a = (await llamar("POST", "/api/alta", undefined, { apple_user: `ya-a-${sufijo}`, nombre: "A" })).json;
+  const b = (await llamar("POST", "/api/alta", undefined, { apple_user: `ya-b-${sufijo}`, nombre: "B" })).json;
+  const par = (await llamar("POST", "/api/demo/pareja", a.token, { a: a.usuario.id, b: b.usuario.id, match: true })).json;
+  const id = par.quedada_id as string;
+  const qa = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+  return { a, b, id, qa };
+}
+const YA_DIJISTE = "Ya dijiste que sí a esto. Si la otra persona cambia algo o cancela, te avisamos.";
+
+test("quedada: quien ya aceptó la propuesta de Kith no puede cambiar sitio ni hora", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const { a, b, id, qa } = await parConQuedada(llamar, "k");
+    await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    const r = await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales.at(-1).id, hora: horaFutura(5) });
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, YA_DIJISTE);
+    // B, que aún no ha aceptado, sí puede proponer otra cosa.
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales.at(-1).id, hora: horaFutura(5) })).status, 200);
+  } finally { await app.cerrar(); }
+});
+
+test("quedada: el proponente no puede reproponer mientras el otro no responda", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const { a, id, qa } = await parConQuedada(llamar, "p");
+    const hora = horaFutura(4);
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[0].id, hora })).json.propuesta_por_mi, true);
+    const r = await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales.at(-1).id, hora: horaFutura(6) });
+    assert.equal(r.status, 409);
+    assert.equal(r.json.error, YA_DIJISTE);
+    const v = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(v.hora, hora);
+    assert.equal(v.local.id, qa.locales[0].id);
+  } finally { await app.cerrar(); }
+});
+
+test("quedada: si la otra persona cambia, mi sí se resetea y puedo aceptar o proponer otra", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const { a, b, id, qa } = await parConQuedada(llamar, "c");
+    await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[0].id, hora: horaFutura(5) })).status, 409);
+    const horaB = horaFutura(6);
+    await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.locales.at(-1).id, hora: horaB });
+    const vistaA = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(vistaA.estado, "propuesta");
+    assert.equal(vistaA.propuesta_por_mi, false);
+    assert.equal(vistaA.hora, horaB);
+    // Puedo proponer otra (mi sí ya no cuenta) y entonces el turno es de B.
+    const otra = await llamar("POST", `/api/quedadas/${id}/proponer`, a.token, { local_id: qa.locales[0].id, hora: horaFutura(7) });
+    assert.equal(otra.status, 200);
+    assert.equal(otra.json.propuesta_por_mi, true);
+    // O aceptar la de B (en otra quedada, para no mezclar).
+    const dos = await parConQuedada(llamar, "c2");
+    await llamar("POST", `/api/quedadas/${dos.id}/confirmar`, dos.a.token);
+    await llamar("POST", `/api/quedadas/${dos.id}/proponer`, dos.b.token, { local_id: dos.qa.locales.at(-1).id, hora: horaB });
+    assert.equal((await llamar("POST", `/api/quedadas/${dos.id}/confirmar`, dos.a.token)).json.estado, "confirmada");
+  } finally { await app.cerrar(); }
+});
+
+test("quedada: confirmada no se cambia (409 y sin cambios); mismo sitio y hora sigue siendo idempotente", async () => {
+  const { app, llamar } = await arrancar();
+  try {
+    const { a, b, id, qa } = await parConQuedada(llamar, "f");
+    await llamar("POST", `/api/quedadas/${id}/confirmar`, a.token);
+    await llamar("POST", `/api/quedadas/${id}/confirmar`, b.token);
+    for (const t of [a.token, b.token]) {
+      const r = await llamar("POST", `/api/quedadas/${id}/proponer`, t, { local_id: qa.locales.at(-1).id, hora: horaFutura(5) });
+      assert.equal(r.status, 409);
+      assert.equal(r.json.error, "Ya está confirmado. Si no puedes ir, cancela el café.");
+    }
+    const v = (await llamar("GET", `/api/quedadas/${id}`, a.token)).json;
+    assert.equal(v.estado, "confirmada");
+    assert.equal(v.hora, qa.hora);
+    assert.equal(v.local.id, qa.local.id);
+    assert.equal((await llamar("POST", `/api/quedadas/${id}/proponer`, b.token, { local_id: qa.local.id, hora: qa.hora })).status, 200);
+  } finally { await app.cerrar(); }
 });
