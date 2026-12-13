@@ -86,7 +86,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   const senales: Senal[] = [];
   const pasados = new Set<string>();
 
-  function propuestas(id: string, sala?: Set<string>, excluir = new Set<string>()): PropuestaMotor[] {
+  function propuestas(id: string, sala?: Set<string>, excluir = new Set<string>(), cuantas = POR_SEMANA): PropuestaMotor[] {
     const todas = fuente.personas();
     const quien = todas.find((p) => p.id === id);
     if (!quien) return [];
@@ -102,7 +102,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
       })
       // "Ganan los dos": primero quien suma para ambos.
       .sort((x, y) => Math.min(y.pa, y.pb) - Math.min(x.pa, x.pb) || y.pa + y.pb - (x.pa + x.pb))
-      .slice(0, POR_SEMANA)
+      .slice(0, cuantas)
       .map(({ c, vuelta, pa, pb }) => {
         const b = c.persona;
         const prohibidos = identificables(quien, b);
@@ -125,7 +125,7 @@ export function crearMotorStub(fuente: Fuente): Motor & { senales: Senal[] } {
   return {
     senales,
     async etiquetar() { return {}; },
-    async proponerPara(id, opts) { return propuestas(id, undefined, new Set(opts?.excluir ?? [])); },
+    async proponerPara(id, opts) { return propuestas(id, undefined, new Set(opts?.excluir ?? []), opts?.cuantas ?? POR_SEMANA); },
     async proponerSemana(ids) {
       const sala = ids ? new Set(ids) : undefined;
       const lista = ids ?? fuente.personas().map((p) => p.id);

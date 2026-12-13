@@ -275,6 +275,7 @@ export async function crearApp(o: Opciones = {}) {
   }
   async function refrescarConNova(yo: string) {
     const semana = semanaISO(ahora());
+    if (tieneEleccion(yo)) return; // con elección, Nova no cambia los sobres que la persona ya eligió
     const actuales = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
     if (actuales().some((p) => esNovaId(otroDe(p, yo)))) return;
     const lista = (await gastando(yo, (m) => m.proponerPara(yo))).map((pm) => desde(pm, yo)).filter((pm) => pm.a === yo && esNovaId(pm.b));
@@ -468,6 +469,7 @@ export async function crearApp(o: Opciones = {}) {
     if (!p || (p.a !== yo && p.b !== yo)) falla(404, "No encuentro esa propuesta.");
     return p!;
   };
+  const sinEleccionPendiente = (p: Fila) => { if (p.evento === "candidata" || p.evento === "descartada") falla(409, "Primero elige tus sobres."); };
   const quedadaDe = (id: string, yo: string) => {
     const x = q("SELECT * FROM quedadas WHERE id = ?").get(id) as Fila | undefined;
     if (!x || (x.a !== yo && x.b !== yo)) falla(404, "No encuentro esa quedada.");
@@ -555,12 +557,15 @@ export async function crearApp(o: Opciones = {}) {
     ...(q("SELECT a, b FROM propuestas WHERE (a = ? AND resp_a = 0) OR (b = ? AND resp_b = 0)").all(yo, yo) as Fila[]).map((p) => otroDe(p, yo) as string),
   ]);
 
+  const ELECCION = process.env.KITH_ELECCION !== "0"; // 0 apaga la elección de 3 entre 6 aunque la app la pida
   const generando = new Map<string, Promise<void>>();
+  const generandoEleccion = new Map<string, Promise<void>>();
   // Empieza a calcular las propuestas sin esperar a que se pidan. GET /api/propuestas se engancha a este mismo cálculo.
-  function precalcularPropuestas(yo: string) {
-    if (generando.has(yo)) return;
-    const tarea = asegurarSemana(yo).finally(() => generando.delete(yo));
-    generando.set(yo, tarea);
+  function precalcularPropuestas(yo: string, eleccion = false) {
+    const mapa = eleccion ? generandoEleccion : generando;
+    if (mapa.has(yo)) return;
+    const tarea = (eleccion ? asegurarEleccion(yo) : asegurarSemana(yo)).finally(() => mapa.delete(yo));
+    mapa.set(yo, tarea);
     tarea.catch((e) => console.warn(`[propuestas] no se pudieron precalcular para ${yo}: ${(e as Error).message}`)); // si falla, GET lo reintenta
   }
   // Demo con dos iPhone (solo con atajos): los del equipo («angel1», «antonio1», «alvaro1») y, para otras pruebas,
@@ -640,6 +645,65 @@ export async function crearApp(o: Opciones = {}) {
       ya.add(pm.b);
       hueco--;
     }
+  }
+
+  // ---------- Elección de 3 entre 6 sobres (#150), solo si el cliente la pide ----------
+  const MAX_CANDIDATAS = 6;
+  const filasEleccion = (yo: string, evento: string) =>
+    q("SELECT * FROM propuestas WHERE a = ? AND semana = ? AND evento = ? ORDER BY creada").all(yo, semanaISO(ahora()), evento) as Fila[];
+  const tieneEleccion = (yo: string) =>
+    !!q("SELECT 1 FROM propuestas WHERE a = ? AND semana = ? AND evento IN ('candidata', 'descartada') LIMIT 1").get(yo, semanaISO(ahora()));
+  const descartar = (id: unknown) => q("UPDATE propuestas SET evento = 'descartada' WHERE id = ? AND evento = 'candidata'").run(id);
+
+  async function asegurarEleccion(yo: string) {
+    await parejaDemo(yo);
+    if (!ELECCION || soloEquipo(yo)) return asegurarSemana(yo);
+    if (tieneEleccion(yo)) return; // ya se generó esta semana
+    const semana = semanaISO(ahora());
+    const actuales = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
+    if (actuales.length) return asegurarSemana(yo); // ya tenía sobres: se completa hasta 3 como siempre
+    const ya = yaConocidosOPasados(yo);
+    const llenos = (q("SELECT x AS id FROM (SELECT a AS x FROM propuestas WHERE semana = ? AND evento IS NULL UNION ALL SELECT b FROM propuestas WHERE semana = ? AND evento IS NULL) GROUP BY x HAVING COUNT(*) >= ?").all(semana, semana, POR_SEMANA) as Fila[]).map((f) => f.id as string);
+    const lista = (await gastando(yo, (m) => m.proponerPara(yo, { excluir: [...ya, ...llenos], cuantas: MAX_CANDIDATAS }))).map((pm) => desde(pm, yo))
+      .filter((pm) => pm.a === yo && pm.b !== yo && compartenComunidad(db, yo, pm.b) && usuario(pm.b) && propuestasDeLaSemana(pm.b) < POR_SEMANA);
+    const vistos = new Set<string>();
+    const unicas = lista.filter((pm) => !vistos.has(pm.b) && vistos.add(pm.b)).slice(0, MAX_CANDIDATAS);
+    if (tieneEleccion(yo) || propuestasDeLaSemana(yo) > 0) return; // otra petición se adelantó mientras el motor pensaba
+    if (unicas.length <= POR_SEMANA) { for (const pm of unicas) insertarPropuesta(pm); return; }
+    const base = ahora();
+    unicas.forEach((pm, i) => {
+      const id = insertarPropuesta(pm, { evento: "candidata" });
+      q("UPDATE propuestas SET creada = ? WHERE id = ?").run(base + i, id); // conserva el orden del motor
+    });
+  }
+
+  // Lo que ve la app con ?eleccion=1: las propuestas normales y, si toca, las candidatas.
+  function vistaEleccion(yo: string) {
+    const semana = semanaISO(ahora());
+    const propias = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL ORDER BY creada").all(yo, yo, semana) as Fila[];
+    let eleccion: Record<string, unknown> | null = null;
+    if (ELECCION) {
+      for (const c of filasEleccion(yo, "candidata")) if (propuestasDeLaSemana(c.b as string) >= POR_SEMANA) descartar(c.id);
+      let candidatas = filasEleccion(yo, "candidata");
+      const elegir = POR_SEMANA - propias().length;
+      if (elegir <= 0) candidatas.forEach((c) => descartar(c.id));
+      else if (candidatas.length && candidatas.length <= elegir) {
+        q("UPDATE propuestas SET evento = NULL WHERE a = ? AND semana = ? AND evento = 'candidata'").run(yo, semana);
+      } else if (candidatas.length) {
+        const sinClaude = !cfg.demo && motor.origen === "real" && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && process.env.KITH_CLAUDE !== "1";
+        eleccion = {
+          pendiente: true, elegir, candidatas: candidatas.map((c) => verPropuesta(c, yo)),
+          motor_real: motor.origen === "real" && !motor.degradado(), con_claude: !sinClaude,
+        };
+      }
+    }
+    const filas = propias();
+    return { semana, propuestas: filas.map((p) => verPropuesta(p, yo)), nadie_encaja: filas.length === 0 && eleccion === null, eleccion };
+  }
+
+  async function esperarEleccion(yo: string) {
+    if (!generandoEleccion.has(yo)) generandoEleccion.set(yo, asegurarEleccion(yo).finally(() => generandoEleccion.delete(yo)));
+    await generandoEleccion.get(yo);
   }
 
   function crearQuedada(p: Fila, extra: { local?: string; estado?: string } = {}) {
@@ -1145,7 +1209,7 @@ export async function crearApp(o: Opciones = {}) {
          WHERE id = ?`)
         .run(JSON.stringify(busca), JSON.stringify(ofrece), regla || null, rol, rol, ciudad, ciudad, yo);
       buscarEnNovaTrasEntrevista(yo); // en segundo plano: 45-100 s
-      precalcularPropuestas(yo); // en segundo plano: cuando la app pida /api/propuestas, ya estarán (o casi)
+      precalcularPropuestas(yo, body.eleccion === true); // en segundo plano: cuando la app pida /api/propuestas, ya estarán (o casi)
       const candidatos = (q("SELECT COUNT(*) AS n FROM usuarios WHERE kit > 0").get() as Fila).n as number;
       return { usuario: verUsuario(usuario(yo)!), candidatos };
     }],
@@ -1233,7 +1297,11 @@ export async function crearApp(o: Opciones = {}) {
       return { ok: true };
     }],
 
-    ["GET", /^\/api\/propuestas$/, async ({ yo }) => {
+    ["GET", /^\/api\/propuestas$/, async ({ yo, query }) => {
+      if (query.get("eleccion") === "1") {
+        await esperarEleccion(yo);
+        return vistaEleccion(yo);
+      }
       if (!generando.has(yo)) generando.set(yo, asegurarSemana(yo).finally(() => generando.delete(yo)));
       await generando.get(yo);
       const semana = semanaISO(ahora());
@@ -1241,11 +1309,38 @@ export async function crearApp(o: Opciones = {}) {
       return { semana, propuestas: filas.map((p) => verPropuesta(p, yo)), nadie_encaja: filas.length === 0 };
     }],
 
+    // Elegir 3 de las candidatas (#150). Idempotente: repetir con los mismos ids ya elegidos devuelve lo mismo.
+    ["POST", /^\/api\/propuestas\/elegir$/, async ({ yo, body }) => {
+      await esperarEleccion(yo);
+      const semana = semanaISO(ahora());
+      const ids = body.ids;
+      const hechas = q("SELECT id FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL").all(yo, yo, semana) as Fila[];
+      const elegir = POR_SEMANA - hechas.length;
+      const n = Array.isArray(ids) && ids.every((x) => typeof x === "string") ? new Set(ids as string[]).size : -1;
+      if (!Array.isArray(ids) || n !== ids.length || n < 0) falla(400, `Elige exactamente ${Math.max(elegir, POR_SEMANA)} sobres.`);
+      const lista = ids as string[];
+      // Idempotente: ya están elegidos (mismos ids, en cualquier orden).
+      const yaElegidas = new Set(hechas.map((h) => h.id as string));
+      if (lista.length && lista.every((x) => yaElegidas.has(x)) && lista.length === yaElegidas.size && tieneEleccion(yo)) return vistaEleccion(yo);
+      const candidatas = new Map(filasEleccion(yo, "candidata").map((c) => [c.id as string, c]));
+      if (lista.some((x) => !candidatas.has(x))) falla(404, "Ese sobre no es tuyo.");
+      if (lista.length !== elegir) falla(400, `Elige exactamente ${elegir} sobres.`);
+      if (lista.some((x) => propuestasDeLaSemana(candidatas.get(x)!.b as string) >= POR_SEMANA)) falla(409, "Esa persona ya tiene sus 3 de esta semana.");
+      db.exec("BEGIN");
+      try {
+        for (const x of lista) q("UPDATE propuestas SET evento = NULL WHERE id = ?").run(x);
+        q("UPDATE propuestas SET evento = 'descartada' WHERE a = ? AND semana = ? AND evento = 'candidata'").run(yo, semana);
+        db.exec("COMMIT");
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+      return vistaEleccion(yo);
+    }],
+
     // Una sola propuesta, sin llamar al motor: la app lo mira mientras espera a que la otra persona diga que sí.
     ["GET", /^\/api\/propuestas\/([^/]+)$/, ({ yo, params }) => verPropuesta(propuestaDe(params[0], yo), yo)],
 
     ["POST", /^\/api\/propuestas\/([^/]+)\/responder$/, ({ yo, body, params }) => {
       const p = propuestaDe(params[0], yo);
+      sinEleccionPendiente(p);
       if (typeof body.acepta !== "boolean") falla(400, "Falta acepta: true o false.");
       if (p.quedada_id) return verPropuesta(p, yo);
       if (verPropuesta(p, yo).estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
@@ -1256,6 +1351,7 @@ export async function crearApp(o: Opciones = {}) {
     // Deshacer "Pasar": la propuesta vuelve a pendiente (solo la tuya, de esta semana y sin quedada).
     ["POST", /^\/api\/propuestas\/([^/]+)\/deshacer$/, ({ yo, params }) => {
       const p = propuestaDe(params[0], yo);
+      sinEleccionPendiente(p);
       const v = verPropuesta(p, yo);
       // "pasada" gana a "caducada" en verPropuesta: la semana se mira aparte para no revivir una de otra semana.
       if (p.semana !== semanaISO(ahora()) || v.estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
@@ -1471,7 +1567,7 @@ export async function crearApp(o: Opciones = {}) {
     else if (metodo === "POST" && ruta === "/api/entrevista/turno") {
       pasa(limites.hora(`turnos:${yo}`, c.turnosHora), "turnos de entrevista");
       if (!Array.isArray(body.historial) || body.historial.length === 0) pasa(limites.hora(`entrevista:${yo}`, c.entrevistaHora), "entrevistas");
-    } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
+    } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA && !tieneEleccion(yo)) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
     else if (metodo === "POST" && /^\/api\/eventos\/[^/]+\/agitar$/.test(ruta)) pasa(limites.hora(`agitar:${yo}`, c.agitarHora), "agitados");
     else if (metodo === "POST" && ruta === "/api/demo/pareja") pasa(limites.hora(`pareja:${yo}`, c.parejaHora), "emparejamientos de prueba");
   }
