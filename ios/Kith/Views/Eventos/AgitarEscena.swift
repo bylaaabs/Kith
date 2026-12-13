@@ -1,11 +1,12 @@
 import CoreHaptics
 import SwiftUI
 
-/// La escena de agitar: el iPhone que tiembla con física (oscilador amortiguado), ondas de cristal que salen
-/// mientras se busca, gotas de Kith que saltan con cada agitado y, al haber pareja, dos gotas que se atraen,
-/// chocan con un estallido y se funden en el símbolo de Kith («Se funden»). Todo en blanco y cristal sobre el azul.
-/// Cada fotograma se calcula a partir del reloj (TimelineView + Canvas): va a 60/120 fps sin estado que animar.
-/// Con «Reducir movimiento», el icono quieto y fundidos suaves.
+/// La escena de agitar, con el lenguaje de Kith: el iPhone en su círculo de cristal tiembla con física (oscilador
+/// amortiguado), salen ondas blancas como las del latido del encuentro y, al haber pareja, los dos sellos de Kith
+/// (`PosoView`, los mismos de «Estáis en la misma mesa» y del revelado) llegan de los lados, chocan con un
+/// estallido de gotas y se quedan juntos. Cada fotograma sale del reloj (TimelineView + Canvas): 60/120 fps.
+/// Las ondas y las gotas se pintan más allá del marco (`desborde`) para que nada se corte.
+/// Con «Reducir movimiento», el iPhone o los sellos quietos y fundidos suaves.
 struct AgitarEscena: View {
     enum Fase: Equatable { case reposo, buscando, nadie, match }
 
@@ -13,16 +14,22 @@ struct AgitarEscena: View {
     /// Sube con cada agitado: un golpe de física y un chorro de gotas.
     let golpes: Int
     var alto: CGFloat = 230
-    /// Tamaño de todo (1 en una tarjeta; más a pantalla completa, donde las ondas salen por los bordes).
+    /// Tamaño de todo (1 en una tarjeta; más a pantalla completa).
     var escala: CGFloat = 1
+    /// Cuánto pueden salirse ondas y gotas del marco por cada lado (0 en una tarjeta).
+    var desborde: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reducir
     @State private var tGolpe: Date = .distantPast
     @State private var tFase: Date = .now
-    /// La fase que se pinta: cambia a la vez que `tFase`, así el primer fotograma de una fase nueva empieza en 0
-    /// (si no, el match saltaba directo a la fusión con el reloj de la fase anterior).
+    /// La fase que se pinta: cambia a la vez que `tFase`, así el primer fotograma de una fase nueva empieza en 0.
     @State private var vista: Fase?
     @State private var haptica = HapticaAgitar()
+
+    /// Instante en que los dos sellos chocan (desde que llega el match).
+    static let choque: TimeInterval = 0.8
+    /// Tamaño del sello a escala 1.
+    static let sello: CGFloat = 96
 
     var body: some View {
         Group {
@@ -48,9 +55,9 @@ struct AgitarEscena: View {
         .accessibilityHidden(true)
     }
 
-    // MARK: - Con movimiento
-
     private var actual: Fase { vista ?? fase }
+
+    // MARK: - Con movimiento
 
     private var animada: some View {
         TimelineView(.animation) { linea in
@@ -59,26 +66,37 @@ struct AgitarEscena: View {
             let df = ahora.timeIntervalSince(tFase)
             let reloj = ahora.timeIntervalSinceReferenceDate
             ZStack {
+                // El lienzo es más grande que el marco: ondas y gotas no se cortan en sus bordes.
                 Canvas { ctx, size in
                     let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                    // Se dibuja a escala alrededor del centro: vectorial, nítido a cualquier tamaño.
                     ctx.translateBy(x: c.x, y: c.y)
                     ctx.scaleBy(x: escala, y: escala)
                     ctx.translateBy(x: -c.x, y: -c.y)
-                    if actual == .buscando { EscenaDibujo.ondas(&ctx, centro: c, t: df) }
-                    if actual == .reposo { EscenaDibujo.respirar(&ctx, centro: c, reloj: reloj) }
-                    EscenaDibujo.onda(&ctx, centro: c, t: dg, radio0: 58, radio1: 150, dur: 0.7)
-                    EscenaDibujo.gotas(&ctx, centro: c, t: dg, semilla: golpes, n: 16, fuerza: 260)
+                    switch actual {
+                    case .buscando: EscenaDibujo.ondas(&ctx, centro: c, t: df)
+                    case .reposo: EscenaDibujo.respirar(&ctx, centro: c, reloj: reloj)
+                    default: break
+                    }
+                    EscenaDibujo.onda(&ctx, centro: c, t: dg, radio0: 64, radio1: 160, dur: 0.7)
+                    EscenaDibujo.gotas(&ctx, centro: c, t: dg, semilla: golpes, n: 14, fuerza: 230)
                     if actual == .match {
                         let choque = df - Self.choque
                         EscenaDibujo.destello(&ctx, centro: c, t: choque)
-                        EscenaDibujo.onda(&ctx, centro: c, t: choque, radio0: 30, radio1: 190, dur: 0.9)
-                        EscenaDibujo.onda(&ctx, centro: c, t: choque - 0.12, radio0: 30, radio1: 150, dur: 0.8)
-                        EscenaDibujo.gotas(&ctx, centro: c, t: choque, semilla: 7_919 + golpes, n: 28, fuerza: 330)
+                        EscenaDibujo.onda(&ctx, centro: c, t: choque, radio0: 50, radio1: 190, dur: 0.9)
+                        EscenaDibujo.onda(&ctx, centro: c, t: choque - 0.14, radio0: 50, radio1: 150, dur: 0.8)
+                        EscenaDibujo.gotas(&ctx, centro: c, t: choque, semilla: 7_919 + golpes, n: 22, fuerza: 280)
+                        // Después, el latido de los dos juntos: una onda cada 1,6 s, como en el encuentro.
+                        if choque > 1 {
+                            let ciclo = (choque - 1).truncatingRemainder(dividingBy: 1.6)
+                            EscenaDibujo.onda(&ctx, centro: c, t: ciclo, radio0: 70, radio1: 150, dur: 0.9)
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(-desborde)
+                .allowsHitTesting(false)
                 if actual == .match {
-                    fusion(df)
+                    sellos(df)
                 } else {
                     telefono(dg: dg, df: df, reloj: reloj)
                         .transition(.opacity)
@@ -86,9 +104,6 @@ struct AgitarEscena: View {
             }
         }
     }
-
-    /// Instante en que las dos gotas chocan (desde que llega el match).
-    static let choque: TimeInterval = 0.8
 
     /// El iPhone en su círculo de cristal: un golpe amortiguado por agitado, un temblor suave mientras busca
     /// y, en reposo, un pequeño «agítame» cada 2,6 s.
@@ -103,51 +118,41 @@ struct AgitarEscena: View {
             angulo += Fisica.golpe(t: ciclo, amplitud: 9, hz: 7, amortiguo: 7)
             dx += Fisica.golpe(t: ciclo, amplitud: 3, hz: 7, amortiguo: 7, fase: 0.6)
         case .nadie:
-            // Se queda quieto poco a poco: un último balanceo lento.
             angulo += Fisica.golpe(t: df, amplitud: 8, hz: 1.6, amortiguo: 2.6)
         case .match: break
         }
         let latido = actual == .buscando ? 1 + 0.035 * sin(reloj * 2 * .pi * 1.1) : 1
         return Image(systemName: "iphone.gen3")
-            .font(.system(size: 58 * escala, weight: .regular))
+            .font(.system(size: 52 * escala, weight: .regular))
             .foregroundStyle(.white)
             .rotationEffect(.degrees(angulo), anchor: .bottom)
             .offset(x: dx * escala)
-            .frame(width: 124 * escala, height: 124 * escala)
+            .frame(width: 116 * escala, height: 116 * escala)
             .kithGlass(in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
             .scaleEffect(latido)
     }
 
-    /// Las dos gotas se atraen (aceleran al acercarse), chocan y se funden en el símbolo de Kith.
-    private func fusion(_ t: TimeInterval) -> some View {
+    /// Los dos sellos de Kith llegan de los lados (cada vez más deprisa, como dos imanes), chocan y se quedan
+    /// juntos como en `DosTazas`, con un rebote de muelle y un vaivén lento después.
+    private func sellos(_ t: TimeInterval) -> some View {
+        let tam = Self.sello * escala
         let p = min(max(t / Self.choque, 0), 1)
-        let atraccion = p * p * p // cada vez más deprisa, como dos imanes
-        let separacion = (128 * (1 - atraccion) + 16) * escala
-        let arco = -26 * sin(p * .pi) * escala
+        let atraccion = p * p * p
+        let juntos = tam * 0.26
+        let lejos = tam * 1.35
         let tras = t - Self.choque
-        let simbolo = Fisica.muelle(t: tras, rigidez: 170, amortiguo: 11)
-        let flota = tras > 0 ? 4 * sin(tras * 2.2) : 0
+        // Tras el choque se aprietan un poco más y el muelle los deja a su distancia.
+        let muelle = Fisica.muelle(t: tras, rigidez: 160, amortiguo: 10)
+        let apriete = tras > 0 ? tam * 0.12 * (1 - muelle) : 0
+        let separacion = tras > 0 ? juntos - apriete : juntos + (lejos - juntos) * (1 - atraccion)
+        let arco = -18 * sin(p * .pi) * escala
+        let vaiven = tras > 1 ? sin((tras - 1) * 2 * .pi / 5.2) * tam * 0.03 : 0
+        let giro = tras > 0 ? 5.0 : 5 * atraccion
         return ZStack {
-            if tras < 0.25 {
-                ForEach([-1.0, 1.0], id: \.self) { lado in
-                    GotaCristal(tamano: 58 * escala)
-                        .rotationEffect(.degrees(lado * 25 * (1 - p)))
-                        .offset(x: lado * separacion, y: arco)
-                        .opacity(tras > 0 ? max(0, 1 - tras / 0.25) : 1)
-                }
-            }
-            if tras > 0 {
-                Image("SimboloCristal")
-                    .resizable().scaledToFit()
-                    .frame(height: 150 * escala)
-                    .rotationEffect(.degrees(-38 + 8 * (1 - simbolo)))
-                    .scaleEffect(0.35 + 0.65 * simbolo)
-                    .opacity(min(1, tras / 0.18))
-                    .shadow(color: Theme.cielo.opacity(0.8), radius: (18 + 8 * sin(tras * 3)) * escala, y: 0)
-                    .offset(y: flota * escala)
-            }
+            PosoView(size: tam).rotationEffect(.degrees(-giro)).offset(x: -(separacion + vaiven), y: arco)
+            PosoView(size: tam).rotationEffect(.degrees(giro)).offset(x: separacion + vaiven, y: arco)
         }
+        .scaleEffect(tras > 0 ? 1 + 0.08 * (1 - muelle) : 1)
     }
 
     // MARK: - Sin movimiento
@@ -155,40 +160,17 @@ struct AgitarEscena: View {
     @ViewBuilder
     private var estatica: some View {
         if actual == .match {
-            Image("SimboloCristal")
-                .resizable().scaledToFit()
-                .frame(height: 140 * escala)
-                .rotationEffect(.degrees(-38))
+            DosTazas(size: Self.sello * escala, juntas: true)
                 .transition(.opacity)
         } else {
             Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-                .font(.system(size: 58 * escala))
+                .font(.system(size: 52 * escala))
                 .foregroundStyle(.white)
-                .frame(width: 124 * escala, height: 124 * escala)
+                .frame(width: 116 * escala, height: 116 * escala)
                 .kithGlass(in: Circle())
                 .opacity(actual == .buscando ? 0.85 : 1)
                 .transition(.opacity)
         }
-    }
-}
-
-/// Una gota de cristal de Kith (las dos mitades del símbolo antes de fundirse).
-private struct GotaCristal: View {
-    let tamano: CGFloat
-
-    var body: some View {
-        Circle()
-            .fill(RadialGradient(colors: [.white, Theme.cielo, Theme.accent, Theme.azul700],
-                                 center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: tamano * 0.7))
-            .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1.2))
-            .overlay(alignment: .topLeading) {
-                Ellipse().fill(.white.opacity(0.85))
-                    .frame(width: tamano * 0.28, height: tamano * 0.16)
-                    .rotationEffect(.degrees(-30))
-                    .offset(x: tamano * 0.16, y: tamano * 0.14)
-            }
-            .frame(width: tamano, height: tamano)
-            .shadow(color: Theme.noche.opacity(0.35), radius: 8, y: 4)
     }
 }
 
@@ -219,60 +201,54 @@ nonisolated enum Fisica {
     }
 }
 
-/// Lo que se pinta en el Canvas: ondas, gotas y destello, en blanco y cristal.
+/// Lo que se pinta en el Canvas: ondas blancas (como `LatidoOnda`), gotas y destello.
 private enum EscenaDibujo {
-    /// Tres ondas de cristal concéntricas que salen sin parar mientras se busca.
+    /// Tres ondas que salen sin parar mientras se busca.
     static func ondas(_ ctx: inout GraphicsContext, centro c: CGPoint, t: TimeInterval) {
         let periodo = 1.8
         let entrada = min(1, t / 0.4)
         for k in 0..<3 {
             let p = ((t + Double(k) * periodo / 3).truncatingRemainder(dividingBy: periodo)) / periodo
             let e = 1 - pow(1 - p, 2.2)
-            let r = 64 + 110 * e
+            let r = 62 + 110 * e
             let alfa = pow(1 - p, 1.6) * entrada
-            let rect = CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)
-            ctx.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.07 * alfa)))
-            ctx.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.55 * alfa)), lineWidth: 1.5 + 2 * (1 - p))
-            // Brillo de cristal arriba a la izquierda de cada onda.
-            var arco = Path()
-            arco.addArc(center: c, radius: r - 3, startAngle: .degrees(200), endAngle: .degrees(250), clockwise: false)
-            ctx.stroke(arco, with: .color(Theme.cielo.opacity(0.7 * alfa)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                       with: .color(.white.opacity(0.6 * alfa)), lineWidth: 2)
         }
     }
 
     /// En reposo, un halo que respira despacio: invita a agitar.
     static func respirar(_ ctx: inout GraphicsContext, centro c: CGPoint, reloj: TimeInterval) {
         let s = (sin(reloj * 2 * .pi / 2.6) + 1) / 2
-        let r = 70 + 10 * s
+        let r = 68 + 8 * s
         ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                   with: .color(.white.opacity(0.18 + 0.12 * s)), lineWidth: 1.5)
+                   with: .color(.white.opacity(0.2 + 0.15 * s)), lineWidth: 2)
     }
 
-    /// Una onda de choque única (un golpe, el choque del match).
+    /// Una onda única (un golpe, el choque, el latido de después).
     static func onda(_ ctx: inout GraphicsContext, centro c: CGPoint, t: TimeInterval, radio0: Double, radio1: Double, dur: Double) {
         guard t >= 0, t < dur else { return }
         let p = t / dur
-        let e = 1 - pow(1 - p, 3)
-        let r = radio0 + (radio1 - radio0) * e
+        let r = radio0 + (radio1 - radio0) * (1 - pow(1 - p, 3))
         ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                   with: .color(.white.opacity(0.8 * (1 - p))), lineWidth: 3 * (1 - p) + 0.5)
+                   with: .color(.white.opacity(0.75 * (1 - p))), lineWidth: 2)
     }
 
     /// Gotas de cristal que saltan desde el centro con gravedad y se desvanecen.
     static func gotas(_ ctx: inout GraphicsContext, centro c: CGPoint, t: TimeInterval, semilla: Int, n: Int, fuerza: Double) {
-        let vida = 1.15
+        let vida = 1.1
         guard t >= 0, t < vida else { return }
-        let g = 520.0
+        let g = 420.0
         for i in 0..<n {
             let a = 2 * .pi * (Double(i) + Fisica.azar(semilla, i)) / Double(n)
             let v = fuerza * (0.55 + 0.45 * Fisica.azar(semilla, i + 97))
             let x = c.x + cos(a) * v * t
             let y = c.y + sin(a) * v * t + 0.5 * g * t * t
-            let tam = 5 + 7 * Fisica.azar(semilla, i + 211)
+            let tam = 5 + 6 * Fisica.azar(semilla, i + 211)
             let alfa = pow(1 - t / vida, 1.4)
             let rect = CGRect(x: x - tam / 2, y: y - tam / 2, width: tam, height: tam)
             ctx.fill(Path(ellipseIn: rect), with: .radialGradient(
-                Gradient(colors: [.white.opacity(alfa), Theme.cielo.opacity(0.9 * alfa), Theme.accent.opacity(0.6 * alfa)]),
+                Gradient(colors: [.white.opacity(alfa), Theme.cielo.opacity(0.9 * alfa), Theme.accent.opacity(0.5 * alfa)]),
                 center: CGPoint(x: rect.minX + tam * 0.35, y: rect.minY + tam * 0.3), startRadius: 0, endRadius: tam * 0.7))
         }
     }
@@ -281,9 +257,9 @@ private enum EscenaDibujo {
     static func destello(_ ctx: inout GraphicsContext, centro c: CGPoint, t: TimeInterval) {
         guard t >= 0, t < 0.5 else { return }
         let a = 1 - t / 0.5
-        let r = 40 + 120 * t
+        let r = 40 + 110 * t
         ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                 with: .radialGradient(Gradient(colors: [.white.opacity(0.85 * a), .white.opacity(0)]),
+                 with: .radialGradient(Gradient(colors: [.white.opacity(0.7 * a), .white.opacity(0)]),
                                        center: c, startRadius: 0, endRadius: r))
     }
 }

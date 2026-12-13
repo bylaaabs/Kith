@@ -111,24 +111,40 @@ struct AgitarParaConectarView: View {
     }
 
     var body: some View {
+        // Como «Estáis en la misma mesa» (FaceToFaceView): título arriba, la escena en el centro, la cápsula de
+        // estado y el botón blanco abajo, y la X de cristal arriba a la izquierda. Con letra grande o en un iPhone
+        // pequeño, el contenido se desplaza en vez de cortarse; la escena puede salirse de su marco sin recortes.
         GeometryReader { geo in
-            ZStack {
-                FondoKith(fondo: .faro)
-                BurbujasKith(activa: fase == .buscando || fase == .match)
-                    .ignoresSafeArea()
-                VStack(spacing: 0) {
-                    barra
-                    Spacer(minLength: 0)
-                    AgitarEscena(fase: fase, golpes: agitados, alto: min(420, geo.size.height * 0.46), escala: 1.55)
-                    textos
-                        .padding(.horizontal, Theme.margin)
-                        .padding(.top, 8)
-                    Spacer(minLength: 0)
-                    abajo
-                        .padding(.horizontal, Theme.margin)
-                        .padding(.bottom, 16)
+            // Con la tarjeta del match, la escena cede sitio para que la tarjeta quepa entera (también en un SE).
+            let corto = geo.size.height < 700
+            let conTarjeta = estado == .match && fundido
+            let escala = min(1.4, max(1, geo.size.width / 290)) * (conTarjeta && corto ? 0.8 : 1)
+            let altoEscena = conTarjeta
+                ? min(AgitarEscena.sello * escala * 1.9, geo.size.height * (corto ? 0.22 : 0.32))
+                : min(AgitarEscena.sello * escala * 2.6, geo.size.height * 0.42)
+            ZStack(alignment: .topLeading) {
+                FondoKith(fondo: fase == .match ? .match : .faro)
+                ScrollView {
+                    VStack(spacing: 16) {
+                        textos
+                            .padding(.top, corto ? 48 : 56)
+                            .padding(.horizontal, 16)
+                        Spacer(minLength: 12)
+                        AgitarEscena(fase: fase, golpes: agitados, alto: altoEscena, escala: escala, desborde: 200)
+                        Spacer(minLength: 12)
+                        abajo
+                    }
+                    .padding(.horizontal, Theme.margin)
+                    .padding(.bottom, 8)
+                    .frame(minHeight: geo.size.height)
                 }
+                .scrollClipDisabled()
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
                 .foregroundStyle(.white)
+                BotonCerrarCristal { dismiss() }
+                    .padding(.leading, Theme.margin)
+                    .padding(.top, 4)
             }
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.45), value: estado)
             .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.28), value: fundido)
@@ -180,71 +196,67 @@ struct AgitarParaConectarView: View {
 
     // MARK: - Piezas
 
-    private var barra: some View {
-        HStack {
-            Button { dismiss() } label: { Image(systemName: "xmark") }
-                .buttonStyle(.kithRedondo)
-                .accessibilityLabel("Cerrar")
-            Spacer()
-            Text("Agitar para conectar")
-                .font(.kithTexto(15, .bold))
-                .foregroundStyle(Theme.blancoSuave)
-            Spacer()
-            Color.clear.frame(width: 44, height: 44)
+    private var titulo: String {
+        switch estado {
+        case .cargando, .buscando: "Buscando a quien agita contigo…"
+        case .sinUbicacion: "Activa la ubicación para agitar"
+        case .nadie: "Nadie ha agitado a la vez."
+        case .error: "No hemos podido buscar."
+        case .match: fundido ? "¡Habéis agitado a la vez!" : "¡Alguien ha agitado contigo!"
         }
-        .padding(.horizontal, Theme.margin)
-        .padding(.top, 6)
-        .opacity(fase == .match && !fundido ? 0 : 1)
+    }
+
+    /// Lo que va en la cápsula de cristal de abajo, como el estado del encuentro.
+    private var detalle: String? {
+        switch estado {
+        case .cargando, .buscando: "Agitad a la vez, a unos pasos."
+        case .sinUbicacion: "Así sabemos que la otra persona está cerca (a menos de 200 m). No guardamos dónde estás."
+        case .nadie: "Agitad los dos a la vez, cerca. Vuelve a agitar cuando estéis listos."
+        case .error(let m): "\(m) Vuelve a agitar para probar otra vez."
+        case .match: nil
+        }
     }
 
     private var textos: some View {
-        let (titulo, detalle): (String, String?) = switch estado {
-        case .cargando, .buscando: ("Buscando a quien agita contigo…", "Agitad a la vez, a unos pasos.")
-        case .sinUbicacion: ("Activa la ubicación para agitar",
-                             "Así sabemos que la otra persona está cerca de ti (a menos de 200 m). No guardamos dónde estás.")
-        case .nadie: ("Nadie ha agitado a la vez", "Agitad los dos a la vez, cerca. Vuelve a agitar cuando estéis listos.")
-        case .error(let m): ("No hemos podido buscar", "\(m) Vuelve a agitar para probar otra vez.")
-        case .match: (fundido ? "¡Habéis agitado a la vez!" : "¡Alguien ha agitado contigo!", nil)
-        }
-        return VStack(spacing: 10) {
-            Text(titulo)
-                .font(.kithDisplay(fase == .match ? 32 : 28, .heavy, relativeTo: .title))
-                .contentTransition(.opacity)
-                .accessibilityAddTraits(.isHeader)
-            if let detalle {
-                Text(detalle)
-                    .font(.kithTexto(17, .semibold))
-                    .foregroundStyle(Theme.blancoSuave)
-                    .transition(.opacity)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .id(titulo)
-        .transition(.opacity.combined(with: .offset(y: 6)))
+        Text(titulo)
+            .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.opacity)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
     private var abajo: some View {
-        switch estado {
-        case .sinUbicacion(let denegada):
-            Button("Activar la ubicación", systemImage: "location.fill") {
-                if denegada, let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                else { Task { await empezar(en: .now) } }
+        VStack(spacing: 12) {
+            if let detalle {
+                Text(detalle)
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .kithGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .transition(.opacity)
+                    .id(detalle)
             }
-            .buttonStyle(BotonBlancoKith())
-        case .match:
-            if fundido, let r = respuesta, let ficha = r.otro {
-                tarjetaMatch(r, ficha: ficha)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            switch estado {
+            case .sinUbicacion(let denegada):
+                Button("Activar la ubicación", systemImage: "location.fill") {
+                    if denegada, let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    else { Task { await empezar(en: .now) } }
+                }
+                .buttonStyle(BotonBlancoKith())
+            case .match:
+                if fundido, let r = respuesta, let ficha = r.otro {
+                    tarjetaMatch(r, ficha: ficha)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+            default:
+                EmptyView()
             }
-        default:
-            // Agitar no tiene botón: solo la pista, abajo, en pequeño.
-            Label("Agita el iPhone", systemImage: "iphone.gen3.radiowaves.left.and.right")
-                .font(.kithTexto(15, .semibold))
-                .foregroundStyle(Theme.blancoSuave)
-                .opacity(estado == .nadie ? 1 : 0)
-                .accessibilityHidden(true)
         }
     }
 
@@ -254,12 +266,13 @@ struct AgitarParaConectarView: View {
             HStack(spacing: 12) {
                 BlindAvatar()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ficha.rol).font(.kithTexto(18, .bold))
+                    Text(ficha.rol).font(.kithTexto(17, .bold))
+                        .fixedSize(horizontal: false, vertical: true)
                     if let porque = r.propuesta?.porqueParaTi {
                         Text(porque)
                             .font(.kithTexto(15, .semibold))
                             .foregroundStyle(Theme.blancoSuave)
-                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -284,7 +297,7 @@ struct AgitarParaConectarView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .kithGlass(in: forma)
-        .overlay(forma.strokeBorder(.white.opacity(0.8), lineWidth: 1.2))
+        .overlay(forma.strokeBorder(.white, lineWidth: 1.5))
     }
 
     // MARK: - Acciones
@@ -329,43 +342,6 @@ struct AgitarParaConectarView: View {
         if let q = await app.intentar({ try await $0.quedada(id: qid) }) {
             EncuentroVisto.marcar(qid)
             quedadaEncuentro = q
-        }
-    }
-}
-
-/// Gotas de cristal de Kith que suben despacio por toda la pantalla, como burbujas: el ambiente mientras se
-/// busca y en el match. Con «Reducir movimiento», nada.
-struct BurbujasKith: View {
-    let activa: Bool
-    @Environment(\.accessibilityReduceMotion) private var reducir
-    @State private var desde: Date = .now
-
-    var body: some View {
-        if reducir {
-            Color.clear
-        } else {
-            TimelineView(.animation(paused: !activa)) { linea in
-                let t = linea.date.timeIntervalSince(desde)
-                Canvas { ctx, size in
-                    for i in 0..<22 {
-                        let periodo = 7 + 9 * Fisica.azar(41, i)
-                        let p = ((t + periodo * Fisica.azar(43, i)) / periodo).truncatingRemainder(dividingBy: 1)
-                        let x = size.width * Fisica.azar(47, i) + 18 * sin(t * (0.6 + Fisica.azar(53, i)) + Double(i))
-                        let y = size.height * (1.08 - 1.16 * p)
-                        let tam = 6 + 22 * Fisica.azar(59, i)
-                        let alfa = 0.5 * sin(.pi * p) * min(1, t / 0.8)
-                        let rect = CGRect(x: x - tam / 2, y: y - tam / 2, width: tam, height: tam)
-                        ctx.fill(Path(ellipseIn: rect), with: .radialGradient(
-                            Gradient(colors: [.white.opacity(alfa), Theme.cielo.opacity(0.55 * alfa), .white.opacity(0.05 * alfa)]),
-                            center: CGPoint(x: rect.minX + tam * 0.35, y: rect.minY + tam * 0.3), startRadius: 0, endRadius: tam * 0.75))
-                        ctx.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.35 * alfa)), lineWidth: 0.8)
-                    }
-                }
-            }
-            .opacity(activa ? 1 : 0)
-            .animation(.easeInOut(duration: 0.8), value: activa)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
         }
     }
 }
