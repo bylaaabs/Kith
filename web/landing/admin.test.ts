@@ -96,6 +96,6 @@ test("los enlaces cortos /n, /cc, /ex y /st llevan a la waitlist con su origen",
   for (const corto of ["n", "cc", "ex", "st", "ST/"]) {
     const r = await fetch(`${base}/${corto}`, { redirect: "manual" });
     assert.equal(r.status, 302, `/${corto}`);
-    assert.equal(r.headers.get("location"), `/mezcla/?src=${corto.replace("/", "").toLowerCase()}`);
+    assert.equal(r.headers.get("location"), `/?src=${corto.replace("/", "").toLowerCase()}`);
   }
 });

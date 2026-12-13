@@ -12,3 +12,13 @@ CREATE TABLE IF NOT EXISTS altas (
   creado      TEXT NOT NULL DEFAULT (datetime('now')),
   actualizado TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Contadores anónimos de la landing para el embudo del panel (visita → formulario abierto → alta).
+-- Sin IP, sin cookies, sin identificadores: solo cuántas veces por día, tipo y origen.
+CREATE TABLE IF NOT EXISTS eventos (
+  dia    TEXT NOT NULL,                -- YYYY-MM-DD (UTC)
+  tipo   TEXT NOT NULL,                -- visita | formulario
+  origen TEXT NOT NULL DEFAULT '',     -- ?src= / utm_* normalizado
+  n      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (dia, tipo, origen)
+);
