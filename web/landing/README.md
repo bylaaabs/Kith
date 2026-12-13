@@ -1,3 +1,5 @@
+<img alt="Kith landing" src="../../brand/banner/cabeceras/web-landing.png" width="100%">
+
 # web/landing — Landing con alta
 
 Un servidor Node sin dependencias (`server.ts`): sirve `public/` y guarda las altas en SQLite. En producción corre en laaabs-2 como el servicio `landing` de `compose.yaml` (guía: `docs/despliegue.md`).

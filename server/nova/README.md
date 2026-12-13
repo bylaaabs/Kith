@@ -1,3 +1,5 @@
+<img alt="Nova Recruiter" src="../../brand/banner/cabeceras/server-nova.png" width="100%">
+
 # server/nova/: Nova Recruiter (Stream A, Antonio)
 
 "La persona que falta": busca fuera de la sala, en los perfiles de Nova Recruiter (MCP por HTTP con OAuth).
