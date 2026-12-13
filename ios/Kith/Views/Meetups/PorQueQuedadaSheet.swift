@@ -35,7 +35,7 @@ struct PorQueQuedadaSheet: View {
                 fallo = true
             }
         }
-        .presentationDetents([.medium, .large])
+        .detentesKith([.medium, .large])
         .kithHoja(.propuestas)
     }
 }

@@ -137,7 +137,7 @@ struct EventoAvisoSheet: View {
         .foregroundStyle(.white)
         .padding(Theme.margin)
         .padding(.top, 12)
-        .presentationDetents([.medium])
+        .detentesKith([.medium])
         .presentationDragIndicator(.visible)
         .presentationBackground { FondoKith(fondo: .propuestas) }
     }

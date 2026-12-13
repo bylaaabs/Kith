@@ -172,7 +172,7 @@ struct PorQueSheet: View {
             .padding(Theme.margin)
             .padding(.top, 8)
         }
-        .presentationDetents([.medium, .large])
+        .detentesKith([.medium, .large])
         .kithHoja(.propuestas)
     }
 

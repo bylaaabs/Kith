@@ -176,7 +176,7 @@ struct NetworkView: View {
             }
             .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
                 RatingView(conexion: c) { rating = nil }
-                    .presentationDetents([.fraction(0.6), .large])
+                    .detentesKith([.fraction(0.6), .large])
                     .presentationBackground { FondoKith(fondo: .red) }
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)

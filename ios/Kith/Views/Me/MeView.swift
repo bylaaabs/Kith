@@ -85,7 +85,7 @@ struct MeView: View {
             .sheet(isPresented: $reviewing) {
                 WeeklyReviewView()
                     .presentationDragIndicator(.visible)
-                    .presentationDetents([.medium, .large])
+                    .detentesKith([.medium, .large])
                     .presentationBackground { FondoKith(fondo: .faro) }
                     .presentationCornerRadius(Theme.cardRadius)
             }
@@ -99,7 +99,7 @@ struct MeView: View {
             }
             .sheet(isPresented: $eligiendoFranjas) {
                 DisponibilidadView(inicial: app.usuario?.disponibilidad ?? [])
-                    .presentationDetents([.medium, .large])
+                    .detentesKith([.medium, .large])
                     .presentationBackground { FondoKith(fondo: .faro) }
                     .presentationCornerRadius(Theme.cardRadius)
             }

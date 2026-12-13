@@ -37,7 +37,7 @@ struct AntesDelCafeView: View {
         .scrollDismissesKeyboard(.interactively)
         .foregroundStyle(.white)
         .tint(.white)
-        .presentationDetents([.medium, .large])
+        .detentesKith([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground { FondoKith(fondo: .match) }
         .task { await cargar() }

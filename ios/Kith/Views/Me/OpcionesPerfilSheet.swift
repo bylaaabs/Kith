@@ -60,7 +60,7 @@ struct OpcionesPerfilSheet: View {
             .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.medium, .large])
+        .detentesKith([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.cardRadius)
         .presentationBackground { FondoAzulHoja() }

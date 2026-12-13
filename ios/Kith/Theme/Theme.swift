@@ -165,6 +165,13 @@ extension View {
         presentationBackground(Theme.azul700)
     }
 
+    /// Alturas de una hoja. En iOS 26 una hoja más baja que la pantalla flota separada de los bordes y deja ver
+    /// a los lados lo de detrás (franjas azul oscuro): ahí todas van a pantalla completa, de borde a borde.
+    @ViewBuilder
+    func detentesKith(_ alturas: Set<PresentationDetent>) -> some View {
+        if #available(iOS 26, *) { presentationDetents([.large]) } else { presentationDetents(alturas) }
+    }
+
     /// Hoja con el azul de Kith detrás (nunca el gris o el blanco del sistema), esquinas de la marca y asa visible.
     func kithHoja(_ fondo: KithFondo = .datos) -> some View {
         self.scrollContentBackground(.hidden)

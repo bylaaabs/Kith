@@ -202,7 +202,7 @@ struct HojaServidor: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .detentesKith([.medium, .large])
         .presentationBackground { FondoKith(fondo: .datos) }
         .presentationCornerRadius(Theme.cardRadius)
     }
