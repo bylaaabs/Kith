@@ -8,7 +8,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 const MAX_FALLOS = 10;
 const VENTANA_MS = 15 * 60_000;
-const ORIGEN: Record<string, string> = { n: "Nova", cc: "Claude Community", ex: "Exponential", st: "Start", oai: "OpenAI" };
+const ORIGEN: Record<string, string> = { n: "Nova", cc: "Claude Community", ex: "Exponential", st: "Start", oai: "OpenAI", ie: "IE" };
 const ROL: Record<string, string> = { profesional: "Profesional", local: "Local", eventos: "Eventos" };
 const PRO: Record<string, string> = { si: "Sí", quiza: "Quizá", no: "No" };
 const COLUMNAS = ["creado", "nombre", "email", "rol", "comunidad", "ciudad", "busca", "ofrece", "pro", "origen"] as const;
