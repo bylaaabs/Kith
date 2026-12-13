@@ -54,15 +54,15 @@ body{margin:0;font:15px/1.45 -apple-system,system-ui,sans-serif;color:#14161a;ba
 main{padding:24px 16px;max-width:1400px;margin:auto}h1{font-size:22px;margin:0 0 4px}
 .total{font-size:44px;font-weight:700;margin:12px 0 4px;font-variant-numeric:tabular-nums}
 .res{display:flex;flex-wrap:wrap;gap:12px 32px;margin:16px 0 20px}.res h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#5b6170;margin:0 0 4px}
-.res ul{list-style:none;margin:0;padding:0}a.csv{display:inline-block;padding:10px 14px;border-radius:8px;background:#1b4dff;color:#fff;text-decoration:none;font-weight:600}
+.res ul{list-style:none;margin:0;padding:0}a.csv{display:inline-block;margin-right:8px;padding:10px 14px;border-radius:8px;background:#1b4dff;color:#fff;text-decoration:none;font-weight:600}
 .tabla{overflow-x:auto;background:#fff;border:1px solid #e3e3de;border-radius:10px;margin-top:16px}
 table{border-collapse:collapse;width:100%}th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #eeeee9}
 th{font-size:12px;color:#5b6170;background:#fafaf7;white-space:nowrap}td{white-space:nowrap}td.largo{white-space:normal;min-width:220px;max-width:340px}
-.vacio{padding:24px;color:#5b6170}</style></head><body><main>
+.vacio{padding:24px;color:#5b6170}a.graf{background:#fff;color:#1b4dff;border:1px solid #1b4dff}</style></head><body><main>
 <h1>Waitlist de Kith</h1><div>Altas de kithbynova.com, la más nueva arriba.</div>
 <div class="total">${altas.length}</div><div>personas apuntadas</div>
 <div class="res"><div><h2>Tipo</h2><ul>${cuenta("rol")}</ul></div><div><h2>Origen</h2><ul>${cuenta("origen")}</ul></div><div><h2>Comunidad</h2><ul>${cuenta("comunidad")}</ul></div></div>
-<a class="csv" href="/admin/altas.csv">Descargar CSV (Excel)</a>
+<a class="csv" href="/admin/altas.csv">Descargar CSV (Excel)</a> <a class="csv graf" href="/panel/">Ver gráficas</a>
 <div class="tabla">${altas.length ? `<table><thead><tr>${TITULOS.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table>` : `<p class="vacio">Todavía no hay altas.</p>`}</div>
 </main></body></html>`;
 }
@@ -79,14 +79,14 @@ export function crearAdmin(db: DatabaseSync, clave: string) {
     return timingSafeEqual(huella(dada.slice(dada.indexOf(":") + 1)), esperada);
   }
 
-  // Devuelve true si la ruta era suya (aunque responda 401/404/429).
-  return function admin(req: IncomingMessage, res: ServerResponse, pathname: string): boolean {
-    if (pathname !== "/admin/altas" && pathname !== "/admin/altas.csv") return false;
+  // Comprueba la clave con el mismo bloqueo por IP. Si no vale, responde (404 sin clave, 429 o 401) y devuelve false.
+  // La usan /admin/altas y el panel de gráficas (/panel y /api/panel).
+  function proteger(req: IncomingMessage, res: ServerResponse): boolean {
     const cabeceras = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
     if (!esperada || req.method !== "GET") {
       res.writeHead(404, { "content-type": "text/plain; charset=utf-8", ...cabeceras });
       res.end("No encontrado");
-      return true;
+      return false;
     }
     const ip = ipDe(req);
     const ahora = Date.now();
@@ -95,16 +95,24 @@ export function crearAdmin(db: DatabaseSync, clave: string) {
     if ((fallos.get(ip)?.n ?? 0) >= MAX_FALLOS) {
       res.writeHead(429, { "content-type": "text/plain; charset=utf-8", "retry-after": "900", ...cabeceras });
       res.end("Demasiados intentos. Prueba en 15 minutos.");
-      return true;
+      return false;
     }
     if (!autorizado(req)) {
       const actual = fallos.get(ip) ?? { n: 0, desde: ahora };
       fallos.set(ip, { n: actual.n + 1, desde: actual.desde });
       res.writeHead(401, { "content-type": "text/plain; charset=utf-8", "www-authenticate": 'Basic realm="Kith waitlist", charset="UTF-8"', ...cabeceras });
       res.end("Hace falta la contraseña.");
-      return true;
+      return false;
     }
     fallos.delete(ip);
+    return true;
+  }
+
+  // Devuelve true si la ruta era suya (aunque responda 401/404/429).
+  function admin(req: IncomingMessage, res: ServerResponse, pathname: string): boolean {
+    if (pathname !== "/admin/altas" && pathname !== "/admin/altas.csv") return false;
+    if (!proteger(req, res)) return true;
+    const cabeceras = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
     const altas = todas.all() as Alta[];
     if (pathname.endsWith(".csv")) {
       const lineas = [TITULOS.map(celdaCSV).join(","), ...altas.map((a) => COLUMNAS.map((c) => celdaCSV(legible(a, c))).join(","))];
@@ -123,5 +131,6 @@ export function crearAdmin(db: DatabaseSync, clave: string) {
     });
     res.end(pagina(altas));
     return true;
-  };
+  }
+  return Object.assign(admin, { proteger });
 }
