@@ -4,14 +4,15 @@
 #
 # Un solo dominio para la landing y la app (sin subdominio api). La landing y el servidor de la app tienen las dos
 # /api/alta y /api/stats, así que se reparten así:
-#   - /api/stats                  → landing (la app no la usa);
+#   - /api/stats, /api/panel*, /api/evento → landing (la app no los usa);
 #   - /api/alta con cabecera Origin → landing (el navegador siempre manda Origin en un POST; la app iOS no lo manda);
 #   - el resto de /api/           → servidor de la app;
 #   - todo lo demás               → landing.
 {$KITH_DOMINIO}, www.{$KITH_DOMINIO} {
 	encode gzip
 
-	@landing_stats path /api/stats
+	# Rutas de la landing bajo /api: estadísticas, panel privado y eventos anónimos del embudo.
+	@landing_stats path /api/stats /api/panel /api/panel/* /api/evento
 	@landing_alta {
 		path /api/alta
 		header Origin *
