@@ -29,7 +29,7 @@ const PRO = new Set(["si", "quiza", "no"]);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_CUERPO = 16_384;
 // Enlaces cortos por origen: kithbynova.com/n lleva a la waitlist con ?src=n, que se guarda en altas.origen.
-const ORIGENES = new Set(["n", "cc", "ex"]); // Nova, Claude Community, Exponential
+const ORIGENES = new Set(["n", "cc", "ex", "st"]); // Nova, Claude Community, Exponential, st
 
 const TIPOS: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
