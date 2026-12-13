@@ -18,6 +18,7 @@ struct EncounterFlowView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let mode: Mode
     let encounter: Encounter
@@ -43,6 +44,11 @@ struct EncounterFlowView: View {
     @State private var toques = 0
     /// Última distancia anunciada a VoiceOver (cada ~5 m).
     @State private var anunciada: Float?
+    /// Cerca/lejos con histéresis (entra < 1,2 m, sale > 2,5 m): decide cuándo se pasa a la mesa y cuándo se vuelve a la flecha.
+    @State private var cercania = CercaniaEncuentro()
+    /// A la mesa se llegó por la distancia medida: si os separáis, vuelve la flecha. Si se llegó con «Ya nos vemos»,
+    /// porque el otro pulsó o porque no lleva el iPhone, no se vuelve sola.
+    @State private var cercaPorDistancia = false
 
     init(mode: Mode, encounter: Encounter) {
         self.mode = mode
@@ -64,11 +70,11 @@ struct EncounterFlowView: View {
                 switch phase {
                 case .buscar:
                     FindView(quedada: quedada, encounter: encounter, latido: latidos, fuerza: fuerzaLatido, aqui: llegando) {
-                        llegar()
+                        llegar(porDistancia: false)
                     }
                 case .caraACara:
                     FaceToFaceView(
-                        encounter: encounter, demo: app.encuentroSimulado, hasQuedada: quedadaId != nil,
+                        encounter: encounter, demo: app.simulaEncuentro, hasQuedada: quedadaId != nil,
                         sinSuMovil: quedada?.sinSuMovil == true,
                         tapping: tapping, status: status, latido: latidos, fallos: fallos, otroPulso: otroPulso)
                 case .revelado(let c):
@@ -78,7 +84,7 @@ struct EncounterFlowView: View {
                 }
             }
             .foregroundStyle(.white)
-            .transition(.opacity)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
 
             if !isFinal {
                 BotonCerrarCristal { dismiss() }
@@ -100,16 +106,26 @@ struct EncounterFlowView: View {
         .onChange(of: scenePhase) { _, fase in
             if fase == .active { encounter.resume() }
         }
-        // Solo distancia medida de verdad (UWB): nunca se llega sola por una estimación.
+        // Solo distancia medida (UWB o la simulación): nunca se llega sola por una estimación.
+        // Con histéresis: si os separáis de la mesa (> 2,5 m varias lecturas seguidas), vuelve la flecha.
         .onChange(of: encounter.distance) {
-            guard phase == .buscar, let d = encounter.distance else { return }
-            if d < 1.5 { llegar() } else { anunciarDistancia(d) }
+            let d = encounter.distance
+            let cerca = cercania.lectura(d)
+            switch phase {
+            case .buscar:
+                guard let d else { return }
+                if cerca { llegar(porDistancia: true) } else { anunciarDistancia(d) }
+            case .caraACara:
+                if !cerca, puedeVolverABuscar { volverABuscar() }
+            default:
+                break
+            }
         }
         // El golpe háptico del tap suena en `tap(peerId:)`, solo cuando de verdad sale hacia el servidor.
         .onChange(of: encounter.tapped) { _, tapped in
             guard tapped else { return }
             toques += 1
-            if phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
+            if phase == .buscar { withAnimation(transicion) { phase = .caraACara } }
         }
         .onChange(of: status) { _, nuevo in
             if let nuevo { anunciar(nuevo) }
@@ -161,16 +177,34 @@ struct EncounterFlowView: View {
         dismiss()
     }
 
+    /// Cambio entre buscar y la mesa: muelle suave; con «Reducir movimiento», solo un fundido.
+    private var transicion: Animation {
+        reduceMotion ? .easeInOut(duration: 0.25) : .spring(duration: 0.55, bounce: 0.18)
+    }
+
+    /// Se vuelve a la flecha solo si a la mesa se llegó por la distancia y no hay un tap en marcha.
+    private var puedeVolverABuscar: Bool {
+        cercaPorDistancia && !llegando && !tapping && !encounter.tapped && !otroPulso && quedada?.sinSuMovil != true
+    }
+
+    private func volverABuscar() {
+        cercaPorDistancia = false
+        anunciar("Os habéis separado. Sigue la flecha.")
+        withAnimation(transicion) { phase = .buscar }
+    }
+
     /// Llegada: la brújula se llena y dice "Aquí" 1,2 s; luego, cara a cara.
-    private func llegar() {
+    private func llegar(porDistancia: Bool) {
         guard phase == .buscar, !llegando else { return }
+        cercaPorDistancia = porDistancia
+        if !porDistancia { cercania.fijar(cerca: true) }
         llegando = true
         anunciar("Estáis a un paso. Juntad los iPhone.")
         Task {
             try? await Task.sleep(for: .milliseconds(1200))
             // Si en ese 1,2 s llegó el tap (revelado) o se canceló, no se pisa la fase.
             guard !Task.isCancelled, phase == .buscar else { llegando = false; return }
-            withAnimation(.smooth) { phase = .caraACara }
+            withAnimation(transicion) { phase = .caraACara }
             llegando = false
         }
     }
@@ -234,11 +268,14 @@ struct EncounterFlowView: View {
             guard let qid else { return }
             Task { _ = try? await app.service.llegado(quedada: qid, niToken: token) }
         }
+        // Con «Simular el encuentro» también el encuentro suelto empieza buscando, para ver la flecha.
+        if app.simularEncuentro, case .encuentro = mode, phase == .caraACara { phase = .buscar }
         encounter.start(
             myId: u?.id ?? "yo",
             grupo: qid,
             peerTokenFromServer: quedada?.otroNiToken,
-            simulate: app.encuentroSimulado)
+            simulate: app.encuentroSimulado,
+            forzarSimulacion: app.simularEncuentro)
     }
 
     /// Consulta la quedada cada 2 s: llegada del otro, su token de NearbyInteraction, si ya ha pulsado,
@@ -260,9 +297,9 @@ struct EncounterFlowView: View {
                     // La conexión ya existe: el tap con el id de la quedada la devuelve y se revela.
                     if !tapping { tapTask = Task { await tap(peerId: nil) } }
                 default:
-                    if nueva.sinSuMovil, phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
+                    if nueva.sinSuMovil, phase == .buscar { withAnimation(transicion) { phase = .caraACara } }
                     let pulso = nueva.otroTap == true && !tapping
-                    if pulso, !otroPulso, phase == .buscar { withAnimation(.smooth) { phase = .caraACara } }
+                    if pulso, !otroPulso, phase == .buscar { withAnimation(transicion) { phase = .caraACara } }
                     otroPulso = pulso
                 }
             }
@@ -281,7 +318,7 @@ struct EncounterFlowView: View {
     /// conecta con alguien del kit que está en el evento; en modo real no hay a quién mandar el tap.
     private func tap(peerId: String?) async {
         guard !tapping else { return }
-        let otroId = quedadaId ?? peerId ?? (app.encuentroSimulado ? "cerca" : nil)
+        let otroId = quedadaId ?? peerId ?? (app.simulaEncuentro ? "cerca" : nil)
         guard let otroId else {
             status = "Aún no veo su iPhone. Abrid Kith los dos en esta pantalla y acercaos."
             fallos += 1
@@ -357,7 +394,7 @@ private struct FindView: View {
                 .font(.kithDisplay(22, .bold, relativeTo: .title3))
                 .multilineTextAlignment(.center)
             Spacer(minLength: 12)
-            Brujula(angle: encounter.angle, latido: latido, fuerza: fuerza, aqui: aqui)
+            Brujula(angle: encounter.angle, distance: encounter.distance, latido: latido, fuerza: fuerza, aqui: aqui)
                 .frame(maxWidth: 280, maxHeight: 280)
                 .aspectRatio(1, contentMode: .fit)
             Spacer(minLength: 12)
@@ -471,13 +508,21 @@ private struct FindView: View {
 /// Al llegar se llena de blanco y dice "Aquí" en noche. Se escala con el sitio que tenga (SE a Pro Max).
 /// Solo transform y opacidad. La lógica de cercanía y el latido háptico no se tocan: llegan por `angle`, `latido` y `fuerza`.
 private struct Brujula: View {
+    /// Rumbo suavizado (`RumboSuave`); nil = no hay dirección.
     let angle: Double?
+    /// Con distancia y sin rumbo, la brújula lo dice (en vez de una aguja quieta o equivocada).
+    let distance: Float?
     /// Cambia con cada latido háptico; `fuerza` (0-1) es su intensidad.
     let latido: Int
     let fuerza: Double
     let aqui: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulse = false
+    /// Giro acumulado de la aguja: sigue el rumbo por el camino corto, sin dar la vuelta entera al cruzar ±π.
+    @State private var giro: Double = 0
+
+    /// Qué enseña el centro: aguja, solo distancia, buscando o «Aquí». Las transiciones entre ellos van con muelle.
+    private var estado: Int { aqui ? 3 : angle != nil ? 2 : distance != nil ? 1 : 0 }
 
     var body: some View {
         GeometryReader { geo in
@@ -514,8 +559,8 @@ private struct Brujula: View {
                             .overlay(Aguja().stroke(aqui ? Theme.noche : .white, style: StrokeStyle(lineWidth: 6, lineJoin: .round)))
                             .frame(width: r * 0.8, height: r * 0.8)
                     }
-                    .rotationEffect(.radians(angle))
-                    .animation(.smooth(duration: 0.4), value: angle)
+                    .rotationEffect(.radians(giro))
+                    .animation(reduceMotion ? .linear(duration: 0.12) : .spring(duration: 0.45, bounce: 0), value: giro)
                     .keyframeAnimator(initialValue: 1.0, trigger: latido) { aguja, escala in
                         aguja.scaleEffect(escala)
                     } keyframes: { _ in
@@ -523,6 +568,10 @@ private struct Brujula: View {
                         SpringKeyframe(1.0, duration: 0.35, spring: .smooth)
                     }
                     .accessibilityLabel("Aguja hacia \(Bearing.text(angle: angle))")
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
+                } else if let distance, !aqui {
+                    SoloDistancia(distance: distance, radio: r, reduceMotion: reduceMotion)
+                        .transition(.opacity)
                 } else if !aqui {
                     Circle()
                         .fill(.white.opacity(0.35))
@@ -532,6 +581,7 @@ private struct Brujula: View {
                         .animation(reduceMotion ? nil : .easeInOut(duration: 4.5).repeatForever(autoreverses: true), value: pulse)
                         .onAppear { pulse = true }
                         .accessibilityLabel("Buscando")
+                        .transition(.opacity)
                 }
                 Text("Aquí")
                     .font(.kithDisplay(44, .heavy))
@@ -541,6 +591,11 @@ private struct Brujula: View {
                     .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.35), value: aqui)
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.2), value: estado)
+        }
+        .onAppear { if let angle { giro = angle } }
+        .onChange(of: angle) { _, nuevo in
+            if let nuevo { giro = Angulo.continuo(desde: giro, hacia: nuevo) }
         }
         .keyframeAnimator(initialValue: 0.0, trigger: aqui) { disco, dx in
             disco.offset(x: dx)
@@ -553,6 +608,40 @@ private struct Brujula: View {
                 LinearKeyframe(0, duration: 0.07)
             }
         }
+    }
+}
+
+/// Sin rumbo pero con distancia (iPhone sin dirección, o la cámara aún no la tiene): un disco que crece al
+/// acercarte y lo dice claro, en vez de una aguja quieta o que apunta mal.
+private struct SoloDistancia: View {
+    let distance: Float
+    let radio: CGFloat
+    let reduceMotion: Bool
+
+    /// 10 m o más: 0,35 del disco; a 1 m, casi lleno.
+    private var escala: CGFloat {
+        let d = CGFloat(min(max(distance, 1), 10))
+        return 0.35 + 0.5 * (10 - d) / 9
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(.white.opacity(0.18))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 2))
+                .frame(width: radio * 1.2, height: radio * 1.2)
+                .scaleEffect(escala)
+                .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0), value: escala)
+            VStack(spacing: 4) {
+                Image(systemName: "dot.radiowaves.left.and.right")
+                    .font(.system(size: radio * 0.16, weight: .semibold))
+                Text("Sin dirección")
+                    .font(.kithTexto(13, .semibold))
+            }
+            .foregroundStyle(.white)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sin dirección. Guíate por la distancia.")
     }
 }
 

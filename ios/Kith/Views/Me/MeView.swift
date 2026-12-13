@@ -706,6 +706,7 @@ struct DemoPairSection: View {
                     .sensoryFeedback(Haptics.elegir, trigger: app.simularEnEvento)
             }
             ToggleIslaDemo()
+            SimularEncuentroAjuste()
             HStack {
                 TextField("Id de la otra persona (U… o R…)", text: $otherId)
                     .textInputAutocapitalization(.never)

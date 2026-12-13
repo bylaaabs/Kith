@@ -97,8 +97,11 @@ nonisolated struct TapDetector: Sendable {
 /// z hacia la cara del usuario) en el giro de la flecha y en texto.
 nonisolated enum Bearing {
     /// Ángulo en radianes para rotar una flecha que apunta hacia arriba. 0 = de frente, positivo = derecha.
+    /// «De frente» es -z con el iPhone de pie y +y con el iPhone plano (como una brújula): se usa `y - z`,
+    /// que vale para los dos y para cualquier inclinación intermedia. Antes solo se usaba -z y, con el iPhone
+    /// plano (z ≈ 0), la flecha saltaba entre delante y detrás.
     static func arrowAngle(x: Float, y: Float, z: Float) -> Double {
-        Double(atan2(x, -z))
+        Double(atan2(x, y - z))
     }
 
     static func text(angle: Double) -> String {
