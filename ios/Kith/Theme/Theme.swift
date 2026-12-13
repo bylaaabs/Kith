@@ -215,7 +215,8 @@ extension Color {
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
-    /// Sobre fondos azules o claros el botón es noche con texto blanco; sobre noche, azul con texto noche.
+    /// Sobre fondos claros (cartas, tickets) el botón es el azul de la marca con texto blanco (5,5:1);
+    /// sobre noche, azul Nova con texto noche. Nada oscuro sobre lo claro.
     var sobreClaro = false
     @Environment(\.isEnabled) private var isEnabled
 
@@ -224,7 +225,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(sobreClaro ? Color.white : Theme.onAccent)
-            .background((sobreClaro ? Theme.noche : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
+            .background((sobreClaro ? Theme.azul700 : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: configuration.isPressed) { _, pulsado in pulsado }
