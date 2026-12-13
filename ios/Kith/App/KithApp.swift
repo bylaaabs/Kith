@@ -294,7 +294,8 @@ struct MainTabView: View {
             AgitarGlobal.shared.abrir = { [app] instante in Task { await AgitarVentana.shared.agitado(app, en: instante) } }
             AgitarGlobal.shared.activo = true
         }
-        .onDisappear { AgitarGlobal.shared.activo = false }
+        // Al cambiar de persona la vista nueva aparece antes de que se vaya la vieja: solo se apaga sin sesión.
+        .onDisappear { if app.paso != .listo { AgitarGlobal.shared.activo = false } }
         // Agitar no tiene botón: con VoiceOver, la acción «Agitar para conectar» o el toque mágico (dos dedos, doble toque).
         .accessibilityAction(named: "Agitar para conectar") { AgitarGlobal.shared.agitado(forzado: true) }
         .accessibilityAction(.magicTap) { AgitarGlobal.shared.agitado(forzado: true) }

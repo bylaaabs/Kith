@@ -209,7 +209,7 @@ struct AgitarParaConectarView: View {
             texto("Nadie ha agitado a la vez", detalle: "Agitad los dos a la vez, cerca. Vuelve a agitar cuando estéis listos.")
             botonEvento
         case .error(let mensaje):
-            texto("No hemos podido buscar", detalle: mensaje)
+            texto("No hemos podido buscar", detalle: "\(mensaje) Vuelve a agitar para probar otra vez.")
             botonEvento
         case .match:
             if let r = respuesta, let ficha = r.otro { tarjetaMatch(r, ficha: ficha) }
