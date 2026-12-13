@@ -295,6 +295,14 @@ struct MainTabView: View {
             default: break
             }
         }
+        // `-kithRecorrer 1`: pasa por todas las pestañas cada 2 s, para grabar las transiciones del fondo.
+        .task {
+            guard UserDefaults.standard.string(forKey: "kithRecorrer") == "1" else { return }
+            for tab in [AppModel.Tab.quedadas, .eventos, .red, .yo, .propuestas, .red] {
+                try? await Task.sleep(for: .seconds(2))
+                app.selectedTab = tab
+            }
+        }
         #endif
     }
 }

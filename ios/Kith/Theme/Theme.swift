@@ -65,63 +65,63 @@ struct FondoKith: View {
     let fondo: KithFondo
     /// Desenfoque de todos los fondos: el texto y las tarjetas van delante, nítidos.
     static let desenfoque: CGFloat = 10
+    /// Un vaivén completo (ida y vuelta) del fondo, en segundos.
+    static let periodo: Double = 30
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.scenePhase) private var escena
     @Environment(\.colorSchemeContrast) private var contraste
 
     var body: some View {
-        GeometryReader { geo in
-            // El desenfoque se aplica antes de componer la capa. Solo se animan
-            // posición y escala, nunca el filtro ni el contenido de la pantalla.
-            let mover = !reducir && contraste != .increased && escena == .active
-            // Sin tamaño todavía (primer pase de layout) no se pinta la imagen: si no, nace en 0×0
-            // arriba a la izquierda y, con la animación de la vista padre, crece despacio desde ahí.
-            if geo.size.width > 1, geo.size.height > 1 {
-                fondoSuave(size: geo.size, animado: mover)
-            }
+        // El vaivén no es una animación de SwiftUI: cada fotograma calcula escala y desplazamiento a partir del
+        // reloj. Así el fondo está en su sitio desde el primer fotograma, no hay fase inicial que saltar y
+        // ninguna animación (la del vaivén o la de quien lo contiene) puede mover su marco o su recorte.
+        // Antes, con `phaseAnimator`, el recorte exterior heredaba la animación de 15 s del vaivén: si el primer
+        // tamaño no era el definitivo (la pestaña Kith al abrirse), la imagen entraba despacio desde la izquierda
+        // sobre el azul liso.
+        let mover = !reducir && contraste != .increased && escena == .active
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: !mover)) { linea in
+            let t = mover ? Self.fase(linea.date) : 0.5
+            Color.clear
+                .overlay { imagen }
+                .visualEffect { capa, geo in
+                    // El margen de escala supera el desplazamiento incluso en un iPhone SE.
+                    capa.scaleEffect(1.035 + 0.04 * t)
+                        .offset(x: geo.size.width * 0.012 * (2 * t - 1),
+                                y: geo.size.height * 0.009 * (1 - 2 * t))
+                }
+                .clipped()
         }
-
-        // Azul sólido debajo: mientras carga la imagen, en las transiciones o al tirar del scroll nunca asoma negro.
+        // Azul sólido debajo: en las transiciones o al tirar del scroll nunca asoma negro.
         .background(Theme.azul700)
         .ignoresSafeArea()
+        // Ninguna animación de fuera (cambio de pestaña, de paso, hojas, `withAnimation`) llega al fondo:
+        // su tamaño, su posición y su recorte cambian siempre al instante.
+        .transaction { $0.animation = nil; $0.disablesAnimations = true }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder
-    private func fondoSuave(size: CGSize, animado: Bool) -> some View {
-        let base = Image(fondo.rawValue)
+    /// 0…1 con entrada y salida suaves, igual en todas las pantallas (depende solo de la hora).
+    nonisolated static func fase(_ fecha: Date) -> Double {
+        let vuelta = fecha.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: periodo) / periodo
+        return (1 - cos(vuelta * 2 * .pi)) / 2
+    }
+
+    /// La imagen, desenfocada una vez y compuesta en una capa opaca; solo su transformación cambia con el vaivén.
+    private var imagen: some View {
+        Image(fondo.rawValue)
             .resizable().scaledToFill()
-            .frame(width: size.width, height: size.height)
-            .clipped()
             .blur(radius: fondo == .bienvenida ? Self.desenfoque : 14, opaque: true)
             .overlay {
                 if fondo != .bienvenida {
                     // Atenúa las zonas de brillo detrás de los textos blancos.
                     Theme.noche.opacity(contraste == .increased ? 0.44 : 0.27)
+                } else if contraste == .increased {
+                    Theme.cielo.opacity(0.35)
                 }
             }
             .drawingGroup(opaque: true)
-            // La imagen nunca hereda animaciones de quien la contiene (cambio de pestaña, de paso, hojas):
-            // su tamaño y posición cambian al instante. El vaivén lento de abajo va por fuera y sí se anima.
-            .transaction { $0.animation = nil }
-
-        if animado {
-            // El margen de escala supera el desplazamiento incluso en un iPhone SE.
-            base.phaseAnimator([false, true]) { capa, lejos in
-                capa.scaleEffect(lejos ? 1.075 : 1.035)
-                    .offset(x: size.width * (lejos ? 0.012 : -0.012),
-                            y: size.height * (lejos ? -0.009 : 0.009))
-            } animation: { _ in
-                .easeInOut(duration: 15)
-            }
-            .clipped()
-        } else {
-            base.overlay { if fondo == .bienvenida && contraste == .increased { Theme.cielo.opacity(0.35) } }
-        }
     }
-
-
 }
 
 /// Entrada única con profundidad para las tarjetas. No se repite al editar el contenido.
