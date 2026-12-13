@@ -7,6 +7,8 @@ private struct BarraKith<Acciones: View>: ViewModifier {
     @Environment(AppModel.self) private var app
     var alMantener: (() -> Void)?
     var menuPerfil: (() -> Acciones)?
+    /// Botón «…» que hace algo directamente (en Yo abre la hoja de opciones) en vez de un menú.
+    var alPulsarOpciones: (() -> Void)? = nil
     @State private var abreAjustes = 0
 
     func body(content: Content) -> some View {
@@ -65,6 +67,13 @@ private struct BarraKith<Acciones: View>: ViewModifier {
             .menuOrder(.fixed)
             .accessibilityLabel("Opciones del perfil")
             .accessibilityIdentifier("perfil.menu")
+        } else if let alPulsarOpciones {
+            Button(action: alPulsarOpciones) {
+                Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold))
+            }
+            .buttonStyle(BotonRedondoKith(tamano: 40))
+            .accessibilityLabel("Opciones del perfil")
+            .accessibilityIdentifier("perfil.menu")
         } else {
             Button { app.selectedTab = .yo } label: {
                 // Anillo de cristal alrededor de la foto, como el resto de botones redondos de la barra.
@@ -100,5 +109,10 @@ extension View {
     func barraKith<Acciones: View>(alMantener: (() -> Void)? = nil,
                                    @ViewBuilder menuPerfil: @escaping () -> Acciones) -> some View {
         modifier(BarraKith(alMantener: alMantener, menuPerfil: menuPerfil))
+    }
+
+    /// Con un botón «…» a la derecha que llama a `opciones` (sin menú desplegable).
+    func barraKith(alMantener: (() -> Void)? = nil, opciones: @escaping () -> Void) -> some View {
+        modifier(BarraKith<EmptyView>(alMantener: alMantener, menuPerfil: nil, alPulsarOpciones: opciones))
     }
 }

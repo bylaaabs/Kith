@@ -62,7 +62,7 @@ struct MeView: View {
             }
             .refreshable { await recargar() }
             .kithFondo(.datos)
-            .barraYo(alMantener: { mostrarAjustes() }, abrirOpciones: { opciones = true })
+            .barraKith(alMantener: { mostrarAjustes() }, opciones: { opciones = true })
             .accessibilityAction(named: "Ajustes") { mostrarAjustes() }
             .accessibilityAction(named: "Opciones del perfil") { opciones = true }
             .sheet(isPresented: $opciones, onDismiss: abrirPendiente) {
