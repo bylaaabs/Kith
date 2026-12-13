@@ -150,9 +150,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
     <section class="grid three" style="margin-top:16px">
       <div class="card"><h2 data-t="origen">Where they come from</h2><p class="hint" data-t="origen-hint">Short link or campaign</p><ul class="list" id="l-origen"></ul></div>
       <div class="card"><h2 data-t="busca">What they’re looking for</h2><p class="hint" data-t="busca-hint">Answer in the form</p><ul class="list" id="l-busca"></ul></div>
-      <div class="card"><h2 data-t="comunidad">Community</h2><p class="hint" data-t="comunidad-hint">From utm_source</p><ul class="list" id="l-comunidad"></ul></div>
-      <div class="card"><h2 data-t="rol">Role</h2><p class="hint" data-t="rol-hint">Who signs up</p><ul class="list" id="l-rol"></ul></div>
-      <div class="card"><h2 data-t="pro">Would pay for Pro</h2><p class="hint" data-t="pro-hint">Only older forms asked this</p><ul class="list" id="l-pro"></ul></div>
+      <div class="card"><h2 data-t="comunidad">Community</h2><p class="hint" data-t="comunidad-hint">From the link they used</p><ul class="list" id="l-comunidad"></ul></div>
     </section>
 
     <section class="card table-card" style="margin-top:16px" aria-labelledby="t-titulo">
@@ -195,13 +193,13 @@ const T = {
     funnel: 'Funnel', 'funnel-hint': 'Last 30 days, anonymous counts.',
     visits: 'Visits', opened: 'Form opened', signed: 'Sign-ups', ofPrev: 'of previous step',
     origen: 'Where they come from', 'origen-hint': 'Short link or campaign', busca: 'What they’re looking for', 'busca-hint': 'Answer in the form',
-    comunidad: 'Community', 'comunidad-hint': 'From utm_source', rol: 'Role', 'rol-hint': 'Who signs up', pro: 'Would pay for Pro', 'pro-hint': 'Only older forms asked this',
+    comunidad: 'Community', 'comunidad-hint': 'From the link they used', rol: 'Role', 'rol-hint': 'Who signs up', pro: 'Would pay for Pro', 'pro-hint': 'Only older forms asked this',
     none: 'Nothing yet.', unknown: 'Not set', direct: 'Direct (no link)',
     updated: t => `Updated at ${t} · refreshes every 30 s`, stale: 'Couldn’t refresh, retrying…',
     signups: n => n === 1 ? '1 sign-up' : `${n} sign-ups`,
     foot: 'Private page: only people with the admin password can see it.',
     labels: {
-      n: 'Nova', cc: 'Claude Community', ex: 'Exponential',
+      n: 'Nova', cc: 'Claude Community', ex: 'Exponential', st: 'Start', oai: 'OpenAI',
       'Conocer gente de mi comunidad': 'Meet people', 'Encontrar con quién colaborar': 'Find someone to build with',
       'Aprender de alguien con experiencia': 'Learn from others', 'Compartir lo que sé': 'Share what I know', 'Explorar sin un objetivo concreto': 'Just exploring',
       profesional: 'Professional', local: 'Venue', eventos: 'Events', si: 'Yes', quiza: 'Maybe', no: 'No',
@@ -219,13 +217,13 @@ const T = {
     funnel: 'Embudo', 'funnel-hint': 'Últimos 30 días, recuentos anónimos.',
     visits: 'Visitas', opened: 'Abren el formulario', signed: 'Altas', ofPrev: 'del paso anterior',
     origen: 'De dónde llegan', 'origen-hint': 'Enlace corto o campaña', busca: 'Qué buscan', 'busca-hint': 'Respuesta del formulario',
-    comunidad: 'Comunidad', 'comunidad-hint': 'Según utm_source', rol: 'Rol', 'rol-hint': 'Quién se apunta', pro: 'Pagaría Pro', 'pro-hint': 'Solo lo preguntaban formularios antiguos',
+    comunidad: 'Comunidad', 'comunidad-hint': 'Según el enlace con el que llegan', rol: 'Rol', 'rol-hint': 'Quién se apunta', pro: 'Pagaría Pro', 'pro-hint': 'Solo lo preguntaban formularios antiguos',
     none: 'Aún nada.', unknown: 'Sin dato', direct: 'Directo (sin enlace)',
     updated: t => `Actualizado a las ${t} · se refresca cada 30 s`, stale: 'No se pudo refrescar, reintentando…',
     signups: n => n === 1 ? '1 alta' : `${n} altas`,
     foot: 'Página privada: solo la ve quien tiene la contraseña de administración.',
     labels: {
-      n: 'Nova', cc: 'Claude Community', ex: 'Exponential',
+      n: 'Nova', cc: 'Claude Community', ex: 'Exponential', st: 'Start', oai: 'OpenAI',
       'Conocer gente de mi comunidad': 'Conocer gente', 'Encontrar con quién colaborar': 'Buscar con quién colaborar',
       'Aprender de alguien con experiencia': 'Aprender de otros', 'Compartir lo que sé': 'Compartir lo que sé', 'Explorar sin un objetivo concreto': 'Explorar sin más',
       profesional: 'Profesional', local: 'Local', eventos: 'Eventos', si: 'Sí', quiza: 'Quizá', no: 'No',
@@ -303,7 +301,7 @@ function render(d) {
   $('#actualizado').textContent = t('updated')(new Date(d.generado).toLocaleTimeString(T[lang].locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   chart(d.porDia);
   funnel(d.embudo);
-  for (const k of ['origen', 'busca', 'comunidad', 'rol', 'pro']) list(k, d[k]);
+  for (const k of ['origen', 'busca', 'comunidad']) list(k, d[k]);
   if (people) table();
 }
 

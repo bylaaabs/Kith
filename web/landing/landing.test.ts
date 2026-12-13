@@ -2,7 +2,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,4 +92,26 @@ test("sin clave configurada no hay panel", async () => {
   const otra = await arrancar(18912, { LANDING_DB: path.join(dir, "otra.db"), LANDING_ADMIN_CLAVE: "" });
   assert.equal((await fetch(`${otra}/api/panel`, { headers: basic("") })).status, 404);
   assert.equal((await fetch(`${otra}/panel/`)).status, 404);
+});
+
+test("la comunidad sale del enlace si no viene utm_source", async () => {
+  await alta({ email: "oai@ejemplo.com", nombre: "O", origen: "oai", acepto: true });
+  await alta({ email: "utm@ejemplo.com", nombre: "U", origen: "n", comunidad: "mi-meetup", acepto: true });
+  const d = await (await fetch(`${base}/api/panel`, { headers: basic(CLAVE) })).json();
+  const c = Object.fromEntries(d.comunidad.map((f: { clave: string; n: number }) => [f.clave, f.n]));
+  assert.equal(c.OpenAI, 1);
+  assert.equal(c["mi-meetup"], 1, "utm_source manda sobre el origen");
+});
+
+test("al arrancar, las altas antiguas sin comunidad la toman de su origen", async () => {
+  const ruta = path.join(dir, "antigua.db");
+  const vieja = new DatabaseSync(ruta);
+  vieja.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+  vieja.exec("ALTER TABLE altas ADD COLUMN comunidad TEXT");
+  vieja.prepare("INSERT INTO altas (email, nombre, rol, origen) VALUES (?, ?, 'profesional', ?)").run("a@x.com", "A", "cc");
+  vieja.prepare("INSERT INTO altas (email, nombre, rol, origen) VALUES (?, ?, 'profesional', ?)").run("b@x.com", "B", "qr-mesa3");
+  vieja.close();
+  const otra = await arrancar(18913, { LANDING_DB: ruta, LANDING_ADMIN_CLAVE: CLAVE });
+  const d = await (await fetch(`${otra}/api/panel`, { headers: basic(CLAVE) })).json();
+  assert.deepEqual(d.comunidad.map((f: { clave: string }) => f.clave).sort(), ["", "Claude Community"]);
 });
