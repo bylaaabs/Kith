@@ -19,8 +19,8 @@ export const DISTANCIA_MAX_KM = 2.5;
 
 export const LOCALES: LocalFila[] = [
   { id: "L001", nombre: "Hotel Meliá Castilla (bar)", barrio: "Cuzco", lat: 40.4614, lon: -3.6919, patrocinado: true, puja: 80, oferta: "Segundo café gratis enseñando Kith" },
-  { id: "L002", nombre: "Rodilla Cuzco", barrio: "Castellana", lat: 40.45825, lon: -3.69061, patrocinado: true, puja: 50, oferta: "Café + sándwich 4,50 €" },
-  { id: "L003", nombre: "Panaria Bravo Murillo", barrio: "Tetuán", lat: 40.45759, lon: -3.70115, patrocinado: true, puja: 30 },
+  { id: "L002", nombre: "Rodilla Cuzco", barrio: "Castellana", lat: 40.45825, lon: -3.69061, patrocinado: true, puja: 50, oferta: "Segundo café gratis enseñando Kith" },
+  { id: "L003", nombre: "Panaria Bravo Murillo", barrio: "Tetuán", lat: 40.45759, lon: -3.70115, patrocinado: true, puja: 30, oferta: "Segundo café gratis enseñando Kith" },
   { id: "L004", nombre: "Mercado de Tetuán", barrio: "Tetuán", lat: 40.46113, lon: -3.69909, patrocinado: false, puja: 0 },
   { id: "L005", nombre: "Mercado de Maravillas", barrio: "Cuatro Caminos", lat: 40.44909, lon: -3.70348, patrocinado: false, puja: 0 },
   { id: "L006", nombre: "NH Collection Eurobuilding (bar)", barrio: "Cuzco", lat: 40.45866, lon: -3.68611, patrocinado: false, puja: 0 },
@@ -28,7 +28,7 @@ export const LOCALES: LocalFila[] = [
   { id: "L008", nombre: "Starbucks Castellana", barrio: "Azca", lat: 40.44771, lon: -3.69327, patrocinado: false, puja: 0 },
   { id: "L009", nombre: "Cafetería El Corte Inglés Castellana", barrio: "Azca", lat: 40.4467, lon: -3.69434, patrocinado: false, puja: 0 },
   // Puja más alta, pero lejos: nunca sale (demuestra la distancia máxima).
-  { id: "L010", nombre: "Café de Oriente", barrio: "Palacio", lat: 40.41774, lon: -3.71149, patrocinado: true, puja: 200 },
+  { id: "L010", nombre: "Café de Oriente", barrio: "Palacio", lat: 40.41774, lon: -3.71149, patrocinado: true, puja: 200, oferta: "Segundo café gratis enseñando Kith" },
 ];
 
 // Sitio de las quedadas que nacen al agitar en el evento. No sale en las sugerencias.
