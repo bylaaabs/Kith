@@ -418,8 +418,8 @@ struct MeetupDetailView: View {
         if Formato.esHoy(q.hora) {
             nota("Cuando estés allí, pulsa «He llegado». Kith os guía el uno al otro.")
         }
-        // Tres temas para el café, preparados con Claude (v1.5).
-        BotonDeQueHablar(quedada: q)
+        // Tres temas para el café, preparados con Claude (v1.5). Apagado: ver Funciones.deQueHablar.
+        if Funciones.deQueHablar { BotonDeQueHablar(quedada: q) }
         TarjetaAvisos(quedada: q)
         if q.sePuedeCambiar { enlaceCambiar(q) }
         enlaceNoPuedo(q)

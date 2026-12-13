@@ -71,7 +71,12 @@ struct FondoKith: View {
 
     var body: some View {
         GeometryReader { geo in
-            if reducir || contraste == .increased || escena != .active {
+            if fondo == .bienvenida {
+                // El desenfoque va dentro de la capa estática. Solo se transforma
+                // la capa ya compuesta, nunca el shader a pantalla completa.
+                let mover = !reducir && contraste != .increased && escena == .active
+                fondoAlta(size: geo.size, animado: mover)
+            } else if reducir || contraste == .increased || escena != .active {
                 Image(fondo.rawValue)
                     .resizable().scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -92,6 +97,30 @@ struct FondoKith: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func fondoAlta(size: CGSize, animado: Bool) -> some View {
+        let base = Image(KithFondo.bienvenida.rawValue)
+            .resizable().scaledToFill()
+            .frame(width: size.width, height: size.height)
+            .clipped()
+            .blur(radius: Self.desenfoque, opaque: true)
+            .drawingGroup(opaque: true)
+
+        if animado {
+            // El margen de escala supera el desplazamiento incluso en un iPhone SE.
+            base.phaseAnimator([false, true]) { capa, lejos in
+                capa.scaleEffect(lejos ? 1.075 : 1.035)
+                    .offset(x: size.width * (lejos ? 0.012 : -0.012),
+                            y: size.height * (lejos ? -0.009 : 0.009))
+            } animation: { _ in
+                .easeInOut(duration: 15)
+            }
+            .clipped()
+        } else {
+            base.overlay { if contraste == .increased { Theme.cielo.opacity(0.35) } }
+        }
     }
 
     private var indice: Float {

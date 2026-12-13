@@ -44,6 +44,8 @@ nonisolated protocol KithService: Sendable {
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo
     /// v1.4: presentaciones de tu red (según el papel que tengas en cada una).
     func presentaciones() async throws -> [Presentacion]
+    /// Grafo de caminos: tus kith y la gente de su red que te podrían presentar (ocultas).
+    func grafo() async throws -> Grafo
     /// v1.3: solo `presentas` (Ana). `conCafe`: además propone un café directo entre los dos.
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion
     /// v1.3: solo `tePresentan` (Carla) acepta o pasa.
@@ -54,6 +56,8 @@ nonisolated protocol KithService: Sendable {
     func bloquear(presentacion id: String) async throws
     /// v1.3, solo demo: retrasa 24 h la conexión (la última si es nil) para que salgan las sugerencias.
     func adelantar(conexion id: String?) async throws
+    /// Equipo de la demo: borra lo que hay entre vosotros y os pone otra carta. Solo con atajos de demo.
+    func reiniciarDemoEquipo() async throws
     /// v1.3: nombre y correo al final del alta de demo. `comunidad`: "nova" o "claude-community-madrid" (nil: la del alta).
     func registro(nombre: String, email: String, comunidad: String?) async throws
     /// Solo demo: entra como la persona del kit que hace ese papel (Carla = R037) y devuelve su sesión.
@@ -69,12 +73,14 @@ extension KithService {
     func salir() async throws {}
     func eliminarCuenta() async throws { throw KithError.servidor("Eliminar la cuenta no está disponible.") }
     func presentaciones() async throws -> [Presentacion] { [] }
+    func grafo() async throws -> Grafo { .vacio }
     func cancelar(quedada id: String) async throws -> Quedada { throw KithError.servidor("No se ha podido cancelar.") }
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func pedir(presentacion id: String) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func bloquear(presentacion id: String) async throws { throw KithError.servidor("Presentaciones no disponibles.") }
     func adelantar(conexion id: String?) async throws { throw KithError.servidor("Solo disponible en la demo.") }
+    func reiniciarDemoEquipo() async throws { throw KithError.servidor("Solo disponible en la demo.") }
     func registro(nombre: String, email: String, comunidad: String?) async throws { throw KithError.servidor("Registro no disponible.") }
     func alta(appleUser: String, nombre: String, email: String?, novaPerfil: String?, identityToken: String?) async throws -> Sesion {
         try await alta(appleUser: appleUser, nombre: nombre, email: email, novaPerfil: novaPerfil, identityToken: identityToken, comunidad: nil)

@@ -135,8 +135,33 @@ final class AppModel {
         // "perfil" y "entrevista" eran los pasos del alta con chat: ahora todo es "alta".
         paso = Paso(rawValue: guardado) ?? (["perfil", "entrevista"].contains(guardado) ? .alta : .bienvenida)
         token = Keychain.read(Keys.token)
+        #if DEBUG
+        // Pruebas de interfaz: una sesión solo en memoria (no toca el Llavero), p. ej. para ver las pestañas sin servidor.
+        if let prueba = d.string(forKey: "kithTokenPrueba"), !prueba.isEmpty { token = prueba }
+        // Y la pestaña con la que arranca (capturas): -kithTabPrueba red
+        if d.string(forKey: "kithTabPrueba") == "red" { selectedTab = .red }
+        #endif
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
         escucharAvisoValorar()
+        escucharSesionCaducada()
+    }
+
+    /// Con un servidor de demo, «Estoy en el sitio» viene activado la primera vez: el evento funciona en los dos
+    /// iPhone sin pasar por Yo. Si alguien lo ha tocado ya, se respeta lo que eligió.
+    private func activarEventoDeDemo() {
+        guard atajosDemo, UserDefaults.standard.object(forKey: Keys.simularEvento) == nil else { return }
+        simularEnEvento = true
+    }
+
+    /// Cualquier 401 con sesión, venga de donde venga (no todas las llamadas pasan por `intentar`).
+    private func escucharSesionCaducada() {
+        NotificationCenter.default.addObserver(forName: .kithSesionCaducada, object: nil, queue: .main) { [weak self] aviso in
+            let rechazado = aviso.userInfo?["token"] as? String
+            MainActor.assumeIsolated {
+                guard let self, rechazado == self.token else { return }
+                self.sesionCaducada()
+            }
+        }
     }
 
     /// Se suma cada vez que el servidor vuelve tras un corte: cada pestaña recarga sus datos con su `.task(id:)`,
@@ -175,7 +200,7 @@ final class AppModel {
         // Sin token no hay pestañas que enseñar.
         if token == nil, paso == .listo { paso = .bienvenida }
         if let salud = try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: 3).salud() {
-            servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
+            servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo; activarEventoDeDemo()
             servidorRespondio()
         } else {
             sinServidor = true
@@ -217,7 +242,7 @@ final class AppModel {
         if !forzar, let t = ultimaSonda, Date.now.timeIntervalSince(t) < 4 { return false }
         ultimaSonda = .now
         guard let salud = try? await APIClient(baseURL: baseURL, token: nil, session: sesionHTTP, timeout: forzar ? 3 : 2).salud() else { return false }
-        servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo
+        servidorDemo = salud.demo; atajosDemo = salud.atajos ?? salud.demo; activarEventoDeDemo()
         servidorRespondio(recargar: recargar)
         await restaurarSesion()
         return true

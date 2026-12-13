@@ -14,6 +14,8 @@ struct NetworkView: View {
     @State private var detalle: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
+    /// Tus caminos: el grafo de tus kith y la gente de su red por desbloquear. `nil` hasta que llega.
+    @State private var grafo: Grafo?
     /// Si ahora un tap puede conectar (quedada confirmada o check-in en el evento). Sin ello, "+" explica cómo.
     @State private var puedoTap: PuedoTap?
     @State private var avisoTap = false
@@ -67,7 +69,7 @@ struct NetworkView: View {
                         TarjetaHito(hito: hito) { withAnimation(.smooth(duration: 0.3)) { self.hito = nil } }
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
-                    if let pendiente = gracias?.pendiente {
+                    if Funciones.gracias, let pendiente = gracias?.pendiente {
                         GraciasRecibidaCard(gracias: pendiente) { await reaccionar($0) }
                             .id(pendiente.id)
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -75,6 +77,11 @@ struct NetworkView: View {
                     if carga != .sinRed {
                         PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
                             .padding(.bottom, 8)
+                        if let grafo, grafo.tieneCaminos {
+                            GrafoCaminosView(grafo: grafo)
+                                .padding(.bottom, 8)
+                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        }
                     }
                     if let aviso = avisoCarga {
                         aviso.transition(.opacity)
@@ -270,13 +277,15 @@ struct NetworkView: View {
         }
         puedoTap = await app.intentar(reintentos: 0, silencioso: true) { try await $0.puedoTap() }
         await app.cargarPresentaciones()
+        // Silencioso: si el servidor no tiene el grafo (o falla), simplemente no sale.
+        if let g = try? await app.service.grafo() { withAnimation(.smooth(duration: 0.4)) { grafo = g } }
         await cargarGracias()
         revisarHitos()
         abrirPendientes()
     }
 
     private func cargarGracias() async {
-        guard let g = await app.cargarGracias(), g != gracias else { return }
+        guard Funciones.gracias, let g = await app.cargarGracias(), g != gracias else { return }
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.2)) { gracias = g }
     }
 
@@ -538,7 +547,7 @@ private struct ConnectionRow: View {
                 }
                 .buttonStyle(.softPlain)
                 .accessibilityLabel("Valorar el café con \(conexion.otra.nombre)")
-            case true? where enviada == nil:
+            case true? where enviada == nil && Funciones.gracias:
                 Button(action: onGracias) {
                     Text("Dar las gracias")
                         .font(.kithTexto(15, .semibold))

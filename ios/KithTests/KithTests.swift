@@ -476,3 +476,15 @@ struct LatidoEncuentroTests {
         #expect(TiempoRevelado.nombre + 6 * TiempoRevelado.escalon <= 1.6)
     }
 }
+
+struct TapTrasFalloTests {
+    /// Tras un tap que no ha salido, con los iPhone aún pegados no vuelve a disparar hasta que se separan.
+    @Test func esperaSeparacion() {
+        var d = TapDetector()
+        d.esperaSeparacion = true
+        let pegados = [d.update(distance: 0.05), d.update(distance: 0.05), d.update(distance: 0.05), d.objectLost()]
+        #expect(pegados == [false, false, false, false])
+        let separados = [d.update(distance: 0.6), d.update(distance: 0.1), d.update(distance: 0.1)]
+        #expect(separados == [false, false, true])
+    }
+}

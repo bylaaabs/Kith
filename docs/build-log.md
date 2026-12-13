@@ -75,3 +75,9 @@ Para "buen uso de Claude" (dentro del MVP, 50 %) y para el apartado opcional "C�
 - **El botón no aterrizaba en "Apúntate a la waitlist" en escritorio**: apuntaba a la caja del enlace, que ocupa toda la columna. Ahora apunta a la caja del texto (con un `Range`). Medido: el vuelo termina en el centro exacto del texto, (165,698) en escritorio y (195,698) a 390 px.
 - **Relevo carta → píldora**: la copia fija aparece exactamente sobre el botón de la carta, con el mismo tamaño y la misma posición, y se encoge a píldora en 450 ms. Parece el mismo botón moviéndose.
 - Corrección a mano: la primera prueba automática daba resultados absurdos porque la página tiene `scroll-behavior: smooth` y `scrollTo` no saltaba. Se repitió con `behavior: 'instant'`.
+
+- Modo ultra demo y grafo de caminos (sesión principal de Álvaro, a petición suya tras la primera prueba con dos iPhone, donde el agitado le emparejó con alguien del kit):
+  - Con atajos, los del equipo (angel1, antonio1, alvaro1) solo se emparejan entre ellos: cartas sin relleno del motor, sala del evento solo con el equipo, agitar y «alguien cerca» sin kit. La causa era que `ATAJOS_DEMO=1` siembra 40 personas del kit en el evento.
+  - `GET /api/grafo` (`server/api/grafo.ts`) y «Tus caminos» en Tus kith (`GrafoCaminosView`): tú, tus kith y, de cada uno, 2 personas ocultas de su red con su frase y cuántos caminos hay detrás. Los del equipo toman prestada la red de una persona del kit con muchas conexiones; si el puntuador no encuentra nada con perfiles de prueba cortos, hay un respaldo por palabras en común (solo para el equipo).
+  - Se corrigió a mano: la primera cita salía siempre «Mentoría en mi campo» (una opción de lista); ahora va primero el tema de mentoría, que es texto libre. La geometría del árbol se ajustó tras verla en el simulador.
+  - Pruebas: `ultra-demo.test.ts` (servidor 152/152), KithTests 166/166, captura en simulador con antonio1 conectado.

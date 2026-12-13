@@ -58,6 +58,9 @@ nonisolated struct TapDetector: Sendable {
     var lossThreshold: Float = 0.30
     private var closeSamples = 0
     private var lastDistance: Float?
+    /// Tras un tap que no ha salido: no se rearma hasta que los iPhone se separan (si no, con los dos aún pegados
+    /// dispararía otra vez al instante, en bucle y con háptico).
+    var esperaSeparacion = false
 
     init(threshold: Float = 0.20, samplesNeeded: Int = 2) {
         self.threshold = threshold
@@ -68,6 +71,11 @@ nonisolated struct TapDetector: Sendable {
     mutating func update(distance: Float?) -> Bool {
         guard let distance else { closeSamples = 0; return false }
         lastDistance = distance
+        if esperaSeparacion {
+            if distance > lossThreshold { esperaSeparacion = false }
+            closeSamples = 0
+            return false
+        }
         if distance < threshold { closeSamples += 1 } else { closeSamples = 0 }
         return closeSamples >= samplesNeeded
     }
@@ -75,7 +83,7 @@ nonisolated struct TapDetector: Sendable {
     /// NearbyInteraction ha perdido al otro iPhone. Devuelve `true` si estaba pegado al nuestro.
     mutating func objectLost() -> Bool {
         defer { lastDistance = nil; closeSamples = 0 }
-        guard let lastDistance else { return false }
+        guard !esperaSeparacion, let lastDistance else { return false }
         return lastDistance < lossThreshold
     }
 
