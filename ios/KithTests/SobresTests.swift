@@ -53,3 +53,14 @@ import CoreGraphics
         #expect(SobresMedidas.linea(sobres: 1) == "1 sobre para ti")
     }
 }
+
+extension SobresTests {
+    @Test func deslizarSoloCambiaEnHorizontal() {
+        #expect(SobresMedidas.pasoHorizontal(CGSize(width: -90, height: 6), previsto: -110) == 1)
+        #expect(SobresMedidas.pasoHorizontal(CGSize(width: 80, height: 10), previsto: 100) == -1)
+        #expect(SobresMedidas.pasoHorizontal(CGSize(width: 80, height: -160), previsto: 140) == 0)
+        #expect(SobresMedidas.pasoHorizontal(CGSize(width: -5, height: 1), previsto: -125) == 0)
+        #expect(SobresMedidas.pasoHorizontal(CGSize(width: 30, height: 1), previsto: 150) == -1)
+        #expect(SobresMedidas.pasoHorizontal(CGSize(width: 30, height: 1), previsto: -150) == 0)
+    }
+}

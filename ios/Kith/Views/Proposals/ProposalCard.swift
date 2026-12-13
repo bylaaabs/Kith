@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sin porcentajes: el porqué va en una línea y sin scroll. Entero, en la hoja de "Ver el porqué".
+/// El texto se desplaza a tamaño natural. Las decisiones permanecen a la vista.
 struct ProposalCard: View {
     let propuesta: Propuesta
     let busy: Bool
@@ -8,12 +8,16 @@ struct ProposalCard: View {
     let onAnswer: (Bool) -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
-            carta
-                .padding(.bottom, 20)
-                .background(.white, in: .rect(cornerRadius: Theme.cardRadius))
-                .shadow(color: Theme.noche.opacity(0.12), radius: 16, y: 8)
-            acciones
+        VStack(spacing: 12) {
+            ViewThatFits(in: .vertical) {
+                carta.fixedSize(horizontal: false, vertical: true)
+                ScrollView { carta }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+            .background(.white)
+            .clipShape(.rect(cornerRadius: Theme.cardRadius))
+            .shadow(color: Theme.noche.opacity(0.12), radius: 16, y: 8)
+            acciones.fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -33,42 +37,37 @@ struct ProposalCard: View {
                 Text(propuesta.otro.rol)
                     .font(.kithDisplay(24, .heavy, relativeTo: .title2))
                     .foregroundStyle(Theme.noche)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
                 if !subtitulo.isEmpty {
-                    Text(subtitulo).font(.kithTexto(15)).foregroundStyle(Theme.pizarra).lineLimit(1)
+                    Text(subtitulo).font(.kithTexto(15)).foregroundStyle(Theme.pizarra)
                 }
                 ComunidadChip(comunidad: propuesta.comunidadVisible).padding(.top, 6)
             }
 
-            ConTapado()
+            Divider()
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Os juntamos porque").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
-                    Spacer(minLength: 8)
-                    Button(action: onPorQue) {
-                        Text("Ver el porqué")
-                            .font(.kithTexto(14, .semibold))
-                            .foregroundStyle(Theme.azul700)
-                            .frame(minHeight: Theme.minTouch)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.softPlain)
-                    .accessibilityIdentifier("porque")
-                }
-                .padding(.vertical, -10)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Os juntamos porque").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
                 Text(propuesta.porqueParaTi)
                     .font(.kithDisplay(17, .bold, relativeTo: .headline))
                     .foregroundStyle(Theme.noche)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             aportes("Te aporta", propuesta.teAporta)
+            Button(action: onPorQue) {
+                Label("Ver el porqué", systemImage: "arrow.up.right.circle")
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(Theme.azul700)
+                    .frame(minHeight: Theme.minTouch)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.softPlain)
+            .accessibilityIdentifier("porque")
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -83,16 +82,11 @@ struct ProposalCard: View {
         if let lista, !lista.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text(titulo).font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
-                let chips = HStack(spacing: 8) {
-                    ForEach(lista.prefix(3), id: \.self) { AporteTexto(texto: $0) }
-                }
-                ViewThatFits(in: .horizontal) {
-                    chips
-                    ScrollView(.horizontal) { chips.padding(.trailing, 24) }
-                        .scrollIndicators(.hidden)
-                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
-                                             startPoint: .leading, endPoint: .trailing))
-                }
+                // Una línea de lectura continua: el gesto horizontal pertenece a los sobres.
+                Text(lista.prefix(3).joined(separator: " · "))
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Theme.noche)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }
@@ -118,11 +112,15 @@ struct ProposalCard: View {
                     if busy {
                         ProgressView().tint(Theme.noche)
                     } else {
-                        Label("Quiero conocerte", systemImage: "cup.and.saucer.fill")
+                        ViewThatFits(in: .horizontal) {
+                            Label("Quiero conocerte", systemImage: "cup.and.saucer.fill")
+                                .fixedSize(horizontal: true, vertical: false)
+                            Text("Quiero conocerte").multilineTextAlignment(.center)
+                        }
                     }
                 }
                 .buttonStyle(BotonBlancoKith())
-                .frame(height: 56)
+                .frame(minHeight: 56)
                 .accessibilityIdentifier("aceptar")
             }
             .disabled(busy)
@@ -134,21 +132,6 @@ struct ProposalCard: View {
         case .match, .pasada, .caducada:
             EmptyView()
         }
-    }
-}
-
-/// Chip de texto: lo que te aporta y lo que aportas, sin iconos.
-private struct AporteTexto: View {
-    let texto: String
-
-    var body: some View {
-        Text(texto)
-            .font(.kithTexto(14, .semibold))
-            .foregroundStyle(Theme.noche)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 32)
-            .background(Theme.hielo, in: .capsule)
     }
 }
 

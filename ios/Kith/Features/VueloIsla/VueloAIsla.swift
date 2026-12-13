@@ -71,7 +71,47 @@ final class VueloIslaPresentador {
 
     var enCurso: Bool { estado.fase != .reposo }
 
-    /// `ritmo` alarga el pliegue y el vuelo (1 = como siempre; Home usa más para que se vea bien el sobre subir).
+    /// Relevo 1:1 de la CartaKith sellada de Hoy por encima de la barra de navegación.
+    /// No hay aviso de texto: la isla física recibe la carta sin cubrir el reloj.
+    func enviarSobre(desde origen: CGRect, alDespegar: () -> Void) async {
+        guard !enCurso, !origen.isEmpty, let app = IslaGeometria.ventana,
+              let escena = app.windowScene else { return }
+        let e = estado
+        let margen = app.safeAreaInsets.top
+        e.tipo = IslaGeometria.tipo(safeTop: margen)
+        e.isla = IslaGeometria.marco(safeTop: margen, ancho: app.bounds.width)
+        e.texto = ""
+        e.opacidadIsla = 0
+        e.abierta = false
+        e.tamSobre = CGSize(width: 210, height: 210 * 0.645)
+        e.centro = CGPoint(x: origen.midX, y: origen.midY)
+        e.escala = origen.width / e.tamSobre.width
+        e.giro = 0
+        e.opacidadSobre = 1
+        e.fase = .plegando
+        mostrarVentana(en: escena, estiloBarra: escena.statusBarManager?.statusBarStyle ?? .default)
+        ventana?.layoutIfNeeded()
+        alDespegar()
+        defer { terminar(nil) }
+        await esperar(0.02)
+        withAnimation(.easeOut(duration: 0.34)) {
+            e.centro = CGPoint(x: app.bounds.midX, y: app.bounds.height * 0.49)
+            e.escala = 1
+        }
+        await esperar(0.34)
+        e.fase = .volando
+        let destino = e.tipo == .ninguna ? -30 : e.isla.midY
+        withAnimation(VueloCarta.curva) {
+            e.centro = CGPoint(x: e.isla.midX, y: destino)
+            e.escala = 0.045
+        }
+        await esperar(0.65)
+        e.fase = .tragando
+        e.escala = 0
+        Haptics.confirmarAhora()
+    }
+
+    /// Vista genérica para los envíos que muestran una confirmación.
     func lanzar(desde origen: CGRect, texto: String, reducir: Bool, alTerminar: (() -> Void)?, ritmo: Double = 1) {
         guard !enCurso else { return }
         guard let app = IslaGeometria.ventana, let escena = app.windowScene else {
@@ -86,8 +126,6 @@ final class VueloIslaPresentador {
         // Si la vista aún no se había medido, el sobre sale del centro de la pantalla.
         let o = origen.isEmpty ? CGRect(x: app.bounds.midX - 120, y: app.bounds.midY - 80, width: 240, height: 160) : origen
         e.tamSobre = CGSize(width: min(max(o.width, 120), 300), height: min(max(o.height, 80), 190))
-        // Desde un sobre pequeño (Home), el del vuelo es grande: sube creciendo y se ve bien antes de entrar en la isla.
-        if ritmo > 1 { e.tamSobre = CGSize(width: 210, height: 210 * SobresMedidas.proporcion) }
         e.centro = CGPoint(x: o.midX, y: o.midY)
         // Si sale de un sobre más pequeño que el del vuelo, empieza a su tamaño: sin salto en el primer fotograma.
         let base = min(1, o.width / e.tamSobre.width)

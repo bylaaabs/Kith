@@ -3,25 +3,24 @@ import SwiftUI
 /// Barra de navegación de Kith: logo blanco a la izquierda y un botón redondo a la derecha, en la navigation bar del sistema.
 /// Sin fondo sólido: debajo va un degradado azul que se funde, como antes, y el contenido pasa por debajo al hacer scroll.
 /// Se aplica dentro del NavigationStack, a la vista raíz de cada pestaña, con `.barraKith()`.
-struct BarraKith: ViewModifier {
+private struct BarraKith<Acciones: View>: ViewModifier {
     @Environment(AppModel.self) private var app
     var alMantener: (() -> Void)?
-    /// En Yo, el botón de la derecha abre Ajustes; en el resto, lleva a Yo.
-    var ajustes: (() -> Void)?
-    /// Cuenta los toques que abren Ajustes (mantener el logo o el engranaje) para la háptica.
+    var menuPerfil: (() -> Acciones)?
     @State private var abreAjustes = 0
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
-                LinearGradient(stops: [.init(color: Theme.azul, location: 0), .init(color: Theme.azul.opacity(0.85), location: 0.55),
-                                       .init(color: Theme.azul.opacity(0), location: 1)],
+                LinearGradient(stops: [.init(color: Theme.azul700, location: 0), .init(color: Theme.azul700.opacity(0.82), location: 0.55),
+                                       .init(color: Theme.azul700.opacity(0), location: 1)],
                                startPoint: .top, endPoint: .bottom)
                     .frame(height: 110)
                     .ignoresSafeArea(edges: .top)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
+            .environment(\.marcaDePestana, true)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .modifier(SinBordeDeScroll())
@@ -37,7 +36,9 @@ struct BarraKith: ViewModifier {
     }
 
     private var logo: some View {
-        KithWordmark(tinta: .white, alto: 26)
+        KithWordmark(tinta: .white, alto: 25)
+            .environment(\.marcaDePestana, true)
+            .frame(minHeight: Theme.minTouch)
             .contentShape(.rect)
             .onLongPressGesture(minimumDuration: 0.8) {
                 guard let alMantener else { return }
@@ -48,31 +49,40 @@ struct BarraKith: ViewModifier {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// Círculo de cristal blanco: tu inicial (lleva a Yo) o el engranaje en Yo (abre Ajustes).
-    private var boton: some View {
-        Button {
-            if let ajustes { abreAjustes += 1; ajustes() } else { app.selectedTab = .yo }
-        } label: {
-            ZStack {
-                Circle().fill(Color.white.opacity(0.18))
-                Circle().strokeBorder(Color.white.opacity(0.5), lineWidth: 1)
-                if ajustes != nil {
-                    Image(systemName: "gearshape.fill").font(.system(size: 15, weight: .semibold))
-                } else {
-                    Text(inicial).font(.kithDisplay(15, .heavy, relativeTo: .headline))
-                }
+    @ViewBuilder private var boton: some View {
+        if let menuPerfil {
+            Menu {
+                menuPerfil()
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(.white.opacity(0.16), in: Circle())
+                    .overlay { Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1) }
+                    .frame(width: Theme.minTouch, height: Theme.minTouch)
+                    .contentShape(.rect)
             }
-            .foregroundStyle(.white)
-            .frame(width: 34, height: 34)
-            .frame(minWidth: Theme.minTouch, minHeight: Theme.minTouch)
-            .contentShape(.circle)
+            .menuOrder(.fixed)
+            .accessibilityLabel("Opciones del perfil")
+            .accessibilityIdentifier("perfil.menu")
+        } else {
+            Button { app.selectedTab = .yo } label: {
+                PersonAvatar(nombre: nombre, fotoUrl: app.usuario?.fotoUrl, size: 32)
+                    .padding(2)
+                    .overlay { Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1.5) }
+                    .frame(width: Theme.minTouch, height: Theme.minTouch)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.softPlain)
+            .accessibilityLabel("Tu perfil")
         }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: app.selectedTab)
-        .accessibilityLabel(ajustes != nil ? "Ajustes" : "Tu perfil")
     }
 
-    private var inicial: String { String((app.usuario?.nombre ?? "").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased().isEmpty ? "Yo" : String((app.usuario?.nombre ?? "").prefix(1)).uppercased() }
+    private var nombre: String {
+        let nombre = app.usuario?.nombre.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return nombre.isEmpty ? "Yo" : nombre
+    }
 }
 
 /// En iOS 26 el borde de scroll se difumina suave bajo la barra, sin línea dura.
@@ -83,7 +93,12 @@ private struct SinBordeDeScroll: ViewModifier {
 }
 
 extension View {
-    func barraKith(alMantener: (() -> Void)? = nil, ajustes: (() -> Void)? = nil) -> some View {
-        modifier(BarraKith(alMantener: alMantener, ajustes: ajustes))
+    func barraKith() -> some View {
+        modifier(BarraKith<EmptyView>(alMantener: nil, menuPerfil: nil))
+    }
+
+    func barraKith<Acciones: View>(alMantener: (() -> Void)? = nil,
+                                   @ViewBuilder menuPerfil: @escaping () -> Acciones) -> some View {
+        modifier(BarraKith(alMantener: alMantener, menuPerfil: menuPerfil))
     }
 }

@@ -81,16 +81,29 @@ struct Pill: View {
     }
 }
 
-/// Lockup de marca: el logo de Kith (vector del kit, #57), todo en una tinta. Sin "by Nova": Kith es un SaaS propio.
+/// En la app la versión espaciada separa el travesaño de la t de la h.
+/// La bienvenida y su sello mantienen el dibujo del alta.
+private enum MarcaDePestana: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var marcaDePestana: Bool {
+        get { self[MarcaDePestana.self] }
+        set { self[MarcaDePestana.self] = newValue }
+    }
+}
+
 struct KithWordmark: View {
+    @Environment(\.marcaDePestana) private var enApp
     var tinta: Color = Theme.textPrimary
     var alto: CGFloat = 30
 
     var body: some View {
-        Image("KithLogoClaro")
+        Image(enApp ? "KithOriginal" : "KithLogoClaro")
             .renderingMode(.template)
             .resizable().scaledToFit()
-            .frame(width: alto * 1006 / 390, height: alto)
+            .frame(width: alto * (enApp ? 976.0 / 383 : 1006.0 / 390), height: alto)
             .foregroundStyle(tinta)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Kith")

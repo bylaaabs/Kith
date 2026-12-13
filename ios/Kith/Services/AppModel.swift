@@ -61,6 +61,16 @@ final class AppModel {
     /// porque cambiar de persona recarga las pestañas y la sección de Yo que lo pidió desaparece.
     var avisoDemo: String?
     var selectedTab: Tab = .propuestas
+    /// Propuestas con un único sí. Todavía no tienen fecha ni id de quedada.
+    var cafesEnEspera: [Propuesta] = [] {
+        didSet { esperaCargada = true }
+    }
+    private(set) var esperaCargada = false
+
+    private func limpiarEspera() {
+        cafesEnEspera = []
+        esperaCargada = false
+    }
     /// Quedada que hay que abrir (al hacer match desde Propuestas).
     var quedadaAbierta: String?
     /// Al abrirla, ir directo a cambiar sitio y hora ("Cambiar" en el match).
@@ -219,7 +229,10 @@ final class AppModel {
     ///   así que al volver a abrir la app sigues siendo tú.
     func guardarSesion(_ sesion: Sesion, persistir: Bool = true) {
         if persistir, cambiaDePersona(sesion) { Task { await Recordatorios.shared.olvidarTodo() } }
-        if usuario?.id != sesion.usuario.id { RedGuardada.borrar() }
+        if usuario?.id != sesion.usuario.id {
+            RedGuardada.borrar()
+            limpiarEspera()
+        }
         token = sesion.token
         if persistir { Keychain.save(sesion.token, for: Keys.token) }
         usuario = sesion.usuario
@@ -305,6 +318,7 @@ final class AppModel {
     }
 
     private func olvidarToken() {
+        limpiarEspera()
         token = nil
         Keychain.delete(Keys.token)
     }

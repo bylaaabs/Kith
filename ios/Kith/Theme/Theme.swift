@@ -71,28 +71,10 @@ struct FondoKith: View {
 
     var body: some View {
         GeometryReader { geo in
-            if fondo == .bienvenida {
-                // El desenfoque va dentro de la capa estática. Solo se transforma
-                // la capa ya compuesta, nunca el shader a pantalla completa.
-                let mover = !reducir && contraste != .increased && escena == .active
-                fondoAlta(size: geo.size, animado: mover)
-            } else if reducir || contraste == .increased || escena != .active {
-                Image(fondo.rawValue)
-                    .resizable().scaledToFill()
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .blur(radius: Self.desenfoque, opaque: true)
-                    .clipped()
-                    .overlay { if contraste == .increased { Theme.cielo.opacity(0.35) } }
-            } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tick in
-                    let seconds = tick.date.timeIntervalSinceReferenceDate
-                    let ciclo = 60.0
-                    let phase = Float(seconds.truncatingRemainder(dividingBy: ciclo) / ciclo) * 2 * .pi
-                    Theme.accent.colorEffect(ShaderLibrary.cristalKith(
-                        .float2(geo.size), .float(phase), .float(indice)))
-                        // Sin blur por fotograma: desenfocar el shader a pantalla completa 30 veces por segundo hacía la app lenta.
-                }
-            }
+            // El desenfoque se aplica antes de componer la capa. Solo se animan
+            // posición y escala, nunca el filtro ni el contenido de la pantalla.
+            let mover = !reducir && contraste != .increased && escena == .active
+            fondoSuave(size: geo.size, animado: mover)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -100,12 +82,18 @@ struct FondoKith: View {
     }
 
     @ViewBuilder
-    private func fondoAlta(size: CGSize, animado: Bool) -> some View {
-        let base = Image(KithFondo.bienvenida.rawValue)
+    private func fondoSuave(size: CGSize, animado: Bool) -> some View {
+        let base = Image(fondo.rawValue)
             .resizable().scaledToFill()
             .frame(width: size.width, height: size.height)
             .clipped()
-            .blur(radius: Self.desenfoque, opaque: true)
+            .blur(radius: fondo == .bienvenida ? Self.desenfoque : 14, opaque: true)
+            .overlay {
+                if fondo != .bienvenida {
+                    // Atenúa las zonas de brillo detrás de los textos blancos.
+                    Theme.noche.opacity(contraste == .increased ? 0.44 : 0.27)
+                }
+            }
             .drawingGroup(opaque: true)
 
         if animado {
@@ -119,20 +107,11 @@ struct FondoKith: View {
             }
             .clipped()
         } else {
-            base.overlay { if contraste == .increased { Theme.cielo.opacity(0.35) } }
+            base.overlay { if fondo == .bienvenida && contraste == .increased { Theme.cielo.opacity(0.35) } }
         }
     }
 
-    private var indice: Float {
-        switch fondo {
-        case .bienvenida: 0
-        case .propuestas: 1
-        case .match: 2
-        case .faro: 3
-        case .red: 4
-        case .datos: 5
-        }
-    }
+
 }
 
 /// Entrada única con profundidad para las tarjetas. No se repite al editar el contenido.
