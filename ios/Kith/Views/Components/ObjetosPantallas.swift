@@ -169,7 +169,7 @@ struct CargandoSobre: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            SobreView(ancho: 220, abre: 0)
+            SobreKith(ancho: 220)
                 .scaleEffect(respira ? 1.02 : 1)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 2).repeatForever(autoreverses: true), value: respira)
             Text(texto).font(.kithTexto(16, .medium)).foregroundStyle(tinta)

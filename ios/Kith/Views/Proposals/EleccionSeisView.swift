@@ -80,7 +80,7 @@ struct EleccionSeisView: View {
         let sale = saliendo && !marcado
         let retraso = Double(candidatas.filter { !estado.estaMarcado($0.id) }.firstIndex { $0.id == p.id } ?? 0) * 0.07
         return Button { tocar(p.id) } label: {
-            SobreView(ancho: ancho, abre: 0) { Color.clear }
+            SobreKith(ancho: ancho, inclinacion: i.isMultiple(of: 2) ? -2 : 2)
                 .overlay(alignment: .topTrailing) {
                     if marcado {
                         Image(systemName: "checkmark")
