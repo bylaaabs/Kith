@@ -25,7 +25,7 @@ export type Opciones = {
   equipoDemo?: string;       // correos del equipo de la demo, separados por comas (si no, DEMO_EQUIPO)
   ventanaAgitarMs?: number;  // dos agitados emparejan si están a ± esto (5 s)
   esperaAgitarMs?: number;   // cuánto espera un agitado a que llegue otro
-  kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit (por defecto solo en demo)
+  kitAgita?: boolean;        // tap de «alguien cerca» con una persona del kit (solo demo); agitar nunca lo usa
   esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
   motorTimeoutMs?: number;
   aceptaCarlaMs?: number;    // cuánto tarda Carla (persona del kit) en aceptar una presentación (3 s)
@@ -126,8 +126,7 @@ export async function crearApp(o: Opciones = {}) {
     retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 1500), // corto: en la demo no hay pantallas muertas
     ventanaTap: o.ventanaTapMs ?? 30000,
     ventanaAgitar: o.ventanaAgitarMs ?? 5000,
-    // En la demo, quien agita solo recibe el agitado del kit a los ~2,5 s: creíble y sin esperar de más.
-    esperaAgitar: o.esperaAgitarMs ?? ((o.demo ?? process.env.DEMO === "1") || process.env.ATAJOS_DEMO === "1" ? 2500 : 6000),
+    esperaAgitar: o.esperaAgitarMs ?? 6000,
     esperaPropuesta: o.esperaPropuestaMs ?? 6000,
     aceptaCarla: o.aceptaCarlaMs ?? Number(process.env.CARLA_ACEPTA_MS ?? 3000),
     graciasKit: o.graciasKitMs ?? Number(process.env.GRACIAS_KIT_MS ?? 3000),
@@ -152,9 +151,8 @@ export async function crearApp(o: Opciones = {}) {
     const i = (q("SELECT * FROM usuarios WHERE kit = 0 ORDER BY rowid").all() as Fila[]).filter(esEquipo).findIndex((f) => f.id === id);
     return i < 0 ? undefined : i;
   };
-  // Fuera de la demo, agitar solo empareja a quien agita. En la demo (DEMO=1 o ATAJOS_DEMO=1) o con KIT_AGITA=1,
-  // si nadie agita contigo, alguien del kit te devuelve el agitado: agitar siempre acaba en un match.
-  cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.atajosDemo && process.env.KIT_AGITA !== "0"));
+  // Agitar nunca inventa un match. Esto solo vale para el tap de «alguien cerca» en el encuentro (DEMO=1 o KIT_AGITA=1).
+  cfg.kitAgita = o.kitAgita ?? (process.env.KIT_AGITA === "1" || (cfg.demo && process.env.KIT_AGITA !== "0"));
   const db: DB = abrirDB(o.db ?? ":memory:");
   const q = (sql: string) => db.prepare(sql);
   // Con ATAJOS_DEMO=1 (servidor real con los atajos para ensayar) también: así Ana y Bruno traen su café de ayer.
@@ -1150,15 +1148,15 @@ export async function crearApp(o: Opciones = {}) {
    * Un agitado, en cualquier sitio. Empareja con quien agita a ± 5 s y cerca: a menos de 200 m (más la precisión
    * de los dos, hasta 100 m) o dentro del mismo evento. El evento solo pone la etiqueta (la propuesta y la quedada
    * son «del evento» si los dos están dentro); nunca deja fuera a nadie. Quien ya está en tu red no sale.
-   * En la demo (DEMO=1 o ATAJOS_DEMO=1), si nadie agita contigo, alguien del kit te devuelve el agitado.
+   * Siempre real: solo hay match si otra persona agita de verdad. Nunca se inventa uno (ni en la demo).
    * La posición solo vive mientras se busca.
    */
   async function agitar(yo: string, pedido: string | undefined, en: string, body: Fila) {
     const ev = eventoDentro(yo, pedido, body);
-    // Sin posición: la del evento en el que estás; en la demo, la de la sede (dos simuladores sin GPS se encuentran).
+    // Sin posición: la del evento en el que estás; el equipo de la demo no depende del GPS (se empareja entre sí).
     const pos = posicionDe(body)
       ?? (ev ? { lat: (ev.lat as number) ?? NOVA_HOUSE.lat, lon: (ev.lon as number) ?? NOVA_HOUSE.lon, precision: RADIO_EVENTO_M / 2 } : undefined)
-      ?? (cfg.atajosDemo ? { lat: NOVA_HOUSE.lat, lon: NOVA_HOUSE.lon, precision: 100 } : undefined)
+      ?? (soloEquipo(yo) ? { lat: NOVA_HOUSE.lat, lon: NOVA_HOUSE.lon, precision: 100 } : undefined)
       ?? falla(400, "Para agitar necesitamos saber que estáis cerca. Activa la ubicación y vuelve a agitar.");
     const marca = (ev?.id as string | undefined) ?? CERCA;
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
@@ -1183,16 +1181,6 @@ export async function crearApp(o: Opciones = {}) {
         await dormir(50);
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
-      if (!f.con && cfg.kitAgita) {
-        // Demo: alguien del kit «agita contigo». En el evento, de los que están dentro; si no hay, cualquiera de tu comunidad.
-        const dentro = ev ? (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(ev.id, yo) as Fila[]).map((r) => r.usuario as string) : [];
-        const todos = (q("SELECT id FROM usuarios WHERE kit = 1").all() as Fila[]).map((r) => r.id as string);
-        const vale = (id: string) => id !== yo && esAuto(id) && compartenComunidad(db, yo, id) && !enRed.has(id);
-        const kits = dentro.filter(vale).length ? dentro.filter(vale) : todos.filter(vale);
-        const kit = kits[Math.floor(Math.random() * kits.length)];
-        // Sigue libre (nadie llegó mientras se elegía): se reserva para el kit.
-        if (kit && !(q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila).con) await emparejarAgitados(marca, fila, yo, kit);
-      }
       // Nadie llegó: se cierra la fila para que un agitado tardío no se empareje con alguien que ya se fue.
       q("UPDATE agitados SET con = '-' WHERE id = ? AND con IS NULL").run(fila);
     }
