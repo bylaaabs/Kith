@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Kith · Pitch</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@font-face{font-family:Allo;src:url(img/AlloVariable.woff2) format("woff2");font-weight:100 900}
+html,body{margin:0;height:100%;background:#03192E;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+#stage>section{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;display:none}
+#stage>section.on{display:block}
+x-shape{display:block}x-shape[kind=arrow-right]{clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%)}
+aside{display:none!important}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:#F7FBFF;color:#03192E;font:16px/1.5 Allo,system-ui;padding:16px 24px;box-shadow:0 -8px 24px #0006;display:none;z-index:9}
+#notes.on{display:block}#notes h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#1193FF}
+#hud{transition:opacity .4s;position:fixed;right:16px;top:12px;color:#AAD8FF;font:13px system-ui;opacity:.7;z-index:10}
+section{padding:128px 128px 160px;font-family:'Allo',Arial,sans-serif;font-weight:500;letter-spacing:-0.02em;background:#F2F7FD;color:#03192E;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;isolation:isolate}
+section.sky{background:#1193FF}
+section.ink{background:#03192E;color:#F7FBFF}
+.bg{position:absolute;z-index:-1;left:0;top:0;width:1920px;height:1080px;object-fit:cover}
+.logo{position:absolute;top:60px;right:128px;width:102px;height:40px}
+.chrome{position:absolute;left:128px;bottom:64px;width:1664px;display:flex;justify-content:space-between;align-items:baseline;gap:48px}
+.chrome p{font-size:24px;line-height:1.3;color:#4A5D73;margin:0}
+.sky .chrome p{color:#03192E}
+.ink .chrome p{color:#8FB3D9}
+.chrome .pg{font-weight:800;white-space:nowrap;letter-spacing:.04em}
+.eyebrow{font-size:24px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0B5CAD;margin:0 0 24px;display:flex;align-items:center;gap:20px}
+.sky .eyebrow{color:#03192E}
+.ink .eyebrow{color:#AAD8FF}
+h1{font-size:104px;line-height:.99;font-weight:800;letter-spacing:-0.04em;word-spacing:.06em;margin:0;color:#03192E}
+.sky h1,.ink h1{color:#F7FBFF}
+h2{font-size:68px;line-height:1.04;font-weight:800;letter-spacing:-0.03em;word-spacing:.06em;margin:0 0 56px;color:#03192E;max-width:1560px}
+.sky h2,.ink h2{color:#F7FBFF}
+h3{font-size:32px;line-height:1.12;font-weight:800;letter-spacing:-0.03em;margin:0;color:#03192E}
+.ink h3{color:#F7FBFF}
+p,li{font-size:30px;line-height:1.35;color:#2E445C;margin:0}
+.sky p,.sky li{color:#03192E}
+.ink p,.ink li{color:#C9DDF2}
+.s{font-size:24px;line-height:1.38}
+.num{font-size:148px;line-height:.92;font-weight:800;letter-spacing:-0.045em;color:#1193FF;margin:0 0 20px}
+.ink .num{color:#AAD8FF}
+.sky .num{color:#F7FBFF}
+.lede{font-size:44px;line-height:1.12;font-weight:800;letter-spacing:-0.035em;color:#03192E}
+.ink .lede{color:#F7FBFF}
+.say{font-size:34px;line-height:1.25;font-weight:800;letter-spacing:-0.025em;color:#03192E;margin:0}
+.ink .say{color:#F7FBFF}
+.closing{font-size:56px;line-height:1.06;font-weight:800;letter-spacing:-0.03em;word-spacing:.05em;color:#F7FBFF;margin:0}
+.spacer{flex:1}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.cols5{display:grid;grid-template-columns:repeat(5,1fr);gap:32px}
+.card{background:#FBFDFF;border-radius:32px;padding:40px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 48px rgba(0,59,108,.14),0 4px 10px rgba(0,59,108,.06)}
+.sky .card{box-shadow:0 28px 48px rgba(0,59,108,.30),0 6px 12px rgba(0,59,108,.14)}
+.sky .card p{color:#2E445C}
+.ink .card{background:#0B2440;box-shadow:inset 0 0 0 2px #1B3A5C}
+.card.hot{background:#03192E}
+.card.hot h3{color:#F7FBFF}
+.card.hot p{color:#C9DDF2}
+.card.hot .step{color:#AAD8FF}
+.card.hot .num{color:#AAD8FF}
+.ink .card.hot{background:#1193FF;box-shadow:0 28px 48px rgba(0,0,0,.35)}
+.ink .card.hot p{color:#03192E}
+.ink .card.hot .step{color:#03192E}
+.step{font-size:24px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0B5CAD;margin:0}
+.ink .step{color:#AAD8FF}
+.pill{display:inline-block;font-size:24px;font-weight:800;letter-spacing:.02em;text-transform:none;background:#03192E;color:#F7FBFF;border-radius:99px;padding:10px 26px}
+.phone{border-radius:44px;border:8px solid #03192E;box-shadow:0 30px 60px rgba(0,40,80,.35),0 6px 14px rgba(0,40,80,.2);object-fit:cover;background:#03192E;box-sizing:border-box}
+.shot{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.shot p{font-size:24px;line-height:1.3}
+.panel{background:#FBFDFF;border-radius:32px;padding:12px 36px 20px;box-shadow:0 24px 48px rgba(0,59,108,.12),0 4px 10px rgba(0,59,108,.05)}
+.ink .panel{background:#0B2440;box-shadow:inset 0 0 0 2px #1B3A5C}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:24px;text-align:left;color:#0B5CAD;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:18px 16px 14px;border-bottom:2px solid #03192E}
+.tbl td{font-size:24px;line-height:1.32;color:#2E445C;padding:14px 16px;border-bottom:1px solid #DCE7F3;vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl td b{color:#03192E;font-weight:800}
+.ink .tbl th{color:#AAD8FF;border-bottom-color:#AAD8FF}
+.ink .tbl td{color:#C9DDF2;border-bottom-color:#1B3A5C}
+.ink .tbl td b{color:#F7FBFF}
+.score{display:inline-block;min-width:48px;text-align:center;font-weight:800;border-radius:99px;padding:2px 12px;background:#1193FF;color:#03192E}
+.score.lo{background:#03192E;color:#F7FBFF}
+.ul{padding-left:34px;display:flex;flex-direction:column;gap:14px}
+.ul li{font-size:28px}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);background:#03192E;border-radius:32px;padding:32px 40px;gap:32px}
+.bar p{color:#C9DDF2;font-size:24px}
+.bar b{display:block;color:#F7FBFF;font-size:40px;line-height:1.05;letter-spacing:-0.04em;font-weight:800;margin-bottom:6px}
+.flow{display:flex;align-items:stretch;gap:20px}
+.flow .card{flex:1}
+.split{display:grid;grid-template-columns:1fr 258px;gap:64px;align-items:start}
+section.compact h2{font-size:56px;margin-bottom:32px}
+section.compact .tbl td{padding:10px 16px}
+section.compact .tbl th{padding:12px 16px 10px}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes float{from{opacity:0;transform:translateY(60px) rotate(var(--r,0deg))}to{opacity:1;transform:rotate(var(--r,0deg))}}
+.in{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.12s}.d2{animation-delay:.24s}.d3{animation-delay:.36s}.d4{animation-delay:.48s}.d5{animation-delay:.6s}
+section.tight .tbl td{padding:8px 16px}
+.card.hot li{color:#C9DDF2}
+.num.m{font-size:104px;white-space:nowrap}
+.quote{font-size:34px;line-height:1.3;font-weight:500;color:#03192E;border-left:6px solid #1193FF;padding-left:28px;margin:0}
+.ink .quote{color:#F7FBFF}
+.big li{font-size:30px}
+.hero{font-size:96px;line-height:1;font-weight:800;letter-spacing:-0.04em;word-spacing:.06em;margin:0;color:#F7FBFF;max-width:1500px}
+.qcard{border-radius:32px;padding:36px 40px;background:#0B2440;box-shadow:inset 0 0 0 2px #1B3A5C;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.qcard .q{font-size:34px;line-height:1.22;font-weight:800;letter-spacing:-0.025em;color:#F7FBFF;margin:0}
+.qcard .who{font-size:24px;color:#8FB3D9;margin:0}
+.bigh{font-size:48px;line-height:1.04;font-weight:800;letter-spacing:-0.035em;margin:0;color:#03192E}
+.card.hot .bigh{color:#F7FBFF}
+.node{flex:1;align-items:flex-start}
+.beats{display:flex;flex-direction:column;gap:14px;padding-left:34px;margin:0}
+.beats li{font-size:26px;line-height:1.3}
+.bigh.xl{font-size:64px}
+.closing.xl{font-size:80px;line-height:1}
+</style></head><body><div id="stage">
+<section id="problema" class="ink" data-transition="fade">
+<img class="in" src="img/kith-blanco.svg" alt="kith" style="width:178px;height:70px">
+<div class="spacer"></div>
+<p class="eyebrow in d1">1 · El problema</p>
+<h1 class="hero in d1">Gente valiosa en la misma sala que nunca llega a conocerse.</h1>
+<div class="cols3" style="margin-top:72px">
+<div class="qcard in d2"><p class="q">“No sé qué decir ni a quién escribir sin ser pesado.”</p><p class="who">Ingeniero de procesos, Vigo</p></div>
+<div class="qcard in d3"><p class="q">“En los meetups siempre son los mismos, hablando entre ellos.”</p><p class="who">Account executive, Madrid</p></div>
+<div class="in d4" style="display:flex;flex-direction:column;justify-content:center;padding-left:16px"><p class="num" style="margin:0 0 12px">2,5/5</p><p class="s">puntúa la gente su propia red</p></div>
+</div>
+<div class="chrome"><p>Fuentes: Nova, presentación del reto; dataset de Nova, 200 personas.</p><p class="pg">1 / 5</p></div>
+<aside>0:00–0:40 · ÁNGEL Y ANTONIO, como escena.
+ANTONIO: “Somos Kith: encuentros verificados, en persona, para tu comunidad.”
+ÁNGEL (mirando el móvil): “Hoy me han escrito catorce personas por LinkedIn. Las catorce con el mismo mensaje escrito por una IA.”
+ANTONIO: “Y yo voy a todos los meetups de mi comunidad y siempre hablo con los mismos.”
+ÁNGEL (al jurado): “Es lo que nos dicen los miembros de Nova: no saben a quién escribir sin ser pesados, y en los eventos siempre están los mismos. Puntúan su red con un 2,5 sobre 5.”</aside>
+</section>
+
+<section id="usuario">
+<img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">2 · Usuarios</p>
+<h2>Tres actores. Ninguno consigue el encuentro solo.</h2>
+<div class="cols3" style="flex:1">
+<div class="card in d1" style="justify-content:space-between"><p class="step">El miembro</p><p class="bigh xl">No se atreve a pedirlo.</p><p class="s">196 de 415 relaciones del dataset</p></div>
+<div class="card in d2" style="justify-content:space-between"><p class="step">La comunidad</p><p class="bigh xl">No tiene presupuesto.</p><p class="s">Casi todas las llevan voluntarios</p></div>
+<div class="card hot in d3" style="justify-content:space-between"><p class="step">La empresa</p><p class="bigh xl">No llega al talento.</p><p class="s">El 95 % de las contrataciones de Nova no sale de una oferta</p></div>
+</div>
+<div class="chrome"><p>Fuentes: dataset sintético de Nova; tesis de Nova en la presentación del reto.</p><p class="pg">2 / 5</p></div>
+<aside>0:40–1:00 · ANTONIO (20 s). “Hay tres actores. El miembro, que quiere conocer a la persona correcta y no se atreve a pedirlo. La comunidad, que junta a esa gente pero no tiene dinero: la llevan voluntarios. Y la empresa, que necesita llegar a ese talento y sabe que por anuncios no llega. Os lo enseñamos en directo.”</aside>
+</section>
+
+<section id="producto" class="sky">
+<img class="bg" src="img/cielo-b.jpg" alt="">
+<img class="logo" src="img/kith-blanco.svg" alt="kith">
+<p class="eyebrow">3 · Producto <span class="pill">● En directo</span></p>
+<h2>Un café a ciegas que solo cuenta en persona.</h2>
+<div class="cols5">
+<div class="shot in d1"><img class="phone" src="img/s-marca-tirada.png" alt="Pantalla Esta semana: propuesta a ciegas con su porqué" style="width:212px;height:460px"><p class="step" style="color:#03192E">1</p><h3 style="margin-top:-8px">Nova elige, a ciegas</h3></div>
+<div class="shot in d2"><img class="phone" src="img/s-marca-match-propuesta.png" alt="Pantalla: os queréis conocer los dos" style="width:212px;height:460px"><p class="step" style="color:#03192E">2</p><h3 style="margin-top:-8px">Doble sí</h3></div>
+<div class="shot in d3"><img class="phone" src="img/s-ui-encuentro-buscar.png" alt="Pantalla Buscar con flecha y distancia" style="width:212px;height:460px"><p class="step" style="color:#03192E">3</p><h3 style="margin-top:-8px">La flecha os junta</h3></div>
+<div class="shot in d4"><img class="phone" src="img/s-ui-encuentro-revelado.png" alt="Pantalla de revelado: Ya sois kith" style="width:212px;height:460px"><p class="step" style="color:#03192E">4</p><h3 style="margin-top:-8px">Tap y revelado</h3></div>
+<div class="shot in d5"><img class="phone" src="img/s-marca-evento.png" alt="Pantalla de evento: agita el iPhone" style="width:212px;height:460px"><p class="step" style="color:#03192E">Eventos</p><h3 style="margin-top:-8px">Agita y encuentra</h3></div>
+</div>
+<div class="chrome"><p>Capturas reales de la app de iOS.</p><p class="pg">3 / 5</p></div>
+<aside>1:00–3:05 · DEMO EN DIRECTO (2 min). Esta diapositiva queda de fondo mientras el proyector enseña los iPhone. ANTONIO narra, ÁNGEL lleva el iPhone proyectado y ÁLVARO, fuera de la vista, el otro. Paso a paso en la diapositiva “Actuación”. Entrada de ANTONIO: “Esto no es un vídeo. A Ángel le acaba de llegar una propuesta.” Al final, 15 s de la traza Con/Sin Nova: “Con Nova, esta pareja pasa del quinto al segundo puesto”.</aside>
+</section>
+
+<section id="negocio">
+<img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">4 · Negocio</p>
+<h2>Gratis para la comunidad. Paga la empresa.</h2>
+<div class="flow">
+<div class="card hot node in d1"><p class="step">Empresa</p><p class="bigh">Paga por evento</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:44px;align-self:center;background:#1193FF"></x-shape>
+<div class="card node in d2"><p class="step">Kith</p><p class="bigh">Perfiles, sitio y matching</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:44px;align-self:center;background:#1193FF"></x-shape>
+<div class="card node in d3"><p class="step">Comunidad</p><p class="bigh">Evento y parte del pago</p></div>
+</div>
+<div class="spacer"></div>
+<div class="cols3">
+<div class="in d3"><p class="num m">300 €</p><p class="s">por evento patrocinado (hipótesis)</p></div>
+<div class="in d4"><p class="num m">11.000</p><p class="s">candidaturas por minuto: el contacto en frío ya es ruido</p></div>
+<div class="card in d5" style="justify-content:center"><p class="say" style="font-size:30px">Shakers pagaría si le ahorramos tiempo y dinero.</p></div>
+</div>
+<div class="chrome"><p>Precio: hipótesis, falta el estudio de mercado. Shakers: conversación con su head of AI, 13 dic.</p><p class="pg">4 / 5</p></div>
+<aside>3:05–4:15 · ANTONIO (70 s). “Las comunidades no pagan: casi todas son sin ánimo de lucro. Para ellas Kith es gratis. Paga la empresa que quiere conocer a esa gente. Kith le encuentra las comunidades y los perfiles con Nova, el local, y empareja a la gente durante el evento. Una parte del pago va a la comunidad para la comida y la bebida. ¿Por qué ahora? Porque hay once mil candidaturas por minuto y el contacto en frío ya es ruido: lo que funciona es conocerse en persona, con confianza. Esta mañana el head of AI de Shakers nos dijo que pagaría si le ahorramos tiempo y dinero en eso. No vendemos datos: vendemos encuentros.” Decir que 300 € es hipótesis. Nombrar a Shakers solo con su permiso.</aside>
+</section>
+
+<section id="siguientes" class="sky">
+<img class="bg" src="img/cielo-a.jpg" alt="">
+<img class="logo" src="img/kith-blanco.svg" alt="kith">
+<p class="eyebrow">5 · Siguientes pasos</p>
+<h2>La app se copia en un fin de semana. La red de comunidades, no.</h2>
+<div class="cols3">
+<div class="card in d1"><p class="step">Enero</p><p class="bigh">Primer evento patrocinado</p></div>
+<div class="card in d2"><p class="step">Enero</p><p class="bigh">Precio validado con 5 empresas</p></div>
+<div class="card hot in d3"><p class="step">Fase 2</p><p class="bigh">Red de comunidades</p></div>
+</div>
+<div class="spacer"></div>
+<p class="closing xl in d4">Buscamos la primera empresa y tres comunidades. ¿Os apuntáis?</p>
+<div class="chrome"><p>kithbynova.com</p><p class="pg">5 / 5</p></div>
+<aside>4:15–4:50 · ÁNGEL (35 s). “En enero, el primer evento patrocinado y el precio validado con cinco empresas. Después, la red: con una sola compra la empresa llega a varias comunidades, y cada comunidad que entra mejora a todas. La app se copia en un fin de semana; esa red, no. Buscamos la primera empresa y tres comunidades. ¿Os apuntáis? Gracias.”</aside>
+</section>
+
+<section id="guion" class="compact"><img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">Preparación · no se proyecta</p><h2>Guion: 5 minutos, objetivo 4:50</h2><div class="panel"><table class="tbl">
+<tr><th>Tiempo</th><th>Pantalla</th><th>Quién</th><th>Qué pasa</th></tr>
+<tr><td><b>0:00–0:40</b></td><td>1 · Problema</td><td>Ángel y Antonio</td><td>Escena del móvil: 14 mensajes iguales</td></tr>
+<tr><td><b>0:40–1:00</b></td><td>2 · Usuarios</td><td>Antonio</td><td>Miembro, comunidad y empresa</td></tr>
+<tr><td><b>1:00–1:30</b></td><td>iPhone</td><td>Antonio narra, Ángel toca</td><td>Llega la propuesta a ciegas. Ángel acepta</td></tr>
+<tr><td><b>1:30–2:20</b></td><td>iPhone</td><td>Álvaro entra</td><td>Escena 1: doble sí, flecha, tap y revelado</td></tr>
+<tr><td><b>2:20–2:50</b></td><td>iPhone</td><td>Ángel y Álvaro</td><td>Escena 2: el evento, agitan y se encuentran</td></tr>
+<tr><td><b>2:50–3:05</b></td><td>Traza Con/Sin Nova</td><td>Antonio</td><td>“Con Nova, del 5.º al 2.º puesto”</td></tr>
+<tr><td><b>3:05–4:15</b></td><td>4 · Negocio</td><td>Antonio</td><td>Gratis para la comunidad, paga la empresa</td></tr>
+<tr><td><b>4:15–4:50</b></td><td>5 · Siguientes</td><td>Ángel</td><td>Enero, red y petición final</td></tr>
+</table></div><div class="chrome"><p>Preparación · no se proyecta</p><p class="pg">P1</p></div>
+<aside>Plan B: si cae la red, modo demo sin red. Si el tap no salta en 5 s, “Estamos juntos”. Si falla el agitado, se acorta la escena 2 y se cuenta con una frase. Cronometrar dos ensayos seguidos.</aside></section>
+
+<section id="actuacion">
+<img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">Preparación · no se proyecta</p>
+<h2>La actuación, en dos escenas</h2>
+<div class="cols2">
+<div class="card"><p class="step">Escena 1 · el café · 1:00–2:20</p><ol class="beats" style="gap:18px"><li>Llega la propuesta a ciegas al iPhone de Ángel. Acepta</li><li>Álvaro, fuera, acepta: doble sí y local</li><li>Ángel: “Ya estoy en el café”</li><li>Álvaro entra por la puerta con dos cafés: “¿Alguien ha pedido un café a ciegas?”</li><li>Siguen la flecha, juntan los iPhone: revelado</li></ol></div>
+<div class="card hot"><p class="step">Escena 2 · el evento · 2:20–2:50</p><ol class="beats" style="gap:18px"><li>Ángel y Álvaro, tímidos: un paso, media vuelta. Sin hablar</li><li>Ángel al jurado: “No me atrevo a hablarle”</li><li>Los dos agitan el móvil: aparece la flecha</li><li>Se encuentran y se ríen: “Hola, soy Álvaro”</li></ol></div>
+</div>
+<div class="chrome"><p>Preparación · no se proyecta</p><p class="pg">P2</p></div>
+<aside>Atrezo: dos vasos de café. Señal para aceptar: Antonio dice “Hace falta el sí de los dos”. Señal para entrar: Ángel dice “Ya estoy en el café”. La escena 2 depende de que el agitado esté en la build de hoy.</aside>
+</section>
+
+<section id="decisiones" class="compact"><img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">Preparación · no se proyecta</p><h2>Lo que hay que decidir antes del ensayo</h2><div class="panel"><table class="tbl">
+<tr><th>Decisión</th><th>Propuesta</th><th>Decide</th></tr>
+<tr><td><b>¿Nombramos a Shakers?</b></td><td>Solo con permiso de su head of AI. Si no, “una empresa de talento”</td><td>Antonio</td></tr>
+<tr><td><b>¿Qué precio decimos?</b></td><td>300 € por evento, como hipótesis</td><td>Antonio</td></tr>
+<tr><td><b>¿Qué parte va a la comunidad?</b></td><td>[__ %] o un fijo por asistente. En el pitch: “una parte”</td><td>Antonio</td></tr>
+<tr><td><b>¿Plan de pago para comunidades con dinero?</b></td><td>Fuera del pitch; solo si preguntan</td><td>Equipo</td></tr>
+<tr><td><b>¿Entra la escena 2?</b></td><td>Solo si el agitado funciona en la build de hoy a las 13:00</td><td>Antonio</td></tr>
+<tr><td><b>¿Qué servidor en la demo?</b></td><td>laaabs-2 si tiene la clave de Claude y la sesión de Nova; si no, modo demo</td><td>Ángel</td></tr>
+<tr><td><b>¿Quién responde qué?</b></td><td>Negocio, Antonio; app y servidor, Ángel; motor y Nova, Álvaro</td><td>Equipo</td></tr>
+</table></div><div class="chrome"><p>Preparación · no se proyecta</p><p class="pg">P3</p></div>
+<aside>Cerrar estas siete cosas antes del primer ensayo cronometrado.</aside></section>
+
+<section id="q-diy" class="ink">
+<img class="logo" src="img/kith-blanco.svg" alt="kith">
+<p class="eyebrow">Si preguntan · responde Antonio</p>
+<h2>“¿Por qué no se lo montan solos?”</h2>
+<div class="cols2">
+<div class="card"><p class="step">La comunidad</p><p class="bigh xl" style="color:#F7FBFF">No tiene por qué: le sale gratis y le traemos dinero.</p></div>
+<div class="card hot"><p class="step">La empresa</p><p class="bigh xl">No puede: no llega a veinte comunidades ni sabe quién encaja.</p></div>
+</div>
+<div class="chrome"><p>Respaldo</p><p class="pg">P4</p></div>
+<aside>“La app se copia en un fin de semana. Lo que no se copia es la red de comunidades y una cifra que nadie más da: cuánta gente se vio de verdad.”</aside>
+</section>
+
+<section id="q-datos">
+<img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">Si preguntan · responde Álvaro</p>
+<h2>“¿Vendéis los datos?” No: vendemos encuentros.</h2>
+<div class="cols2">
+<div class="card"><p class="step">La empresa ve</p><p class="bigh xl">Cuántos encuentros y con qué perfiles. Y solo a quien dice que sí.</p></div>
+<div class="card hot"><p class="step">Nunca ve</p><p class="bigh xl">La lista de miembros ni a nadie sin su sí.</p></div>
+</div>
+<div class="chrome"><p>Respaldo · base legal: consentimiento del miembro (texto de RGPD pendiente)</p><p class="pg">P5</p></div>
+<aside>“Es lo mismo que hace la app con los cafés: nada se revela sin el sí y sin el tap.”</aside>
+</section>
+
+<section id="q-matching">
+<img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">Si preguntan · responde Álvaro</p>
+<h2>“¿Qué hace Nova de verdad en el matching?”</h2>
+<div class="split" style="grid-template-columns:1fr 258px;flex:1">
+<div style="display:flex;flex-direction:column;height:100%">
+<div class="flow">
+<div class="card hot"><p class="step">1 · Nova Recruiter (MCP)</p><h3>Los criterios</h3><p class="s">Sobre los 200 perfiles del dataset: quién encaja con quién. Ordena a los candidatos.</p></div>
+<x-shape kind="arrow-right" style="width:44px;height:40px;align-self:center;background:#1193FF"></x-shape>
+<div class="card"><p class="step">2 · Claude</p><h3>El porqué</h3><p class="s">Etiquetas y una frase. Un verificador tira la que no tenga cita literal del perfil.</p></div>
+<x-shape kind="arrow-right" style="width:44px;height:40px;align-self:center;background:#1193FF"></x-shape>
+<div class="card"><p class="step">3 · Salida</p><h3>3 propuestas a ciegas</h3><p class="s">Sin nombre ni foto hasta el tap.</p></div>
+</div>
+<div class="spacer"></div>
+<div style="display:flex;gap:48px;align-items:center">
+<p class="num" style="margin:0;white-space:nowrap">5.º → 2.º</p>
+<p>La misma pareja (R007 y R080) sube del quinto al segundo puesto cuando entran los criterios de Nova. Sin Nova el ranking es otro.</p>
+</div>
+</div>
+<img class="phone" src="img/s-marca-porque.png" alt="Pantalla Por qué: por qué te conviene y por qué le convienes, con citas" style="width:258px;height:560px">
+</div>
+<div class="chrome"><p>Respaldo · traza Con/Sin Nova del motor</p><p class="pg">P6</p></div>
+<aside>“Nova Recruiter nos da los criterios de quién encaja con quién, y con ellos se ordenan los candidatos. Claude escribe el porqué, y un verificador tira cualquier frase que no tenga una cita literal del perfil, para que no se invente nada. Si quitamos Nova, el ranking cambia: esta pareja pasa del quinto al segundo.” Tener la traza abierta en el portátil.</aside>
+</section>
+
+<section id="q-coste">
+<img class="logo" src="img/kith-tinta.svg" alt="kith">
+<p class="eyebrow">Si preguntan · responde Álvaro</p>
+<h2>“¿Cuánto os cuesta la IA?”</h2>
+<div class="cols3" style="flex:1;align-items:center">
+<div><p class="num m">0,15 $</p><p class="s">de Claude por un evento de 40 personas</p></div>
+<div><p class="num m">0,013 $</p><p class="s">por miembro activo al mes</p></div>
+<div><p class="num m">7,38 $</p><p class="s">en todo el hackathon, 3.058 llamadas</p></div>
+</div>
+<div class="chrome"><p>Respaldo · Haiku 5.5, medido (docs/coste-claude.md)</p><p class="pg">P7</p></div>
+<aside>“El coste de la IA es despreciable. Lo difícil es que la gente quede, y eso es lo que medimos.”</aside>
+</section>
+
+<section id="pillar" class="ink compact"><img class="logo" src="img/kith-blanco.svg" alt="kith">
+<p class="eyebrow">Dónde nos pueden pillar</p><h2>Lo flojo, con su respuesta</h2><div class="panel"><table class="tbl">
+<tr><th>Nos pueden decir</th><th>Respondemos</th></tr>
+<tr><td><b>“No tenéis cliente”</b></td><td>Cierto. Tenemos una señal: Shakers pagaría si le ahorramos tiempo y dinero</td></tr>
+<tr><td><b>“300 € es inventado”</b></td><td>Es una hipótesis. El estudio de precio es lo siguiente</td></tr>
+<tr><td><b>“Sois una agencia de eventos”</b></td><td>Kith hace perfiles, local, matching y medida. La logística, la comunidad</td></tr>
+<tr><td><b>“Nova es un adorno”</b></td><td>Sin Nova el ranking cambia: del 5.º al 2.º. Enseñar la traza</td></tr>
+<tr><td><b>“Los datos son inventados”</b></td><td>El dataset es sintético: sirve para el problema, no para validar</td></tr>
+<tr><td><b>“¿Quién más hace esto?”</b></td><td>Timeleft (social), Boardy (online), Brella (un día). Nadie verifica el encuentro</td></tr>
+<tr><td><b>“El tap se falsifica”</b></td><td>Hacen falta los dos móviles juntos. [¿Lo confirma el servidor?]</td></tr>
+<tr><td><b>“Solo iPhone”</b></td><td>El tap usa UWB y NFC. Android, en la fase 2</td></tr>
+</table></div><div class="chrome"><p>Respaldo</p><p class="pg">P8</p></div>
+<aside>Regla: reconocer, una frase y parar. Si no lo sabemos: “no lo sabemos todavía; lo mediríamos así”.</aside></section>
+</div><div id="notes"></div><div id="hud"></div>
+<script>
+const S=[...document.querySelectorAll('#stage>section')],st=document.getElementById('stage'),N=document.getElementById('notes'),H=document.getElementById('hud');
+let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`scale(${k}) translate(-50%,-50%)`}
+function show(){S.forEach((s,j)=>s.classList.toggle('on',j===i));const a=S[i].querySelector('aside');N.innerHTML='<h4>Notas · '+(i+1)+'/'+S.length+'</h4>'+(a?a.innerHTML:'');H.textContent=(i+1)+' / '+S.length+'  ·  ← →  ·  N notas  ·  F pantalla completa';history.replaceState(null,'','#'+(i+1));H.style.opacity=.7;clearTimeout(window.t);window.t=setTimeout(()=>H.style.opacity=0,2500)}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))i=Math.min(S.length-1,i+1);else if(['ArrowLeft','PageUp'].includes(e.key))i=Math.max(0,i-1);else if(e.key==='n'||e.key==='N')N.classList.toggle('on');else if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.();else return;show()});
+addEventListener('click',e=>{if(e.target.closest('#notes'))return;i=e.clientX>innerWidth/2?Math.min(S.length-1,i+1):Math.max(0,i-1);show()});
+addEventListener('resize',fit);fit();show();
+</script></body></html>
