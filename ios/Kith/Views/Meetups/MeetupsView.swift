@@ -66,12 +66,8 @@ struct MeetupsView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    // El título primero, como en Home y Eventos; debajo, el evento de ahora.
+                    // El título primero, como en Home y Eventos. El evento de ahora vive solo en Eventos.
                     cabecera
-                    if let ahora = eventos.enCurso {
-                        EventoEnCursoCard(evento: ahora) { eventoAbierto = ahora }
-                            .entradaKith()
-                    }
                     if !esperandoRespuesta.isEmpty {
                         solicitudes
                     }
