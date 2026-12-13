@@ -115,3 +115,20 @@ test("al arrancar, las altas antiguas sin comunidad la toman de su origen", asyn
   const d = await (await fetch(`${otra}/api/panel`, { headers: basic(CLAVE) })).json();
   assert.deepEqual(d.comunidad.map((f: { clave: string }) => f.clave).sort(), ["", "Claude Community"]);
 });
+
+test("cuenta visitantes únicos del día sin guardar nada personal, y métricas por origen", async () => {
+  const visita = (ua: string) => fetch(`${base}/api/evento`, { method: "POST", headers: { "user-agent": ua }, body: JSON.stringify({ tipo: "visita", origen: "cc" }) });
+  for (const ua of ["Navegador A", "Navegador A", "Navegador B"]) assert.equal((await visita(ua)).status, 204);
+  const d = await (await fetch(`${base}/api/panel`, { headers: basic(CLAVE) })).json();
+  assert.equal(d.metricas.visitas.total, 4);
+  assert.equal(d.metricas.visitas.d1, 4);
+  assert.equal(d.metricas.unicos.total, 3, "el mismo navegador dos veces cuenta una");
+  assert.equal(d.metricas.formularios.total, 1);
+  const cc = d.porOrigen.find((o: { origen: string }) => o.origen === "cc");
+  assert.deepEqual(cc, { origen: "cc", visitas: 3, unicos: 2, formularios: 0, altas: 0 });
+  assert.equal(d.porDia.at(-1).unicos, 3);
+  const db = new DatabaseSync(path.join(dir, "altas.db"));
+  const texto = JSON.stringify(db.prepare("SELECT * FROM eventos_hora").all());
+  db.close();
+  assert.doesNotMatch(texto, /Navegador|127\.0\.0\.1/, "no queda ni la IP ni el navegador");
+});

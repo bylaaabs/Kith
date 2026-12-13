@@ -22,3 +22,13 @@ CREATE TABLE IF NOT EXISTS eventos (
   n      INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (dia, tipo, origen)
 );
+
+-- Los mismos contadores por hora (UTC), para poder dar las últimas 24 h. tipo: visita | formulario | unico (primer
+-- visitante del día por origen) | unico_total (primer visitante del día). Sin IP ni identificadores.
+CREATE TABLE IF NOT EXISTS eventos_hora (
+  hora   TEXT NOT NULL,                -- YYYY-MM-DD HH (UTC)
+  tipo   TEXT NOT NULL,
+  origen TEXT NOT NULL DEFAULT '',
+  n      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hora, tipo, origen)
+);
