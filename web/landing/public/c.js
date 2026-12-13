@@ -1,4 +1,4 @@
-// Kith landing: idioma, waitlist, sobre y mapa ligados al scroll y botón fijo. Sin dependencias.
+// Kith landing: idioma, waitlist, historia del sobre ligada al scroll, mapa y marca líquida. Sin dependencias.
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const root = document.documentElement;
@@ -15,7 +15,7 @@ const T = {
     lead: 'A blind coffee with someone from your community. First you find out what you can bring each other. Names come when you meet.',
     open: 'Open the envelope', shut: 'Close the envelope',
     letter: '<strong>A coffee in Madrid</strong>You know design.<br>Someone knows sales.<br>Swap ideas?',
-    hint: 'Scroll or tap the seal', hintClose: 'Tap to close',
+    hint: 'Scroll to open',
     tag: 'Nova House · Thursday, 6:30 pm', ana: 'Sales · Madrid', 'ana-q': '“How did you get your first client to say yes?”',
     steps: [
       ['From envelope to coffee.', 'If you both tap “I’d like to meet”, Kith suggests a place and a time in Madrid.', 'Find them at the café'],
@@ -43,7 +43,7 @@ const T = {
     lead: 'Un café a ciegas con alguien de tu comunidad. Primero descubres qué podéis aportaros. Los nombres, al conoceros.',
     open: 'Abrir el sobre', shut: 'Cerrar el sobre',
     letter: '<strong>Un café en Madrid</strong>Tú sabes diseñar.<br>Alguien sabe vender.<br>¿Compartís ideas?',
-    hint: 'Desliza o toca el sello', hintClose: 'Toca para cerrar',
+    hint: 'Desliza para abrir',
     tag: 'Nova House · Jueves, 18:30', ana: 'Ventas · Madrid', 'ana-q': '«¿Cómo conseguiste que tu primer cliente te dijera que sí?»',
     steps: [
       ['Del sobre al café.', 'Si los dos pulsáis «Quiero conocerte», Kith os propone un sitio y una hora en Madrid.', 'Buscar en el café'],
@@ -139,7 +139,6 @@ function openSignup(from) {
     signup.setAttribute('role', 'dialog');
     signup.setAttribute('aria-modal', 'true');
   }
-  syncFloating();
   // En móvil no abrimos el teclado de golpe: el foco va al diálogo y la persona elige el campo.
   const first = !success.hidden ? $('.done', signup) : matchMedia('(pointer: coarse)').matches ? signup : form.elements.nombre;
   setTimeout(() => first.focus({ preventScroll: true }), nativeDialog ? 0 : 30);
@@ -153,7 +152,6 @@ function closeSignup() {
 function afterClose() {
   if (opener && document.contains(opener) && opener.offsetParent) opener.focus({ preventScroll: true });
   if (location.hash === '#lista') history.replaceState(history.state, '', location.pathname + location.search);
-  syncFloating();
 }
 signup.addEventListener('close', afterClose);
 $('.close', signup).onclick = closeSignup;
@@ -237,34 +235,42 @@ form.addEventListener('submit', async event => {
   }
 });
 
-/* ---------- Sobre ---------- */
-const art = $('.art');
+/* ---------- Sobre: la portada cuenta una historia con el scroll ---------- */
+// --p va de 0 a 1 a lo largo de la portada: el sobre va al centro, se abre y la carta crece hasta llenar la pantalla.
+// Con animation-timeline lo mueve el CSS (story-css); sin él, render() escribe --p. Con reduced motion no hay recorrido
+// y el sobre se abre al tocarlo.
+const sky = $('.sky');
+const scene = $('.scene');
 const envelope = $('.envelope');
-const hint = $('.hint');
 const supportsScrollTimeline = window.CSS?.supports?.('animation-timeline: scroll()') ?? false;
-let manual = false;
+const story = () => !reduce.matches;
 function syncEnvelopeLabels() {
   const open = envelope.getAttribute('aria-expanded') === 'true';
   $('.sr', envelope).textContent = open ? t('shut') : t('open');
-  hint.textContent = t('hint');
 }
 function setOpen(open) {
   if (open === (envelope.getAttribute('aria-expanded') === 'true')) return;
   envelope.setAttribute('aria-expanded', open);
-  art.classList.toggle('opened', open);
   syncEnvelopeLabels();
 }
+const trackLength = () => Math.max(1, sky.offsetHeight - innerHeight);
 envelope.onclick = () => {
-  // El toque manda sobre el scroll: se quita la animación ligada al scroll y el cambio sigue con transición
-  // desde donde estaba el sobre.
   const open = envelope.getAttribute('aria-expanded') === 'true';
-  manual = true;
-  art.classList.add('manual');
-  setOpen(!open);
+  // En la historia, tocar el sobre lleva el scroll al momento en que la carta ya ha salido (o de vuelta arriba).
+  if (story()) scrollTo({ top: open ? 0 : trackLength() * .6, behavior: 'smooth' });
+  else setOpen(!open);
 };
 function useScrollMotion() {
-  art.classList.toggle('scrolly', supportsScrollTimeline && !reduce.matches);
-  $('#mesa').classList.toggle('scrolly-map', supportsScrollTimeline && !reduce.matches);
+  sky.classList.toggle('story-on', story());
+  sky.classList.toggle('story-css', story() && supportsScrollTimeline);
+  $('#mesa').classList.toggle('scrolly-map', story() && supportsScrollTimeline);
+  if (!story()) scene.style.removeProperty('--p');
+}
+// Cuánto tiene que crecer la carta para tapar la pantalla (la carta mide ~88 % × 58 % del sobre).
+function measureFill() {
+  const w = $('.art').offsetWidth * 1.08;
+  const fill = Math.max(innerWidth / (w * .88), innerHeight / (w * .58)) * 1.12 - 1;
+  scene.style.setProperty('--fill', fill.toFixed(2));
 }
 useScrollMotion();
 
@@ -295,8 +301,7 @@ function aim(event) {
 dial.onpointerdown = event => { dial.setPointerCapture(event.pointerId); aim(event); };
 dial.onpointermove = aim;
 
-/* ---------- Scroll: fondo, mapa, cierre, color de bordes y botón fijo ---------- */
-const sky = $('.sky');
+/* ---------- Scroll: portada, mapa, cierre y color de bordes ---------- */
 const stage = $('.stage');
 const footer = $('footer');
 const route = $('.ruta');
@@ -324,21 +329,14 @@ function render() {
   const hero = sky.getBoundingClientRect();
   const map = stage.getBoundingClientRect();
   const end = footer.getBoundingClientRect();
-  const progress = clamp(-hero.top / Math.max(1, hero.height));
-  // Sin animaciones de scroll en CSS, el sobre se abre con un umbral (y transición) y se cierra al volver arriba.
-  if (!manual && !still && !art.classList.contains('scrolly')) {
-    if (scrollY > h * .06) setOpen(true);
-    else if (scrollY < h * .02) setOpen(false);
-  } else if (!manual && art.classList.contains('scrolly')) {
-    // Con CSS manda la animación; aquí solo se mantienen el estado accesible y el texto de ayuda.
-    setOpen(scrollY > h * .12);
-  }
-  sky.style.setProperty('--sky-y', (50 + progress * 40) + '%');
+  const p = still ? 0 : clamp(scrollY / trackLength());
+  if (!still && !supportsScrollTimeline) scene.style.setProperty('--p', p.toFixed(4));
+  if (!still) setOpen(p > .45);
   const enter = still ? 1 : clamp((h - map.top) / (h * .5));
   stage.style.setProperty('--rise', (1 - enter) * 28 + 'px');
   stage.style.setProperty('--zoom', .95 + .05 * enter);
   if (!$('#mesa').classList.contains('scrolly-map')) stage.style.setProperty('--turn', still ? 0 : 1 - clamp((h - map.top) / (h * .75)));
-  const travel = still ? 1 : clamp((h * .8 - map.top) / (h * .55));
+  const travel = still ? 1 : clamp((h * .72 - map.top) / (h * .6));
   if (travel !== lastTravel) {
     lastTravel = travel;
     stage.style.setProperty('--remaining', 1 - travel);
@@ -355,46 +353,15 @@ function render() {
   footer.style.setProperty('--size', .9 + close * .1);
   footer.style.setProperty('--blue-y', close * 100 + '%');
   liquid?.scroll(close);
-  // Bordes de Safari: azul mientras el cielo llega arriba o el cierre llega abajo; blanco en medio.
-  root.classList.toggle('mid', hero.bottom < 40 && end.top > h - 40);
-  syncFloating();
+  // Bordes de Safari: azul mientras se ve el cielo o el cierre; blanco cuando la carta ya llenó la pantalla.
+  root.classList.toggle('mid', (still ? hero.bottom < 40 : p > .76) && end.top > h - 40);
 }
 function schedule() { if (!frame) frame = requestAnimationFrame(render); }
 addEventListener('scroll', schedule, { passive: true });
-addEventListener('resize', schedule);
+addEventListener('resize', () => { measureFill(); schedule(); });
 addEventListener('pageshow', schedule);
 reduce.addEventListener('change', () => { useScrollMotion(); schedule(); });
 document.fonts?.ready.then(schedule);
-
-/* Botón fijo: entra cuando los botones de la portada se van y hace pop al llegar el botón del cierre,
-   que lo recibe con un pequeño salto. Al volver a subir, vuelve a entrar. */
-const floating = $('.float-cta');
-const heroButtons = $$('.sky [data-signup]');
-const landing = $('.land');
-let floatState = 'hidden';
-function syncFloating() {
-  const h = innerHeight;
-  const heroVisible = heroButtons.some(b => { const r = b.getBoundingClientRect(); return r.bottom > 0 && r.top < h; });
-  const landTop = landing.getBoundingClientRect().top;
-  const arrived = landTop < h - (floatState === 'landed' ? 40 : 80);
-  const blocked = signup.open || signup.hasAttribute('open');
-  let state = heroVisible || blocked ? 'hidden' : arrived ? 'landed' : 'shown';
-  if (state === floatState) return;
-  const previous = floatState;
-  floatState = state;
-  const visible = state === 'shown';
-  floating.classList.toggle('show', visible);
-  floating.classList.toggle('pop', state === 'landed' && previous === 'shown');
-  floating.inert = !visible;
-  floating.setAttribute('aria-hidden', !visible);
-  floating.tabIndex = visible ? 0 : -1;
-  if (state === 'landed' && previous === 'shown' && !reduce.matches) {
-    landing.classList.remove('landed');
-    void landing.offsetWidth;
-    landing.classList.add('landed');
-  }
-}
-landing.addEventListener('animationend', () => landing.classList.remove('landed'));
 
 /* ---------- Entradas al hacer scroll (sin view() en CSS: IntersectionObserver) ---------- */
 const viewTimeline = window.CSS?.supports?.('animation-timeline: view()') ?? false;
@@ -408,7 +375,7 @@ if (!viewTimeline && 'IntersectionObserver' in window) {
 }
 
 /* ---------- Marca de cristal blanca que se comporta como agua ---------- */
-// La imagen ya es blanca (kith-cristal-blanco.*, sin la gota azul). WebGL: un quad con la imagen como textura. Lente y brillo siguen al puntero, cada toque deja una onda y, en móvil,
+// Una sola imagen, /kith/kith-cristal.png (cambiarla es reemplazar ese archivo). WebGL: un quad con la imagen como textura. Lente y brillo siguen al puntero, cada toque deja una onda y, en móvil,
 // el brillo se mueve con el scroll (o con la inclinación si el navegador la da). Solo dibuja mientras se ve y algo se mueve.
 const liquid = (() => {
   const link = $('.wordmark');
@@ -429,9 +396,8 @@ const liquid = (() => {
    off+=vec2(sin(uv.y*11.+time*1.3),cos(uv.x*8.+time*1.1))*.0016*s;
    off+=drop(d0,uv)+drop(d1,uv)+drop(d2,uv);
    vec4 c=texture2D(t,uv+off);float a=c.a;vec3 rgb=a>.001?c.rgb/a:vec3(0.);
-   float l=dot(rgb,vec3(.299,.587,.114));
-   l+=exp(-r*r*34.)*.42*s+lens*.06-.13*exp(-pow((r-.2)*11.,2.))*s;
-   gl_FragColor=vec4(vec3(min(l,1.))*a,a);}`;
+   rgb+=exp(-r*r*34.)*.38*s+lens*.05-.1*exp(-pow((r-.2)*11.,2.))*s;
+   gl_FragColor=vec4(clamp(rgb,0.,1.)*a,a);}`;
   const shader = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null; };
   const vsh = shader(gl.VERTEX_SHADER, vs), fsh = shader(gl.FRAGMENT_SHADER, fs);
   if (!vsh || !fsh) return null;
@@ -449,7 +415,6 @@ const liquid = (() => {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const state = { mx: .5, my: .5, tx: .5, ty: .5, s: 0, ts: 0, visible: false, ready: false, drops: [], raf: 0, last: 0, start: performance.now(), tilt: false };
   const now = () => (performance.now() - state.start) / 1000;
-  window.__liq = state; // DEBUG
 
   function size() {
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -534,7 +499,7 @@ const liquid = (() => {
   new IntersectionObserver(([entry], io) => {
     if (!entry.isIntersecting) return;
     io.disconnect();
-    texture.src = img.currentSrc || '/kith/kith-cristal-blanco.webp';
+    texture.src = img.currentSrc || img.src;
   }, { rootMargin: '600px 0px' }).observe(link);
   return {
     // En táctil sin inclinación, el brillo recorre las letras con el scroll.
@@ -547,5 +512,6 @@ const liquid = (() => {
 })();
 
 applyLang(lang, false);
+measureFill();
 render();
 if (location.hash === '#lista') openSignup($('.land'));

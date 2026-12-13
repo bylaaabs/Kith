@@ -24,39 +24,41 @@
 <meta property="og:image:alt" content="Kith: You won't know who. You'll know why.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/kith/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/c.css?v=41">
+<link rel="stylesheet" href="/c.css?v=47">
 <script>/* Idioma antes de pintar: ?lang=, luego lo guardado; inglés por defecto. */
 try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en')l=localStorage.getItem('kith-lang');document.documentElement.lang=l==='es'?'es':'en'}catch(e){}</script>
 </head>
 <body id="inicio">
 <a class="skip" href="#como" data-i18n="skip">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a href="#inicio" class="logo"><img alt="Kith" src="/kith/kith-blanco.svg" width="92" height="36"></a>
+    <a class="how" href="#como" data-i18n="how">How it works</a>
+    <div class="lang" role="group" aria-label="Language · Idioma"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
+    <a class="pill glass nav-cta" href="#lista" data-signup><span class="t" data-i18n="cta">Join the waitlist</span> <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
 <main>
 <section class="sky" aria-labelledby="titulo">
-<header class="wrap">
-  <a href="#inicio" class="logo"><img alt="Kith" src="/kith/kith-blanco.svg" width="92" height="36"></a>
-  <a class="how" href="#como" data-i18n="how">How it works</a>
-  <div class="lang" role="group" aria-label="Language · Idioma"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
-  <a class="pill glass" href="#lista" data-signup><span class="t" data-i18n="join">Join</span> <span aria-hidden="true">↗</span></a>
-</header>
-<div class="hero wrap">
-  <div class="intro">
-    <p class="location"><i></i> <span data-i18n="location">Coming soon to Madrid</span></p>
-    <h1 id="titulo" data-i18n="h1">You won’t<br>know who.<br>You’ll know why.</h1>
-    <p class="lead" data-i18n="lead">A blind coffee with someone from your community. First you find out what you can bring each other. Names come when you meet.</p>
-    <a class="pill" href="#lista" data-signup><span class="t" data-i18n="cta">Join the waitlist</span> <span aria-hidden="true">↗</span></a>
+  <div class="scene">
+    <div class="intro wrap">
+      <p class="location"><i></i> <span data-i18n="location">Coming soon to Madrid</span></p>
+      <h1 id="titulo" data-i18n="h1">You won’t<br>know who.<br>You’ll know why.</h1>
+      <p class="lead" data-i18n="lead">A blind coffee with someone from your community. First you find out what you can bring each other. Names come when you meet.</p>
+      <a class="pill hero-cta" href="#lista" data-signup><span class="t" data-i18n="cta">Join the waitlist</span> <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="art">
+      <button type="button" class="envelope" aria-expanded="false" aria-controls="carta">
+        <span class="sr" data-i18n="open">Open the envelope</span>
+        <span class="back" aria-hidden="true"></span>
+        <span class="flap" aria-hidden="true"></span>
+        <span id="carta"><span class="carta-texto" data-i18n="letter"><strong>A coffee in Madrid</strong>You know design.<br>Someone knows sales.<br>Swap ideas?</span></span>
+        <span class="pocket" aria-hidden="true"></span>
+        <span class="seal" aria-hidden="true"><img alt="" src="/kith/kith-blanco.svg" width="92" height="36"></span>
+      </button>
+    </div>
+    <p class="hint" aria-hidden="true"><span data-i18n="hint">Scroll to open</span><i></i></p>
   </div>
-  <div class="art">
-    <button type="button" class="envelope" aria-expanded="false" aria-controls="carta">
-      <span class="sr" data-i18n="open">Open the envelope</span>
-      <span class="back" aria-hidden="true"></span>
-      <span class="flap" aria-hidden="true"></span>
-      <span id="carta" data-i18n="letter"><strong>A coffee in Madrid</strong>You know design.<br>Someone knows sales.<br>Swap ideas?</span>
-      <span class="pocket" aria-hidden="true"></span>
-      <span class="seal" aria-hidden="true"><img alt="" src="/kith/kith-blanco.svg" width="92" height="36"></span>
-    </button>
-    <p class="hint" aria-hidden="true" data-i18n="hint">Scroll or tap the seal</p>
-  </div>
-</div>
 </section>
 <section id="como" class="wrap section" aria-labelledby="como-titulo">
   <p class="eyebrow reveal"><span class="v" lang="en">How it works</span><span class="v" lang="es">Cómo funciona</span></p>
@@ -161,7 +163,7 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
       <noscript><p>Turn on JavaScript to join the waitlist · Activa JavaScript para apuntarte.</p></noscript>
     </div>
     <a href="#inicio" class="wordmark" aria-label="Kith, back to top" data-i18n-attr="aria-label:top">
-      <picture><source srcset="/kith/kith-cristal-blanco.webp" type="image/webp"><img src="/kith/kith-cristal-blanco.png" alt="" width="1200" height="471" loading="lazy" decoding="async"></picture>
+      <img src="/kith/kith-cristal.png" alt="" width="1200" height="471" loading="lazy" decoding="async">
     </a>
     <div class="credits">
       <p class="made"><span class="v" lang="en">Born at the</span><span class="v" lang="es">Nacido en el hackathon</span> <strong>Claude Community × Nova</strong> <span class="v" lang="en">hackathon · Madrid, 2026</span><span class="v" lang="es">· Madrid, 2026</span></p>
@@ -172,7 +174,7 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
     </div>
   </div>
 </footer>
-<a class="pill float-cta" href="#lista" data-signup aria-hidden="true" tabindex="-1"><span class="t" data-i18n="join">Join</span> <span aria-hidden="true">↗</span></a>
+<a class="pill dock" href="#lista" data-signup><span class="t" data-i18n="cta">Join the waitlist</span> <span aria-hidden="true">↗</span></a>
 <dialog id="signup" tabindex="-1" aria-labelledby="signup-title" aria-describedby="signup-info">
   <button type="button" class="close" aria-label="Close" data-i18n-attr="aria-label:close">×</button>
   <div class="signup-banner"><img src="/kith/kith-blanco.svg" width="64" height="25" alt="">
@@ -202,6 +204,6 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
     <button type="button" class="btn done" data-i18n="ok-back">Back to Kith</button>
   </div>
 </dialog>
-<script src="/c.js?v=41"></script>
+<script src="/c.js?v=47"></script>
 </body>
 </html>
