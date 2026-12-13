@@ -359,11 +359,11 @@ addEventListener('scroll', edgeColour, {passive:true});
 edgeColour();
 
 // The letter's own button scrolls up until it reaches the top and then stays pinned there (the pinned copy takes its
-// place and size at that exact moment). When the waitlist link under the map arrives, the copy flies down onto it and
-// melts into it. Scrolling back reverses both.
+// place and size at that exact moment). When the waitlist link under the map arrives, the pill pops out; scrolling
+// back up pops it in again, and it drops back into the letter's button when the letter returns.
 var floatState = 'hidden'; // var, not let: renderScroll() calls syncFloating() at load, before this line runs.
 var floatFrame = 0;
-var floatProgress = 0; // how far the landing flight got (0 at the top, 1 on the link), to reverse it from there
+var floatPop = null; // the pop in or out of the pinned pill, cancelled if the state changes mid-way
 const easeInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 // Box of the link's text, not of the link: on desktop the link is as wide as its column.
 function textBox(node){
@@ -388,7 +388,6 @@ function fly(floating, target, ms, onStep, onEnd){
   const step = now => {
     const t = reduce.matches ? 1 : clamp((now - start) / ms);
     const e = easeInOut(t);
-    floatProgress = e;
     const box = target();
     floating.style.transform = place(floating, {dx: box.dx*e, dy: box.dy*e, sx: 1 + (box.sx-1)*e, sy: 1 + (box.sy-1)*e});
     onStep?.(t);
@@ -419,44 +418,19 @@ function syncFloating(){
   const letterGone = ctaShown ? ctaBox.top <= restTop : scrollY > story.offsetHeight;
   const blocked = inView(el('.reveal .btn')) || el('#lista').getBoundingClientRect().top < innerHeight || signup.open;
   const skipBox = skip.offsetParent ? textBox(skip) : null;
-  // A little higher to come back than to land, so the pill does not flap at the threshold.
-  const line = innerHeight - (floatState === 'landed' || floatState === 'landing' ? 40 : 70);
+  // A little higher to come back than to leave, so the pill does not flap at the threshold.
+  const line = innerHeight - (floatState === 'landed' ? 40 : 70);
   const skipArrived = skipBox && skipBox.top < line && skipBox.bottom > 0;
   let next = 'top';
   if(!letterGone || blocked) next = 'hidden';
-  else if(skipArrived) next = floatState === 'top' || floatState === 'landing' ? 'landing' : 'landed';
+  else if(skipArrived) next = 'landed';
   if(next === floatState) return;
   const previous = floatState;
   floatState = next;
   cancelAnimationFrame(floatFrame);
-  if(next === 'top' && (previous === 'landed' || previous === 'landing') && !blocked){
-    // Scrolling back up: the link lifts off as the pill and flies back to the top (the landing, reversed).
-    const from = previous === 'landed' ? 1 : floatProgress;
-    const start = performance.now();
-    floating.style.transition = 'none';
-    floating.style.animation = 'none';
-    floating.classList.add('show');
-    floating.inert = false;
-    const step = now => {
-      const t = reduce.matches ? 1 : clamp((now - start) / 700);
-      const k = from * (1 - easeInOut(t));
-      floatProgress = k;
-      const box = over(floating, textBox(skip));
-      floating.style.transform = place(floating, {dx: box.dx*k, dy: box.dy*k, sx: 1 + (box.sx-1)*k, sy: 1 + (box.sy-1)*k});
-      // The reverse of the melt: over the first part of the way up the link turns back into the pill.
-      const melt = clamp((k - .65) / .35);
-      floating.style.opacity = 1 - melt;
-      skip.style.opacity = melt;
-      skip.style.visibility = melt > 0 ? '' : 'hidden';
-      if(t < 1) { floatFrame = requestAnimationFrame(step); return; }
-      skip.style.visibility = skip.style.opacity = '';
-      settle(floating, true);
-    };
-    step(start); // first position in this same frame, so the pill never flashes at the top
-    return;
-  }
+  floatPop?.cancel();
+  floatPop = null;
   if(next === 'top'){
-    skip.style.visibility = skip.style.opacity = '';
     if(previous === 'hidden' && ctaShown && ctaBox.bottom > 0 && !blocked){
       // Take over the letter's button where it is, then ease into the pinned size.
       cta.style.visibility = 'hidden';
@@ -467,7 +441,6 @@ function syncFloating(){
       floating.classList.add('show');
       floating.inert = false;
       const from = over(floating, ctaBox);
-      // Ease from the button's box to the resting pill.
       const start = performance.now();
       const step = now => {
         const t = reduce.matches ? 1 : clamp((now - start) / 450);
@@ -479,11 +452,15 @@ function syncFloating(){
       floatFrame = requestAnimationFrame(step);
       return;
     }
+    // Coming back up from the link under the map: the pill pops back in at the top.
+    floating.style.transition = 'none';
     settle(floating, true);
+    if(!reduce.matches) floatPop = floating.animate(
+      [{scale:.5, opacity:0}, {scale:1.08, opacity:1, offset:.6}, {scale:1, opacity:1}],
+      {duration:380, easing:'cubic-bezier(.2,.8,.2,1)'});
     return;
   }
   if(next === 'hidden'){
-    skip.style.visibility = skip.style.opacity = '';
     if(previous === 'top' && ctaShown && !blocked){
       // Scrolling back: the pill drops back into the letter's button.
       fly(floating, () => over(floating, cta.getBoundingClientRect()), 350, null, () => {
@@ -494,28 +471,22 @@ function syncFloating(){
       return;
     }
     cta.style.visibility = '';
+    floating.style.transition = 'none';
     settle(floating, false);
     return;
   }
-  if(next === 'landing'){
-    skip.style.visibility = 'hidden';
-    fly(floating, () => over(floating, textBox(skip)), 850, t => {
-      // Over the last third of the flight the pill fades into the text link it lands on.
-      const melt = clamp((t - .65) / .35);
-      floating.style.opacity = 1 - melt;
-      skip.style.opacity = melt;
-      skip.style.visibility = melt > 0 ? '' : 'hidden';
-    }, () => {
-      floatState = 'landed';
-      skip.style.visibility = skip.style.opacity = '';
-      floating.style.transition = 'none';
-      settle(floating, false);
-    });
-    return;
-  }
-  // landed
-  skip.style.visibility = skip.style.opacity = '';
-  settle(floating, false);
+  // landed: the link under the map is on screen, so the pill pops out where it is.
+  const pop = reduce.matches ? null : floating.animate(
+    [{scale:1, opacity:1}, {scale:1.08, opacity:1, offset:.35}, {scale:.4, opacity:0}],
+    {duration:260, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'});
+  const done = () => {
+    floating.style.transition = 'none';
+    settle(floating, false);
+    pop?.cancel();
+  };
+  if(!pop) { done(); return; }
+  floatPop = pop;
+  pop.finished.then(done, () => {});
 }
 signup.addEventListener('close', syncFloating);
 signup.addEventListener('toggle', syncFloating);
