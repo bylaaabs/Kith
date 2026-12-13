@@ -138,6 +138,7 @@ private struct EscenaGaleria: View {
         }
         .overlay(alignment: .top) { cerrar }
         .environment(app)
+        .cubiertaKith()
     }
 
     private var cerrar: some View {
@@ -257,10 +258,14 @@ extension PantallaGaleria {
                 AltaView(tieneSesion: true, usuario: nil)
             },
             p("emparejando", .alta, "Buscando tus sobres", "La espera mientras el motor busca", "hourglass") {
-                EmparejandoView(candidatos: 203, espera: {
-                    try? await Task.sleep(for: .seconds(4))
-                    return MuestrasKith.semana
-                }, onTerminar: {})
+                // En la app va sobre el fondo del alta (EnvioView): aquí también, nunca sobre negro.
+                ZStack {
+                    FondoKith(fondo: .bienvenida)
+                    EmparejandoView(candidatos: 203, espera: {
+                        try? await Task.sleep(for: .seconds(4))
+                        return MuestrasKith.semana
+                    }, onTerminar: {})
+                }
             },
 
             // Hoy y propuestas
@@ -321,7 +326,10 @@ extension PantallaGaleria {
                 } else { falta("quedada") }
             },
             p("revelado", .encuentro, "Revelado", "Por fin, quién es", "person.crop.circle.badge.checkmark") {
-                if let c = MuestrasKith.conexiones.first { RevealView(conexion: c, onListo: {}) } else { falta("conexión") }
+                // En la app va dentro del encuentro, sobre su fondo: aquí también, nunca sobre negro.
+                if let c = MuestrasKith.conexiones.first {
+                    ZStack { FondoKith(fondo: .match); RevealView(conexion: c, onListo: {}) }
+                } else { falta("conexión") }
             },
             p("valorar", .encuentro, "¿Te sirvió el café?", "La valoración tras el encuentro", "hand.thumbsup", hoja: true) {
                 if let c = MuestrasKith.conexiones.first { RatingView(conexion: c, onDone: {}) } else { falta("conexión") }
