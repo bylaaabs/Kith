@@ -62,10 +62,36 @@ struct LiveDot: View {
     }
 }
 
+/// Si cierras la tarjeta del evento en Home, no vuelve para ese evento (se sigue viendo en Quedadas › Eventos).
+enum EventoCerrado {
+    static func clave(_ id: String) -> String { "kith.eventoCerrado.\(id)" }
+    static func estaCerrado(_ id: String, en d: UserDefaults = .standard) -> Bool { d.bool(forKey: clave(id)) }
+    static func cerrar(_ id: String, en d: UserDefaults = .standard) { d.set(true, forKey: clave(id)) }
+    static func restaurar(_ id: String, en d: UserDefaults = .standard) { d.removeObject(forKey: clave(id)) }
+}
+
+/// X discreta de la tarjeta del evento: 44 pt de área táctil, glifo pequeño.
+struct BotonCerrarEvento: View {
+    let accion: () -> Void
+
+    var body: some View {
+        Button(action: accion) {
+            Image(systemName: "xmark")
+                .font(.kithTexto(13, .bold))
+                .foregroundStyle(.white.opacity(0.9))
+                .frame(width: Theme.minTouch, height: Theme.minTouch)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.softPlain)
+        .accessibilityLabel("Cerrar tarjeta del evento")
+    }
+}
+
 /// Tarjeta del sitio donde estás: cristal con borde blanco sobre el azul de Hoy, texto blanco y botón blanco con tinta noche.
 struct EventHeroCard: View {
     let evento: Evento
     let onEntrar: () -> Void
+    let onCerrar: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -81,6 +107,9 @@ struct EventHeroCard: View {
                     .foregroundStyle(Color.white.opacity(0.9))
                     .lineLimit(1)
                     .fixedSize()
+                BotonCerrarEvento(accion: onCerrar)
+                    .padding(.trailing, -14)
+                    .padding(.vertical, -14)
             }
             Button("Ver quién hay", action: onEntrar)
                 .buttonStyle(BotonBlancoKith())
@@ -98,8 +127,18 @@ struct EventHeroCard: View {
 struct EventChip: View {
     let evento: Evento
     let distancia: Double?
+    let onAbrir: () -> Void
+    let onCerrar: () -> Void
 
     var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onAbrir) { chip }.buttonStyle(.softPlain)
+            Spacer(minLength: 0)
+            BotonCerrarEvento(accion: onCerrar)
+        }
+    }
+
+    private var chip: some View {
         HStack(spacing: 6) {
             Text(evento.nombre).lineLimit(1)
             if let distancia { Text("· \(Formato.distancia(km: distancia / 1000) ?? "")").foregroundStyle(Color.white.opacity(0.9)) }
