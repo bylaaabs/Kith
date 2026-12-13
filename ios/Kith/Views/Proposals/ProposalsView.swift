@@ -417,8 +417,9 @@ struct ProposalsView: View {
             try? await Task.sleep(for: .seconds(4))
             guard app.atajosDemo, busy == nil, semana?.requiereEleccion != true, salida == nil, matchCon == nil, let actual = semana,
                   let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
-            let antes = Set(actual.propuestas.map(\.id))
-            guard s.propuestas.contains(where: { !antes.contains($0.id) }) else { continue }
+            // Cartas nuevas (alguien del equipo se ha dado de alta) o una solicitud nueva (la otra persona ha dicho que sí).
+            let firma = { (ps: [Propuesta]) in ps.map { "\($0.id)|\($0.estado.rawValue)|\($0.teLoPide == true)" } }
+            guard firma(s.propuestas) != firma(actual.propuestas) else { continue }
             aplicar(s)
         }
     }

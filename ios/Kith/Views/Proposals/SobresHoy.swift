@@ -138,6 +138,8 @@ struct SobresHoy<Carta: View>: View {
 
     private var abierto: String? { control.fase.abiertoId }
     private var alturaFila: CGFloat { SobresMedidas.altoFila }
+    /// El primer sobre con solicitud pendiente (la otra persona ya ha dicho que sí).
+    private var solicitud: String? { baraja.first { $0.teLoPide == true && $0.estado == .pendiente }?.id }
     /// Lo que mide la carta abierta sin limitarla, para escalarla si no cabe.
     @State private var altoNaturalCarta: CGFloat = 0
 
@@ -153,6 +155,13 @@ struct SobresHoy<Carta: View>: View {
                 .padding(.top, 6)
         }
         .onChange(of: reducirMovimiento, initial: true) { _, r in control.reducirMovimiento = r }
+        // Solicitud: si alguien de tus sobres te ha pedido un café, su sobre se abre solo y la carta lo dice.
+        .onChange(of: solicitud, initial: true) { _, id in
+            guard let id, control.fase.abiertoId != id else { return }
+            control.abrir(id)
+            AccessibilityNotification.Announcement("Te han pedido un café").post()
+        }
+        .sensoryFeedback(.success, trigger: solicitud) { _, nuevo in nuevo != nil }
     }
 
     private func tablero(_ medida: CGSize) -> some View {

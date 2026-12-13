@@ -63,6 +63,8 @@ nonisolated struct Propuesta: Codable, Hashable, Identifiable, Sendable {
     var leAportas: [String]? = nil
     /// v1.3: comunidad de la que sale la propuesta (opcional: un servidor viejo no la manda).
     var comunidad: String? = nil
+    /// Solicitud: la otra persona ya ha dicho que sí y tú aún no (Home abre este sobre y lo dice).
+    var teLoPide: Bool? = nil
 }
 
 extension Propuesta {

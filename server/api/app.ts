@@ -135,13 +135,14 @@ export async function crearApp(o: Opciones = {}) {
   };
   // Equipo de la demo (solo con atajos): los correos de DEMO_EQUIPO (separados por comas, en el .env del servidor,
   // nunca en el repo) forman un grupo que se recibe entre sí y puede reiniciar la demo desde Yo. Sin DEMO_EQUIPO,
-  // valen los nombres «angel1», «antonio1» y «alvaro1» (sin mayúsculas, tildes ni espacios).
+  // vale cualquier nombre que acabe en 1 («angel1», «Álvaro Carpintero 1»…; sin mayúsculas, tildes ni espacios).
+  // La demo es un sandbox cerrado: el equipo solo se ve entre sí, con cartas directas que crecen al darse de alta otro.
   const correosEquipo = new Set(String(o.equipoDemo ?? process.env.DEMO_EQUIPO ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
   const NOMBRES_EQUIPO = new Set(["angel1", "antonio1", "alvaro1"]);
   const normalizarDemo = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f\s]/g, "").toLowerCase();
   const esEquipo = (u: Fila | undefined) => !!u && !u.kit && cfg.atajosDemo && (correosEquipo.size
     ? correosEquipo.has(String(u.email ?? "").trim().toLowerCase())
-    : NOMBRES_EQUIPO.has(normalizarDemo(u.nombre)));
+    : NOMBRES_EQUIPO.has(normalizarDemo(u.nombre)) || /[a-z]1$/.test(normalizarDemo(u.nombre)));
   // Modo ultra demo: los del equipo solo se emparejan entre sí (cartas, sala del evento, agitar y tap), nunca con el kit.
   const soloEquipo = (yo: string) => esEquipo(usuario(yo));
   // Posición en el equipo por orden de alta: decide qué red del kit le presta el grafo (server/api/grafo.ts).
@@ -393,6 +394,8 @@ export async function crearApp(o: Opciones = {}) {
       porque_para_el_otro: textoVisible(soyA ? p.porque_b : p.porque_a, prohibidos, `Puedes aportarle: ${tags.le_aportas.join(", ")}.`),
       pregunta: preguntaVisible(p.pregunta, prohibidos), citas: citasVisibles(p.citas, prohibidos, otro, !!p.verificada), origen: origenDe(otro), estado, ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}), semana: p.semana,
       comunidad: comunidadEnComun(db, yo, otro) ?? "",
+      // Solicitud: la otra persona ya ha dicho que sí y tú aún no has contestado (la app abre ese sobre y lo dice).
+      ...(estado === "pendiente" && (soyA ? p.resp_b : p.resp_a) === 1 ? { te_lo_pide: true } : {}),
       encaje_para_ti: paraTi, encaje_para_el_otro: paraOtro,
       ...tags,
     };
@@ -677,7 +680,8 @@ export async function crearApp(o: Opciones = {}) {
 
   async function asegurarEleccion(yo: string) {
     await parejaDemo(yo);
-    if (ELECCION && soloEquipo(yo)) return asegurarEleccionEquipo(yo);
+    // Equipo: sus cartas son el resto del equipo (parejaDemo), sin elección de 6: determinista para la demo.
+    if (soloEquipo(yo)) return;
     if (!ELECCION || soloEquipo(yo)) return asegurarSemana(yo);
     if (tieneEleccion(yo)) return; // ya se generó esta semana
     const semana = semanaISO(ahora());
@@ -703,17 +707,9 @@ export async function crearApp(o: Opciones = {}) {
     const semana = semanaISO(ahora());
     const propias = () => q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND semana = ? AND evento IS NULL ORDER BY creada").all(yo, yo, semana) as Fila[];
     let eleccion: Record<string, unknown> | null = null;
-    if (ELECCION && soloEquipo(yo)) {
-      const senuelos = filasEleccion(yo, "candidata");
-      const companeros = propias();
-      if (senuelos.length && companeros.length) {
-        eleccion = {
-          pendiente: true, elegir: companeros.length, candidatas: mezclarEquipo(companeros, senuelos.slice(0, Math.max(0, MAX_CANDIDATAS - companeros.length))).map((c) => verPropuesta(c, yo)),
-          motor_real: motor.origen === "real" && !motor.degradado(), con_claude: true,
-        };
-        return { semana, propuestas: [], nadie_encaja: false, eleccion };
-      }
-      senuelos.forEach((c) => descartar(c.id));
+    if (soloEquipo(yo)) {
+      // Sobres señuelo de una versión anterior (elección de 6 del equipo): fuera. El equipo ve sus cartas directas.
+      filasEleccion(yo, "candidata").forEach((c) => descartar(c.id));
     } else if (ELECCION) {
       for (const c of filasEleccion(yo, "candidata")) if (propuestasDeLaSemana(c.b as string) >= POR_SEMANA) descartar(c.id);
       let candidatas = filasEleccion(yo, "candidata");
@@ -1622,7 +1618,7 @@ export async function crearApp(o: Opciones = {}) {
     else if (metodo === "POST" && ruta === "/api/entrevista/turno") {
       pasa(limites.hora(`turnos:${yo}`, c.turnosHora), "turnos de entrevista");
       if (!Array.isArray(body.historial) || body.historial.length === 0) pasa(limites.hora(`entrevista:${yo}`, c.entrevistaHora), "entrevistas");
-    } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA && !tieneEleccion(yo)) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
+    } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA && !tieneEleccion(yo) && !soloEquipo(yo)) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
     else if (metodo === "POST" && /^\/api\/eventos\/[^/]+\/agitar$/.test(ruta)) pasa(limites.hora(`agitar:${yo}`, c.agitarHora), "agitados");
     else if (metodo === "POST" && ruta === "/api/demo/pareja") pasa(limites.hora(`pareja:${yo}`, c.parejaHora), "emparejamientos de prueba");
   }

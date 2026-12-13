@@ -164,56 +164,55 @@ test("errores: 400 por número o repetidos o tipo, 404 ajeno, 409 al responder u
   } finally { await app.cerrar(); }
 });
 
-test("equipo de la demo: 6 sobres, elige 2 y, elija los que elija, salen sus 2 compañeros", async () => {
+test("equipo de la demo (sandbox): cartas directas con el resto del equipo, sin elección, y crecen al darse de alta otro", async () => {
   const { app, L, nuevo } = await arrancar({ atajos: true });
   try {
     const an = await nuevo("demo-antonio1", "antonio1");
-    const ag = await nuevo("demo-angel1", "angel1");
-    const al = await nuevo("demo-alvaro1", "alvaro1");
-    const r = await L("GET", "/api/propuestas?eleccion=1", al.t);
+    const al = await nuevo("demo-alvaro1", "Álvaro Carpintero 1");
+    // Con un compañero: una carta, nunca sobres del kit ni elección.
+    let r = await L("GET", "/api/propuestas?eleccion=1", al.t);
     assert.equal(r.s, 200, JSON.stringify(r.j));
-    assert.equal(r.j.eleccion.pendiente, true);
-    assert.equal(r.j.eleccion.elegir, 2);
-    assert.equal(r.j.eleccion.candidatas.length, 6);
-    assert.deepEqual(r.j.propuestas, []);
-    assert.equal(r.j.nadie_encaja, false);
-    const c = ids(r.j.eleccion.candidatas);
-    // La app de siempre (sin ?eleccion=1) sigue viendo solo a los compañeros, nunca los sobres del kit.
-    const vieja = await L("GET", "/api/propuestas", al.t);
-    assert.equal(vieja.j.propuestas.length, 2);
-    // Elige dos sobres que no son compañeros: salen igualmente los dos compañeros.
-    const companeros = new Set(ids(vieja.j.propuestas));
-    const kit = c.filter((x) => !companeros.has(x));
-    assert.equal(kit.length, 4);
-    assert.equal((await L("POST", "/api/propuestas/elegir", al.t, { ids: kit.slice(0, 3) })).s, 400);
-    assert.equal((await L("POST", "/api/propuestas/elegir", al.t, { ids: [kit[0], "P-ajeno"] })).s, 404);
-    const e = await L("POST", "/api/propuestas/elegir", al.t, { ids: kit.slice(0, 2) });
-    assert.equal(e.s, 200, JSON.stringify(e.j));
-    assert.equal(e.j.eleccion, null);
-    assert.deepEqual(ids(e.j.propuestas).sort(), [...companeros].sort());
-    // Repetir es idempotente y la segunda entrada ya no pide elegir.
-    assert.equal((await L("POST", "/api/propuestas/elegir", al.t, { ids: kit.slice(0, 2) })).s, 200);
-    const otra = await L("GET", "/api/propuestas?eleccion=1", al.t);
-    assert.equal(otra.j.eleccion, null);
-    assert.equal(otra.j.propuestas.length, 2);
-    const desc = (app.db.prepare("SELECT COUNT(*) AS n FROM propuestas WHERE a = ? AND evento = 'descartada'").get(al.id) as any).n;
-    assert.equal(desc, 4);
-    // Empezar la demo otra vez vuelve a sacar los seis sobres.
-    assert.equal((await L("POST", "/api/demo/equipo/reiniciar", al.t)).s, 200);
-    const de_nuevo = await L("GET", "/api/propuestas?eleccion=1", al.t);
-    assert.equal(de_nuevo.j.eleccion?.candidatas.length, 6, JSON.stringify(de_nuevo.j));
-    assert.ok(an.id && ag.id);
+    assert.equal(r.j.eleccion, null);
+    assert.equal(r.j.propuestas.length, 1);
+    // Entra un tercero (cualquier nombre acabado en 1): ya son dos cartas, para los dos que había.
+    const ag = await nuevo("demo-angel1", "Ángel 1");
+    r = await L("GET", "/api/propuestas?eleccion=1", al.t);
+    assert.equal(r.j.eleccion, null);
+    assert.equal(r.j.propuestas.length, 2);
+    assert.equal((await L("GET", "/api/propuestas?eleccion=1", an.t)).j.propuestas.length, 2);
+    // Nadie del kit: los otros de cada carta son del equipo.
+    const equipo = new Set([an.id, al.id, ag.id]);
+    for (const p of r.j.propuestas) {
+      const fila = app.db.prepare("SELECT a, b FROM propuestas WHERE id = ?").get(p.id) as any;
+      assert.ok(equipo.has(fila.a) && equipo.has(fila.b));
+    }
+    const kit = (app.db.prepare("SELECT COUNT(*) AS n FROM propuestas WHERE a = ? AND evento = 'candidata'").get(al.id) as any).n;
+    assert.equal(kit, 0);
   } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
 });
 
-test("equipo de la demo con un solo compañero: elige 1 de 6", async () => {
+test("solicitud: si la otra persona ya ha dicho que sí, tu carta lleva te_lo_pide hasta que contestes", async () => {
   const { app, L, nuevo } = await arrancar({ atajos: true });
   try {
-    await nuevo("demo-antonio1", "antonio1");
+    const an = await nuevo("demo-antonio1", "antonio1");
     const al = await nuevo("demo-alvaro1", "alvaro1");
-    const r = await L("GET", "/api/propuestas?eleccion=1", al.t);
-    assert.equal(r.j.eleccion.elegir, 1);
-    assert.equal(r.j.eleccion.candidatas.length, 6);
+    const deAl = (await L("GET", "/api/propuestas?eleccion=1", al.t)).j.propuestas[0];
+    assert.equal(deAl.te_lo_pide, undefined);
+    const deAn = (await L("GET", "/api/propuestas?eleccion=1", an.t)).j.propuestas[0];
+    assert.equal(deAn.id, deAl.id);
+    assert.equal((await L("POST", `/api/propuestas/${deAn.id}/responder`, an.t, { acepta: true })).s, 200);
+    const ahora = (await L("GET", "/api/propuestas?eleccion=1", al.t)).j.propuestas[0];
+    assert.equal(ahora.te_lo_pide, true);
+    assert.equal(ahora.estado, "pendiente");
+    // Quien lo pidió no ve la marca en la suya.
+    assert.equal((await L("GET", "/api/propuestas?eleccion=1", an.t)).j.propuestas[0].te_lo_pide, undefined);
+    // Al aceptar: match y la marca se va.
+    const acepta = await L("POST", `/api/propuestas/${deAl.id}/responder`, al.t, { acepta: true });
+    assert.equal(acepta.s, 200, JSON.stringify(acepta.j));
+    const tras = (await L("GET", "/api/propuestas?eleccion=1", al.t)).j.propuestas[0];
+    assert.equal(tras.estado, "match");
+    assert.equal(tras.te_lo_pide, undefined);
+    assert.ok(app);
   } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
 });
 

@@ -19,6 +19,16 @@ struct ProposalCard: View {
 
     private var carta: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if propuesta.teLoPide == true {
+                // Solicitud: esta persona ya ha dicho que sí. Basta con tu sí para quedar.
+                Label("Te ha pedido un café", systemImage: "cup.and.saucer.fill")
+                    .font(.kithTexto(15, .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Theme.noche, in: Capsule())
+                    .accessibilityAddTraits(.isHeader)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(propuesta.otro.rol)
                     .font(.kithDisplay(24, .heavy, relativeTo: .title2))

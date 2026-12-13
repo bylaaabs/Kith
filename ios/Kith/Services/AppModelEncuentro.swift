@@ -17,6 +17,20 @@ extension AppModel {
         }
     }
 
+    /// Yo › Demo › «Rellenar con ejemplos»: con pocos usuarios de verdad (el equipo de la demo), el grafo de Kith se
+    /// completa con kith de ejemplo para enseñar cómo se ve una red. Apagado, todo es real (la demo en directo).
+    var rellenarDemo: Bool {
+        get {
+            access(keyPath: \.rellenarDemo)
+            return UserDefaults.standard.bool(forKey: "kith.rellenarDemo")
+        }
+        set {
+            withMutation(keyPath: \.rellenarDemo) {
+                UserDefaults.standard.set(newValue, forKey: "kith.rellenarDemo")
+            }
+        }
+    }
+
     /// Hay simulación: la del servidor de demo sin el otro iPhone o la forzada desde Yo.
     var simulaEncuentro: Bool { encuentroSimulado || simularEncuentro }
 }

@@ -38,7 +38,8 @@ struct NetworkView: View {
     private var grafo: GrafoPresentaciones {
         let g = GrafoPresentaciones.desde(red: conexiones ?? [], presentaciones: app.presentaciones)
         // Los de ejemplo solo acompañan a una red de verdad: sin kith, la pantalla enseña tus sobres.
-        return app.atajosDemo && carga != .sinRed && !(conexiones ?? []).isEmpty ? g.conEjemplos() : g
+        // Solo con «Rellenar con ejemplos» (Yo › Demo): la demo en directo enseña solo lo real.
+        return app.atajosDemo && app.rellenarDemo && carga != .sinRed && !(conexiones ?? []).isEmpty ? g.conEjemplos() : g
     }
 
     var body: some View {
