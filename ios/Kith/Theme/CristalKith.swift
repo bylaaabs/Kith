@@ -124,7 +124,7 @@ struct SelloCristalKith: View {
                 .overlay {
                     // Brillo arriba a la izquierda, como la luz sobre una gota.
                     Ellipse()
-                        .fill(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                        .fill(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
                         .frame(width: size * 0.55, height: size * 0.3)
                         .offset(x: -size * 0.12, y: -size * 0.27)
                         .blendMode(.plusLighter)
