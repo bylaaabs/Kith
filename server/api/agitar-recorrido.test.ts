@@ -246,7 +246,8 @@ test("demo: el equipo se encuentra agitando a la vez, también si ya eran kith",
     const [x, y] = await Promise.all([alta("ana1"), alta("bruno1")]);
     for (let vuelta = 0; vuelta < 2; vuelta++) {
       const en = new Date().toISOString();
-      const [rx, ry] = await Promise.all([L("POST", "/api/agitar", x.t, { en, ...RETIRO }), L("POST", "/api/agitar", y.t, { en, ...RETIRO })]);
+      // Con el GPS de cada uno en un sitio distinto (dentro de un edificio falla): el equipo se encuentra igual.
+      const [rx, ry] = await Promise.all([L("POST", "/api/agitar", x.t, { en, ...RETIRO }), L("POST", "/api/agitar", y.t, { en, ...aMetros(3000) })]);
       assert.equal(rx.j.propuesta?.id, ry.j.propuesta?.id, `vuelta ${vuelta}: se encuentran entre ellos, no con el kit`);
       const qid = rx.j.propuesta.quedada_id;
       if (vuelta === 0) {

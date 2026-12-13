@@ -1170,7 +1170,8 @@ export async function crearApp(o: Opciones = {}) {
     const par = (q(`SELECT * FROM agitados WHERE usuario != ? AND con IS NULL AND ABS(recibido - ?) <= ? AND recibido >= ?
                    ORDER BY ABS(recibido - ?)`).all(yo, ahora(), cfg.ventanaAgitar, ahora() - 15000, ahora()) as Fila[])
       // El equipo de la demo se vuelve a encontrar aunque ya sean kith: la demo con dos iPhone se repite.
-      .find((f) => puedenAgitar(yo, f.usuario as string) && cerca(f) &&
+      // El equipo de la demo (solo se empareja entre sí) no depende del GPS: dentro de un edificio puede fallar.
+      .find((f) => puedenAgitar(yo, f.usuario as string) && (cerca(f) || (soloEquipo(yo) && soloEquipo(f.usuario as string))) &&
         (!enRed.has(f.usuario as string) || (soloEquipo(yo) && soloEquipo(f.usuario as string))));
     // La etiqueta del evento, solo si los dos están dentro del mismo.
     if (par) await emparejarAgitados(par.evento === marca ? marca : CERCA, fila, yo, par.usuario as string, par.id as number);
