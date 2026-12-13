@@ -25,6 +25,7 @@ services:
     environment:
       PORT: "8788"
       LANDING_DB: /datos/altas.db
+      LANDING_ADMIN_CLAVE: ${LANDING_ADMIN_CLAVE:-}
     ports:
       - "${BIND:-0.0.0.0}:${LANDING_PORT:-8788}:8788"
     volumes:
