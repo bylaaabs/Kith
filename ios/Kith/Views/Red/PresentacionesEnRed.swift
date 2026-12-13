@@ -114,6 +114,8 @@ struct PresentacionesHoja: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Nombre de la otra persona de cada conexión de tu red, por id de conexión.
     let nombres: [String: String]
+    /// Tus kith, para dibujar el grafo.
+    var red: [Conexion] = []
     @State private var cargada = false
     @State private var falloCarga = false
     /// Mensaje del último fallo de una acción, para la ficha.
@@ -123,7 +125,8 @@ struct PresentacionesHoja: View {
     @State private var logros = 0
 
     var body: some View {
-        PresentacionesView(carga: carga, fallo: fallo, reintentar: { Task { await cargar() } }) { id, accion in
+        PresentacionesView(carga: carga, grafo: GrafoPresentaciones.desde(red: red, presentaciones: app.presentaciones),
+                           fallo: fallo, reintentar: { Task { await cargar() } }) { id, accion in
             await hacer(accion, en: id)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.3), value: app.presentaciones)

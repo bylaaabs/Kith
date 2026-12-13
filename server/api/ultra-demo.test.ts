@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 test("ultra demo: el equipo solo se ve entre sí y al conectar sale el grafo", async () => {
   delete process.env.DEMO; process.env.ATAJOS_DEMO = "1"; process.env.KITH_MOTOR = "stub";
   const { crearApp } = await import("./app.ts");
-  const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: true });
+  const app = await crearApp({ demo: false, retrasoKitMs: 20, kitAgita: true, aceptaCarlaMs: 30 });
   await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
   const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
   const L = async (m: string, ruta: string, t?: string, body?: unknown) => {
@@ -56,6 +56,25 @@ test("ultra demo: el equipo solo se ve entre sí y al conectar sale el grafo", a
         assert.ok(!("nombre" in o) && !("empresa" in o), "ocultos: sin nombre ni empresa");
       }
     }
+    // Presentaciones al momento entre los del equipo: Antonio puede presentar a Álvaro alguien de su red (prestada del kit).
+    const deAntonio = (await L("GET", "/api/presentaciones", an.t)).j as any[];
+    const paraAlvaro = deAntonio.find((p) => p.papel === "presentas");
+    assert.ok(paraAlvaro, "Antonio tiene a quién presentar a Álvaro, sin esperar 24 h");
+    const delAlvaro = (await L("GET", "/api/presentaciones", al.t)).j as any[];
+    const mia = delAlvaro.find((p) => p.id === paraAlvaro.id);
+    assert.equal(mia.papel, "recibes");
+    assert.equal(mia.otra, undefined, "Álvaro no sabe quién es");
+    // Antonio la presenta con café; la persona del kit acepta sola y nace un café a ciegas entre Álvaro y ella.
+    assert.equal((await L("POST", `/api/presentaciones/${paraAlvaro.id}/presentar`, an.t, { con_cafe: true })).s, 200);
+    await new Promise((r) => setTimeout(r, 120));
+    const aceptada = ((await L("GET", "/api/presentaciones", al.t)).j as any[]).find((p) => p.id === paraAlvaro.id);
+    assert.equal(aceptada.estado, "aceptada");
+    assert.equal(aceptada.otra, undefined, "a ciegas hasta el tap");
+    const cafe = (await L("GET", `/api/quedadas/${aceptada.quedada_id}`, al.t)).j;
+    assert.equal(cafe.a_ciegas, true);
+    assert.notEqual(cafe.estado, "conectados", "no dice «ya sois kith» antes del café");
+    assert.equal(cafe.otro.nombre, undefined);
+
     // El reinicio de la demo lo deja a cero también en el grafo.
     await L("POST", "/api/demo/equipo/reiniciar", al.t);
     assert.deepEqual((await L("GET", "/api/grafo", al.t)).j.kith, []);

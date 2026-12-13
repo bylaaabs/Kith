@@ -15,11 +15,10 @@ struct EnvioView: View {
     @State private var resultado: RespuestaPerfil?
     @State private var valor = 0.0
     @State private var cuentaVisible = false
-    @State private var buscandoCafe = false
+    @State private var emparejando = false
     @State private var errorEnvio: String?
     @State private var intento = 0
     // Isla
-    @State private var islaLatido = false
     @State private var islaGolpe = false
     // Vibraciones (cada una va con algo que se ve)
     @State private var g1 = 0
@@ -43,12 +42,18 @@ struct EnvioView: View {
             let centro = cuentaVisible ? geo.size.height * 0.31 : y0
             ZStack {
                 FondoKith(fondo: .bienvenida)
+                if emparejando, let r = resultado {
+                    EmparejandoView(candidatos: r.candidatos,
+                                    espera: { await app.intentar(reintentos: 0, silencioso: true) { try await $0.propuestas() } },
+                                    onTerminar: { app.paso = .listo })
+                        .transition(.opacity)
+                }
                 titulos(arriba: arriba)
-                if cuentaVisible {
+                if cuentaVisible && !emparejando {
                     cuenta.position(x: geo.size.width / 2, y: geo.size.height * 0.63)
                         .transition(.opacity)
                 }
-                if errorEnvio == nil && !(reduceMotion && cuentaVisible) {
+                if errorEnvio == nil && !emparejando && !(reduceMotion && cuentaVisible) {
                     CartaKith(ancho: ancho, fase: reduceMotion ? .sellada : fase)
                         .accessibilityHidden(true)
                         .scaleEffect(cuentaVisible ? 0.69 : 1)
@@ -69,7 +74,7 @@ struct EnvioView: View {
     private func titulos(arriba: CGFloat) -> some View {
         VStack {
             ZStack {
-                if !titulo.isEmpty && !cuentaVisible && errorEnvio == nil {
+                if !titulo.isEmpty && !cuentaVisible && !emparejando && errorEnvio == nil {
                     Text(titulo)
                         .id(titulo)
                         .font(.kithDisplay(30, .heavy, relativeTo: .title))
@@ -101,24 +106,16 @@ struct EnvioView: View {
                     .font(.kithDisplay(26, .bold, relativeTo: .title2)).multilineTextAlignment(.center)
                     .padding(.horizontal, Theme.margin)
             }
-            if buscandoCafe {
-                HStack(spacing: 8) {
-                    PosoView(size: 22)
-                    Text("Preparando tu primer café").font(.kithTexto(15, .medium, relativeTo: .subheadline))
-                }
-                .padding(.top, 24)
-                .transition(.opacity)
-            }
         }
         .foregroundStyle(Color.white)
         .frame(maxWidth: .infinity)
     }
 
-    /// La isla de verdad con una cápsula encima: se agranda cuando entra el sobre y late mientras esperamos.
+    /// La isla de verdad con una cápsula encima: se agranda cuando entra el sobre.
     private func isla(y: CGFloat) -> some View {
         Capsule().fill(Color.black)
             .frame(width: 126, height: 37)
-            .scaleEffect((islaGolpe ? 1.25 : 1) * (islaLatido ? 1.035 : 1), anchor: .top)
+            .scaleEffect(islaGolpe ? 1.25 : 1, anchor: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.top, y)
             .allowsHitTesting(false)
@@ -144,7 +141,7 @@ struct EnvioView: View {
     private func prepararIntento() {
         fase = reduceMotion ? .sellada : .conCarta
         islaGolpe = false
-        titulo = ""; cuentaVisible = false; valor = 0; buscandoCafe = false; salidaIsla = false; islaLatido = false
+        titulo = ""; cuentaVisible = false; valor = 0; emparejando = false; salidaIsla = false
         intento += 1
     }
 
@@ -191,13 +188,8 @@ struct EnvioView: View {
         resultado = r
         app.usuario = r.usuario
         await mostrarCuenta(r.candidatos)
-        // El sobre espera en la isla (pulso suave) lo que tarde la primera respuesta de propuestas (con motor real, ~13 s).
         guard !Task.isCancelled else { return }
-        withAnimation(reduceMotion ? nil : .smooth) { buscandoCafe = true }
-        if !reduceMotion { withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) { islaLatido = true } }
-        _ = await app.intentar(reintentos: 0, silencioso: true) { try await $0.propuestas() }
-        guard !Task.isCancelled else { return }
-        app.paso = .listo
+        withAnimation(reduceMotion ? nil : .smooth) { emparejando = true }
     }
 
     private func plegarYSellar() async {

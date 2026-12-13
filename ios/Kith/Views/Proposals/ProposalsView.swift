@@ -12,7 +12,7 @@ struct ProposalsView: View {
     @State private var cargando = false
     @State private var eventoServidor: Evento?
     @State private var busy: String?
-    @State private var pagina: String?
+    @State private var sobres = SobresControl()
     @State private var salida: (id: String, arriba: Bool)?
     @State private var arrastre: CGFloat = 0
     @State private var altoTarjeta: CGFloat = 0
@@ -91,6 +91,7 @@ struct ProposalsView: View {
             .task { await vigilarCartasNuevas() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
+            .onChange(of: app.selectedTab) { _, t in if t != .propuestas { abrirEvento = false } }
             .onChange(of: scenePhase) { _, fase in if fase == .active { Task { await cargar() } } }
             // Al entrar en el evento la ubicación sigue: EventView hace el check-in solo al cruzar la geocerca.
             .onDisappear { if !abrirEvento { app.ubicacion.parar() } }
@@ -124,31 +125,16 @@ struct ProposalsView: View {
             deslizable { fallo(error) }
         } else if semana == nil {
             CargandoSobre(tinta: .white).frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if baraja.isEmpty {
+        } else if baraja.isEmpty, semana?.requiereEleccion != true {
             deslizable { final }
         } else {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(baraja) { p in
-                        tarjeta(p)
-                            .padding(.horizontal, Theme.margin)
-                            .containerRelativeFrame(.horizontal)
-                            .id(p.id)
-                    }
-                }
-                .scrollTargetLayout()
+            if let s = semana, s.requiereEleccion, let e = s.eleccion {
+                EleccionSeisView(candidatas: e.candidatas, elegir: e.elegir, semana: s.semana) { ids in await elegir(ids) }
+                    .transition(.opacity)
+            } else {
+                SobresHoy(baraja: baraja, control: sobres) { p in tarjeta(p) }
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
-            .scrollTargetBehavior(.paging)
-            .scrollIndicators(.hidden)
-            .scrollPosition(id: $pagina)
-            .scrollClipDisabled()
-
-            let actual = baraja.firstIndex { $0.id == pagina } ?? 0
-            Text("\(actual + 1) de \(baraja.count)")
-                .font(.kithDato(13, .medium, relativeTo: .footnote))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("Propuesta \(actual + 1) de \(baraja.count)")
         }
     }
 
@@ -164,7 +150,7 @@ struct ProposalsView: View {
     private func tarjeta(_ p: Propuesta) -> some View {
         let saliendo = salida?.id == p.id
         let arriba = salida?.arriba ?? true
-        let dy = pagina == p.id ? min(0, arrastre) : 0
+        let dy = sobres.fase.abiertoId == p.id ? min(0, arrastre) : 0
         return ProposalCard(
             propuesta: p,
             busy: busy == p.id,
@@ -291,12 +277,33 @@ struct ProposalsView: View {
         if DebugNav.abrir == "match", matchCon == nil, let m = semana?.propuestas.first(where: { $0.estado == .match }) {
             try? await Task.sleep(for: .seconds(1)); matchCon = m
         }
+        if DebugNav.abrir == "guion" { await guion() }
         if let p = baraja.first {
-            if DebugNav.abrir == "porque" { try? await Task.sleep(for: .seconds(1)); porQue = p }
+            if ["porque", "aceptar", "abrir"].contains(DebugNav.abrir ?? "") { sobres.abrir(p.id); try? await Task.sleep(for: .seconds(1.2)) }
+            if DebugNav.abrir == "porque" { porQue = p }
             if DebugNav.abrir == "aceptar" { try? await Task.sleep(for: .seconds(1)); await responder(p, acepta: true) }
         }
         #endif
     }
+
+    #if DEBUG
+    /// `-kithAbrir guion`: recorre los sobres solo, para grabar vídeo sin tocar la pantalla.
+    private func guion() async {
+        avisoEvento = false
+        let ids = baraja.map(\.id)
+        guard ids.count >= 3 else { return }
+        func espera(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await espera(3)
+        for paso in [ids[0], ids[0], ids[1], ids[2], ids[2]] { sobres.toca(paso); await espera(2.5) }
+        sobres.toca(ids[1]); await espera(2.5)
+        if let p = baraja.first(where: { $0.id == ids[1] }) { await responder(p, acepta: false) }
+        await espera(3)
+        if let p = pasadaReciente { await deshacer(p) }
+        await espera(2)
+        sobres.toca(ids[1]); await espera(2.5)
+        if let p = baraja.first(where: { $0.id == ids[1] }) { await responder(p, acepta: true) }
+    }
+    #endif
 
     /// GET /api/propuestas con un reintento. Sin red y sin nada que enseñar: SinServidorView.
     /// Otro error (429, 500...): bloque con "Reintentar" si aún no hay semana; si la hay, se queda la que había.
@@ -323,9 +330,7 @@ struct ProposalsView: View {
     /// Pone la semana nueva, mantiene la página y, si alguna aceptada ya es match, lo enseña.
     private func aplicar(_ s: PropuestasSemana) {
         withAnimation(.snappy) { semana = s }
-        if pagina == nil || !baraja.contains(where: { $0.id == pagina }) {
-            pagina = baraja.first { $0.estado == .pendiente }?.id ?? baraja.first?.id
-        }
+        sobres.recarga(baraja.map(\.id))
         // Solo las que aceptaste tú (en este iPhone o en otro) y aún no has visto: nunca una cita antigua.
         for p in s.propuestas where p.estado == .aceptada { Self.recordar(p.id, en: Self.claveAceptadas) }
         if let m = s.propuestas.first(where: { $0.estado == .match && Self.recordado($0.id, en: Self.claveAceptadas) && !Self.recordado($0.id, en: Self.claveMatches) }) {
@@ -365,9 +370,7 @@ struct ProposalsView: View {
             // Se queda en la baraja esperando el sí; la tirada pasa a la siguiente que falte por decidir.
             actualizar(nueva)
             withAnimation(.spring(duration: 0.5, bounce: 0.2)) { salida = nil }
-            if let siguiente = baraja.first(where: { $0.estado == .pendiente && $0.id != p.id }) {
-                withAnimation(.snappy) { pagina = siguiente.id }
-            }
+            sobres.relevo(a: baraja.first { $0.estado == .pendiente && $0.id != p.id }?.id)
             return
         }
         actualizar(nueva)
@@ -378,13 +381,8 @@ struct ProposalsView: View {
     /// Cambia una propuesta en la semana; si sale de la baraja, pasa a la siguiente; si es match, lo enseña.
     private func actualizar(_ nueva: Propuesta) {
         guard let i = semana?.propuestas.firstIndex(where: { $0.id == nueva.id }) else { return }
-        let restantes = baraja.filter { $0.id != nueva.id }
-        withAnimation(.snappy) {
-            semana?.propuestas[i] = nueva
-            if pagina == nueva.id, nueva.estado != .pendiente, nueva.estado != .aceptada {
-                pagina = restantes.first { $0.estado == .pendiente }?.id ?? restantes.first?.id
-            }
-        }
+        withAnimation(.snappy) { semana?.propuestas[i] = nueva }
+        sobres.recarga(baraja.map(\.id))
         if nueva.estado == .match {
             huboMatch = true
             mostrarMatch(nueva)
@@ -396,14 +394,23 @@ struct ProposalsView: View {
     private func vigilarCartasNuevas() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(4))
-            guard app.atajosDemo, busy == nil, salida == nil, matchCon == nil, let actual = semana,
+            guard app.atajosDemo, busy == nil, semana?.requiereEleccion != true, salida == nil, matchCon == nil, let actual = semana,
                   let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
             let antes = Set(actual.propuestas.map(\.id))
-            let nuevas = s.propuestas.filter { !antes.contains($0.id) }
-            guard !nuevas.isEmpty else { continue }
+            guard s.propuestas.contains(where: { !antes.contains($0.id) }) else { continue }
             aplicar(s)
-            if let primera = nuevas.first(where: { $0.estado == .pendiente }) { withAnimation(.snappy) { pagina = primera.id } }
         }
+    }
+
+    /// Las tres que has elegido pasan a ser tus sobres. Si falla (por ejemplo alguien ya se llenó), se vuelve a pedir la semana.
+    private func elegir(_ ids: [String]) async {
+        guard let nueva = await app.intentar({ try await $0.elegir(ids: ids) }) else {
+            fallos += 1
+            await traerSemana()
+            return
+        }
+        withAnimation(.spring(duration: 0.45)) { semana = nueva }
+        sobres.recarga(baraja.map(\.id))
     }
 
     private func deshacer(_ p: Propuesta) async {
@@ -411,7 +418,6 @@ struct ProposalsView: View {
         guard let nueva = await app.intentar({ try await $0.deshacerPasar(propuesta: p.id) }) else { fallos += 1; return }
         deshechas += 1
         actualizar(nueva)
-        withAnimation(.snappy) { pagina = nueva.id }
     }
 
     private func caducarDeshacer() async {

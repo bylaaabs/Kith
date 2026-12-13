@@ -636,7 +636,6 @@ struct LocalCard: View {
         let forma = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                if local.patrocinado { MarcaPatrocinado(sobreBlanco: selected) }
                 Text(local.nombre)
                     .font(.kithDisplay(17, .bold, relativeTo: .headline))
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -650,7 +649,7 @@ struct LocalCard: View {
                         .foregroundStyle(selected ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                if let oferta = local.oferta, !oferta.isEmpty {
+                if let oferta = local.ventajaKith {
                     ChipVentaja(oferta: oferta, sobreBlanco: selected).padding(.top, 4)
                 }
             }

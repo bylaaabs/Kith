@@ -16,6 +16,8 @@ nonisolated protocol KithService: Sendable {
     /// Elimina la cuenta y todo lo suyo (`DELETE /api/yo`).
     func eliminarCuenta() async throws
     func propuestas() async throws -> PropuestasSemana
+    /// #150: POST /api/propuestas/elegir { ids }. Devuelve la semana ya elegida.
+    func elegir(ids: [String]) async throws -> PropuestasSemana
     func responder(propuesta id: String, acepta: Bool) async throws -> Propuesta
     /// Una sola propuesta, sin motor ni tope: para esperar el sí de la otra persona.
     func propuesta(id: String) async throws -> Propuesta
@@ -44,8 +46,6 @@ nonisolated protocol KithService: Sendable {
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo
     /// v1.4: presentaciones de tu red (según el papel que tengas en cada una).
     func presentaciones() async throws -> [Presentacion]
-    /// Grafo de caminos: tus kith y la gente de su red que te podrían presentar (ocultas).
-    func grafo() async throws -> Grafo
     /// v1.3: solo `presentas` (Ana). `conCafe`: además propone un café directo entre los dos.
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion
     /// v1.3: solo `tePresentan` (Carla) acepta o pasa.
@@ -73,7 +73,6 @@ extension KithService {
     func salir() async throws {}
     func eliminarCuenta() async throws { throw KithError.servidor("Eliminar la cuenta no está disponible.") }
     func presentaciones() async throws -> [Presentacion] { [] }
-    func grafo() async throws -> Grafo { .vacio }
     func cancelar(quedada id: String) async throws -> Quedada { throw KithError.servidor("No se ha podido cancelar.") }
     func presentar(presentacion id: String, conCafe: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }
     func responder(presentacion id: String, acepta: Bool) async throws -> Presentacion { throw KithError.servidor("Presentaciones no disponibles.") }

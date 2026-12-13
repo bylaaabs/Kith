@@ -19,3 +19,4 @@ Si no puedes ejecutar `scripts/board` (necesita `gh` con sesión iniciada), escr
 - No edites carpetas de otro stream sin avisar (`docs/flujo-agentes.md`). Lo compartido va en `shared/` y se cambia avisando antes.
 - Nada de credenciales en el repo, ni datos de Nova sin anonimizar.
 - Debe quedar siempre un modo demo con datos precargados, por si falla la red o la API.
+- Cartas y sobres: usa siempre `CartaKith` (ios/Kith/Views/Onboarding/WelcomeView.swift), la del sobre de la bienvenida. No crees otro sobre.

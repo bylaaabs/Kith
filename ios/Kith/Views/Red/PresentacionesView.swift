@@ -12,6 +12,8 @@ struct PresentacionesView: View {
     }
 
     let carga: Carga
+    /// Tus caminos: el grafo de tus kith con cada presentación. `nil` o vacío: solo la lista.
+    var grafo: GrafoPresentaciones? = nil
     /// Mensaje del último fallo de una acción (del servidor), para enseñarlo en la ficha.
     var fallo: String?
     var reintentar: () -> Void = {}
@@ -23,10 +25,21 @@ struct PresentacionesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Presentaciones")
-                    .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Presentaciones")
+                        .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                        .foregroundStyle(.white)
+                        .accessibilityAddTraits(.isHeader)
+                    if let grafo, !grafo.vacio {
+                        Text(grafo.teTocan == 0 ? "Tus caminos a través de tus kith"
+                             : grafo.teTocan == 1 ? "Tienes 1 camino esperándote" : "Tienes \(grafo.teTocan) caminos esperándote")
+                            .font(.kithTexto(16, .semibold))
+                            .foregroundStyle(Theme.blancoSuave)
+                    }
+                }
+                if let grafo, !grafo.vacio, case .datos = carga {
+                    GrafoPresentacionesView(grafo: grafo) { abierta = $0 }
+                }
                 contenido
             }
             .padding(.horizontal, Red.margin)

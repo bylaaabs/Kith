@@ -154,20 +154,13 @@ struct ChipVentaja: View {
     }
 }
 
-/// Marca pequeña "Patrocinado": transparente sobre lo que Kith gana con cada sitio.
-struct MarcaPatrocinado: View {
-    var sobreBlanco = true
-
-    var body: some View {
-        Text("Patrocinado")
-            .font(.kithTexto(11, .bold))
-            .textCase(.uppercase)
-            .foregroundStyle(sobreBlanco ? Theme.pizarra : Theme.textPrimary.opacity(0.88))
-            .accessibilityLabel("Sitio patrocinado")
-    }
-}
-
 extension Local {
+    /// Ventaja Kith del sitio: su oferta o, si es patrocinado y no trae, la de siempre.
+    var ventajaKith: String? {
+        if let o = oferta, !o.isEmpty { return o }
+        return patrocinado ? "Segundo café gratis enseñando Kith" : nil
+    }
+
     /// "8 min tú · 12 min la otra persona": cada uno ve lo suyo, sin esconderlo tras un máximo.
     /// Solo con minutos de verdad (la zona que mandó cada app); sin ellos, `nil`.
     var minutosDeLosDos: String? {

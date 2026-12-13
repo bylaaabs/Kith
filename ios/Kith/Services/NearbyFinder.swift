@@ -34,6 +34,7 @@ final class NearbyFinder: NSObject {
     @ObservationIgnored private(set) var peerToken: String?
     @ObservationIgnored private var peerTokenFromPeer = false
     @ObservationIgnored private var restarts = 0
+    @ObservationIgnored private var rumbo = RumboSuave()
 
     var supportsUWB: Bool {
         NISession.deviceCapabilities.supportsPreciseDistanceMeasurement
@@ -91,6 +92,7 @@ final class NearbyFinder: NSObject {
         peerTokenFromPeer = fromPeer
         distance = nil
         angle = nil
+        rumbo.reiniciar()
         session.run(config)
         running = true
     }
@@ -124,6 +126,7 @@ final class NearbyFinder: NSObject {
         restarts = 0
         distance = nil
         angle = nil
+        rumbo.reiniciar()
     }
 
     /// Según la documentación de `setARSession(_:)`: seguimiento del mundo con `worldAlignment = .gravity`,
@@ -143,22 +146,27 @@ final class NearbyFinder: NSObject {
         arSession = ar
     }
 
+    /// La dirección llega a ratos: sin ella en una lectura, se mantiene la última 1,5 s en vez de borrar la flecha
+    /// (antes parpadeaba en cada lectura sin dirección y casi no se veía).
     fileprivate func apply(_ object: NINearbyObject) {
         distance = object.distance
-        if let d = object.direction {
-            angle = Bearing.arrowAngle(x: d.x, y: d.y, z: d.z)
-        } else if usesCameraAssistance, let h = object.horizontalAngle {
-            angle = Double(h)
-        } else {
-            angle = nil
-        }
+        angle = rumbo.lectura(Self.rawAngle(object), en: ProcessInfo.processInfo.systemUptime)
         if angle != nil { needsMovement = false }
         onUpdate?(object.distance)
+    }
+
+    /// Vector de dirección (UWB, o con la cámara una vez que converge); si no hay, el ángulo horizontal
+    /// (iOS 16+, con ayuda de la cámara llega más a menudo que el vector). Positivo = a la derecha, como `asin(x)`.
+    private static func rawAngle(_ object: NINearbyObject) -> Double? {
+        if let d = object.direction { return Bearing.arrowAngle(x: d.x, y: d.y, z: d.z) }
+        if let h = object.horizontalAngle { return Double(h) }
+        return nil
     }
 
     fileprivate func removed(reason: NINearbyObject.RemovalReason, session: NISession) {
         distance = nil
         angle = nil
+        rumbo.reiniciar()
         onLost?()
         switch reason {
         case .peerEnded:

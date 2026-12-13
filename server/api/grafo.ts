@@ -7,7 +7,7 @@
 // del equipo, a cada uno le sale el árbol de la otra persona. Nada se guarda: el grafo se calcula en cada petición.
 import type { DB } from "./db.ts";
 import type { Persona } from "./kit.ts";
-import { sugerirPresentaciones, porquePara, UMBRAL } from "../agents/presentaciones.ts";
+import { sugerirPresentaciones, porquePara, UMBRAL, type Sugerencia } from "../agents/presentaciones.ts";
 import { frases } from "../agents/charla-plantilla.ts";
 
 type Fila = Record<string, any>;
@@ -50,43 +50,50 @@ export function montarGrafo(d: DepsGrafo) {
     return doble ? [...new Set([...redReal(id), ...redReal(doble).filter((x) => x !== id)])] : redReal(id);
   };
 
-  function ver(yo: string) {
-    const u = d.usuario(yo) ?? {};
-    const equipo = d.indiceEquipo(yo) != null;
+  // Hasta 2 personas de la red de `otro` que encajan con lo que busca `yo` (las de `vistos` no se repiten).
+  function sugerirPara(yo: string, otro: string, vistos = new Set<string>()): Sugerencia[] {
+    const equipo = d.indiceEquipo(yo) != null || d.indiceEquipo(otro) != null;
     // En la demo del equipo no se filtra por comunidad: cada uno eligió la suya en el alta y la red prestada es de Nova.
     const personas = d.personas().map((p) => (equipo ? { ...p, comunidades: undefined } : p));
     const porId = new Map(personas.map((p) => [p.id, p]));
-    const yoP = porId.get(yo);
+    const yoP = porId.get(yo), otroP = porId.get(otro);
+    if (!yoP || !otroP) return [];
+    const mios = new Set([yo, ...redReal(yo)]);
+    // Solo el sentido «otro te presenta a alguien de su red»: tu red no cuenta aquí.
+    const red = (id: string) => (id === yo ? [] : redDe(id).filter((x) => !mios.has(x) && !vistos.has(x)));
+    let sug: Sugerencia[] = [];
+    for (const umbral of equipo ? [UMBRAL, 3, 0] : [UMBRAL]) {
+      sug = sugerirPresentaciones({ a: yoP, b: otroP, personas, redDe: red, umbral }).filter((s) => s.a_quien === yo);
+      if (sug.length) break;
+    }
+    // Demo del equipo: si el puntuador no encuentra nada (perfiles de prueba muy cortos), las personas de esa red
+    // que más palabras comparten con lo que buscas, con la primera frase de en qué pueden ayudar. Nunca vacío.
+    if (equipo && !sug.length) {
+      const busca = palabrasDe(Object.values(yoP.campos).join(" "));
+      sug = red(otro).map((id) => porId.get(id)).filter((p): p is Persona => !!(p?.campos.p22_tema_mentoria?.trim() || p?.campos.p22_puede_ayudar?.trim()))
+        .map((p) => ({ p, n: [...palabrasDe(p.campos.p22_puede_ayudar + " " + p.campos.p22_tema_mentoria)].filter((x) => busca.has(x)).length }))
+        .sort((x, y) => y.n - x.n || x.p.id.localeCompare(y.p.id)).slice(0, OCULTOS_POR_KITH)
+        .map(({ p }) => {
+          // El tema de mentoría es texto libre (más concreto); si no hay, la primera opción de en qué puede ayudar.
+          const campo = p.campos.p22_tema_mentoria?.trim() ? "p22_tema_mentoria" as const : "p22_puede_ayudar" as const;
+          const texto = (frases(p.campos[campo])[0] ?? p.campos[campo]).slice(0, 140).trim();
+          return { presenta: otro, a_quien: yo, presentado: p.id, puntos: 0, porque: "", cita: { campo, texto }, lo_que_busca: "" };
+        });
+    }
+    return sug.slice(0, OCULTOS_POR_KITH);
+  }
+
+  function ver(yo: string) {
+    const u = d.usuario(yo) ?? {};
     const mios = new Set([yo, ...redReal(yo)]);
     const vistos = new Set<string>();
 
     const kith = conexionesDe(yo).map((c) => {
       const otro = (c.a === yo ? c.b : c.a) as string;
       const o = d.usuario(otro) ?? {};
-      const otroP = porId.get(otro);
       let ocultos: Fila[] = [];
-      if (yoP && otroP) {
-        // Solo el sentido «otro te presenta a alguien de su red»: tu red no cuenta aquí.
-        const red = (id: string) => (id === yo ? [] : redDe(id).filter((x) => !mios.has(x) && !vistos.has(x)));
-        let sug: ReturnType<typeof sugerirPresentaciones> = [];
-        for (const umbral of equipo ? [UMBRAL, 3, 0] : [UMBRAL]) {
-          sug = sugerirPresentaciones({ a: yoP, b: otroP, personas, redDe: red, umbral }).filter((s) => s.a_quien === yo);
-          if (sug.length) break;
-        }
-        // Demo del equipo: si el puntuador no encuentra nada (perfiles de prueba muy cortos), las personas de esa red
-        // que más palabras comparten con lo que buscas, con la primera frase de en qué pueden ayudar. Nunca vacío.
-        if (equipo && !sug.length) {
-          const busca = palabrasDe(Object.values(yoP.campos).join(" "));
-          sug = red(otro).map((id) => porId.get(id)).filter((p): p is Persona => !!(p?.campos.p22_tema_mentoria?.trim() || p?.campos.p22_puede_ayudar?.trim()))
-            .map((p) => ({ p, n: [...palabrasDe(p.campos.p22_puede_ayudar + " " + p.campos.p22_tema_mentoria)].filter((x) => busca.has(x)).length }))
-            .sort((x, y) => y.n - x.n || x.p.id.localeCompare(y.p.id)).slice(0, OCULTOS_POR_KITH)
-            .map(({ p }) => {
-              // El tema de mentoría es texto libre (más concreto); si no hay, la primera opción de en qué puede ayudar.
-              const campo = p.campos.p22_tema_mentoria?.trim() ? "p22_tema_mentoria" as const : "p22_puede_ayudar" as const;
-              const texto = (frases(p.campos[campo])[0] ?? p.campos[campo]).slice(0, 140).trim();
-              return { presenta: otro, a_quien: yo, presentado: p.id, puntos: 0, porque: "", cita: { campo, texto }, lo_que_busca: "" };
-            });
-        }
+      {
+        const sug = sugerirPara(yo, otro, vistos);
         ocultos = sug.slice(0, OCULTOS_POR_KITH).map((s, i) => {
           vistos.add(s.presentado);
           const detras = redDe(s.presentado).filter((x) => !mios.has(x) && x !== otro).length;
@@ -107,7 +114,7 @@ export function montarGrafo(d: DepsGrafo) {
     return { yo: { id: yo, nombre: u.nombre ?? "" }, kith };
   }
 
-  return { ver, redDe };
+  return { ver, redDe, sugerirPara };
 }
 
 // Palabras de más de 3 letras, sin tildes, para la coincidencia de la demo.

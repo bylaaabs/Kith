@@ -373,6 +373,28 @@ nonisolated struct PropuestasSemana: Codable, Sendable {
     var semana: String
     var propuestas: [Propuesta]
     var nadieEncaja: Bool
+    var eleccion: EleccionSemana? = nil
+}
+
+/// #150: la primera vez hay más sobres que huecos y se eligen.
+nonisolated struct EleccionSemana: Codable, Sendable {
+    var pendiente: Bool
+    var elegir: Int
+    var candidatas: [Propuesta]
+    var motorReal: Bool? = nil
+    var conClaude: Bool? = nil
+}
+
+extension PropuestasSemana {
+    /// Hay que elegir antes de ver los sobres.
+    nonisolated var requiereEleccion: Bool {
+        guard let e = eleccion, e.pendiente, e.elegir > 0 else { return false }
+        return e.candidatas.count > e.elegir
+    }
+    /// Cuántos sobres ha encontrado esta búsqueda (pantalla de carga).
+    nonisolated var sobresEncontrados: Int {
+        requiereEleccion ? (eleccion?.candidatas.count ?? 0) : propuestas.filter { $0.estado == .pendiente || $0.estado == .aceptada }.count
+    }
 }
 
 nonisolated enum EstadoTap: String, Codable, Sendable {

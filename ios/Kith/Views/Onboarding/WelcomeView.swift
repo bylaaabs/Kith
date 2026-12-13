@@ -232,6 +232,8 @@ struct VueloCarta: ViewModifier {
     }
 }
 
+/// La única carta y sobre de Kith: se usa en todas las pantallas (bienvenida, alta, envío, emparejamiento,
+/// sobres de Home y elección). No crear otro sobre: el antiguo `SobreView` se quitó el 13 dic.
 /// Las dos caras de la solapa se encuentran de canto. Solo cambian
 /// transformaciones y opacidad de las piezas, sin reloj de renderizado.
 struct CartaKith: View {

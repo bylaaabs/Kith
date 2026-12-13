@@ -194,7 +194,7 @@ test("(pedir) solo Bruno, mientras sea sugerida; Ana lo ve; repetirlo no cambia 
   } finally { await app.cerrar(); }
 });
 
-test("(Task 11) café directo: quedada entre Bruno y Carla, a_ciegas false, fuera del límite semanal, el tap crea conexión «presentacion»", async () => {
+test("(Task 11) café de presentación: quedada a ciegas entre Bruno y Carla, fuera del límite semanal, el tap crea conexión «presentacion»", async () => {
   const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 30 });
   try {
     const s = await sugerida();
@@ -209,8 +209,9 @@ test("(Task 11) café directo: quedada entre Bruno y Carla, a_ciegas false, fuer
     assert.equal((await llamar("GET", "/api/presentaciones", ta)).json[0].quedada_id, undefined, "Ana no está en el café");
 
     const quedada = (await llamar("GET", `/api/quedadas/${qid}`, tb)).json;
-    assert.equal(quedada.a_ciegas, false);
-    assert.equal(quedada.otro.rol, "", "el puesto no se ve antes del café");
+    assert.equal(quedada.a_ciegas, true, "como cualquier café: a ciegas hasta el tap");
+    assert.equal(quedada.otro.nombre, undefined, "sin el nombre de Carla");
+    assert.equal(quedada.otra, undefined);
     assert.equal(quedada.propuesta_por, "kith");
     assert.ok(quedada.hora && quedada.local);
     await esperar(150);
@@ -229,6 +230,7 @@ test("(Task 11) café directo: quedada entre Bruno y Carla, a_ciegas false, fuer
     assert.equal(tap.conexion.otra.nombre, nombreDe(CARLA));
     assert.ok(tap.conexion.otra.puesto, "tras el café sí hay puesto");
     assert.equal((await llamar("GET", "/api/red", tb)).json[0].origen, "presentacion");
+    assert.equal((await llamar("GET", "/api/presentaciones", tb)).json[0].otra?.nombre, nombreDe(CARLA), "tras el tap, Bruno ya ve a Carla");
   } finally { await app.cerrar(); }
 });
 
@@ -313,16 +315,19 @@ test("(v1.5) porqué por papel: Bruno no ve las palabras de Carla hasta su sí; 
   } finally { await app.cerrar(); }
 });
 
-test("(v1.5) el café directo trae nombre de Carla en otro, sin puesto", async () => {
+test("café de presentación a ciegas: ni Bruno ni Carla ven el nombre del otro antes del tap", async () => {
   const { app, llamar, ta, tb, sugerida } = await trio({ aceptaCarlaMs: 30 });
   try {
     const s = await sugerida();
     await llamar("POST", `/api/presentaciones/${s.id}/presentar`, ta, { con_cafe: true });
     await esperar(150);
-    const qid = (await llamar("GET", "/api/presentaciones", tb)).json[0].quedada_id;
-    const quedada = (await llamar("GET", `/api/quedadas/${qid}`, tb)).json;
-    assert.equal(quedada.otro.nombre, nombreDe(CARLA));
-    assert.equal(quedada.otro.rol, "");
+    const deBruno = (await llamar("GET", "/api/presentaciones", tb)).json[0];
+    assert.equal(deBruno.estado, "aceptada");
+    assert.equal(deBruno.otra, undefined, "Bruno no ve a Carla");
+    assert.ok(!deBruno.porque.includes(pilaDe(CARLA)), deBruno.porque);
+    const quedada = (await llamar("GET", `/api/quedadas/${deBruno.quedada_id}`, tb)).json;
+    assert.equal(quedada.otro.nombre, undefined);
+    assert.equal(quedada.a_ciegas, true);
   } finally { await app.cerrar(); }
 });
 
