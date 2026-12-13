@@ -33,6 +33,20 @@ import CoreGraphics
         #expect(abs(corto - (400 - 24) / 3 / (9.0 / 14.0)) < 0.001)
     }
 
+    @Test func filaAbiertaDejaSitioALaSolapaYTodosMidenIgual() {
+        let alto = SobresMedidas.anchoFila * SobresMedidas.proporcion
+        // La solapa abierta asoma por encima: la fila la incluye para que nada quede debajo de los botones.
+        #expect(SobresMedidas.altoFila > alto * 1.6)
+    }
+
+    @Test func centroDeCadaSobreEnLaFila() {
+        // Tres sobres de 76 con 16 de hueco en 393: el del medio en el centro y los otros a 92 de él.
+        #expect(abs(SobresMedidas.centroFila(indice: 1, total: 3, pantalla: 393) - 196.5) < 0.001)
+        #expect(abs(SobresMedidas.centroFila(indice: 0, total: 3, pantalla: 393) - 104.5) < 0.001)
+        #expect(abs(SobresMedidas.centroFila(indice: 2, total: 3, pantalla: 393) - 288.5) < 0.001)
+        #expect(abs(SobresMedidas.centroFila(indice: 0, total: 1, pantalla: 393) - 196.5) < 0.001)
+    }
+
     @Test func lineaSegunNumero() {
         #expect(SobresMedidas.linea(sobres: 3) == "3 sobres. Abre el que quieras")
         #expect(SobresMedidas.linea(sobres: 2) == "2 sobres. Abre el que quieras")

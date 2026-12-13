@@ -164,19 +164,56 @@ test("errores: 400 por número o repetidos o tipo, 404 ajeno, 409 al responder u
   } finally { await app.cerrar(); }
 });
 
-test("equipo de la demo: ?eleccion=1 da eleccion null y las mismas cartas de hoy", async () => {
+test("equipo de la demo: 6 sobres, elige 2 y, elija los que elija, salen sus 2 compañeros", async () => {
   const { app, L, nuevo } = await arrancar({ atajos: true });
   try {
     const an = await nuevo("demo-antonio1", "antonio1");
+    const ag = await nuevo("demo-angel1", "angel1");
     const al = await nuevo("demo-alvaro1", "alvaro1");
     const r = await L("GET", "/api/propuestas?eleccion=1", al.t);
     assert.equal(r.s, 200, JSON.stringify(r.j));
-    assert.equal(r.j.eleccion, null);
-    assert.equal(r.j.propuestas.length, 1);
+    assert.equal(r.j.eleccion.pendiente, true);
+    assert.equal(r.j.eleccion.elegir, 2);
+    assert.equal(r.j.eleccion.candidatas.length, 6);
+    assert.deepEqual(r.j.propuestas, []);
     assert.equal(r.j.nadie_encaja, false);
+    const c = ids(r.j.eleccion.candidatas);
+    // La app de siempre (sin ?eleccion=1) sigue viendo solo a los compañeros, nunca los sobres del kit.
     const vieja = await L("GET", "/api/propuestas", al.t);
-    assert.deepEqual(ids(vieja.j.propuestas), ids(r.j.propuestas));
-    assert.ok(an.id);
+    assert.equal(vieja.j.propuestas.length, 2);
+    // Elige dos sobres que no son compañeros: salen igualmente los dos compañeros.
+    const companeros = new Set(ids(vieja.j.propuestas));
+    const kit = c.filter((x) => !companeros.has(x));
+    assert.equal(kit.length, 4);
+    assert.equal((await L("POST", "/api/propuestas/elegir", al.t, { ids: kit.slice(0, 3) })).s, 400);
+    assert.equal((await L("POST", "/api/propuestas/elegir", al.t, { ids: [kit[0], "P-ajeno"] })).s, 404);
+    const e = await L("POST", "/api/propuestas/elegir", al.t, { ids: kit.slice(0, 2) });
+    assert.equal(e.s, 200, JSON.stringify(e.j));
+    assert.equal(e.j.eleccion, null);
+    assert.deepEqual(ids(e.j.propuestas).sort(), [...companeros].sort());
+    // Repetir es idempotente y la segunda entrada ya no pide elegir.
+    assert.equal((await L("POST", "/api/propuestas/elegir", al.t, { ids: kit.slice(0, 2) })).s, 200);
+    const otra = await L("GET", "/api/propuestas?eleccion=1", al.t);
+    assert.equal(otra.j.eleccion, null);
+    assert.equal(otra.j.propuestas.length, 2);
+    const desc = (app.db.prepare("SELECT COUNT(*) AS n FROM propuestas WHERE a = ? AND evento = 'descartada'").get(al.id) as any).n;
+    assert.equal(desc, 4);
+    // Empezar la demo otra vez vuelve a sacar los seis sobres.
+    assert.equal((await L("POST", "/api/demo/equipo/reiniciar", al.t)).s, 200);
+    const de_nuevo = await L("GET", "/api/propuestas?eleccion=1", al.t);
+    assert.equal(de_nuevo.j.eleccion?.candidatas.length, 6, JSON.stringify(de_nuevo.j));
+    assert.ok(an.id && ag.id);
+  } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
+});
+
+test("equipo de la demo con un solo compañero: elige 1 de 6", async () => {
+  const { app, L, nuevo } = await arrancar({ atajos: true });
+  try {
+    await nuevo("demo-antonio1", "antonio1");
+    const al = await nuevo("demo-alvaro1", "alvaro1");
+    const r = await L("GET", "/api/propuestas?eleccion=1", al.t);
+    assert.equal(r.j.eleccion.elegir, 1);
+    assert.equal(r.j.eleccion.candidatas.length, 6);
   } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
 });
 

@@ -71,7 +71,8 @@ final class VueloIslaPresentador {
 
     var enCurso: Bool { estado.fase != .reposo }
 
-    func lanzar(desde origen: CGRect, texto: String, reducir: Bool, alTerminar: (() -> Void)?) {
+    /// `ritmo` alarga el pliegue y el vuelo (1 = como siempre; Home usa más para que se vea bien el sobre subir).
+    func lanzar(desde origen: CGRect, texto: String, reducir: Bool, alTerminar: (() -> Void)?, ritmo: Double = 1) {
         guard !enCurso else { return }
         guard let app = IslaGeometria.ventana, let escena = app.windowScene else {
             alTerminar?()
@@ -85,8 +86,12 @@ final class VueloIslaPresentador {
         // Si la vista aún no se había medido, el sobre sale del centro de la pantalla.
         let o = origen.isEmpty ? CGRect(x: app.bounds.midX - 120, y: app.bounds.midY - 80, width: 240, height: 160) : origen
         e.tamSobre = CGSize(width: min(max(o.width, 120), 300), height: min(max(o.height, 80), 190))
+        // Desde un sobre pequeño (Home), el del vuelo es grande: sube creciendo y se ve bien antes de entrar en la isla.
+        if ritmo > 1 { e.tamSobre = CGSize(width: 210, height: 210 * SobresMedidas.proporcion) }
         e.centro = CGPoint(x: o.midX, y: o.midY)
-        e.escala = 1
+        // Si sale de un sobre más pequeño que el del vuelo, empieza a su tamaño: sin salto en el primer fotograma.
+        let base = min(1, o.width / e.tamSobre.width)
+        e.escala = base
         e.giro = 0
         e.abierta = false
         e.opacidadIsla = 0
@@ -101,11 +106,17 @@ final class VueloIslaPresentador {
             // Primer fotograma, ya en este mismo ciclo: el sobre aparece sobre la tarjeta y empieza a plegarse.
             e.fase = .plegando
             e.opacidadSobre = 1
-            withAnimation(.spring(duration: 0.35, bounce: 0)) {
-                e.escala = 0.6
+            withAnimation(.spring(duration: 0.35 * ritmo, bounce: 0)) {
+                if base < 1 {
+                    // Sale del sobre y sube a media pantalla creciendo hasta su tamaño.
+                    e.escala = 1
+                    e.centro = CGPoint(x: app.bounds.midX, y: app.bounds.height * 0.42)
+                } else {
+                    e.escala = 0.6
+                }
                 e.giro = 8
             }
-            Task { await secuenciaCompleta(alTerminar) }
+            Task { await secuenciaCompleta(alTerminar, ritmo: ritmo) }
         }
     }
 
@@ -125,18 +136,18 @@ final class VueloIslaPresentador {
         ventana = w
     }
 
-    private func secuenciaCompleta(_ alTerminar: (() -> Void)?) async {
+    private func secuenciaCompleta(_ alTerminar: (() -> Void)?, ritmo: Double) async {
         let e = estado
-        await esperar(0.32)
+        await esperar(0.32 * ritmo)
 
         e.fase = .volando
-        withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) {
+        withAnimation(.spring(response: 0.55 * ritmo, dampingFraction: 0.78)) {
             e.centro = CGPoint(x: e.isla.midX, y: e.isla.midY)
             e.escala = 0.12
             e.opacidadSobre = 0.9
             e.giro = 0
         }
-        await esperar(0.45)
+        await esperar(0.45 * ritmo)
 
         e.fase = .tragando
         e.opacidadIsla = 1
@@ -235,19 +246,10 @@ struct EscenaVuelo: View {
         .accessibilityHidden(true)
     }
 
+    /// La carta de Kith (`CartaKith`), cerrada y con su sello: la misma que en la bienvenida y en Home.
     private var sobre: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-                .fill(.white)
-                .shadow(color: Theme.noche.opacity(0.18), radius: 14, y: 6)
-            PliegueSobre()
-                .stroke(Theme.accent.opacity(0.25), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                .padding(1)
-            KithArtwork(mark: .drop)
-                .fill(Theme.accent)
-                .frame(width: 36, height: 36)
-                .offset(y: estado.tamSobre.height * 0.12)
-        }
+        CartaKith(ancho: estado.tamSobre.width, fase: .sellada)
+            .frame(width: estado.tamSobre.width, height: estado.tamSobre.height)
     }
 
     private var formaIsla: AnyShape {
@@ -285,17 +287,6 @@ struct EscenaVuelo: View {
                 .opacity(estado.abierta ? 1 : 0)
                 .scaleEffect(estado.abierta ? 1 : 0.6)
             }
-    }
-}
-
-/// La solapa del sobre: una V desde las esquinas de arriba hasta el centro.
-nonisolated struct PliegueSobre: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + 6, y: rect.minY + 6))
-        p.addLine(to: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.48))
-        p.addLine(to: CGPoint(x: rect.maxX - 6, y: rect.minY + 6))
-        return p
     }
 }
 
