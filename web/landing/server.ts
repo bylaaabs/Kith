@@ -3,7 +3,7 @@
 //   POST /api/alta  → crea o actualiza un alta (por email)
 //   GET  /api/stats → recuentos agregados (sin datos personales)
 //   POST /api/evento → suma una visita o una apertura del formulario (sin datos personales ni cookies)
-//   GET  /panel/ y /api/panel → gráficas y agregados de la waitlist, con la misma clave que /admin/altas
+//   GET  /panel/ → página privada de la waitlist (gráficas, tabla y CSV) con LANDING_ADMIN_CLAVE; /admin/altas redirige aquí
 // Variables: PORT (8788), LANDING_DB (web/landing/altas.db), LANDING_ADMIN_CLAVE (opcional: sin ella no hay panel ni admin).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";

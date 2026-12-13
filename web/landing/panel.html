@@ -63,6 +63,28 @@ h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em;font-weight:720;color:var
 .list .pct{color:var(--muted);font-size:13px;margin-left:6px;font-weight:600}
 .list .track{height:8px}
 .empty{color:var(--muted);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.card.table-card{padding:0;overflow:hidden}
+.table-head{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:end;padding:22px 22px 16px}
+.table-head .hint{margin:0}
+.table-tools{display:flex;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.search{flex:1;max-width:360px;min-width:200px}
+.search input{width:100%;min-height:44px;border:1.5px solid #c9d9ec;border-radius:99px;padding:8px 16px;font-size:16px;background:var(--paper)}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px #0062d526;background:white}
+.btn-csv{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:99px;background:var(--accent);color:white;font-weight:700;text-decoration:none;font-size:15px}
+.table-wrap{overflow:auto;max-height:70svh;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{position:sticky;top:0;background:#f8fbff;text-align:left;z-index:1;box-shadow:0 1px 0 var(--line)}
+th button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:12px 14px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+th button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:6px}
+th button:after{content:'↕';opacity:.35}
+th[aria-sort=ascending] button:after{content:'↑';opacity:1}
+th[aria-sort=descending] button:after{content:'↓';opacity:1}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+td.long{white-space:normal;min-width:200px;max-width:320px}
+tbody tr:hover{background:#f6faff}
+td .tag{display:inline-block;padding:3px 10px;border-radius:99px;background:#e8f2ff;color:var(--accent);font-weight:700;font-size:13px}
+td a{color:var(--accent);text-decoration:none}
 .gate{max-width:420px;margin:12vh auto 0}
 .gate .card{padding:26px}
 .gate label{display:block;font-weight:650;margin:16px 0 6px}
@@ -89,7 +111,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
       <a href="/"><img src="/kith/kith-blanco.svg" alt="Kith" width="92" height="36"></a>
       <span class="space"></span>
       <div class="lang" role="group" aria-label="Language · Idioma"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
-      <a class="ghost" href="/admin/altas" data-t="table">Table &amp; CSV</a>
+      <a class="ghost" href="/panel/altas.csv" download data-t="csv">Download CSV</a>
     </div>
     <h1 data-t="title">Waitlist</h1>
     <p class="sub" id="estado"><span class="live" aria-hidden="true"></span><span id="actualizado" data-t="loading">Loading…</span></p>
@@ -132,14 +154,39 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
       <div class="card"><h2 data-t="rol">Role</h2><p class="hint" data-t="rol-hint">Who signs up</p><ul class="list" id="l-rol"></ul></div>
       <div class="card"><h2 data-t="pro">Would pay for Pro</h2><p class="hint" data-t="pro-hint">Only older forms asked this</p><ul class="list" id="l-pro"></ul></div>
     </section>
+
+    <section class="card table-card" style="margin-top:16px" aria-labelledby="t-titulo">
+      <div class="table-head">
+        <div><h2 id="t-titulo" data-t="people">Sign-ups</h2><p class="hint" id="t-count"></p></div>
+        <div class="table-tools">
+          <label class="search"><span class="sr" data-t="search">Search</span><input id="buscar" type="search" autocomplete="off" spellcheck="false" placeholder="Search name, email, community…" data-t-ph="search-ph"></label>
+          <a class="btn-csv" href="/panel/altas.csv" download><span aria-hidden="true">↓</span> <span data-t="csv">Download CSV</span></a>
+        </div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t-titulo">
+        <table>
+          <thead><tr>
+            <th scope="col"><button type="button" data-sort="creado" data-t="c-date">Date</button></th>
+            <th scope="col"><button type="button" data-sort="nombre" data-t="c-name">Name</button></th>
+            <th scope="col"><button type="button" data-sort="email" data-t="c-email">Email</button></th>
+            <th scope="col"><button type="button" data-sort="busca" data-t="busca">Looking for</button></th>
+            <th scope="col"><button type="button" data-sort="comunidad" data-t="comunidad">Community</button></th>
+            <th scope="col"><button type="button" data-sort="origen" data-t="c-origin">Origin</button></th>
+            <th scope="col"><button type="button" data-sort="rol" data-t="rol">Role</button></th>
+          </tr></thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </main>
-<footer><span data-t="foot">Aggregates only: no names or emails leave the server.</span></footer>
+<footer><span data-t="foot">Private page: only people with the admin password can see it.</span></footer>
 
 <script>
 const T = {
   en: {
-    doc: 'Kith · Waitlist panel', title: 'Waitlist', loading: 'Loading…', table: 'Table & CSV',
+    doc: 'Kith · Waitlist panel', title: 'Waitlist', loading: 'Loading…', csv: 'Download CSV', people: 'Sign-ups', search: 'Search', 'search-ph': 'Search name, email, community…',
+    'c-date': 'Date', 'c-name': 'Name', 'c-email': 'Email', 'c-origin': 'Origin', showing: (n, t) => n === t ? `${t} people, newest first by default` : `${n} of ${t} people`, noMatch: 'No one matches that search.',
     'gate-title': 'Sign in again', 'gate-hint': 'Your session expired or the password changed.', enter: 'Sign in',
     'k-total': 'Total sign-ups', 'k-24h': 'Last 24 hours', 'k-7d': 'Last 7 days', 'k-conv': 'Visit → sign-up', 'k-conv-note': 'last 30 days',
     updatedN: n => n === 1 ? '1 returning sign-up updated' : `${n} returning sign-ups updated`,
@@ -152,7 +199,7 @@ const T = {
     none: 'Nothing yet.', unknown: 'Not set', direct: 'Direct (no link)',
     updated: t => `Updated at ${t} · refreshes every 30 s`, stale: 'Couldn’t refresh, retrying…',
     signups: n => n === 1 ? '1 sign-up' : `${n} sign-ups`,
-    foot: 'Aggregates only: no names or emails leave the server.',
+    foot: 'Private page: only people with the admin password can see it.',
     labels: {
       n: 'Nova', cc: 'Claude Community', ex: 'Exponential',
       'Conocer gente de mi comunidad': 'Meet people', 'Encontrar con quién colaborar': 'Find someone to build with',
@@ -162,7 +209,8 @@ const T = {
     locale: 'en-GB',
   },
   es: {
-    doc: 'Kith · Panel de la waitlist', title: 'Waitlist', loading: 'Cargando…', table: 'Tabla y CSV',
+    doc: 'Kith · Panel de la waitlist', title: 'Waitlist', loading: 'Cargando…', csv: 'Descargar CSV', people: 'Altas', search: 'Buscar', 'search-ph': 'Busca nombre, correo, comunidad…',
+    'c-date': 'Fecha', 'c-name': 'Nombre', 'c-email': 'Correo', 'c-origin': 'Origen', showing: (n, t) => n === t ? `${t} personas, la más nueva primero` : `${n} de ${t} personas`, noMatch: 'Nadie coincide con esa búsqueda.',
     'gate-title': 'Vuelve a entrar', 'gate-hint': 'La sesión caducó o cambió la contraseña.', enter: 'Entrar',
     'k-total': 'Altas en total', 'k-24h': 'Últimas 24 horas', 'k-7d': 'Últimos 7 días', 'k-conv': 'Visita → alta', 'k-conv-note': 'últimos 30 días',
     updatedN: n => n === 1 ? '1 persona repitió y se actualizó' : `${n} personas repitieron y se actualizaron`,
@@ -175,7 +223,7 @@ const T = {
     none: 'Aún nada.', unknown: 'Sin dato', direct: 'Directo (sin enlace)',
     updated: t => `Actualizado a las ${t} · se refresca cada 30 s`, stale: 'No se pudo refrescar, reintentando…',
     signups: n => n === 1 ? '1 alta' : `${n} altas`,
-    foot: 'Solo agregados: ningún nombre ni correo sale del servidor.',
+    foot: 'Página privada: solo la ve quien tiene la contraseña de administración.',
     labels: {
       n: 'Nova', cc: 'Claude Community', ex: 'Exponential',
       'Conocer gente de mi comunidad': 'Conocer gente', 'Encontrar con quién colaborar': 'Buscar con quién colaborar',
@@ -189,6 +237,8 @@ const $ = s => document.querySelector(s);
 let lang = document.documentElement.lang === 'es' ? 'es' : 'en';
 const t = k => T[lang][k];
 let data = null;
+let people = null;
+let sort = { key: 'creado', dir: -1 };
 let timer = 0;
 
 function applyLang(next, remember) {
@@ -197,6 +247,8 @@ function applyLang(next, remember) {
   if (remember) try { localStorage.setItem('kith-lang', lang); } catch {}
   document.title = t('doc');
   for (const n of document.querySelectorAll('[data-t]')) { const v = t(n.dataset.t); if (typeof v === 'string') n.textContent = v; }
+  for (const n of document.querySelectorAll('[data-t-ph]')) n.placeholder = t(n.dataset.tPh);
+  if (people) table();
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
   if (data) render(data);
 }
@@ -224,6 +276,8 @@ async function load() {
     if (r.status === 401 || r.status === 429) return showGate();
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
+    const rr = await fetch('/api/panel/altas', { cache: 'no-store', credentials: 'same-origin' });
+    if (rr.ok) people = (await rr.json()).altas;
     $('#gate').hidden = true;
     $('#panel').hidden = false;
     $('#estado').hidden = false;
@@ -250,6 +304,7 @@ function render(d) {
   chart(d.porDia);
   funnel(d.embudo);
   for (const k of ['origen', 'busca', 'comunidad', 'rol', 'pro']) list(k, d[k]);
+  if (people) table();
 }
 
 function chart(days) {
@@ -310,6 +365,30 @@ function list(kind, rows) {
   const max = Math.max(...rows.map(r => r.n));
   el.innerHTML = rows.map(r => `<li><span class="name" title="${esc(r.clave)}">${esc(label(r.clave, kind))}</span><span><span class="num">${fmt(r.n)}</span><span class="pct">${Math.round(r.n / total * 100)}%</span></span><span class="track"><span class="fill" style="width:${r.n / max * 100}%"></span></span></li>`).join('');
 }
+
+// Tabla: búsqueda en todos los campos y orden por columna (clic otra vez invierte).
+function table() {
+  const q = $('#buscar').value.trim().toLowerCase();
+  const shown = people.filter(a => !q || Object.values(a).join(' ').toLowerCase().includes(q) || label(a.origen, 'origen').toLowerCase().includes(q));
+  const val = (a, k) => k === 'creado' ? a.creado : (k === 'origen' ? label(a.origen, 'origen') : k === 'busca' || k === 'rol' ? label(a[k]) : a[k] || '').toLowerCase();
+  shown.sort((x, y) => val(x, sort.key) < val(y, sort.key) ? -sort.dir : val(x, sort.key) > val(y, sort.key) ? sort.dir : 0);
+  for (const th of document.querySelectorAll('th')) {
+    const k = th.querySelector('button').dataset.sort;
+    if (k === sort.key) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+  }
+  $('#t-count').textContent = t('showing')(shown.length, people.length);
+  const date = iso => iso ? new Date(iso).toLocaleString(T[lang].locale, { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  $('#filas').innerHTML = shown.length ? shown.map(a => `<tr>
+    <td>${esc(date(a.creado))}</td><td>${esc(a.nombre)}</td><td><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></td>
+    <td class="long">${esc(a.busca ? label(a.busca) : '')}</td><td>${esc(a.comunidad || '–')}</td>
+    <td><span class="tag">${esc(label(a.origen, 'origen'))}</span></td><td>${esc(label(a.rol))}</td></tr>`).join('')
+    : `<tr><td colspan="7" class="empty">${esc(t('noMatch'))}</td></tr>`;
+}
+$('#buscar').addEventListener('input', () => people && table());
+for (const b of document.querySelectorAll('th button')) b.onclick = () => {
+  sort = { key: b.dataset.sort, dir: sort.key === b.dataset.sort ? -sort.dir : (b.dataset.sort === 'creado' ? -1 : 1) };
+  if (people) table();
+};
 
 let resizeTimer = 0;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && chart(data.porDia), 150); });
