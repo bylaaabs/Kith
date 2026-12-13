@@ -16,6 +16,9 @@ struct MeetupsView: View {
     @State private var aceptando: String?
     /// Sube cada vez que el servidor confirma un "Aceptar" desde la lista.
     @State private var aceptados = 0
+    @State private var eventos = EventosModelo()
+    /// Evento abierto desde la sección Eventos (en curso: la sala; próximo: sus posibles).
+    @State private var eventoAbierto: Evento?
 
     /// En curso, la más inmediata primero: confirmadas por hora, luego las que aún eligen sitio
     /// y al final las que pasaron sin veros (piden volver a quedar).
@@ -57,6 +60,10 @@ struct MeetupsView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if let ahora = eventos.enCurso {
+                        EventoEnCursoCard(evento: ahora) { eventoAbierto = ahora }
+                            .entradaKith()
+                    }
                     cabecera
                     if fallo && (quedadas ?? []).isEmpty {
                         FalloQuedadas { Task { await cargar() } }
@@ -65,6 +72,7 @@ struct MeetupsView: View {
                         TicketFantasma().padding(.top, 8)
                     } else if enCurso.isEmpty && anteriores.isEmpty {
                         vacio
+                        proximosEventos
                         filasCanceladas(desde: 0)
                     } else {
                         if let proxima = enCurso.first {
@@ -89,6 +97,7 @@ struct MeetupsView: View {
                                 .entradaKith(Double(i) * 0.06)
                             }
                         }
+                        proximosEventos
                         filasCanceladas(desde: resto.count)
                         if !anteriores.isEmpty {
                             seccion("Cafés hechos · \(anteriores.count)")
@@ -109,6 +118,9 @@ struct MeetupsView: View {
             .kithFondo(.faro)
             .barraKith()
             .navigationDestination(for: String.self) { id in MeetupDetailView(quedadaId: id, llegarAlAbrir: llegarEn == id) }
+            .navigationDestination(item: $eventoAbierto) { e in
+                if e.esProximo { EventoPrevioView(evento: e) } else { EventView(evento: e) }
+            }
             .refreshable { await cargar() }
             .task(id: app.recargas) { await cargar() }
             // Minutos andando de verdad: si Kith ya tiene permiso de ubicación, manda tu zona (~200 m) y recarga.
@@ -126,6 +138,13 @@ struct MeetupsView: View {
             .onAppear(perform: abrirPendiente)
             .onChange(of: app.quedadaAbierta) { abrirPendiente() }
             .onChange(of: path) { _, nuevo in if nuevo.isEmpty { llegarEn = nil; Task { await cargar() } } }
+        }
+    }
+
+    @ViewBuilder
+    private var proximosEventos: some View {
+        if !eventos.proximos.isEmpty {
+            EventosProximos(eventos: eventos.proximos) { eventoAbierto = $0 }
         }
     }
 
@@ -206,6 +225,8 @@ struct MeetupsView: View {
     private func cargar() async {
         async let q = app.intentar { try await $0.quedadas() }
         async let r = app.intentar(silencioso: true) { try await $0.red() }
+        async let e: Void = eventos.cargar(app)
+        _ = await e
         if let q = await q {
             if quedadas == nil {
                 quedadas = q

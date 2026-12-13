@@ -417,6 +417,32 @@ nonisolated struct Evento: Codable, Hashable, Identifiable, Sendable {
     var lat: Double? = nil
     var lon: Double? = nil
     var radioM: Double? = nil
+    /// ISO 8601. El servidor del iMac aún puede no mandarlos: sin `estado` el evento cuenta como en curso.
+    var empieza: String? = nil
+    var termina: String? = nil
+    /// "proximo", "en_curso" o "terminado".
+    var estado: String? = nil
+}
+
+extension Evento {
+    nonisolated var fechaEmpieza: Date? { Formato.fecha(empieza) }
+    nonisolated var esProximo: Bool { estado == "proximo" }
+    nonisolated var esTerminado: Bool { estado == "terminado" }
+    nonisolated var enCurso: Bool { !esProximo && !esTerminado }
+    /// Hora de la quedada que sale de un match en el evento: empieza + 30 min.
+    nonisolated var horaQuedada: Date? { fechaEmpieza?.addingTimeInterval(30 * 60) }
+}
+
+/// `GET /api/eventos`: en curso primero, luego próximos.
+nonisolated struct ListaEventos: Codable, Sendable {
+    var eventos: [Evento]
+}
+
+/// `GET /api/eventos/:id/posibles`: hasta 4 personas a ciegas para antes del evento (vacío si ya empezó).
+nonisolated struct PosiblesEvento: Codable, Sendable {
+    var estado: String? = nil
+    var empieza: String? = nil
+    var posibles: [Propuesta]
 }
 
 nonisolated struct Sala: Codable, Sendable {
@@ -483,6 +509,14 @@ nonisolated enum Formato {
         if cal.isDateInToday(date) { return "Hoy \(time)" }
         if cal.isDateInTomorrow(date) { return "Mañana \(time)" }
         return date.formatted(.dateTime.weekday(.abbreviated).day().hour().minute().locale(Locale(identifier: "es_ES")))
+    }
+
+    /// "jue 14 ene · 19:00".
+    static func diaYHora(_ iso: String?) -> String? {
+        guard let d = fecha(iso) else { return nil }
+        let l = Locale(identifier: "es_ES")
+        let dia = d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(l)).replacingOccurrences(of: ".", with: "")
+        return "\(dia) · \(d.formatted(.dateTime.hour().minute().locale(l)))"
     }
 
     /// "13 dic". Acepta fecha con hora ("2026-12-13T18:00:00Z") y solo día ("2026-12-13").
