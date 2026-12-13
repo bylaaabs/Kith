@@ -93,6 +93,7 @@ struct GaleriaPantallasView: View {
     /// Lo único que la galería puede tocar fuera de su modelo son las preferencias que el `AppModel` guarda al cambiar
     /// (paso, servidor, «Estoy en el sitio») y los avisos de quedadas: se vuelven a poner los de la cuenta real.
     private func restaurarAppReal() {
+        Recordatorios.enGaleria = false
         appReal.paso = appReal.paso
         appReal.serverURL = appReal.serverURL
         appReal.simularEnEvento = appReal.simularEnEvento

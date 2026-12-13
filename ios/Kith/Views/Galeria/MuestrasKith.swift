@@ -11,6 +11,7 @@ nonisolated enum MuestrasKith {
     /// Un modelo de la app solo para la galería. No toca el Llavero ni la sesión real.
     @MainActor static func app(_ modo: Modo = .datos) -> AppModel {
         let app = AppModel()
+        Recordatorios.enGaleria = true  // Hasta `restaurarAppReal`: ni avisos ni Live Activity con datos de muestra.
         app.sesionHTTP = ServidorMuestras.sesion(modo)
         let u = usuario
         // Primero el usuario: `guardarSesion` con la misma persona no borra lo guardado de la cuenta real.
