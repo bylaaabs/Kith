@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sin porcentajes: el porqué va en una frase. El porqué largo va en una hoja.
+/// Sin porcentajes: el porqué va en una línea y sin scroll. Entero, en la hoja de "Ver el porqué".
 struct ProposalCard: View {
     let propuesta: Propuesta
     let busy: Bool
@@ -9,13 +9,10 @@ struct ProposalCard: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            ScrollView {
-                carta.padding(.bottom, 24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .background(.white, in: .rect(cornerRadius: Theme.cardRadius))
-            .clipShape(.rect(cornerRadius: Theme.cardRadius))
-            .shadow(color: Theme.noche.opacity(0.12), radius: 16, y: 8)
+            carta
+                .padding(.bottom, 20)
+                .background(.white, in: .rect(cornerRadius: Theme.cardRadius))
+                .shadow(color: Theme.noche.opacity(0.12), radius: 16, y: 8)
             acciones
         }
     }
@@ -52,10 +49,10 @@ struct ProposalCard: View {
                 }
                 .padding(.vertical, -10)
                 Text(propuesta.porqueParaTi)
-                    .font(.kithDisplay(18, .bold, relativeTo: .headline))
+                    .font(.kithDisplay(17, .bold, relativeTo: .headline))
                     .foregroundStyle(Theme.noche)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
 
             aportes("Te aporta", propuesta.teAporta)
@@ -145,7 +142,7 @@ private struct AporteTexto: View {
     }
 }
 
-/// Hoja del porqué: los dos porqués, la frase literal si la hay y la pregunta para romper el hielo.
+/// Hoja del porqué: arriba la pregunta para romper el hielo; debajo los dos porqués y la frase literal si la hay.
 struct PorQueSheet: View {
     let propuesta: Propuesta
     var demo: Bool = false
@@ -153,6 +150,18 @@ struct PorQueSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                // Lo primero que ves: la pregunta para romper el hielo, lista para usar.
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Para romper el hielo").font(.kithTexto(14, .medium)).foregroundStyle(.white.opacity(0.9))
+                    Text("«\(propuesta.pregunta)»")
+                        .font(.kithDisplay(18, .bold, relativeTo: .headline))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.azul700, in: .rect(cornerRadius: Theme.cornerRadius))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Os juntamos porque").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
                     Text(propuesta.otro.rol).font(.kithDisplay(24, .heavy, relativeTo: .title2)).foregroundStyle(Theme.noche)
@@ -166,17 +175,6 @@ struct PorQueSheet: View {
                 if let l = propuesta.leAportas, !l.isEmpty { bloque("Le aportas", l.joined(separator: " · ")) }
                 // v1.5: cómo ha llegado el motor a esta persona y cuánto ha decidido Nova (con el Con/Sin Nova).
                 BotonTrazaNova(propuestaId: propuesta.id)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Para romper el hielo").font(.kithTexto(14, .medium)).foregroundStyle(.white.opacity(0.9))
-                    Text("«\(propuesta.pregunta)»")
-                        .font(.kithDisplay(18, .bold, relativeTo: .headline))
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.azul700, in: .rect(cornerRadius: Theme.cornerRadius))
             }
             .padding(Theme.margin)
             .padding(.top, 8)
