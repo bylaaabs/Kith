@@ -76,6 +76,8 @@ struct FondoKith: View {
             let mover = !reducir && contraste != .increased && escena == .active
             fondoSuave(size: geo.size, animado: mover)
         }
+        // Azul sólido debajo: mientras carga la imagen, en las transiciones o al tirar del scroll nunca asoma negro.
+        .background(Theme.azul700)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -145,6 +147,14 @@ extension View {
 
     func kithFondo(_ fondo: KithFondo) -> some View {
         background { FondoKith(fondo: fondo) }
+    }
+
+    /// Hoja con el azul de Kith detrás (nunca el gris o el blanco del sistema), esquinas de la marca y asa visible.
+    func kithHoja(_ fondo: KithFondo = .datos) -> some View {
+        self.scrollContentBackground(.hidden)
+            .presentationBackground { FondoKith(fondo: fondo) }
+            .presentationCornerRadius(Theme.cardRadius)
+            .presentationDragIndicator(.visible)
     }
 }
 
@@ -220,8 +230,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.textPrimary)
-            .kithGlass(in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.line))
+            .kithCristal(in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, pulsado in pulsado }

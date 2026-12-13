@@ -57,9 +57,8 @@ private struct BarraKith<Acciones: View>: ViewModifier {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(.white.opacity(0.16), in: Circle())
-                    .overlay { Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1) }
+                    .frame(width: 40, height: 40)
+                    .kithCristal(in: Circle())
                     .frame(width: Theme.minTouch, height: Theme.minTouch)
                     .contentShape(.rect)
             }
@@ -68,9 +67,10 @@ private struct BarraKith<Acciones: View>: ViewModifier {
             .accessibilityIdentifier("perfil.menu")
         } else {
             Button { app.selectedTab = .yo } label: {
+                // Anillo de cristal alrededor de la foto, como el resto de botones redondos de la barra.
                 PersonAvatar(nombre: nombre, fotoUrl: app.usuario?.fotoUrl, size: 32)
-                    .padding(2)
-                    .overlay { Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1.5) }
+                    .padding(4)
+                    .kithCristal(in: Circle())
                     .frame(width: Theme.minTouch, height: Theme.minTouch)
                     .contentShape(.rect)
             }
