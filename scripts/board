@@ -12,7 +12,7 @@
 # Firma: $BOARD_NAME o el nombre de pila de `git config user.name`.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-REPO="bylaaabs/Claude-x-Nova"
+REPO="bylaaabs/Kith"
 gd=$(git rev-parse --git-dir)   # en un worktree .git es un archivo: la caché va en su propio git-dir
 cache="$gd/board-issue"
 if [[ -s $cache ]]; then n=$(cat "$cache"); else
