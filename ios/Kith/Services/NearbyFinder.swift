@@ -39,6 +39,8 @@ final class NearbyFinder: NSObject {
     /// Flecha anclada al mundo: el rumbo al otro se guarda con el giroscopio y la flecha sigue apuntando
     /// aunque NearbyInteraction pierda la dirección (el otro detrás de ti) o mientras giras el iPhone.
     @ObservationIgnored private var mundo = RumboMundo()
+    /// Cuándo llegó la última lectura de NearbyInteraction (uptime).
+    @ObservationIgnored private var ultimaLectura: TimeInterval = 0
     @ObservationIgnored private let movimiento = CMMotionManager()
     /// Hacia dónde apunta tu iPhone ahora (giroscopio); nil sin CoreMotion.
     @ObservationIgnored private var rumboPropio: Double?
@@ -167,8 +169,13 @@ final class NearbyFinder: NSObject {
         }
         let filas = ejesEnFilas ?? true
         rumboPropio = filas ? RumboMundo.rumbo(ejeY: filasY, ejeZ: filasZ) : RumboMundo.rumbo(ejeY: colY, ejeZ: colZ)
-        guard distance != nil, let h = rumboPropio,
-              let a = mundo.flecha(rumbo: h, en: ProcessInfo.processInfo.systemUptime) else { return }
+        guard distance != nil, let h = rumboPropio else { return }
+        let t = ProcessInfo.processInfo.systemUptime
+        guard let a = mundo.flecha(rumbo: h, en: t) else {
+            // Sin rumbo en el mundo y sin lecturas recientes: que no se quede congelada la última flecha.
+            if t - ultimaLectura > 2 { angle = nil }
+            return
+        }
         angle = a
     }
 
@@ -194,6 +201,7 @@ final class NearbyFinder: NSObject {
     fileprivate func apply(_ object: NINearbyObject) {
         distance = object.distance
         let t = ProcessInfo.processInfo.systemUptime
+        ultimaLectura = t
         let crudo = Self.rawAngle(object)
         let directo = rumbo.lectura(crudo, en: t)
         if let crudo, let h = rumboPropio {

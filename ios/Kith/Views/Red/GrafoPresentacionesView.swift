@@ -118,7 +118,7 @@ struct GrafoPresentacionesView: View {
                     .onTapGesture { tocar(r.id) }
                     .modifier(Entrada(visto: visto || compacto, retraso: 0.45, reduceMotion: reduceMotion))
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { abrir(r.id) }
+                    .accessibilityAction { tocar(r.id) }
             }
             ForEach(Array(l.colgadas.enumerated()), id: \.element.id) { n, r in
                 VStack(spacing: 6) {
@@ -132,7 +132,7 @@ struct GrafoPresentacionesView: View {
                 .modifier(Entrada(visto: visto || compacto, retraso: 0.35 + 0.04 * Double(min(n, 10)), reduceMotion: reduceMotion))
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction { abrir(r.id) }
+                .accessibilityAction { tocar(r.id) }
             }
             ForEach(Array(kith.enumerated()), id: \.element.id) { i, k in
                 VStack(spacing: 4) {
