@@ -295,7 +295,9 @@ struct MainTabView: View {
             AgitarGlobal.shared.activo = true
         }
         .onDisappear { AgitarGlobal.shared.activo = false }
+        // Agitar no tiene botón: con VoiceOver, la acción «Agitar para conectar» o el toque mágico (dos dedos, doble toque).
         .accessibilityAction(named: "Agitar para conectar") { AgitarGlobal.shared.agitado(forzado: true) }
+        .accessibilityAction(.magicTap) { AgitarGlobal.shared.agitado(forzado: true) }
         #if DEBUG
         .task {
             guard AgitarEjemplo.lanzar else { return }

@@ -254,6 +254,15 @@ nonisolated struct APIClient: KithService {
         return try await largo.post("/api/eventos/\(esc(id))/agitar", In(en: iso.string(from: en), lat: posicion?.lat, lon: posicion?.lon, precision: posicion?.precision))
     }
 
+    func agitarCerca(en: Date, posicion: PosicionGPS) async throws -> RespuestaAgitar {
+        struct In: Encodable { let en: String; let lat: Double; let lon: Double; let precision: Double? }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var largo = self
+        largo.timeout = max(timeout, 16)
+        return try await largo.post("/api/agitar", In(en: iso.string(from: en), lat: posicion.lat, lon: posicion.lon, precision: posicion.precision))
+    }
+
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo {
         struct In: Encodable { let a: String; let b: String; let match: Bool }
         return try await post("/api/demo/pareja", In(a: a, b: b, match: match))

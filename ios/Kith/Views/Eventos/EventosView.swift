@@ -45,11 +45,12 @@ struct EventosView: View {
                         Text("Eventos")
                             .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                             .accessibilityAddTraits(.isHeader)
-                        Text("Entra en el de ahora y agita el móvil a la vez que alguien para conectar.")
+                        Text("Agita el móvil a la vez que alguien cerca para conectar, aquí o en cualquier sitio.")
                             .font(.kithTexto(16, .semibold))
                             .foregroundStyle(Theme.blancoSuave)
                     }
-                    BotonAgitar()
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAction(named: "Agitar para conectar") { AgitarGlobal.shared.agitado(forzado: true) }
                     contenido
                 }
                 .foregroundStyle(.white)
@@ -66,7 +67,16 @@ struct EventosView: View {
                 if e.esProximo { EventoPrevioView(evento: e) } else { EventView(evento: e) }
             }
             .refreshable { await cargar() }
-            .task(id: app.recargas) { await cargar() }
+            .task(id: app.recargas) {
+                await cargar()
+                #if DEBUG
+                // `-kithVerEvento 1`: toca «Ver quién hay» sola, para grabar la transición a la sala.
+                if UserDefaults.standard.string(forKey: "kithVerEvento") == "1", abierto == nil, let e = ahora.first {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    abierto = e
+                }
+                #endif
+            }
             .onChange(of: nav.abrir, initial: true) { _, e in
                 guard let e else { return }
                 nav.abrir = nil
@@ -165,19 +175,5 @@ private struct FilaEventoLista: View {
         .contentShape(.rect)
         .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// "Agitar para conectar" sin agitar: la alternativa accesible (y para quien tiene el móvil en un soporte).
-struct BotonAgitar: View {
-    var body: some View {
-        Button {
-            AgitarGlobal.shared.agitado(forzado: true)
-        } label: {
-            Label("Agitar para conectar", systemImage: "iphone.gen3.radiowaves.left.and.right")
-        }
-        .buttonStyle(.kithCristal)
-        .accessibilityHint("Busca a quien agite el móvil a la vez que tú en el evento")
-        .accessibilityIdentifier("eventos.agitar")
     }
 }

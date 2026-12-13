@@ -39,6 +39,7 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIUserInterfaceStyle: Dark
+        CADisableMinimumFrameDurationOnPhone: true
         UIAppFonts: [Allo-Regular.ttf, Allo-Medium.ttf, Allo-SemiBold.ttf, Allo-Bold.ttf, Allo-ExtraBold.ttf, Allo-Black.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
@@ -49,9 +50,9 @@ targets:
         NSBonjourServices: [_kith-tap._tcp, _kith-tap._udp]
         NSMicrophoneUsageDescription: "Kith usa el micrófono para que le cuentes a tu agente, por voz, si lo que buscas ha cambiado."
         NSSpeechRecognitionUsageDescription: "Kith transcribe en tu iPhone lo que le cuentas a tu agente."
-        NSLocationWhenInUseUsageDescription: "Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí, y te guía andando hasta el sitio de tu café. Solo guarda tu zona aproximada (unos 200 m) para calcular los minutos andando a cada café, nunca dónde estás exactamente."
+        NSLocationWhenInUseUsageDescription: "Kith mira si estás en el sitio de un evento para enseñarte primero a quién conviene conocer allí, te guía andando hasta el sitio de tu café y, al agitar, comprueba que la otra persona está cerca de ti. Solo guarda tu zona aproximada (unos 200 m) para calcular los minutos andando a cada café, nunca dónde estás exactamente."
         NSCalendarsWriteOnlyAccessUsageDescription: "Kith añade tu quedada al Calendario solo si se lo pides. No lee tus eventos."
-        NSMotionUsageDescription: "Kith detecta cuando agitas el móvil para descubrir a gente en un evento."
+        NSMotionUsageDescription: "Kith detecta cuando agitas el móvil para conectar con quien agita a la vez cerca de ti."
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSSupportsLiveActivities: true

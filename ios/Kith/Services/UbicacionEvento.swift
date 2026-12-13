@@ -29,6 +29,22 @@ final class UbicacionEvento: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Aún no ha dicho ni sí ni no al permiso.
+    var sinDecidir: Bool { manager.authorizationStatus == .notDetermined }
+
+    /// Para agitar fuera de un evento: pide la ubicación si hace falta y espera una lectura (mientras el permiso
+    /// está en pantalla, espera a que conteste). Nil si la deniega o no llega a tiempo.
+    func esperarPosicion(segundos: Double = 5) async -> PosicionGPS? {
+        vigilar()
+        var fin = Date.now.addingTimeInterval(segundos)
+        while posicion == nil, !denegada, !Task.isCancelled {
+            if sinDecidir { fin = Date.now.addingTimeInterval(segundos) }
+            if Date.now >= fin { break }
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        return posicion
+    }
+
     func parar() {
         activa = false
         manager.stopUpdatingLocation()

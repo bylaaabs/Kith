@@ -43,8 +43,8 @@ final class AgitarVentana {
 
     /// Agitado desde cualquier pantalla: con un evento en curso en el que ya estás (o en cuya zona estás),
     /// va directo a su pantalla «Agita para descubrir» y el agitado cuenta. Sin evento o sin check-in,
-    /// la hoja corta que lo explica con una sola acción. Con otra hoja abierta encima, también la hoja:
-    /// cambiar de pestaña por debajo no se vería.
+    /// la hoja que agita en cualquier sitio (con quien agita cerca). Con otra hoja abierta encima, también
+    /// la hoja: cambiar de pestaña por debajo no se vería.
     func agitado(_ app: AppModel, en instante: Date) async {
         #if DEBUG
         if AgitarEjemplo.estado() != nil { mostrar(app, en: instante); return }
@@ -52,7 +52,7 @@ final class AgitarVentana {
         if Self.hayHojaAbierta() { mostrar(app, en: instante); return }
         let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) ?? []
         guard let e = lista.first(where: \.enCurso),
-              e.dentro == true || UserDefaults.standard.bool(forKey: "kith.checkin.\(e.id)") || app.estaEnEvento(e),
+              AgitarParaConectarView.dentro(e) || app.estaEnEvento(e),
               !Self.hayHojaAbierta() else {
             mostrar(app, en: instante)
             return
@@ -93,46 +93,60 @@ private struct RaizAgitar: View {
     }
 }
 
-/// "Agitar para conectar": la explicación corta cuando agitar no puede ir directo a la pantalla del evento
-/// (sin evento: «Ver eventos»; sin check-in: «Estoy aquí», que entra y lleva a la sala). Cada agitado con la hoja abierta vuelve a buscar.
+/// "Agitar para conectar" en cualquier sitio: busca a quien agita a la vez y cerca de ti (±5 s, ≤ 200 m).
+/// Dentro de un evento con check-in se agita en su pantalla (EventView); aquí, el resto: sin evento, o con un
+/// evento en curso en el que aún no has entrado (que se ofrece como segunda opción). Cada agitado con la hoja
+/// abierta vuelve a buscar. Tras el match, el mismo encuentro (juntar los iPhone y revelar) que en el evento.
 struct AgitarParaConectarView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
     let agitados: Int
     let instante: Date
 
     enum Estado: Equatable {
         case cargando
-        case sinEvento(proximo: Evento?)
-        case fuera(Evento)
-        case buscando(Evento)
-        case nadie(Evento)
-        case match(Evento)
+        case sinUbicacion(denegada: Bool)
+        case buscando
+        case nadie
+        case match
+        case error(String)
     }
 
     @State private var estado: Estado = .cargando
     @State private var respuesta: RespuestaAgitar?
+    /// Evento en curso en el que aún no has entrado: «Estoy en …» lleva a su sala.
+    @State private var eventoSinEntrar: Evento?
     @State private var entrando = false
     @State private var abriendo = false
     @State private var quedadaEncuentro: Quedada?
     @State private var encuentroSinQuedada = false
     @State private var encounter = Encounter()
 
+    private var fase: AgitarEscena.Fase {
+        switch estado {
+        case .buscando, .cargando: .buscando
+        case .match: .match
+        case .nadie: .nadie
+        default: .reposo
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    icono
+                VStack(spacing: 18) {
+                    AgitarEscena(fase: fase, golpes: agitados)
                     contenido
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.margin)
-                .padding(.top, 12)
                 .padding(.bottom, 32)
                 .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth, value: estado)
             }
             .scrollContentBackground(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
             .background { FondoKith(fondo: .faro) }
             .navigationTitle("Agitar para conectar")
             .navigationBarTitleDisplayMode(.inline)
@@ -148,11 +162,16 @@ struct AgitarParaConectarView: View {
         .tint(.white)
         .presentationDetents([.large])
         .kithHoja(.faro)
-        .sensoryFeedback(.success, trigger: respuesta?.propuesta?.id) { _, nuevo in nuevo != nil }
-        .sensoryFeedback(Haptics.aviso, trigger: estado) { _, nuevo in if case .nadie = nuevo { true } else { false } }
         .task(id: agitados) { await empezar(en: instante) }
         .onAppear { app.mantenerPantalla(true) }
-        .onDisappear { app.mantenerPantalla(false) }
+        .onDisappear { app.mantenerPantalla(false); app.ubicacion.parar() }
+        // Con quedada, el encuentro se abre solo cuando termina la fusión: un toque menos (como en el evento).
+        .task(id: respuesta?.propuesta?.id) {
+            guard let qid = respuesta?.propuesta?.quedadaId else { return }
+            try? await Task.sleep(for: .seconds(reduceMotion ? 1.2 : 2.4))
+            guard !Task.isCancelled, EncuentroVisto.abrirSolo(quedadaId: qid, ocupado: quedadaEncuentro != nil || abriendo) else { return }
+            if let r = respuesta { await abrirEncuentro(r) }
+        }
         .fullScreenCover(item: $quedadaEncuentro) { q in
             EncounterFlowView(mode: .quedada(q), encounter: encounter)
         }
@@ -171,54 +190,44 @@ struct AgitarParaConectarView: View {
     }
 
     @ViewBuilder
-    private var icono: some View {
-        let buscando = if case .buscando = estado { true } else { false }
-        let imagen = Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-            .font(.system(size: 64))
-            .frame(width: 128, height: 128)
-            .kithGlass(in: Circle())
-            .accessibilityHidden(true)
-        if reduceMotion {
-            imagen
-        } else if #available(iOS 18.0, *) {
-            imagen.symbolEffect(.wiggle, options: .repeating, isActive: buscando)
-        } else {
-            imagen.symbolEffect(.pulse, isActive: buscando)
-        }
-    }
-
-    @ViewBuilder
     private var contenido: some View {
         switch estado {
         case .cargando:
-            texto("Buscando tu evento…", detalle: nil)
-            ProgressView().tint(.white)
-        case .sinEvento(let proximo):
-            texto("Ahora no estás en ningún evento",
-                  detalle: proximo.map { "Agitar sirve dentro de un evento. El próximo es \($0.nombre)\(Formato.diaYHora($0.empieza).map { ", \($0)" } ?? "")." }
-                  ?? "Agitar sirve dentro de un evento: los dos agitáis a la vez y Kith os junta.")
-            Button("Ver eventos", systemImage: "calendar") { irAEventos(nil) }
-                .buttonStyle(BotonBlancoKith())
-        case .fuera(let e):
-            texto("Primero, entra en \(e.nombre)",
-                  detalle: "Para agitar tienes que estar en \(e.lugar). Di que estás aquí y te llevamos a la sala.")
-            Button { Task { await entrar(e) } } label: {
-                if entrando { ProgressView().tint(Theme.noche).accessibilityLabel("Entrando en el evento") } else {
-                    Label("Estoy aquí", systemImage: "mappin.circle")
-                }
+            texto("Agitando…", detalle: "Buscamos a quien agita a la vez cerca de ti.")
+        case .buscando:
+            texto("Buscando a quien agitó contigo…", detalle: "Agitad los dos a la vez, a unos pasos.")
+        case .sinUbicacion(let denegada):
+            texto("Activa la ubicación para agitar",
+                  detalle: "Así sabemos que la otra persona está cerca de ti (a menos de 200 m). No guardamos dónde estás.")
+            Button("Activar la ubicación", systemImage: "location.fill") {
+                if denegada, let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                else { Task { await empezar(en: .now) } }
             }
             .buttonStyle(BotonBlancoKith())
-            .disabled(entrando)
-        case .buscando(let e):
-            texto("Buscando a quien agitó contigo…", detalle: "\(e.nombre) · \(e.asistentes) aquí")
-            ProgressView().tint(.white)
-        case .nadie(let e):
-            texto("Nadie ha agitado a la vez", detalle: "Agitad los dos a la vez, cerca. Puedes volver a agitar o tocar el botón.")
-            botonOtraVez(e)
-            botonVerEvento(e)
-        case .match(let e):
+            botonEvento
+        case .nadie:
+            texto("Nadie ha agitado a la vez", detalle: "Agitad los dos a la vez, cerca. Vuelve a agitar cuando estéis listos.")
+            botonEvento
+        case .error(let mensaje):
+            texto("No hemos podido buscar", detalle: mensaje)
+            botonEvento
+        case .match:
             if let r = respuesta, let ficha = r.otro { tarjetaMatch(r, ficha: ficha) }
-            botonVerEvento(e)
+        }
+    }
+
+    /// Con un evento en curso en el que aún no has entrado: entrar y agitar en su sala.
+    @ViewBuilder
+    private var botonEvento: some View {
+        if let e = eventoSinEntrar {
+            Button { Task { await entrar(e) } } label: {
+                if entrando { ProgressView().tint(.white).accessibilityLabel("Entrando en el evento") } else {
+                    Label("Estoy en \(e.nombre)", systemImage: "mappin.circle")
+                }
+            }
+            .buttonStyle(.kithCristal)
+            .disabled(entrando)
+            .accessibilityHint("Entra en el evento y agita en su sala")
         }
     }
 
@@ -227,6 +236,7 @@ struct AgitarParaConectarView: View {
             Text(titulo)
                 .font(.kithDisplay(26, .heavy, relativeTo: .title2))
                 .accessibilityAddTraits(.isHeader)
+                .contentTransition(.opacity)
             if let detalle {
                 Text(detalle)
                     .font(.kithTexto(16, .semibold))
@@ -236,24 +246,6 @@ struct AgitarParaConectarView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .transition(.opacity)
-    }
-
-    private func botonOtraVez(_ e: Evento) -> some View {
-        Button {
-            Task { await agitar(e, en: .now) }
-        } label: {
-            Label("Agitar otra vez", systemImage: "arrow.clockwise")
-        }
-        .buttonStyle(.kithCristal)
-        .accessibilityHint("Busca otra vez a quien agite a la vez que tú")
-    }
-
-    private func botonVerEvento(_ e: Evento) -> some View {
-        Button("Ver el evento") { irAEventos(e) }
-            .font(.kith(.subheadline, .semibold))
-            .foregroundStyle(.white)
-            .frame(minHeight: Theme.minTouch)
-            .buttonStyle(.softPlain)
     }
 
     private func tarjetaMatch(_ r: RespuestaAgitar, ficha: Ficha) -> some View {
@@ -296,42 +288,68 @@ struct AgitarParaConectarView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .kithGlass(in: forma)
         .overlay(forma.strokeBorder(.white, lineWidth: 1.5))
-        .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
+        .transition(reduceMotion ? .opacity : .asymmetric(
+            insertion: .scale(scale: 0.9, anchor: .top).combined(with: .opacity).animation(.spring(duration: 0.55, bounce: 0.3).delay(AgitarEscena.choque)),
+            removal: .opacity))
     }
 
     // MARK: - Acciones
 
-    /// El agitado que abrió la hoja ya cuenta: si hay evento y estás dentro, se busca pareja enseguida.
+    /// El agitado que abrió la hoja ya cuenta: se busca enseguida. En un evento con check-in, en su sala;
+    /// si no, a quien agite cerca (hace falta la ubicación).
     private func empezar(en instante: Date) async {
-        if case .buscando = estado { return }
-        let actual: Evento
-        switch estado {
-        case .nadie(let e), .match(let e): actual = e
-        default:
-            estado = .cargando
-            #if DEBUG
-            if let ejemplo = AgitarEjemplo.estado() { estado = ejemplo.0; respuesta = ejemplo.1; return }
-            #endif
-            let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) ?? []
-            guard let e = lista.first(where: \.enCurso) else {
-                estado = .sinEvento(proximo: lista.filter(\.esProximo).min { ($0.fechaEmpieza ?? .distantFuture) < ($1.fechaEmpieza ?? .distantFuture) })
-                return
-            }
-            actual = e
+        if estado == .buscando { return }
+        estado = .cargando
+        respuesta = nil
+        #if DEBUG
+        if let ejemplo = AgitarEjemplo.estado() {
+            eventoSinEntrar = ejemplo.2
+            try? await Task.sleep(for: .milliseconds(900))
+            estado = ejemplo.0; respuesta = ejemplo.1; return
         }
-        if dentro(actual) {
-            // Si se tardó en cargar el evento, el instante del agitado ya no casa con el del otro (±3 s).
-            await agitar(actual, en: Date.now.timeIntervalSince(instante) < 2 ? instante : .now)
-        } else if app.estaEnEvento(actual) {
-            await entrar(actual)
-        } else {
-            estado = .fuera(actual)
+        #endif
+        let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) ?? []
+        let enCurso = lista.first(where: \.enCurso)
+        if let e = enCurso, Self.dentro(e) {
+            await agitar(en: instante) { [id = e.id] servicio, en, pos in try await servicio.agitar(evento: id, en: en, posicion: pos) }
+            return
+        }
+        eventoSinEntrar = enCurso
+        await agitar(en: instante, cerca: true) { servicio, en, pos in
+            guard let pos else { throw KithError.servidor("Sin ubicación") }
+            return try await servicio.agitarCerca(en: en, posicion: pos)
         }
     }
 
-    /// Lo mismo que recuerda EventView: el check-in hecho en este iPhone, o el que confirma el servidor.
-    private func dentro(_ e: Evento) -> Bool {
-        e.dentro == true || UserDefaults.standard.bool(forKey: "kith.checkin.\(e.id)")
+    /// Manda el servidor (`dentro`): la marca de este iPhone puede ser de otra cuenta. Solo sin ese dato
+    /// (servidor viejo) vale el check-in recordado en el iPhone.
+    static func dentro(_ e: Evento) -> Bool {
+        e.dentro ?? UserDefaults.standard.bool(forKey: "kith.checkin.\(e.id)")
+    }
+
+    private func agitar(en instante: Date, cerca: Bool = false,
+                        _ op: @escaping @Sendable (any KithService, Date, PosicionGPS?) async throws -> RespuestaAgitar) async {
+        var posicion = app.ubicacion.posicion
+        if cerca {
+            posicion = await app.ubicacion.esperarPosicion()
+            guard posicion != nil else {
+                estado = .sinUbicacion(denegada: app.ubicacion.denegada)
+                AccessibilityNotification.Announcement("Activa la ubicación para agitar.").post()
+                return
+            }
+        }
+        estado = .buscando
+        // Si se tardó en tener la ubicación, el instante del agitado ya no casa con el del otro: se usa ahora.
+        let en = Date.now.timeIntervalSince(instante) < 2 ? instante : .now
+        let pos = posicion
+        guard let r = await app.intentar(reintentos: 0, silencioso: true, { try await op($0, en, pos) }) else {
+            let mensaje = app.ultimoError ?? "Vuelve a agitar en un momento."
+            estado = mensaje.localizedCaseInsensitiveContains("ubicación") ? .sinUbicacion(denegada: app.ubicacion.denegada) : .error(mensaje)
+            return
+        }
+        respuesta = r.otro == nil ? nil : r
+        estado = r.otro == nil ? .nadie : .match
+        AccessibilityNotification.Announcement(r.otro == nil ? "Nadie ha agitado a la vez." : "Habéis agitado a la vez.").post()
     }
 
     private func entrar(_ e: Evento) async {
@@ -340,30 +358,15 @@ struct AgitarParaConectarView: View {
         defer { entrando = false }
         let id = e.id
         let posicion = app.ubicacion.posicion
-        guard let n = await app.intentar({ try await $0.checkin(evento: id, posicion: posicion) }) else {
-            estado = .fuera(e)
-            return
-        }
+        guard let n = await app.intentar({ try await $0.checkin(evento: id, posicion: posicion) }) else { return }
         UserDefaults.standard.set(true, forKey: "kith.checkin.\(id)")
         var nuevo = e
         if let n { nuevo.asistentes = n }
         nuevo.dentro = true
         // Ya dentro: a la pantalla del evento, donde se agita y se ve quién hay.
-        irAEventos(nuevo)
-    }
-
-    private func agitar(_ e: Evento, en instante: Date) async {
-        if case .buscando = estado { return }
-        estado = .buscando(e)
-        let id = e.id
-        let posicion = app.ubicacion.posicion
-        guard let r = await app.intentar({ try await $0.agitar(evento: id, en: instante, posicion: posicion) }) else {
-            estado = .nadie(e)
-            return
-        }
-        respuesta = r.otro == nil ? nil : r
-        estado = r.otro == nil ? .nadie(e) : .match(e)
-        AccessibilityNotification.Announcement(r.otro == nil ? "Nadie ha agitado a la vez." : "Habéis agitado a la vez.").post()
+        app.selectedTab = .eventos
+        EventosNav.shared.abrir = nuevo
+        dismiss()
     }
 
     private func abrirEncuentro(_ r: RespuestaAgitar) async {
@@ -376,33 +379,27 @@ struct AgitarParaConectarView: View {
             quedadaEncuentro = q
         }
     }
-
-    private func irAEventos(_ e: Evento?) {
-        app.selectedTab = .eventos
-        EventosNav.shared.abrir = e
-        dismiss()
-    }
 }
 
 #if DEBUG
-/// Para capturas: `-kithAgitar 1` abre la hoja al arrancar; `-kithAgitarEstado sin|fuera|nadie|match` fija lo que enseña.
+/// Para capturas: `-kithAgitar 1` agita al arrancar; `-kithAgitarEstado buscando|nadie|match|ubicacion|error` fija lo que enseña.
 enum AgitarEjemplo {
     static var lanzar: Bool { UserDefaults.standard.bool(forKey: "kithAgitar") }
 
-    static func estado() -> (AgitarParaConectarView.Estado, RespuestaAgitar?)? {
+    static func estado() -> (AgitarParaConectarView.Estado, RespuestaAgitar?, Evento?)? {
         guard let modo = UserDefaults.standard.string(forKey: "kithAgitarEstado") else { return nil }
-        let lista = EventosEjemplo.lista("eventos")
-        let ahora = lista[0]
+        let ahora = EventosEjemplo.lista("eventos")[0]
         switch modo {
-        case "sin": return (.sinEvento(proximo: lista[1]), nil)
-        case "fuera": return (.fuera(ahora), nil)
-        case "nadie": return (.nadie(ahora), nil)
+        case "buscando": return (.buscando, nil, nil)
+        case "nadie": return (.nadie, nil, ahora)
+        case "ubicacion": return (.sinUbicacion(denegada: false), nil, ahora)
+        case "error": return (.error("El servidor no responde."), nil, nil)
         case "match":
             let ficha = Ficha(rol: "Responsable de producto", nivel: "Senior", ciudad: "Madrid", sector: "Producto", distanciaKm: nil)
             let p = Propuesta(id: "pa1", otro: ficha, porqueParaTi: "Lleva dos años montando agentes de ventas, justo lo que tú quieres lanzar.",
                               porqueParaElOtro: "", pregunta: "¿Qué agente te gustaría tener mañana?", citas: [], estado: .match,
                               quedadaId: nil, semana: "2026-W50")
-            return (.match(ahora), RespuestaAgitar(otro: ficha, propuesta: p))
+            return (.match, RespuestaAgitar(otro: ficha, propuesta: p), nil)
         default: return nil
         }
     }
