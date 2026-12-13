@@ -35,9 +35,20 @@ enum FaseSobres: Equatable {
 /// Medidas de los sobres de Home. El sobre de la marca mide ancho x 9/14 de alto.
 enum SobresMedidas {
     static let proporcion: CGFloat = 9.0 / 14.0
-    static let anchoAbierto: CGFloat = 120
-    static let anchoPequeno: CGFloat = 64
+    /// Con un sobre abierto, todos bajan a una fila con el mismo ancho; el abierto se distingue por la solapa.
+    static let anchoFila: CGFloat = 76
+    static let huecoFila: CGFloat = 16
     static let hueco: CGFloat = 12
+
+    /// Alto de la fila: el sobre más lo que asoma su solapa abierta (62 % de su alto) y un respiro.
+    static var altoFila: CGFloat { anchoFila * proporcion * 1.62 + 8 }
+
+    /// Centro horizontal del sobre `indice` en la fila centrada: de ahí sale y ahí vuelve la carta.
+    static func centroFila(indice: Int, total: Int, pantalla: CGFloat) -> CGFloat {
+        let n = CGFloat(max(1, total))
+        let ancho = n * anchoFila + (n - 1) * huecoFila
+        return (pantalla - ancho) / 2 + CGFloat(indice) * (anchoFila + huecoFila) + anchoFila / 2
+    }
 
     /// Ancho de cada sobre cerrado: el 62 % de la pantalla, o lo que quepa en tres filas.
     static func anchoCerrado(pantalla: CGFloat, altoLibre: CGFloat) -> CGFloat {
