@@ -2,7 +2,7 @@
 // sugiere presentar a alguien de la red de uno a otro. Ana = presentas, Bruno = recibes, Carla = te_presentan.
 // Sin el sí de Carla no se comparte nada de ella con Bruno, y el puesto de nadie se ve antes del café.
 import { readFileSync, existsSync } from "node:fs";
-import { sugerirPresentaciones, porquePara, type Papel } from "../agents/presentaciones.ts";
+import { sugerirPresentaciones, porquePara, type Papel, type Sugerencia } from "../agents/presentaciones.ts";
 import type { DB } from "./db.ts";
 import type { Persona } from "./kit.ts";
 
@@ -10,7 +10,8 @@ type Fila = Record<string, any>;
 type Ctx = { yo: string; body: Fila; params: string[]; query: URLSearchParams };
 export type Ruta = [string, RegExp, (c: Ctx) => unknown, boolean?];
 
-// Marca de las propuestas que son un café directo: no cuentan en las semanales y su quedada no es a ciegas.
+// Marca de las propuestas que son un café de presentación: no cuentan en las semanales. Es a ciegas, como cualquier
+// otro café: Bruno y Carla no ven el nombre del otro hasta el tap (solo la frase y quién os presenta).
 export const EVENTO_PRESENTACION = "presentacion";
 export const DIAS_SEMILLA = 7;
 const HORAS_ESPERA = 24;
@@ -31,6 +32,10 @@ type Deps = {
   crearQuedada: (p: Fila) => string;
   aceptarKith: (quedadaId: string, quien: string) => void;
   programar: (fn: () => void | Promise<void>, ms?: number) => void;
+  /** Demo del equipo (atajos): sugerencias para `yo` desde la red de `otro`, o null para el cálculo normal. */
+  sugerirDemo?: (yo: string, otro: string) => Sugerencia[] | null;
+  /** Demo del equipo: esa conexión no espera las 24 h para dar presentaciones. */
+  sinEspera?: (a: string, b: string) => boolean;
 };
 
 export function montarPresentaciones(d: Deps) {
@@ -53,8 +58,9 @@ export function montarPresentaciones(d: Deps) {
   // ---------- Generar (perezoso, a las 24 h del café) ----------
   function generarPara(yo: string) {
     const limite = new Date(ahora() - HORAS_ESPERA * 3600000).toISOString();
-    const pendientes = q(`SELECT * FROM conexiones WHERE (a = ? OR b = ?) AND cuando <= ?
-                          AND id NOT IN (SELECT conexion_id FROM presentaciones_hechas)`).all(yo, yo, limite) as Fila[];
+    const pendientes = (q(`SELECT * FROM conexiones WHERE (a = ? OR b = ?)
+                          AND id NOT IN (SELECT conexion_id FROM presentaciones_hechas)`).all(yo, yo) as Fila[])
+      .filter((c) => c.cuando <= limite || !!d.sinEspera?.(c.a, c.b));
     if (!pendientes.length) return;
     const personas = d.personas();
     for (const c of pendientes) {
@@ -62,7 +68,11 @@ export function montarPresentaciones(d: Deps) {
       const a = personas.find((p) => p.id === c.a), b = personas.find((p) => p.id === c.b);
       if (!a || !b) continue;
       const bloqueados = [...bloqueadosDe(a.id), ...bloqueadosDe(b.id)];
-      for (const s of sugerirPresentaciones({ a, b, personas, redDe, bloqueados })) {
+      const demo = d.sugerirDemo ? [d.sugerirDemo(a.id, b.id), d.sugerirDemo(b.id, a.id)] : [null, null];
+      const sugerencias = demo[0] || demo[1]
+        ? [...(demo[0] ?? []), ...(demo[1] ?? [])].filter((s) => !bloqueados.includes(s.presentado))
+        : sugerirPresentaciones({ a, b, personas, redDe, bloqueados });
+      for (const s of sugerencias) {
         q(`INSERT INTO presentaciones (id, conexion_id, presenta, a_quien, presentado, porque, cita, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
           .run(d.nuevoId("S"), c.id, s.presenta, s.a_quien, s.presentado, s.porque, JSON.stringify({ ...s.cita, busca: s.lo_que_busca }), ahora());
       }
@@ -80,8 +90,17 @@ export function montarPresentaciones(d: Deps) {
     try { cita = JSON.parse(p.cita ?? "{}") ?? {}; } catch { /* fila antigua */ }
     if (!cita.texto) return p.porque;
     const nombre = (id: string) => d.revelada(id).nombre as string | undefined;
-    return porquePara(papel, { cita: cita.texto, busca: cita.busca, presenta: nombre(p.presenta), recibe: nombre(p.a_quien), presentado: nombre(p.presentado), aceptada: p.estado === "aceptada" });
+    // Café a ciegas: ni Bruno ni Carla leen el nombre del otro hasta el tap.
+    const ciego = aCiegas(p);
+    return porquePara(papel, {
+      cita: cita.texto, busca: cita.busca, presenta: nombre(p.presenta),
+      recibe: ciego ? undefined : nombre(p.a_quien), presentado: ciego ? undefined : nombre(p.presentado),
+      aceptada: p.estado === "aceptada" && !ciego,
+    });
   }
+  // Con café, Bruno y Carla son anónimos el uno para el otro hasta que el tap los conecta.
+  const seConocen = (x: string, y: string) => !!q("SELECT 1 FROM conexiones WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)").get(x, y, y, x);
+  const aCiegas = (p: Fila) => !!p.con_cafe && !seConocen(p.a_quien, p.presentado);
 
   function citaDe(p: Fila): string | undefined {
     try { const c = JSON.parse(p.cita ?? "{}"); return typeof c?.texto === "string" && c.texto ? c.texto : undefined; } catch { return undefined; }
@@ -97,16 +116,19 @@ export function montarPresentaciones(d: Deps) {
       return { ...base, papel: "presentas", estado: p.estado, otra: sinPuesto(p.presentado), ...(p.pedida ? { pedida: true } : {}) };
     }
     if (yo === p.a_quien) {
-      // Bruno no ve el rechazo ni a Carla hasta que ella acepta.
+      // Bruno no ve el rechazo ni a Carla hasta que ella acepta; con café, ni entonces: la ve en el tap.
       const aceptada = p.estado === "aceptada";
+      const verla = aceptada && !aCiegas(p);
       return {
         ...base, papel: "recibes", estado: p.estado === "rechazada" ? "propuesta" : p.estado,
         ...(p.pedida ? { pedida: true } : {}),
-        ...(aceptada ? { otra: sinPuesto(p.presentado), ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}) } : {}),
+        ...(verla ? { otra: sinPuesto(p.presentado) } : {}),
+        ...(aceptada && p.quedada_id ? { quedada_id: p.quedada_id } : {}),
       };
     }
     // Carla no tiene ese café en su red: necesita saber quién la presenta (Ana, que sí está en su red).
-    return { ...base, papel: "te_presentan", estado: p.estado, otra: sinPuesto(p.a_quien), presenta: sinPuesto(p.presenta), ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}) };
+    // Con café, Carla tampoco sabe quién es Bruno hasta el tap: decide por lo que busca y por quién la presenta.
+    return { ...base, papel: "te_presentan", estado: p.estado, ...(aCiegas(p) ? {} : { otra: sinPuesto(p.a_quien) }), presenta: sinPuesto(p.presenta), ...(p.quedada_id ? { quedada_id: p.quedada_id } : {}) };
   }
 
   // Carla no sabe que existe hasta que Ana presenta; quien no está en la presentación tampoco.
@@ -164,11 +186,11 @@ export function montarPresentaciones(d: Deps) {
     return ver(actual(id), yo);
   }
 
-  // Café directo entre Bruno y Carla, sin algoritmo: no cuenta en las 3 semanales ni es a ciegas.
+  // Café entre Bruno y Carla, sin algoritmo: no cuenta en las 3 semanales y es a ciegas (se ven en el tap).
   function cafeDirecto(p: Fila) {
     const pid = d.insertarPropuesta({
       a: p.a_quien, b: p.presentado, puntuacion: 0, puntuacion_a: 0, puntuacion_b: 0, verificada: true, citas: [],
-      // Bruno (a) y Carla (b) leen cada uno el suyo; ya se conocen los nombres (Carla ha aceptado).
+      // Bruno (a) y Carla (b) leen cada uno el suyo, sin el nombre del otro (a ciegas hasta el tap).
       porque_para_a: porqueDe({ ...p, estado: "aceptada" }, "recibes"), porque_para_b: porqueDe({ ...p, estado: "aceptada" }, "te_presentan"), pregunta: "¿Qué te gustaría contarle?",
     }, { evento: EVENTO_PRESENTACION, resp: 1 });
     const qid = d.crearQuedada(q("SELECT * FROM propuestas WHERE id = ?").get(pid) as Fila);

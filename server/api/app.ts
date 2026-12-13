@@ -402,7 +402,7 @@ export async function crearApp(o: Opciones = {}) {
   const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : filasLocales().find((l) => l.id === id));
   const sugeridos = (yo: string, otro: string) => ordenarLocales(puntoDe(yo), puntoDe(otro), filasLocales());
 
-  // Café directo de una presentación: la otra persona ya se ve, y no cuenta en las 3 semanales.
+  // Café de una presentación: no cuenta en las 3 semanales. Es a ciegas como los demás (la otra persona se ve en el tap).
   const esDirecta = (x: Fila) => (q("SELECT evento FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined)?.evento === EVENTO_PRESENTACION;
 
   // El otro ya pulsó "Estamos juntos" (o su iPhone notó el tap) y espera el tuyo dentro de la ventana.
@@ -412,11 +412,6 @@ export async function crearApp(o: Opciones = {}) {
   };
   // La otra persona no lleva Kith en un iPhone: persona del kit que nadie maneja (o del kit en un café directo).
   const sinMovil = (x: Fila, otro: string) => kitSinNadie(otro) || (!!usuario(otro)?.kit && esDirecta(x));
-  // En el café directo la otra persona ya se ve (nombre y foto), pero su puesto no hasta el café.
-  const fichaDirecta = (otro: string, yo: string) => {
-    const r = revelada(otro);
-    return { ...ficha(otro, yo), rol: "", nombre: r.nombre ?? "", ...(r.foto_url ? { foto_url: r.foto_url } : {}) };
-  };
 
   function verQuedada(x: Fila, yo: string) {
     const soyA = x.a === yo, otro = otroDe(x, yo);
@@ -425,9 +420,7 @@ export async function crearApp(o: Opciones = {}) {
     const l = localPorId(x.local);
     const prop = q("SELECT pregunta FROM propuestas WHERE id = ?").get(x.propuesta_id) as Fila | undefined;
     return {
-      id: x.id, propuesta_id: x.propuesta_id, otro: esDirecta(x) ? fichaDirecta(otro, yo) : ficha(otro, yo), // el puesto no se ve antes del café
-      // Café directo de una presentación: ya sabes con quién quedas (nombre y foto), pero no su puesto ni su empresa.
-      ...(esDirecta(x) ? { otra: { ...revelada(otro), puesto: "", empresa: "" } } : {}),
+      id: x.id, propuesta_id: x.propuesta_id, otro: ficha(otro, yo), // a ciegas: nada que la identifique antes del tap
       locales: sugeridos(yo, otro),
       ...(l ? { local: aLocal(l, puntoDe(yo), puntoDe(otro)) } : {}),
       ...(x.hora ? { hora: x.hora } : {}),
@@ -436,7 +429,7 @@ export async function crearApp(o: Opciones = {}) {
       estado: x.estado, yo_llegado: yoLlego, otro_llegado: otroLlego,
       ...(yoLlego && otroLlego && niOtro ? { otro_ni_token: niOtro } : {}),
       ...(otroTapReciente(otro, yo) ? { otro_tap: true } : {}),
-      a_ciegas: !esDirecta(x),
+      a_ciegas: true,
       otro_sin_movil: sinMovil(x, otro),
       pregunta: prop?.pregunta ? preguntaVisible(prop.pregunta, prohibidosDe(otro, yo)) : "",
       ...(pasada(x) ? { pasada: true } : {}),
@@ -1039,6 +1032,9 @@ export async function crearApp(o: Opciones = {}) {
   const presentaciones = montarPresentaciones({
     db, ahora, atajosDemo: cfg.atajosDemo, aceptaCarlaMs: cfg.aceptaCarla, falla, nuevoId, usuario, revelada, controlado,
     personas: fuente.personas, insertarPropuesta, crearQuedada, aceptarKith, programar,
+    // Demo del equipo: presentaciones al momento y con la red prestada (server/api/grafo.ts), para enseñarlas en vivo.
+    sugerirDemo: (yo, otro) => (indiceEquipo(yo) != null || indiceEquipo(otro) != null ? grafo.sugerirPara(yo, otro) : null),
+    sinEspera: (a, b) => indiceEquipo(a) != null || indiceEquipo(b) != null,
   });
   const gracias = montarGracias({
     db, ahora, demo: cfg.demo, graciasKitMs: cfg.graciasKit, falla, nuevoId, usuario, revelada, programar,

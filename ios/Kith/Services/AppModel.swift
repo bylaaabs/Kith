@@ -138,8 +138,6 @@ final class AppModel {
         #if DEBUG
         // Pruebas de interfaz: una sesión solo en memoria (no toca el Llavero), p. ej. para ver las pestañas sin servidor.
         if let prueba = d.string(forKey: "kithTokenPrueba"), !prueba.isEmpty { token = prueba }
-        // Y la pestaña con la que arranca (capturas): -kithTabPrueba red
-        if d.string(forKey: "kithTabPrueba") == "red" { selectedTab = .red }
         #endif
         simularEnEvento = d.object(forKey: Keys.simularEvento) as? Bool ?? Self.esSimulador
         escucharAvisoValorar()

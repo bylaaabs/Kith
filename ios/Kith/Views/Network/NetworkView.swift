@@ -14,8 +14,6 @@ struct NetworkView: View {
     @State private var detalle: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
-    /// Tus caminos: el grafo de tus kith y la gente de su red por desbloquear. `nil` hasta que llega.
-    @State private var grafo: Grafo?
     /// Si ahora un tap puede conectar (quedada confirmada o check-in en el evento). Sin ello, "+" explica cómo.
     @State private var puedoTap: PuedoTap?
     @State private var avisoTap = false
@@ -77,11 +75,6 @@ struct NetworkView: View {
                     if carga != .sinRed {
                         PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
                             .padding(.bottom, 8)
-                        if let grafo, grafo.tieneCaminos {
-                            GrafoCaminosView(grafo: grafo)
-                                .padding(.bottom, 8)
-                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                        }
                     }
                     if let aviso = avisoCarga {
                         aviso.transition(.opacity)
@@ -158,7 +151,7 @@ struct NetworkView: View {
                 EncounterFlowView(mode: .encuentro, encounter: encounter)
             }
             .sheet(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
-                PresentacionesHoja(nombres: nombresPorConexion)
+                PresentacionesHoja(nombres: nombresPorConexion, red: conexiones ?? [])
                     .presentationDetents([.large])
                     .presentationBackground { FondoKith(fondo: .match) }
                     .presentationCornerRadius(Theme.cardRadius)
@@ -277,8 +270,6 @@ struct NetworkView: View {
         }
         puedoTap = await app.intentar(reintentos: 0, silencioso: true) { try await $0.puedoTap() }
         await app.cargarPresentaciones()
-        // Silencioso: si el servidor no tiene el grafo (o falla), simplemente no sale.
-        if let g = try? await app.service.grafo() { withAnimation(.smooth(duration: 0.4)) { grafo = g } }
         await cargarGracias()
         revisarHitos()
         abrirPendientes()

@@ -200,7 +200,7 @@ test("con atajos de demo, la cuenta demo-… sigue entrando aunque se verifique 
   } finally { await app.cerrar(); }
 });
 
-test("café directo de una presentación: la quedada dice con quién quedas (sin puesto ni empresa)", async () => {
+test("café de una presentación: la quedada es a ciegas, sin nombre ni empresa de la otra persona", async () => {
   const { app, llamar, entrar, avanzar } = await arrancar();
   try {
     const ana = RED.pareja.a as string, bruno = RED.pareja.b as string, carla = RED.presentaciones[0].presentado as string;
@@ -212,11 +212,10 @@ test("café directo de una presentación: la quedada dice con quién quedas (sin
     const p = (await llamar("GET", "/api/presentaciones", tb)).json.find((x: any) => x.id === s.id);
     assert.ok(p.quedada_id);
     const q = (await llamar("GET", `/api/quedadas/${p.quedada_id}`, tb)).json;
-    assert.equal(q.a_ciegas, false);
-    assert.equal(q.otra.id, carla);
-    assert.ok(q.otra.nombre);
-    assert.equal(q.otra.puesto, "");
-    assert.equal(q.otra.empresa, "");
+    assert.equal(q.a_ciegas, true);
+    assert.equal(q.otra, undefined);
+    assert.equal(q.otro.nombre, undefined);
+    assert.ok(!JSON.stringify(q).includes(carla), "nada que identifique a Carla antes del tap");
   } finally { await app.cerrar(); }
 });
 

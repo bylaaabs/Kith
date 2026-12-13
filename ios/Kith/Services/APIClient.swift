@@ -208,8 +208,6 @@ nonisolated struct APIClient: KithService {
 
     func red() async throws -> [Conexion] { try await get("/api/red") }
 
-    func grafo() async throws -> Grafo { try await get("/api/grafo") }
-
     func puedoTap() async throws -> PuedoTap { try await get("/api/tap/puedo") }
 
     func guardarContacto(linkedin: String?, email: String?) async throws -> Usuario {
