@@ -551,12 +551,16 @@ private struct CabeceraEvento: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 LiveDot()
-                Text("\(evento.lugar) · \(evento.asistentes) aquí")
-                    .font(.kithTexto(15, .semibold))
-                    .foregroundStyle(.white)
+                // En una línea dentro de la cápsula: el sitio se recorta si es largo; la gente aquí siempre se ve.
+                Text(evento.lugar)
+                    .lineLimit(1)
+                Text("· \(evento.asistentes) aquí")
+                    .fixedSize()
                     .contentTransition(.numericText())
                     .animation(.smooth, value: evento.asistentes)
             }
+            .font(.kithTexto(15, .semibold))
+            .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(minHeight: Theme.minTouch)
             .kithGlass(in: Capsule())

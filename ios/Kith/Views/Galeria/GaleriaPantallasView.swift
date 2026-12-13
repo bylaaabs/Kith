@@ -332,11 +332,10 @@ extension PantallaGaleria {
 
             // Tus kith y presentaciones
             p("kith", .kith, "Tus kith", "Tu red y lo que se mueve en ella", "point.3.connected.trianglepath.dotted") { NetworkView() },
-            p("kith-ficha", .kith, "Ficha de un kith", "Una persona de tu red", "person.text.rectangle") {
+            // En la app es una hoja sobre Tus kith, con el fondo de la red (sin él, salía en negro).
+            p("kith-ficha", .kith, "Ficha de un kith", "Una persona de tu red", "person.text.rectangle", hoja: true, fondo: .red) {
                 if let c = MuestrasKith.conexiones.last {
-                    NavigationStack {
-                        ConexionDetalleView(conexion: c, sinRed: false, actualizada: { _ in }, abrirPresentaciones: {})
-                    }
+                    ConexionDetalleView(conexion: c, sinRed: false, actualizada: { _ in }, abrirPresentaciones: {})
                 } else { falta("conexión") }
             },
             p("presentaciones", .kith, "Presentaciones", "Ana presenta a Carla y Bruno", "person.2.wave.2") {
