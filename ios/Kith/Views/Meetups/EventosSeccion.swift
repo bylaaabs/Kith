@@ -8,9 +8,9 @@ final class EventosModelo {
     /// El evento que está pasando ahora y es tuyo (sin `dentro` también cuenta: un servidor viejo no lo manda).
     var enCurso: Evento? { eventos.first { $0.enCurso && $0.dentro != false } }
 
-    /// Próximos por fecha, y los que están en curso pero aún no has pisado.
+    /// Solo los próximos, por fecha: el evento en curso vive en la pestaña Eventos.
     var proximos: [Evento] {
-        eventos.filter { !$0.esTerminado && $0.id != enCurso?.id }
+        eventos.filter(\.esProximo)
             .sorted { ($0.fechaEmpieza ?? .distantPast) < ($1.fechaEmpieza ?? .distantPast) }
             .prefix(4).map { $0 }
     }

@@ -148,7 +148,7 @@ struct EventChip: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .frame(minHeight: Theme.minTouch)
-        .kithGlass(in: Capsule())
+        .kithCristal(in: Capsule())
         .contentShape(.capsule)
     }
 }

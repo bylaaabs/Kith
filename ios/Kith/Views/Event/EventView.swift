@@ -23,8 +23,6 @@ struct EventView: View {
     @State private var shakeCount = 0
     @State private var match: RespuestaAgitar?
     @State private var noMatch = false
-    /// Sube cada vez que nadie agita a la vez: una vibración de selección, sin aviso.
-    @State private var sinPareja = 0
     @State private var meeting = false
     @State private var quedadaEncuentro: Quedada?
     @State private var abriendo = false
@@ -36,6 +34,10 @@ struct EventView: View {
     /// Fila de la sala abierta en su porqué (solo lectura: dentro del evento solo se conecta agitando).
     @State private var porQueFila: Propuesta?
     @State private var ruta = false
+    /// Pestaña en la que se abrió: al cambiar a otra, se cierra.
+    @State private var pestana: AppModel.Tab?
+    /// Mientras se ve, el agitado del sistema (también Device › Shake en el simulador) agita aquí.
+    @State private var receptor: UUID?
 
     enum CargaSala { case nada, cargando, lista, error }
 
@@ -67,7 +69,10 @@ struct EventView: View {
                     if let match, let ficha = match.otro {
                         tarjetaMatch(match, ficha: ficha)
                             .id("match")
-                            .transition(.scale(scale: 0.92).combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .asymmetric(
+                                insertion: .scale(scale: 0.9, anchor: .top).combined(with: .opacity)
+                                    .animation(.spring(duration: 0.55, bounce: 0.3).delay(AgitarEscena.choque)),
+                                removal: .opacity))
                     } else if noMatch {
                         Text("Nadie ha agitado a la vez. Prueba con alguien cerca.")
                             .font(.kithTexto(16, .semibold))
@@ -97,16 +102,20 @@ struct EventView: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
         .tint(.white)
         .sensoryFeedback(.impact(weight: .medium), trigger: shakeCount)
-        .sensoryFeedback(.success, trigger: match?.propuesta?.id) { _, nuevo in nuevo != nil }
-        .sensoryFeedback(.selection, trigger: sinPareja)
         .sensoryFeedback(.success, trigger: checkedIn) { _, dentro in dentro }
         .sensoryFeedback(Haptics.elegir, trigger: reintentos)
         .onAppear {
-            shake.onShake = { Task { await agitar() } }
+            // El acelerómetro pasa por AgitarGlobal, como el agitado del sistema: un solo disparo por agitado.
+            shake.onShake = { AgitarGlobal.shared.agitado() }
             if checkedIn { shake.start() }
             app.mantenerPantalla(true)
+            if pestana == nil { pestana = app.selectedTab }
+            AgitarGlobal.shared.quitar(receptor)
+            receptor = AgitarGlobal.shared.registrar { if checkedIn { Task { await agitar() } } }
         }
         .onDisappear {
+            AgitarGlobal.shared.quitar(receptor)
+            receptor = nil
             shake.stop()
             app.mantenerPantalla(false)
             if !hayPantallaEncima { app.ubicacion.parar() }
@@ -114,11 +123,15 @@ struct EventView: View {
         .task {
             vigilarUbicacion()
             await sincronizarEvento()
+            // Abierta desde un agitado en otra pantalla: ese agitado ya cuenta, sin tener que volver a agitar.
+            let agitado = EventosNav.shared.tomarAgitado(evento: evento.id)
             if checkedIn {
                 shake.start()
+                if let agitado { await agitar(en: agitado) }
                 await cargarSala()
             } else if app.estaEnEvento(evento) {
                 await checkin()
+                if checkedIn, agitado != nil { await agitar() }
             }
         }
         // Dentro de la geocerca entras solo: no hace falta tocar "Estoy aquí".
@@ -144,14 +157,14 @@ struct EventView: View {
         // Con quedada creada por el agitar, el encuentro se abre solo a los 1,2 s: un toque menos.
         .task(id: match?.propuesta?.id) {
             guard let qid = match?.propuesta?.quedadaId else { return }
-            try? await Task.sleep(for: .milliseconds(1200))
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 1200 : 2400))
             guard !Task.isCancelled,
                   EncuentroVisto.abrirSolo(quedadaId: qid, ocupado: quedadaEncuentro != nil || meeting || abriendo) else { return }
             await abrirEncuentro(quedada: qid)
         }
-        // El evento solo se abre desde Home: al ir a otra pestaña (p. ej. "Ver en Tus kith") se cierra.
+        // Al ir a otra pestaña (p. ej. "Ver en Tus kith") se cierra; se abre desde Home, Quedadas o Eventos.
         .onChange(of: app.selectedTab) { _, tab in
-            guard tab != .propuestas else { return }
+            guard tab != pestana else { return }
             dismiss()
         }
         .fullScreenCover(item: $quedadaEncuentro, onDismiss: alVolver) { q in
@@ -165,7 +178,7 @@ struct EventView: View {
                       onCambiar: { matchCon = nil; app.cambiarQuedada = true; abrirQuedada(p) }, onCerrar: { matchCon = nil })
         }
         .fullScreenCover(isPresented: $ruta) {
-            if let local = localEvento { RutaView(local: local) }
+            if let local = localEvento { RutaView(local: local) } else { FondoKith(fondo: .faro).cubiertaKith() }
         }
         .sheet(item: $abierta) { p in
             cartaSala(sala.first { $0.id == p.id } ?? p)
@@ -244,49 +257,37 @@ struct EventView: View {
 
     // MARK: - Agitar
 
+    /// Agitar es implícito: la tarjeta no es un botón. VoiceOver tiene la acción «Agitar para descubrir».
     private var shakeCard: some View {
-        Button {
-            Task { await agitar() }
-        } label: {
-            VStack(spacing: 16) {
-                icono
-                Text(shaking ? "Buscando a quien agitó contigo…" : "Agita el móvil a la vez que alguien cerca")
-                    .font(.kithTexto(17, .semibold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .contentTransition(.opacity)
-                    .animation(.smooth(duration: 0.25), value: shaking)
+        VStack(spacing: 8) {
+            AgitarEscena(fase: faseEscena, golpes: shakeCount, alto: 210)
+            Text(shaking ? "Buscando a quien agitó contigo…" : match != nil ? "¡Habéis agitado a la vez!" : "Agita el móvil a la vez que alguien cerca")
+                .font(.kithTexto(17, .semibold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+                .animation(.smooth(duration: 0.25), value: shaking)
 #if DEBUG
-                if !shake.isAvailable {
-                    Text("Sin acelerómetro: toca aquí para simular")
-                        .font(.kithTexto(15, .semibold))
-                        .foregroundStyle(Color.white.opacity(0.9))
-                }
-#endif
+            if !shake.isAvailable {
+                Text("Simulador: Device › Shake (⌃⌘Z)")
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(Color.white.opacity(0.9))
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, minHeight: 200)
-            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+#endif
         }
-        .buttonStyle(.softPlain)
-        .disabled(shaking)
-        .accessibilityLabel("Agitar para descubrir")
-        .accessibilityHint("También puedes tocar para buscar a quien agite a la vez")
+        .padding(.horizontal, 24)
+        .padding(.bottom, 22)
+        .frame(maxWidth: .infinity)
+        .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(shaking ? "Buscando a quien agitó contigo" : "Agita el móvil a la vez que alguien cerca")
+        .accessibilityAction(named: "Agitar para descubrir") { AgitarGlobal.shared.agitado(forzado: true) }
     }
 
-    @ViewBuilder
-    private var icono: some View {
-        let imagen = Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-            .font(.system(size: 56))
-            .foregroundStyle(.white)
-            .accessibilityHidden(true)
-        if reduceMotion {
-            imagen
-        } else if #available(iOS 18.0, *) {
-            imagen.symbolEffect(.wiggle, options: .repeating, isActive: !shaking)
-        } else {
-            imagen.symbolEffect(.bounce, value: shakeCount)
-        }
+    private var faseEscena: AgitarEscena.Fase {
+        if shaking { return .buscando }
+        if match != nil { return .match }
+        return noMatch ? .nadie : .reposo
     }
 
     private func tarjetaMatch(_ match: RespuestaAgitar, ficha: Ficha) -> some View {
@@ -487,20 +488,19 @@ struct EventView: View {
         }
     }
 
-    private func agitar() async {
+    private func agitar(en instante: Date = .now) async {
         guard !shaking else { return }
         shaking = true
         shakeCount += 1
         defer { shaking = false }
         let id = evento.id
-        let now = Date.now
+        let now = instante
         let posicion = app.ubicacion.posicion
         guard let r = await app.intentar({ try await $0.agitar(evento: id, en: now, posicion: posicion) }) else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.45, bounce: 0.25)) {
             match = r.otro == nil ? nil : r
             noMatch = r.otro == nil
         }
-        if r.otro == nil { sinPareja += 1 }
     }
 
     private func abrirQuedada(_ p: Propuesta) {
@@ -538,12 +538,16 @@ private struct CabeceraEvento: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 LiveDot()
-                Text("\(evento.lugar) · \(evento.asistentes) aquí")
-                    .font(.kithTexto(15, .semibold))
-                    .foregroundStyle(.white)
+                // En una línea dentro de la cápsula: el sitio se recorta si es largo; la gente aquí siempre se ve.
+                Text(evento.lugar)
+                    .lineLimit(1)
+                Text("· \(evento.asistentes) aquí")
+                    .fixedSize()
                     .contentTransition(.numericText())
                     .animation(.smooth, value: evento.asistentes)
             }
+            .font(.kithTexto(15, .semibold))
+            .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .frame(minHeight: Theme.minTouch)
             .kithGlass(in: Capsule())

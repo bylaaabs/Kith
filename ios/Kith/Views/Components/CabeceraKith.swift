@@ -7,6 +7,10 @@ private struct BarraKith<Acciones: View>: ViewModifier {
     @Environment(AppModel.self) private var app
     var alMantener: (() -> Void)?
     var menuPerfil: (() -> Acciones)?
+    /// Botón «…» que hace algo directamente (en Yo abre la hoja de opciones) en vez de un menú.
+    var alPulsarOpciones: (() -> Void)? = nil
+    /// Botón propio a la derecha en vez del avatar (en Kith, la campana de presentaciones). Uno solo por pestaña.
+    var botonPropio: AnyView? = nil
     @State private var abreAjustes = 0
 
     func body(content: Content) -> some View {
@@ -27,7 +31,7 @@ private struct BarraKith<Acciones: View>: ViewModifier {
             .toolbar {
                 if #available(iOS 26, *) {
                     ToolbarItem(placement: .topBarLeading) { logo }.sharedBackgroundVisibility(.hidden)
-                    ToolbarItem(placement: .topBarTrailing) { boton }.sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .topBarTrailing) { boton.environment(\.cristalEnBarra, true) }.sharedBackgroundVisibility(.hidden)
                 } else {
                     ToolbarItem(placement: .topBarLeading) { logo }
                     ToolbarItem(placement: .topBarTrailing) { boton }
@@ -50,27 +54,36 @@ private struct BarraKith<Acciones: View>: ViewModifier {
     }
 
     @ViewBuilder private var boton: some View {
-        if let menuPerfil {
+        if let botonPropio {
+            botonPropio
+        } else if let menuPerfil {
             Menu {
                 menuPerfil()
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(.white.opacity(0.16), in: Circle())
-                    .overlay { Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1) }
+                    .frame(width: 40, height: 40)
+                    .kithCristal(in: Circle())
                     .frame(width: Theme.minTouch, height: Theme.minTouch)
                     .contentShape(.rect)
             }
             .menuOrder(.fixed)
             .accessibilityLabel("Opciones del perfil")
             .accessibilityIdentifier("perfil.menu")
+        } else if let alPulsarOpciones {
+            Button(action: alPulsarOpciones) {
+                Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold))
+            }
+            .buttonStyle(BotonRedondoKith(tamano: 40))
+            .accessibilityLabel("Opciones del perfil")
+            .accessibilityIdentifier("perfil.menu")
         } else {
             Button { app.selectedTab = .yo } label: {
+                // Anillo de cristal alrededor de la foto, como el resto de botones redondos de la barra.
                 PersonAvatar(nombre: nombre, fotoUrl: app.usuario?.fotoUrl, size: 32)
-                    .padding(2)
-                    .overlay { Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1.5) }
+                    .padding(4)
+                    .kithCristal(in: Circle())
                     .frame(width: Theme.minTouch, height: Theme.minTouch)
                     .contentShape(.rect)
             }
@@ -100,5 +113,15 @@ extension View {
     func barraKith<Acciones: View>(alMantener: (() -> Void)? = nil,
                                    @ViewBuilder menuPerfil: @escaping () -> Acciones) -> some View {
         modifier(BarraKith(alMantener: alMantener, menuPerfil: menuPerfil))
+    }
+
+    /// Con un botón «…» a la derecha que llama a `opciones` (sin menú desplegable).
+    func barraKith(alMantener: (() -> Void)? = nil, opciones: @escaping () -> Void) -> some View {
+        modifier(BarraKith<EmptyView>(alMantener: alMantener, menuPerfil: nil, alPulsarOpciones: opciones))
+    }
+
+    /// Con un botón propio a la derecha (p. ej. la campana de Kith) en lugar del avatar.
+    func barraKith<Boton: View>(@ViewBuilder boton: () -> Boton) -> some View {
+        modifier(BarraKith<EmptyView>(alMantener: nil, menuPerfil: nil, botonPropio: AnyView(boton())))
     }
 }

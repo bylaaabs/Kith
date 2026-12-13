@@ -24,7 +24,7 @@ struct KithApp: App {
 }
 
 #if DEBUG
-/// Solo en DEBUG, para capturas: `-kithTab quedadas|red|yo` y `-kithAbrir porque|aceptar|quedada|cambiar|buscar|juntos`.
+/// Solo en DEBUG, para capturas: `-kithTab quedadas|eventos|red|yo`, `-kithAgitar 1` (agita al arrancar) y `-kithAbrir porque|aceptar|quedada|cambiar|buscar|juntos`.
 enum DebugNav {
     static var abrir: String? { UserDefaults.standard.string(forKey: "kithAbrir") }
     static var tab: String? { UserDefaults.standard.string(forKey: "kithTab") }
@@ -46,6 +46,8 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { AvisoSinServidor() }
         .background(Theme.azul.ignoresSafeArea())
+        // La ventana también es azul: lo que asome por debajo en una transición (push, hoja, cubierta) nunca es negro.
+        .background(FondoVentana())
         .animation(.smooth, value: app.paso)
         .animation(.smooth, value: app.sinServidor)
         .task {
@@ -67,6 +69,20 @@ struct RootView: View {
         }
         .onChange(of: app.errorMessage, initial: true) { _, mensaje in
             AlertaKithVentana.shared.mostrar(mensaje) { app.errorMessage = nil }
+        }
+    }
+}
+
+/// Pone el azul de Kith como fondo de la ventana (y de las ventanas propias, como la de agitar).
+struct FondoVentana: UIViewRepresentable {
+    func makeUIView(context: Context) -> Vista { Vista() }
+    func updateUIView(_ uiView: Vista, context: Context) {}
+
+    final class Vista: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, window.windowLevel == .normal else { return }
+            window.backgroundColor = UIColor(Theme.azul700)
         }
     }
 }
@@ -257,6 +273,9 @@ struct MainTabView: View {
             ConServidor { MeetupsView() }
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
                 .tag(AppModel.Tab.quedadas)
+            ConServidor { EventosView() }
+                .tabItem { Label { Text("Eventos") } icon: { Image("KithFaro") } }
+                .tag(AppModel.Tab.eventos)
             NetworkView() // sin red enseña su copia guardada y el aviso dentro de la lista
                 .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
                 .badge(app.porValorar)
@@ -270,13 +289,37 @@ struct MainTabView: View {
         .sensoryFeedback(.success, trigger: app.solicitudesPendientes) { antes, ahora in ahora > antes }
         .task { await app.vigilarSolicitudes() }
         .task(id: app.recargas) { await app.contarPorValorar() }
+        // Agitar desde cualquier pantalla, solo con la sesión hecha (el alta no monta esta vista).
+        .onAppear {
+            AgitarGlobal.shared.abrir = { [app] instante in Task { await AgitarVentana.shared.agitado(app, en: instante) } }
+            AgitarGlobal.shared.activo = true
+        }
+        // Al cambiar de persona la vista nueva aparece antes de que se vaya la vieja: solo se apaga sin sesión.
+        .onDisappear { if app.paso != .listo { AgitarGlobal.shared.activo = false } }
+        // Agitar no tiene botón: con VoiceOver, la acción «Agitar para conectar» o el toque mágico (dos dedos, doble toque).
+        .accessibilityAction(named: "Agitar para conectar") { AgitarGlobal.shared.agitado(forzado: true) }
+        .accessibilityAction(.magicTap) { AgitarGlobal.shared.agitado(forzado: true) }
         #if DEBUG
+        .task {
+            guard AgitarEjemplo.lanzar else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            AgitarGlobal.shared.agitado(forzado: true)
+        }
         .onAppear {
             switch DebugNav.tab {
             case "quedadas": app.selectedTab = .quedadas
+            case "eventos": app.selectedTab = .eventos
             case "red": app.selectedTab = .red
             case "yo": app.selectedTab = .yo
             default: break
+            }
+        }
+        // `-kithRecorrer 1`: pasa por todas las pestañas cada 2 s, para grabar las transiciones del fondo.
+        .task {
+            guard UserDefaults.standard.string(forKey: "kithRecorrer") == "1" else { return }
+            for tab in [AppModel.Tab.quedadas, .eventos, .red, .yo, .propuestas, .red] {
+                try? await Task.sleep(for: .seconds(2))
+                app.selectedTab = tab
             }
         }
         #endif

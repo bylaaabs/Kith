@@ -87,7 +87,9 @@ export function abrirDB(ruta: string): DB {
   for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"],
     ["usuarios", `comunidades TEXT NOT NULL DEFAULT '["nova"]'`], ["usuarios", "contacto TEXT"], ["conexiones", "comunidad TEXT"],
     // Zona (~200 m) que manda la app para los minutos andando; nunca la posición exacta.
-    ["usuarios", "zona_lat REAL"], ["usuarios", "zona_lon REAL"], ["usuarios", "zona_en INTEGER"]]) {
+    ["usuarios", "zona_lat REAL"], ["usuarios", "zona_lon REAL"], ["usuarios", "zona_en INTEGER"],
+    // Agitar fuera de un evento: dónde se agitó, solo mientras se busca pareja (se borra al cerrar la fila).
+    ["agitados", "lat REAL"], ["agitados", "lon REAL"], ["agitados", "precision REAL"]]) {
     try {
       db.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
       if (c.startsWith("comunidades")) comunidadesNueva = true;

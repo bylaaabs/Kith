@@ -88,7 +88,8 @@ struct ProposalsView: View {
                 Task { if let e = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventoActual() }) { eventoServidor = e } }
             }
             .navigationDestination(isPresented: $abrirEvento) {
-                if let evento { EventView(evento: evento) }
+                // Sin evento (se recargaba justo entonces) nunca una pantalla vacía en negro: el fondo de Kith.
+                if let evento { EventView(evento: evento) } else { FondoKith(fondo: .faro) }
             }
             .sheet(item: $porQue) { PorQueSheet(propuesta: $0, demo: app.usuario?.demo == true) }
             .fullScreenCover(item: $matchCon) { p in
@@ -98,7 +99,13 @@ struct ProposalsView: View {
             .background {
                 Color.clear.sheet(isPresented: $avisoEvento) {
                     if let evento, !tarjetaCerrada {
-                        EventoAvisoSheet(evento: evento) { avisoEvento = false; abrirEvento = true }
+                        // Primero se cierra la hoja y luego se abre el evento: las dos transiciones a la vez dejaban ver negro.
+                        EventoAvisoSheet(evento: evento) {
+                            avisoEvento = false
+                            Task { try? await Task.sleep(for: .milliseconds(350)); abrirEvento = true }
+                        }
+                    } else {
+                        FondoKith(fondo: .faro).presentationBackground { FondoKith(fondo: .faro) }
                     }
                 }
             }
@@ -209,28 +216,30 @@ struct ProposalsView: View {
             onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
     }
 
-    /// Fin de la tirada: empuja fuera de la app, no a seguir mirando.
+    /// Fin de la tirada: empuja fuera de la app, no a seguir mirando. Una sola acción, la que toca ahora.
     private var final: some View {
-        VStack(spacing: 16) {
-            DosTazas(size: 96)
-            Text(tieneMatch ? "Os habéis dicho que sí" : hayEspera ? "Tu carta está en camino" : "Ya está por esta semana.")
-                .font(.kithDisplay(24, .heavy, relativeTo: .title2))
-                .multilineTextAlignment(.center)
-            Text(tieneMatch ? "Consulta los detalles de tu café en Quedadas."
-                 : hayEspera ? "Verás su respuesta en Quedadas."
-                 : semana?.nadieEncaja == true ? "Esta semana no hay nadie que encaje. Te escribimos cuando lo haya."
-                 : "Nuevas el lunes. Mientras, deja el móvil: lo bueno pasa en persona.")
-                .font(.kithTexto(16))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+        EstadoVacioKith(
+            titulo: tieneMatch ? "Os habéis dicho que sí" : hayEspera ? "Tu carta está en camino"
+                : semana?.nadieEncaja == true ? "Esta semana, nadie encaja" : "Ya está por esta semana",
+            texto: tieneMatch ? "Elige sitio y hora en Quedadas."
+                : hayEspera ? "Te avisamos en cuanto conteste. Su respuesta llega a Quedadas."
+                : semana?.nadieEncaja == true ? "Preferimos nada a un café que no te sirve. Te escribimos cuando haya alguien."
+                : "Nuevas el lunes. Mientras, deja el móvil: lo bueno pasa en persona.",
+            juntas: tieneMatch || hayEspera
+        ) {
             if tieneMatch || hayEspera {
-                Button("Ver mis quedadas") { app.selectedTab = .quedadas }
+                Button("Ver mis quedadas") { Haptics.confirmarAhora(); app.selectedTab = .quedadas }
                     .buttonStyle(BotonBlancoKith())
-                    .frame(maxWidth: 260)
+            } else {
+                Button {
+                    Task { await cargar() }
+                } label: {
+                    if cargando { ProgressView().tint(.white) } else { Label("Buscar de nuevo", systemImage: "arrow.clockwise") }
+                }
+                .buttonStyle(.kithCristal)
+                .disabled(cargando)
             }
         }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity)
     }
 
     /// Error al traer la semana (no de red: eso lo enseña SinServidorView): qué ha pasado y reintentar.

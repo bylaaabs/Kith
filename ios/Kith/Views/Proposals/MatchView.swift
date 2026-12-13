@@ -72,6 +72,7 @@ struct MatchView: View {
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .kithFondo(.match)
+        .cubiertaKith()
         .sensoryFeedback(.success, trigger: juntos)
         .sensoryFeedback(Haptics.aterriza, trigger: aceptada)
         .sensoryFeedback(Haptics.aviso, trigger: fallo)

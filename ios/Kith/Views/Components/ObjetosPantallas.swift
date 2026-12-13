@@ -56,18 +56,37 @@ struct SignosTapados: View {
     }
 }
 
-/// Las dos tazas de Poso: se acercan y brindan (±5°). Con «Reducir movimiento» salen ya juntas.
+/// Los dos sellos de Kith: se acercan, se rozan y vuelven a separarse despacio, como dos gotas que se funden.
+/// Con «Reducir movimiento» se quedan quietos (juntos o separados según `juntas`).
 struct DosTazas: View {
     var size: CGFloat = 96
     var juntas = true
+    @Environment(\.accessibilityReduceMotion) private var reducir
 
     var body: some View {
-        ZStack {
-            PosoView(size: size).rotationEffect(.degrees(juntas ? -5 : 0)).offset(x: juntas ? -size * 0.3 : -size * 0.9)
-            PosoView(size: size).rotationEffect(.degrees(juntas ? 5 : 0)).offset(x: juntas ? size * 0.3 : size * 0.9)
+        Group {
+            if reducir {
+                pareja(cerca: juntas)
+            } else {
+                PhaseAnimator([false, true]) { cerca in
+                    pareja(cerca: cerca)
+                        .offset(y: cerca ? -size * 0.05 : size * 0.02)
+                } animation: { _ in .easeInOut(duration: 2.6) }
+            }
         }
         .frame(width: size * 2, height: size)
         .accessibilityHidden(true)
+    }
+
+    private func pareja(cerca: Bool) -> some View {
+        ZStack {
+            PosoView(size: size).rotationEffect(.degrees(juntas ? -5 : 0)).offset(x: separacion(cerca) * -1)
+            PosoView(size: size).rotationEffect(.degrees(juntas ? 5 : 0)).offset(x: separacion(cerca))
+        }
+    }
+
+    private func separacion(_ cerca: Bool) -> CGFloat {
+        juntas ? size * (cerca ? 0.26 : 0.3) : size * (cerca ? 0.8 : 0.9)
     }
 }
 
@@ -214,7 +233,7 @@ struct BotonCerrarCristal: View {
                 .font(.kith(.headline))
                 .foregroundStyle(.white)
                 .frame(width: Theme.minTouch, height: Theme.minTouch)
-                .kithGlass(in: Circle())
+                .kithCristal(in: Circle())
         }
         .buttonStyle(.softPlain)
         .accessibilityLabel("Cerrar")
@@ -300,5 +319,54 @@ struct OndaExpansiva: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// Estado vacío de Kith sobre el azul: los dos sellos que se funden, un título cálido, una línea y una sola acción.
+/// La acción vibra al pulsar y, si es asíncrona, enseña que está trabajando sin cambiar de tamaño.
+struct EstadoVacioKith<Accion: View>: View {
+    let titulo: String
+    let texto: String
+    var juntas = true
+    @ViewBuilder var accion: () -> Accion
+    @State private var aterrizo = false
+
+    var body: some View {
+        VStack(spacing: 22) {
+            DosTazas(size: 84, juntas: juntas)
+                .padding(.bottom, 4)
+                .entradaKith(0.05)
+            VStack(spacing: 8) {
+                Text(titulo)
+                    .font(.kithDisplay(26, .heavy, relativeTo: .title2))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(texto)
+                    .font(.kithTexto(17, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .entradaKith(0.15)
+            accion()
+                .frame(maxWidth: 300)
+                .padding(.top, 4)
+                .entradaKith(0.28)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(Haptics.golpeSuave, trigger: aterrizo) { _, ya in ya }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            aterrizo = true
+        }
+    }
+}
+
+extension EstadoVacioKith where Accion == EmptyView {
+    init(titulo: String, texto: String, juntas: Bool = true) {
+        self.init(titulo: titulo, texto: texto, juntas: juntas) { EmptyView() }
     }
 }

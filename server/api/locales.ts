@@ -34,6 +34,9 @@ export const LOCALES: LocalFila[] = [
 // Sitio de las quedadas que nacen al agitar en el evento. No sale en las sugerencias.
 export const LOCAL_EVENTO: LocalFila = { id: "L000", nombre: "Nova House", barrio: "Tetuán", lat: NOVA_HOUSE.lat, lon: NOVA_HOUSE.lon, patrocinado: false, puja: 0 };
 
+// Sitio de las quedadas que nacen al agitar fuera de un evento: estáis juntos, no hay que ir a ningún sitio.
+export const LOCAL_CERCA: LocalFila = { id: "L00C", nombre: "Donde agitasteis", barrio: "Aquí mismo", lat: NOVA_HOUSE.lat, lon: NOVA_HOUSE.lon, patrocinado: false, puja: 0 };
+
 export function km(a: Punto, b: Punto): number {
   const r = (g: number) => (g * Math.PI) / 180;
   const dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
