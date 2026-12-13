@@ -24,7 +24,7 @@ struct KithApp: App {
 }
 
 #if DEBUG
-/// Solo en DEBUG, para capturas: `-kithTab quedadas|red|yo` y `-kithAbrir porque|aceptar|quedada|cambiar|buscar|juntos`.
+/// Solo en DEBUG, para capturas: `-kithTab quedadas|eventos|red|yo`, `-kithAgitar 1` (agita al arrancar) y `-kithAbrir porque|aceptar|quedada|cambiar|buscar|juntos`.
 enum DebugNav {
     static var abrir: String? { UserDefaults.standard.string(forKey: "kithAbrir") }
     static var tab: String? { UserDefaults.standard.string(forKey: "kithTab") }
@@ -257,6 +257,9 @@ struct MainTabView: View {
             ConServidor { MeetupsView() }
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
                 .tag(AppModel.Tab.quedadas)
+            ConServidor { EventosView() }
+                .tabItem { Label { Text("Eventos") } icon: { Image("KithFaro") } }
+                .tag(AppModel.Tab.eventos)
             NetworkView() // sin red enseña su copia guardada y el aviso dentro de la lista
                 .tabItem { Label { Text("Kith") } icon: { Image("KithRed") } }
                 .badge(app.porValorar)
@@ -270,10 +273,23 @@ struct MainTabView: View {
         .sensoryFeedback(.success, trigger: app.solicitudesPendientes) { antes, ahora in ahora > antes }
         .task { await app.vigilarSolicitudes() }
         .task(id: app.recargas) { await app.contarPorValorar() }
+        // Agitar desde cualquier pantalla, solo con la sesión hecha (el alta no monta esta vista).
+        .onAppear {
+            AgitarGlobal.shared.abrir = { [app] instante in AgitarVentana.shared.mostrar(app, en: instante) }
+            AgitarGlobal.shared.activo = true
+        }
+        .onDisappear { AgitarGlobal.shared.activo = false }
+        .accessibilityAction(named: "Agitar para conectar") { AgitarGlobal.shared.agitado(forzado: true) }
         #if DEBUG
+        .task {
+            guard AgitarEjemplo.lanzar else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            AgitarGlobal.shared.agitado(forzado: true)
+        }
         .onAppear {
             switch DebugNav.tab {
             case "quedadas": app.selectedTab = .quedadas
+            case "eventos": app.selectedTab = .eventos
             case "red": app.selectedTab = .red
             case "yo": app.selectedTab = .yo
             default: break

@@ -1,0 +1,183 @@
+import SwiftUI
+
+/// Evento que hay que abrir en la pestaña Eventos (desde la hoja de agitar: "Ver el evento").
+@Observable @MainActor
+final class EventosNav {
+    static let shared = EventosNav()
+    var abrir: Evento?
+}
+
+/// Pestaña Eventos: el de ahora arriba (con check-in y quién hay dentro, en EventView) y los próximos
+/// (con las personas para conocer antes, en EventoPrevioView). Sobre el azul de Kith, en blanco.
+struct EventosView: View {
+    @Environment(AppModel.self) private var app
+    @State private var eventos: [Evento] = []
+    @State private var cargado = false
+    @State private var abierto: Evento?
+    private let nav = EventosNav.shared
+
+    private var ahora: [Evento] { eventos.filter(\.enCurso) }
+    private var proximos: [Evento] {
+        eventos.filter(\.esProximo).sorted { ($0.fechaEmpieza ?? .distantFuture) < ($1.fechaEmpieza ?? .distantFuture) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Eventos")
+                            .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Entra en el de ahora y agita el móvil a la vez que alguien para conectar.")
+                            .font(.kithTexto(16, .semibold))
+                            .foregroundStyle(Theme.blancoSuave)
+                    }
+                    BotonAgitar()
+                    contenido
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .animation(.smooth, value: eventos.map(\.id))
+            }
+            .scrollContentBackground(.hidden)
+            .tint(.white)
+            .kithFondo(.faro)
+            .barraKith()
+            .navigationDestination(item: $abierto) { e in
+                if e.esProximo { EventoPrevioView(evento: e) } else { EventView(evento: e) }
+            }
+            .refreshable { await cargar() }
+            .task(id: app.recargas) { await cargar() }
+            .onChange(of: nav.abrir, initial: true) { _, e in
+                guard let e else { return }
+                nav.abrir = nil
+                abierto = e
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var contenido: some View {
+        if !cargado {
+            ProgressView().tint(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 40)
+                .accessibilityLabel("Cargando eventos")
+        } else if eventos.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No hay eventos a la vista")
+                    .font(.kithDisplay(22, .heavy, relativeTo: .title2))
+                Text("Cuando tu comunidad monte uno, aparecerá aquí con la gente que va.")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .kithGlass(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        } else {
+            ForEach(ahora) { e in
+                EventoEnCursoCard(evento: e) { abierto = e }
+            }
+            if !proximos.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Próximos")
+                        .font(.kithTexto(15, .bold))
+                        .foregroundStyle(Theme.blancoSuave)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(Array(proximos.enumerated()), id: \.element.id) { i, e in
+                        Button { abierto = e } label: { FilaEventoLista(evento: e) }
+                            .buttonStyle(.softPlain)
+                            .entradaKith(Double(i) * 0.06)
+                            .accessibilityHint("Abre el evento y a quién conocer antes")
+                    }
+                }
+            }
+        }
+    }
+
+    private func cargar() async {
+        #if DEBUG
+        if DebugNav.abrir?.hasPrefix("eventos") == true {
+            eventos = EventosEjemplo.lista(DebugNav.abrir ?? "")
+            cargado = true
+            return
+        }
+        #endif
+        if let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) {
+            eventos = lista.filter { !$0.esTerminado }
+        }
+        cargado = true
+    }
+}
+
+/// Un evento próximo: nombre, cuándo y dónde, y cuánta gente va.
+private struct FilaEventoLista: View {
+    let evento: Evento
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image("KithFaro")
+                .resizable().scaledToFit()
+                .frame(width: 22, height: 22)
+                .frame(width: 44, height: 44)
+                .kithGlass(in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(evento.nombre)
+                    .font(.kithTexto(17, .bold))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Text([Formato.diaYHora(evento.empieza) ?? "Próximamente", evento.lugar].joined(separator: " · "))
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+                    .lineLimit(1)
+                Text("\(evento.asistentes) van")
+                    .font(.kithDato(13, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.kithTexto(13, .bold))
+                .foregroundStyle(Color.white.opacity(0.9))
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(.white)
+        .padding(.vertical, 12)
+        .contentShape(.rect)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.18)).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Agitar para conectar" sin agitar: la alternativa accesible (y para quien tiene el móvil en un soporte).
+struct BotonAgitar: View {
+    var body: some View {
+        Button {
+            AgitarGlobal.shared.agitado(forzado: true)
+        } label: {
+            Label("Agitar para conectar", systemImage: "iphone.gen3.radiowaves.left.and.right")
+                .font(.kith(.headline))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .contentShape(.capsule)
+        }
+        .botonCristal()
+        .accessibilityHint("Busca a quien agite el móvil a la vez que tú en el evento")
+        .accessibilityIdentifier("eventos.agitar")
+    }
+}
+
+extension View {
+    /// Botón de Cristal líquido en iOS 26; material con hundido suave antes.
+    @ViewBuilder
+    func botonCristal() -> some View {
+        if #available(iOS 26, *) {
+            buttonStyle(.glass)
+        } else {
+            buttonStyle(.softPlain).kithGlass(in: Capsule())
+        }
+    }
+}

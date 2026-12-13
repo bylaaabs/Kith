@@ -36,6 +36,10 @@ struct EventView: View {
     /// Fila de la sala abierta en su porqué (solo lectura: dentro del evento solo se conecta agitando).
     @State private var porQueFila: Propuesta?
     @State private var ruta = false
+    /// Pestaña en la que se abrió: al cambiar a otra, se cierra.
+    @State private var pestana: AppModel.Tab?
+    /// Mientras se ve, el agitado del sistema (también Device › Shake en el simulador) agita aquí.
+    @State private var receptor: UUID?
 
     enum CargaSala { case nada, cargando, lista, error }
 
@@ -105,8 +109,13 @@ struct EventView: View {
             shake.onShake = { Task { await agitar() } }
             if checkedIn { shake.start() }
             app.mantenerPantalla(true)
+            if pestana == nil { pestana = app.selectedTab }
+            AgitarGlobal.shared.quitar(receptor)
+            receptor = AgitarGlobal.shared.registrar { if checkedIn { Task { await agitar() } } }
         }
         .onDisappear {
+            AgitarGlobal.shared.quitar(receptor)
+            receptor = nil
             shake.stop()
             app.mantenerPantalla(false)
             if !hayPantallaEncima { app.ubicacion.parar() }
@@ -149,9 +158,9 @@ struct EventView: View {
                   EncuentroVisto.abrirSolo(quedadaId: qid, ocupado: quedadaEncuentro != nil || meeting || abriendo) else { return }
             await abrirEncuentro(quedada: qid)
         }
-        // El evento solo se abre desde Home: al ir a otra pestaña (p. ej. "Ver en Tus kith") se cierra.
+        // Al ir a otra pestaña (p. ej. "Ver en Tus kith") se cierra; se abre desde Home, Quedadas o Eventos.
         .onChange(of: app.selectedTab) { _, tab in
-            guard tab != .propuestas else { return }
+            guard tab != pestana else { return }
             dismiss()
         }
         .fullScreenCover(item: $quedadaEncuentro, onDismiss: alVolver) { q in
