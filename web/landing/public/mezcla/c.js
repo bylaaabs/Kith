@@ -455,9 +455,10 @@ function syncFloating(){
     // Coming back up from the link under the map: the pill pops back in at the top.
     floating.style.transition = 'none';
     settle(floating, true);
+    // The whole transform is animated (not the scale property), so the pill grows from its own centre and only moves vertically.
     if(!reduce.matches) floatPop = floating.animate(
-      [{scale:.5, opacity:0}, {scale:1.08, opacity:1, offset:.6}, {scale:1, opacity:1}],
-      {duration:380, easing:'cubic-bezier(.2,.8,.2,1)'});
+      [{transform:'translate(-50%, -22px) scale(.82)', opacity:0}, {transform:'translate(-50%, 0) scale(1)', opacity:1}],
+      {duration:650, easing:'cubic-bezier(.22,1,.36,1)'});
     return;
   }
   if(next === 'hidden'){
@@ -477,8 +478,10 @@ function syncFloating(){
   }
   // landed: the link under the map is on screen, so the pill pops out where it is.
   const pop = reduce.matches ? null : floating.animate(
-    [{scale:1, opacity:1}, {scale:1.08, opacity:1, offset:.35}, {scale:.4, opacity:0}],
-    {duration:260, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards'});
+    [{transform:'translate(-50%, 0) scale(1)', opacity:1},
+     {transform:'translate(-50%, 3px) scale(1.04)', opacity:1, offset:.25},
+     {transform:'translate(-50%, -30px) scale(.8)', opacity:0}],
+    {duration:380, easing:'cubic-bezier(.5,0,.75,0)', fill:'forwards'});
   const done = () => {
     floating.style.transition = 'none';
     settle(floating, false);
