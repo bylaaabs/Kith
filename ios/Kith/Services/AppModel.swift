@@ -105,7 +105,7 @@ final class AppModel {
         }
     }
 
-    enum Tab: Hashable { case propuestas, quedadas, red, yo }
+    enum Tab: Hashable { case propuestas, quedadas, eventos, red, yo }
 
     /// Tus kith (v. `AppModelRed`): cafés sin valorar (globo de la pestaña), el kith recién revelado
     /// que se resalta al llegar y la valoración que pide abrir el aviso "¿Qué tal el café?".
