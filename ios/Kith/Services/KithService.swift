@@ -38,6 +38,10 @@ nonisolated protocol KithService: Sendable {
     func guardarContacto(linkedin: String?, email: String?) async throws -> Usuario
     func valorar(conexion id: String, servido: Bool) async throws -> Conexion
     func eventoActual() async throws -> Evento?
+    /// `GET /api/eventos`: en curso primero y luego próximos. Un servidor viejo (404) cae a `eventoActual`.
+    func eventos() async throws -> [Evento]
+    /// `GET /api/eventos/:id/posibles`: hasta 4 personas para conocer antes de que empiece el evento.
+    func posibles(evento id: String) async throws -> PosiblesEvento
     /// El servidor mira que `posicion` esté dentro de la geocerca (salvo en demo). Devuelve cuántos hay ya dentro.
     func checkin(evento id: String, posicion: PosicionGPS?) async throws -> Int?
     func sala(evento id: String) async throws -> Sala
@@ -70,6 +74,8 @@ nonisolated protocol KithService: Sendable {
 
 /// Implementaciones por defecto: un servicio que no soporte v1.3 responde con un error claro y nada más cambia.
 extension KithService {
+    func eventos() async throws -> [Evento] { try await eventoActual().map { [$0] } ?? [] }
+    func posibles(evento id: String) async throws -> PosiblesEvento { PosiblesEvento(posibles: []) }
     func salir() async throws {}
     func eliminarCuenta() async throws { throw KithError.servidor("Eliminar la cuenta no está disponible.") }
     func presentaciones() async throws -> [Presentacion] { [] }

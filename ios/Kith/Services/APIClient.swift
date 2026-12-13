@@ -223,6 +223,19 @@ nonisolated struct APIClient: KithService {
 
     func eventoActual() async throws -> Evento? { try await get("/api/eventos/actual", as: Evento?.self) }
 
+    func eventos() async throws -> [Evento] {
+        do {
+            return try await get("/api/eventos", as: ListaEventos.self).eventos
+        } catch KithError.servidor {
+            // Servidor viejo sin /api/eventos (404): solo se conoce el evento de ahora.
+            return try await eventoActual().map { [$0] } ?? []
+        }
+    }
+
+    func posibles(evento id: String) async throws -> PosiblesEvento {
+        try await conMotor.get("/api/eventos/\(esc(id))/posibles")
+    }
+
     func checkin(evento id: String, posicion: PosicionGPS?) async throws -> Int? {
         struct In: Encodable { let lat: Double?; let lon: Double?; let precision: Double? }
         return try await post("/api/eventos/\(esc(id))/checkin", In(lat: posicion?.lat, lon: posicion?.lon, precision: posicion?.precision),
