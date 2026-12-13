@@ -27,6 +27,8 @@ const ROLES = new Set(["profesional", "local", "eventos"]);
 const PRO = new Set(["si", "quiza", "no"]);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_CUERPO = 16_384;
+// Enlaces cortos por origen: kithbynova.com/n lleva a la waitlist con ?src=n, que se guarda en altas.origen.
+const ORIGENES = new Set(["n", "cc", "ex"]); // Nova, Claude Community, Exponential
 
 const TIPOS: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -131,6 +133,11 @@ const servidor = createServer(async (req, res) => {
     if (pathname === "/api/stats" && req.method === "GET") return stats(res);
     if (pathname === "/salud") return json(res, { ok: true });
     if (pathname.startsWith("/api/")) return json(res, { ok: false, error: "No encontrado" }, 404);
+    const corto = pathname.replace(/^\/|\/$/g, "").toLowerCase();
+    if (ORIGENES.has(corto)) {
+      res.writeHead(302, { location: `/mezcla/?src=${corto}`, "cache-control": "no-store" });
+      return res.end();
+    }
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, { ok: false, error: "Método no permitido" }, 405);
     await estatico(pathname, res, req.method === "HEAD");
   } catch (e) {
