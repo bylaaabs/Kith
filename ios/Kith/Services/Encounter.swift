@@ -3,7 +3,8 @@ import Foundation
 /// Un encuentro en persona: Multipeer para descubrir al otro y pasar datos, NearbyInteraction para
 /// distancia y dirección, y la detección del tap. Con un servidor real nunca inventa la distancia: sin medida real,
 /// la vista enseña el estado honesto ("Cerca" con el par conectado, si no "—") y «Ya nos vemos» / «Estamos juntos».
-/// Solo en la demo (servidor DEMO=1) y sin otro iPhone, simula la flecha acercándose, como en la build 135.
+/// Simula la distancia y el rumbo (`SimulacionEncuentro`) en la demo (servidor DEMO=1) sin otro iPhone, o siempre
+/// que esté activado Yo › Demo › «Simular el encuentro» (en cualquier servidor, para pulir estas pantallas a solas).
 @Observable
 final class Encounter {
     let finder = NearbyFinder()
@@ -11,6 +12,8 @@ final class Encounter {
 
     private(set) var tapped = false
     private(set) var simulated = false
+    /// «Simular el encuentro» activado: la simulación manda aunque haya un iPhone real cerca.
+    private(set) var simulacionForzada = false
     private(set) var simulatedDistance: Float?
     private(set) var simulatedAngle: Double?
     /// Cuándo empezó a buscar: la vista da una pista si a los pocos segundos no hay nadie.
@@ -27,8 +30,9 @@ final class Encounter {
 
     var peer: PeerHello? { link.connectedPeer }
 
-    /// La simulada solo vale si no hay ni par conectado ni distancia real (dos iPhone reales no la mezclan).
-    private var useSimulation: Bool { simulated && finder.distance == nil && !link.isConnected }
+    /// La simulada solo vale si no hay ni par conectado ni distancia real (dos iPhone reales no la mezclan),
+    /// salvo con «Simular el encuentro», que la impone.
+    private var useSimulation: Bool { simulated && (simulacionForzada || (finder.distance == nil && !link.isConnected)) }
     var distance: Float? { useSimulation ? simulatedDistance : finder.distance }
     var angle: Double? { useSimulation ? simulatedAngle : finder.angle }
 
@@ -36,10 +40,11 @@ final class Encounter {
     var noUWB: Bool { !finder.supportsUWB }
 
     /// UWB real midiendo.
-    var hasPreciseRanging: Bool { finder.running && finder.distance != nil }
+    var hasPreciseRanging: Bool { (finder.running && finder.distance != nil) || (useSimulation && simulatedDistance != nil) }
 
     /// - Parameter grupo: id de la quedada; con él Multipeer solo conecta con el iPhone de esa quedada.
-    func start(myId: String, grupo: String?, peerTokenFromServer: String?, simulate: Bool = false) {
+    /// - Parameter forzarSimulacion: «Simular el encuentro» (Yo › Demo): simula aunque haya un iPhone real.
+    func start(myId: String, grupo: String?, peerTokenFromServer: String?, simulate: Bool = false, forzarSimulacion: Bool = false) {
         simulation?.cancel()
         link.stop()
         empezo = .now
@@ -63,8 +68,9 @@ final class Encounter {
         link.start(hello: hello, grupo: grupo)
         if let token = hello.niToken { onMyToken?(token) }
         if let peerTokenFromServer { finder.run(peerTokenBase64: peerTokenFromServer, fromPeer: false) }
-        simulated = simulate
-        if simulate { startSimulation() }
+        simulated = simulate || forzarSimulacion
+        simulacionForzada = forzarSimulacion
+        if simulated { startSimulation() }
     }
 
     /// Token del otro leído del servidor (la quedada). Solo se usa si no ha llegado uno por Multipeer.
@@ -128,17 +134,22 @@ final class Encounter {
         onTap?(peer?.id)
     }
 
+    /// Diez lecturas por segundo, como NearbyInteraction, siguiendo el guion de `SimulacionEncuentro`
+    /// (el completo con «Simular el encuentro»; en la demo del servidor, solo el acercamiento).
     private func startSimulation() {
-        simulatedDistance = 18
-        simulatedAngle = 1.1
+        let inicio = ContinuousClock.now
+        let guion = simulacionForzada ? SimulacionEncuentro.guion : SimulacionEncuentro.acercamiento
+        let primera = SimulacionEncuentro.muestra(en: 0, guion: guion)
+        simulatedDistance = primera.distancia
+        simulatedAngle = primera.angulo
         simulation = Task { [weak self] in
-            var t = 0.0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
-                guard let self else { return }
-                t += 0.5
-                self.simulatedDistance = max(0.4, (self.simulatedDistance ?? 18) * 0.93)
-                self.simulatedAngle = 1.1 * exp(-t / 6) + 0.15 * sin(t)
+                try? await Task.sleep(for: .milliseconds(100))
+                guard let self, !Task.isCancelled else { return }
+                let t = (ContinuousClock.now - inicio) / .seconds(1)
+                let m = SimulacionEncuentro.muestra(en: t, guion: guion)
+                self.simulatedDistance = m.distancia
+                self.simulatedAngle = m.angulo
             }
         }
     }
