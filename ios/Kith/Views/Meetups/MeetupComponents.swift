@@ -394,7 +394,7 @@ struct QuedadaHero: View {
                     ChipVentaja(oferta: oferta).padding(.vertical, 6)
                 }
             }
-            FilaTicket(etiqueta: "Con") { BarraTapada(fraccion: 1).frame(width: 112) }
+            FilaTicket(etiqueta: "Con") { SignosTapados() }
         }
         .padding(.horizontal, 22)
         .padding(.top, 22)
