@@ -34,7 +34,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_CUERPO = 16_384;
 // Enlaces cortos por origen: kithbynova.com/n lleva a la waitlist con ?src=n, que se guarda en altas.origen.
 // Comunidad de cada enlace corto: si el alta no trae utm_source, la comunidad sale del origen.
-const COMUNIDAD_DE: Record<string, string> = { n: "Nova", cc: "Claude Community", ex: "Exponential", st: "Start", oai: "OpenAI" };
+const COMUNIDAD_DE: Record<string, string> = { n: "Nova", cc: "Claude Community", ex: "Exponential", st: "Start", oai: "OpenAI", ie: "IE" };
 const ORIGENES = new Set(Object.keys(COMUNIDAD_DE));
 // Las altas antiguas sin comunidad la toman de su origen, para que el panel la pueda contar.
 {

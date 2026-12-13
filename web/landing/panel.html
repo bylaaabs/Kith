@@ -240,7 +240,7 @@ const T = {
     signups: n => n === 1 ? '1 sign-up' : `${n} sign-ups`,
     foot: 'Private page: only people with the admin password can see it.',
     labels: {
-      n: 'Nova', cc: 'Claude Community', ex: 'Exponential', st: 'Start', oai: 'OpenAI',
+      n: 'Nova', cc: 'Claude Community', ex: 'Exponential', st: 'Start', oai: 'OpenAI', ie: 'IE',
       'Conocer gente de mi comunidad': 'Meet people', 'Encontrar con quién colaborar': 'Find someone to build with',
       'Aprender de alguien con experiencia': 'Learn from others', 'Compartir lo que sé': 'Share what I know', 'Explorar sin un objetivo concreto': 'Just exploring',
       profesional: 'Professional', local: 'Venue', eventos: 'Events', si: 'Yes', quiza: 'Maybe', no: 'No',
@@ -266,7 +266,7 @@ const T = {
     signups: n => n === 1 ? '1 alta' : `${n} altas`,
     foot: 'Página privada: solo la ve quien tiene la contraseña de administración.',
     labels: {
-      n: 'Nova', cc: 'Claude Community', ex: 'Exponential', st: 'Start', oai: 'OpenAI',
+      n: 'Nova', cc: 'Claude Community', ex: 'Exponential', st: 'Start', oai: 'OpenAI', ie: 'IE',
       'Conocer gente de mi comunidad': 'Conocer gente', 'Encontrar con quién colaborar': 'Buscar con quién colaborar',
       'Aprender de alguien con experiencia': 'Aprender de otros', 'Compartir lo que sé': 'Compartir lo que sé', 'Explorar sin un objetivo concreto': 'Explorar sin más',
       profesional: 'Profesional', local: 'Local', eventos: 'Eventos', si: 'Sí', quiza: 'Quizá', no: 'No',
@@ -394,7 +394,7 @@ function chart(days, key, sel, says) {
 
 // Por origen: los cinco enlaces siempre (aunque estén a cero), luego el resto y "directo" al final.
 function sources(rows, m) {
-  const known = ['n', 'cc', 'ex', 'st', 'oai'];
+  const known = ['n', 'cc', 'ex', 'st', 'oai', 'ie'];
   const by = new Map(rows.map(r => [r.origen, r]));
   const zero = o => ({ origen: o, visitas: 0, unicos: 0, formularios: 0, altas: 0 });
   const list = [...known.map(o => by.get(o) ?? zero(o)), ...rows.filter(r => !known.includes(r.origen) && r.origen !== ''), by.get('') ?? zero('')];
