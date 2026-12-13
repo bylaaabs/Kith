@@ -62,7 +62,7 @@ struct PropuestaKithCard: View {
                     .buttonStyle(.softPlain)
                     .sensoryFeedback(Haptics.elegir, trigger: toquesPorQue)
                 }
-                ConTapado().padding(.top, 4)
+                ConTapado(signos: true).padding(.top, 4)
             }
             .padding(.horizontal, 22)
             .padding(.top, 22)
