@@ -40,7 +40,8 @@ test("sin demo, el check-in exige estar dentro de la geocerca y la sala y el agi
     const salaSin = await llamar("GET", `/api/eventos/${ev.id}/sala`, t);
     assert.equal(salaSin.status, 403, "sin check-in no hay sala");
     assert.match(salaSin.json.error, /^Haz check-in en /);
-    assert.equal((await llamar("POST", `/api/eventos/${ev.id}/agitar`, t, { en: new Date().toISOString(), lat: 40.4168, lon: -3.7038 })).status, 403);
+    // Agitar no exige el check-in: busca a quien agite cerca (aquí nadie).
+    assert.deepEqual((await llamar("POST", `/api/eventos/${ev.id}/agitar`, t, { en: new Date().toISOString(), lat: 40.4168, lon: -3.7038 })).json, {});
 
     // A unos 300 m del centro con 80 m de precisión: dentro (radio 250 + precisión).
     const cerca = await llamar("POST", `/api/eventos/${ev.id}/checkin`, t, { lat: ev.lat + 0.0027, lon: ev.lon, precision: 80 });

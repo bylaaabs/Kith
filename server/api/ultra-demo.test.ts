@@ -33,9 +33,9 @@ test("ultra demo: el equipo solo se ve entre sí y al conectar sale el grafo", a
     const sala = (await L("GET", `/api/eventos/${ev.id}/sala`, al.t)).j;
     assert.equal(sala.asistentes, 2, "el equipo solo cuenta a los suyos (Álvaro y Antonio), no a la gente del kit");
     assert.ok(sala.propuestas.length <= 1, "en la sala solo Antonio");
-    // Agitar solo (sin Antonio): con kitAgita no le cae nadie del kit.
+    // Agitar solo (sin Antonio): en la demo agitar siempre acaba en match, así que alguien del kit le devuelve el agitado.
     const solo = (await L("POST", `/api/eventos/${ev.id}/agitar`, al.t, { en: new Date().toISOString() })).j;
-    assert.equal(solo.otro, undefined, "agitando solo no sale nadie del kit");
+    assert.ok(solo.otro, "agitando solo, alguien del kit le devuelve el agitado");
     assert.equal((await L("POST", "/api/tap", al.t, { con: "cerca" })).s, 400, "ni con el tap de alguien cerca");
     const en = new Date().toISOString();
     const [g1, g2] = await Promise.all([L("POST", `/api/eventos/${ev.id}/agitar`, al.t, { en }), L("POST", `/api/eventos/${ev.id}/agitar`, an.t, { en })]);

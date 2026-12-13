@@ -75,20 +75,25 @@ test("agitar: check-in de dos cuentas, agitado simultáneo, match, quedada, tap 
   }
 });
 
-test("agitar sin check-in fuera de la demo: 403 con un mensaje que la app enseña", async () => {
+test("agitar fuera de la demo: sin ubicación ni evento lo explica (400); sin check-in no hay 403, se busca cerca", async () => {
   delete process.env.DEMO;
   delete process.env.ATAJOS_DEMO;
   const app = await crearApp({ demo: false, esperaAgitarMs: 200, kitAgita: false });
   await new Promise<void>((r) => app.server.listen(0, "127.0.0.1", () => r()));
   const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  const post = (ruta: string, token: string, body: unknown) => fetch(base + ruta, { method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
   try {
     const alta = await (await fetch(`${base}/api/alta`, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ apple_user: "agitar-sin-checkin", nombre: "Sin" }) })).json() as any;
     const ev = await (await fetch(`${base}/api/eventos/actual`, { headers: { authorization: `Bearer ${alta.token}` } })).json() as any;
-    const r = await fetch(`${base}/api/eventos/${ev.id}/agitar`, { method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${alta.token}` }, body: JSON.stringify({ en: new Date().toISOString() }) });
-    assert.equal(r.status, 403);
-    assert.equal(typeof ((await r.json()) as any).error, "string");
+    const sin = await post("/api/agitar", alta.token, { en: new Date().toISOString() });
+    assert.equal(sin.status, 400);
+    assert.match(((await sin.json()) as any).error, /ubicación/);
+    // La ruta del evento sin check-in ya no da 403: busca a quien agita cerca, como en cualquier sitio.
+    const r = await post(`/api/eventos/${ev.id}/agitar`, alta.token, { en: new Date().toISOString(), lat: 40.4168, lon: -3.7038 });
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), {});
   } finally {
     await app.cerrar();
   }
@@ -152,7 +157,7 @@ test("agitar en cualquier sitio: dos que agitan a la vez y cerca hacen match y c
   }
 });
 
-test("agitar en cualquier sitio: lejos no hay match, sola sale «nadie» y sin ubicación lo explica", async () => {
+test("agitar en cualquier sitio: lejos no hay match y sola sale «nadie»; en la demo, sin ubicación también vale", async () => {
   const { app, L, cuenta } = await servidor({ demo: true, atajosDemo: true });
   try {
     const [a, b, c] = await Promise.all([cuenta(), cuenta(), cuenta()]);
@@ -165,9 +170,91 @@ test("agitar en cualquier sitio: lejos no hay match, sola sale «nadie» y sin u
 
     assert.deepEqual((await L("POST", "/api/agitar", c.t, { en: new Date().toISOString(), ...RETIRO })).j, {}, "sola: nadie");
 
-    const sin = await L("POST", "/api/agitar", c.t, { en: new Date().toISOString() });
-    assert.equal(sin.s, 400);
-    assert.match(sin.j.error, /ubicación/);
+    // Dos simuladores sin GPS en la demo: los dos «están» en la sede y se encuentran.
+    const t1 = new Date().toISOString();
+    const [sa, sb] = await Promise.all([L("POST", "/api/agitar", a.t, { en: t1 }), L("POST", "/api/agitar", c.t, { en: t1 })]);
+    assert.equal(sa.s, 200);
+    assert.ok(sa.j.otro && sb.j.otro);
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("el evento no limita: dentro del evento y fuera pero cerca se encuentran; dentro los dos, la quedada es del evento", async () => {
+  const { app, L, cuenta } = await servidor({ demo: true, atajosDemo: true });
+  try {
+    const [a, b, c, d] = await Promise.all([cuenta(), cuenta(), cuenta(), cuenta()]);
+    const ev = ((await L("GET", "/api/eventos", a.t)).j.eventos as any[])[0];
+    assert.equal((await L("POST", `/api/eventos/${ev.id}/checkin`, a.t, { lat: ev.lat, lon: ev.lon, precision: 10 })).s, 200);
+    // A dentro del evento (sin mandar posición), B fuera del evento pero a ~100 m: se encuentran.
+    const t0 = new Date().toISOString();
+    const [ra, rb] = await Promise.all([
+      L("POST", "/api/agitar", a.t, { en: t0 }),
+      L("POST", "/api/agitar", b.t, { en: t0, lat: ev.lat + 0.0009, lon: ev.lon, precision: 10 }),
+    ]);
+    assert.ok(ra.j.otro && rb.j.otro, "el check-in no deja fuera a quien agita cerca");
+    assert.equal(ra.j.propuesta.id, rb.j.propuesta.id);
+    const pab = app.db.prepare("SELECT evento FROM propuestas WHERE id = ?").get(ra.j.propuesta.id) as any;
+    assert.equal(pab.evento, null, "solo uno estaba dentro: no es del evento");
+
+    // C y D dentro del mismo evento, por la ruta del evento y sin posición: se encuentran y es del evento.
+    for (const yo of [c, d]) await L("POST", `/api/eventos/${ev.id}/checkin`, yo.t, { lat: ev.lat, lon: ev.lon, precision: 10 });
+    const t1 = new Date().toISOString();
+    const [rc, rd] = await Promise.all([
+      L("POST", `/api/eventos/${ev.id}/agitar`, c.t, { en: t1 }),
+      L("POST", "/api/agitar", d.t, { en: t1 }),
+    ]);
+    assert.ok(rc.j.otro && rd.j.otro);
+    const pcd = app.db.prepare("SELECT evento FROM propuestas WHERE id = ?").get(rc.j.propuesta.id) as any;
+    assert.equal(pcd.evento, ev.id, "los dos dentro: etiqueta del evento");
+  } finally {
+    await app.cerrar();
+  }
+});
+
+test("demo (ATAJOS_DEMO): sola, alguien del kit devuelve el agitado; tap, revelado y kith nuevo", async () => {
+  delete process.env.DEMO;
+  process.env.ATAJOS_DEMO = "1";
+  const { app, L, cuenta } = await servidor({ demo: false, esperaAgitarMs: undefined, kitAgita: undefined });
+  try {
+    const a = await cuenta();
+    const t0 = Date.now();
+    const r = await L("POST", "/api/agitar", a.t, { en: new Date().toISOString(), ...RETIRO });
+    const ms = Date.now() - t0;
+    assert.ok(r.j.otro, "agitar en la demo siempre acaba en match");
+    assert.ok(ms >= 2000 && ms < 6000, `el kit tarda un poco, creíble (${ms} ms)`);
+    const qid = r.j.propuesta.quedada_id;
+    const q = (await L("GET", `/api/quedadas/${qid}`, a.t)).j;
+    assert.equal(q.otro_sin_movil, true, "la persona del kit no tiene iPhone: cara a cara directo");
+    const tap = (await L("POST", "/api/tap", a.t, { con: qid })).j;
+    assert.equal(tap.estado, "conectados", "«Estamos juntos» conecta sola con la persona del kit");
+    assert.ok(tap.conexion.otra.nombre, "revelado: ya se ve su nombre");
+    assert.equal(((await L("GET", "/api/red", a.t)).j as any[]).length, 1);
+  } finally {
+    delete process.env.ATAJOS_DEMO;
+    await app.cerrar();
+  }
+});
+
+test("demo: el equipo se encuentra agitando a la vez, también si ya eran kith", async () => {
+  const { app, L } = await servidor({ demo: true, atajosDemo: true, kitAgita: true });
+  const alta = async (nombre: string) => {
+    const r = await L("POST", "/api/alta", undefined, { apple_user: `demo-eq-${nombre}`, nombre });
+    return { t: r.j.token as string, id: r.j.usuario.id as string };
+  };
+  try {
+    const [x, y] = await Promise.all([alta("ana1"), alta("bruno1")]);
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+      const en = new Date().toISOString();
+      const [rx, ry] = await Promise.all([L("POST", "/api/agitar", x.t, { en, ...RETIRO }), L("POST", "/api/agitar", y.t, { en, ...RETIRO })]);
+      assert.equal(rx.j.propuesta?.id, ry.j.propuesta?.id, `vuelta ${vuelta}: se encuentran entre ellos, no con el kit`);
+      const qid = rx.j.propuesta.quedada_id;
+      if (vuelta === 0) {
+        await L("POST", "/api/tap", x.t, { con: qid });
+        assert.equal((await L("POST", "/api/tap", y.t, { con: qid })).j.estado, "conectados");
+      }
+      await new Promise((r) => setTimeout(r, 30));
+    }
   } finally {
     await app.cerrar();
   }

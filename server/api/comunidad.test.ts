@@ -244,8 +244,10 @@ test("agitar: con el kit activado solo se empareja con alguien del kit de su com
     app.db.prepare("DELETE FROM checkins WHERE evento = 'E001'").run();
     app.db.prepare("INSERT INTO checkins VALUES ('E001', ?, 0)").run(SOLO_NOVA);
     const r = await llamar("POST", "/api/eventos/E001/agitar", token, { en: new Date().toISOString() });
-    assert.deepEqual(r.json, {});
-    assert.equal(app.db.prepare("SELECT 1 FROM propuestas WHERE a = ? OR b = ?").get(usuario.id, usuario.id), undefined);
+    // La de la sala no comparte comunidad: le devuelve el agitado otra persona del kit que sí.
+    const p = app.db.prepare("SELECT a, b FROM propuestas WHERE a = ? OR b = ?").get(usuario.id, usuario.id) as any;
+    assert.ok(r.json.otro && p, "sale alguien del kit");
+    assert.notEqual(p.a === usuario.id ? p.b : p.a, SOLO_NOVA, "nunca alguien que no comparte comunidad");
   } finally {
     await app.cerrar();
   }
