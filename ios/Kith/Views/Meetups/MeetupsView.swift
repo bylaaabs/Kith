@@ -258,30 +258,12 @@ struct MeetupsView: View {
     }
 
     private var vacio: some View {
-        VStack(spacing: 24) {
-            TazaTriste(size: 120).entradaKith(0.05)
-            VStack(spacing: 8) {
-                Text("Aún no hay café con nadie")
-                    .font(.kithDisplay(24, .heavy, relativeTo: .title2))
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Cuando los dos os elijáis, aparece aquí con sitio y hora.")
-                    .font(.kithTexto(17, .semibold))
-                    .foregroundStyle(Theme.textPrimary.opacity(0.88))
-                    .multilineTextAlignment(.center)
-            }
-            .entradaKith(0.15)
+        EstadoVacioKith(titulo: "Tu primer café te espera",
+                        texto: "Elige un sobre en Home. Cuando los dos os digáis que sí, aparece aquí con sitio y hora.") {
             BotonVerSobres { Haptics.confirmarAhora(); app.selectedTab = .propuestas }
-                .padding(.horizontal, 24)
-                .entradaKith(0.28)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 72)
-        .sensoryFeedback(Haptics.golpeSuave, trigger: aterrizo) { _, ya in ya }
-        .task {
-            try? await Task.sleep(for: .milliseconds(500))
-            aterrizo = true
-        }
+        .padding(.top, 56)
+        .padding(.bottom, 12)
     }
 
     @ViewBuilder
