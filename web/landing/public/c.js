@@ -17,11 +17,6 @@ const T = {
     letter: '<strong>A coffee in Madrid</strong>You know design.<br>Someone knows sales.<br>Swap ideas?',
     hint: 'Scroll to open',
     tag: 'Nova House · Thursday, 6:30 pm', ana: 'Sales · Madrid', 'ana-q': '“How did you get your first client to say yes?”',
-    steps: [
-      ['From envelope to coffee.', 'If you both tap “I’d like to meet”, Kith suggests a place and a time in Madrid.', 'Find them at the café'],
-      ['Follow the arrow.', 'Once you’re there, Kith’s compass guides you both to the same table. Try moving the arrow.', 'We found each other'],
-      ['Now you’re kith.', 'Now you know Ana. Kith suggests an icebreaker and saves the meeting in “Your kith”.', 'Play it again'],
-    ],
     'close-h': 'Shall we save you a seat?', 'close-p': 'We’ll email you when we open in Madrid. No spam, and you can leave anytime.',
     top: 'Kith, back to top', legal: 'Terms &amp; privacy', close: 'Close',
     'd-title': 'Join the waitlist', 'd-info': 'We’ll let you know when we open in Madrid.',
@@ -45,11 +40,6 @@ const T = {
     letter: '<strong>Un café en Madrid</strong>Tú sabes diseñar.<br>Alguien sabe vender.<br>¿Compartís ideas?',
     hint: 'Desliza para abrir',
     tag: 'Nova House · Jueves, 18:30', ana: 'Ventas · Madrid', 'ana-q': '«¿Cómo conseguiste que tu primer cliente te dijera que sí?»',
-    steps: [
-      ['Del sobre al café.', 'Si los dos pulsáis «Quiero conocerte», Kith os propone un sitio y una hora en Madrid.', 'Buscar en el café'],
-      ['Sigue la flecha.', 'Al llegar, la brújula de Kith os guía hasta la misma mesa. Prueba a mover la flecha.', 'Ya nos vemos'],
-      ['Ya sois kith.', 'Ahora conoces a Ana. Kith os sugiere cómo romper el hielo y guarda el encuentro en «Tus kith».', 'Repetir el encuentro'],
-    ],
     'close-h': '¿Te guardamos sitio?', 'close-p': 'Te escribimos cuando abramos en Madrid. Sin spam, y te borras cuando quieras.',
     top: 'Kith, volver arriba', legal: 'Términos y privacidad', close: 'Cerrar',
     'd-title': 'Apúntate a la waitlist', 'd-info': 'Te avisamos cuando abramos en Madrid.',
@@ -66,7 +56,6 @@ const T = {
 };
 let lang = root.lang === 'es' ? 'es' : 'en';
 const t = key => T[lang][key];
-let step = 0;
 let registered = false;
 
 function applyLang(next, remember) {
@@ -89,7 +78,6 @@ function applyLang(next, remember) {
     }
   }
   for (const button of $$('[data-lang]')) button.setAttribute('aria-pressed', button.dataset.lang === lang);
-  renderStep();
   syncEnvelopeLabels();
   if (registered) markRegistered();
   if (!$('.success').hidden) $('#signup-title').textContent = t('ok-title');
@@ -254,16 +242,32 @@ function setOpen(open) {
   syncEnvelopeLabels();
 }
 const trackLength = () => Math.max(1, sky.offsetHeight - innerHeight);
+const PAPER = .415; // --p en el que la carta ya es la página y empieza el contenido
+// Scroll guiado y suave (1,8 s); cualquier gesto de la persona lo corta.
+let glideFrame = 0;
+function glide(target) {
+  cancelAnimationFrame(glideFrame);
+  const from = scrollY, delta = target - from, start = performance.now(), ms = 1800;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  root.style.scrollBehavior = 'auto';
+  const step = now => {
+    const t = clamp((now - start) / ms);
+    scrollTo(0, from + delta * ease(t));
+    if (t < 1) glideFrame = requestAnimationFrame(step);
+    else root.style.scrollBehavior = '';
+  };
+  glideFrame = requestAnimationFrame(step);
+}
+for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, () => { if (glideFrame) { cancelAnimationFrame(glideFrame); glideFrame = 0; root.style.scrollBehavior = ''; } }, { passive: true });
 envelope.onclick = () => {
   const open = envelope.getAttribute('aria-expanded') === 'true';
   // En la historia, tocar el sobre lleva el scroll al momento en que la carta ya ha salido (o de vuelta arriba).
-  if (story()) scrollTo({ top: open ? 0 : trackLength() * .6, behavior: 'smooth' });
+  if (story()) glide(open ? 0 : sky.offsetTop + trackLength() * PAPER);
   else setOpen(!open);
 };
 function useScrollMotion() {
   sky.classList.toggle('story-on', story());
   sky.classList.toggle('story-css', story() && supportsScrollTimeline);
-  $('#mesa').classList.toggle('scrolly-map', story() && supportsScrollTimeline);
   if (!story()) scene.style.removeProperty('--p');
 }
 // Cuánto tiene que crecer la carta para tapar la pantalla (la carta mide ~88 % × 58 % del sobre).
@@ -273,33 +277,6 @@ function measureFill() {
   scene.style.setProperty('--fill', fill.toFixed(2));
 }
 useScrollMotion();
-
-/* ---------- Demo: del sobre al café ---------- */
-const panels = $$('.stage > div');
-const next = $('#paso');
-function renderStep() {
-  const [h, p, b] = t('steps')[step];
-  $('.story h2').textContent = h;
-  $('.story [aria-live] p').textContent = p;
-  $('.t', next).textContent = b;
-  next.lastElementChild.textContent = step === 2 ? '↻' : '→';
-}
-next.onclick = () => {
-  step = (step + 1) % 3;
-  panels.forEach((panel, i) => { panel.hidden = i !== step; });
-  $$('.progress i').forEach((dot, i) => dot.classList.toggle('active', i <= step));
-  renderStep();
-  schedule();
-};
-const dial = $('.dial');
-function aim(event) {
-  const box = dial.getBoundingClientRect();
-  const x = event.clientX - box.left - box.width / 2;
-  const y = event.clientY - box.top - box.height / 2;
-  if (Math.hypot(x, y) > 5) dial.firstElementChild.style.transform = `rotate(${Math.atan2(x, -y)}rad)`;
-}
-dial.onpointerdown = event => { dial.setPointerCapture(event.pointerId); aim(event); };
-dial.onpointermove = aim;
 
 /* ---------- Scroll: portada, mapa, cierre y color de bordes ---------- */
 const stage = $('.stage');
@@ -322,31 +299,63 @@ const prints = Array.from({ length: 14 }, (_, i) => {
 });
 let lastTravel = -1;
 let frame = 0;
+const paper = $('.paper');
+const pins = $$('.pin');
+const mapPin = $('.pin-map');
+function showSteps(holder, items, index) {
+  if (holder.dataset.step === String(index)) return;
+  holder.dataset.step = index;
+  items.forEach((item, i) => {
+    item.classList.toggle('on', i === index);
+    item.classList.toggle('past', i < index);
+  });
+}
+// Mapa: la ruta se dibuja (0–.4), la brújula cuenta los metros (.42–.68) y aparece Ana (.72).
+function mapStory(q, still) {
+  const travel = still ? 1 : clamp(q / .38);
+  const beat = still ? 0 : q < .4 ? 0 : q < .7 ? 1 : 2;
+  showSteps(mapPin, $$('.beat', mapPin), beat);
+  $('.cerca').textContent = String(Math.round((1 - clamp((q - .42) / .26)) * 30) / 10).replace('.', lang === 'es' ? ',' : '.') + ' m';
+  if (travel === lastTravel) return;
+  lastTravel = travel;
+  stage.style.setProperty('--remaining', 1 - travel);
+  const point = route.getPointAtLength(distance * travel);
+  walker.setAttribute('cx', point.x);
+  walker.setAttribute('cy', point.y);
+  walker.style.opacity = travel > .985 ? 0 : 1;
+  for (const { shape, at } of prints) shape.style.opacity = travel > at ? .5 : 0;
+  meters.textContent = Math.round((1 - travel) * 35) * 10 + ' m';
+  stage.classList.toggle('llegado', travel > .985);
+}
+// Por qué es distinto: las tres cartas se reparten una a una y luego la frase final.
+function bandStory(q, still) {
+  const points = $$('.point', pinBand);
+  const shown = still ? 3 : [.06, .3, .54].filter(at => q > at).length;
+  points.forEach((point, i) => {
+    point.classList.toggle('on', i < shown);
+    point.classList.toggle('under', i < shown - 1);
+  });
+  $('.later', pinBand).classList.toggle('on', still || q > .74);
+}
+const pinBand = $('.pin-band');
 function render() {
   frame = 0;
   const h = Math.max(1, innerHeight);
   const still = reduce.matches;
   const hero = sky.getBoundingClientRect();
-  const map = stage.getBoundingClientRect();
   const end = footer.getBoundingClientRect();
   const p = still ? 0 : clamp(scrollY / trackLength());
   if (!still && !supportsScrollTimeline) scene.style.setProperty('--p', p.toFixed(4));
-  if (!still) setOpen(p > .45);
-  const enter = still ? 1 : clamp((h - map.top) / (h * .5));
-  stage.style.setProperty('--rise', (1 - enter) * 28 + 'px');
-  stage.style.setProperty('--zoom', .95 + .05 * enter);
-  if (!$('#mesa').classList.contains('scrolly-map')) stage.style.setProperty('--turn', still ? 0 : 1 - clamp((h - map.top) / (h * .75)));
-  const travel = still ? 1 : clamp((h * .72 - map.top) / (h * .6));
-  if (travel !== lastTravel) {
-    lastTravel = travel;
-    stage.style.setProperty('--remaining', 1 - travel);
-    const point = route.getPointAtLength(distance * travel);
-    walker.setAttribute('cx', point.x);
-    walker.setAttribute('cy', point.y);
-    walker.style.opacity = travel > .985 ? 0 : 1;
-    for (const { shape, at } of prints) shape.style.opacity = travel > at ? .5 : 0;
-    meters.textContent = Math.round((1 - travel) * 35) * 10 + ' m';
-    stage.classList.toggle('llegado', travel > .985);
+  if (!still) setOpen(p > .2);
+  // Papel: tres pasos repartidos entre --p .46 y 1.
+  showSteps(paper, $$('.step', paper), still ? -1 : p < .44 ? -1 : Math.min(2, Math.floor(clamp((p - .46) / .5) * 3)));
+  // Secciones fijadas: --q de 0 a 1 mientras la sección está en pantalla.
+  for (const pin of pins) {
+    const r = pin.getBoundingClientRect();
+    const q = still ? 1 : clamp(-r.top / Math.max(1, r.height - h));
+    pin.style.setProperty('--q', q.toFixed(4));
+    if (pin === mapPin) mapStory(q, still);
+    else bandStory(q, still);
   }
   const close = still ? 1 : clamp((h - end.top) / Math.max(1, end.height));
   footer.style.setProperty('--float', 48 * (1 - close) + 'px');
@@ -354,7 +363,7 @@ function render() {
   footer.style.setProperty('--blue-y', close * 100 + '%');
   liquid?.scroll(close);
   // Bordes de Safari: azul mientras se ve el cielo o el cierre; blanco cuando la carta ya llenó la pantalla.
-  root.classList.toggle('mid', (still ? hero.bottom < 40 : p > .76) && end.top > h - 40);
+  root.classList.toggle('mid', (still ? hero.bottom < 40 : p > .3) && end.top > h - 40);
 }
 function schedule() { if (!frame) frame = requestAnimationFrame(render); }
 addEventListener('scroll', schedule, { passive: true });

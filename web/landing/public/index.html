@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="Kith: You won't know who. You'll know why.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/kith/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/c.css?v=47">
+<link rel="stylesheet" href="/c.css?v=50">
 <script>/* Idioma antes de pintar: ?lang=, luego lo guardado; inglés por defecto. */
 try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en')l=localStorage.getItem('kith-lang');document.documentElement.lang=l==='es'?'es':'en'}catch(e){}</script>
 </head>
@@ -39,7 +39,7 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
   </div>
 </header>
 <main>
-<section class="sky" aria-labelledby="titulo">
+<section class="sky" id="inicio-historia" aria-labelledby="titulo">
   <div class="scene">
     <div class="intro wrap">
       <p class="location"><i></i> <span data-i18n="location">Coming soon to Madrid</span></p>
@@ -58,33 +58,30 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
       </button>
     </div>
     <p class="hint" aria-hidden="true"><span data-i18n="hint">Scroll to open</span><i></i></p>
+    <div class="paper" id="como" role="region" aria-labelledby="como-titulo">
+      <div class="paper-in wrap">
+        <p class="letterhead" aria-hidden="true"><img src="/kith/kith.svg" alt="" width="60" height="24"> <span>Madrid</span></p>
+        <p class="eyebrow"><span class="v" lang="en">How it works</span><span class="v" lang="es">Cómo funciona</span></p>
+        <h2 id="como-titulo"><span class="v" lang="en">Three steps from stranger to kith.</span><span class="v" lang="es">Tres pasos de desconocido a kith.</span></h2>
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <ol class="steps">
+          <li class="step" data-i="0"><span class="num" aria-hidden="true">1</span><div class="step-art art-letter" aria-hidden="true"><span class="mini-env"><i></i></span><span class="mini-note"><b></b><b></b><b></b></span></div>
+      <h3><span class="v" lang="en">Write your letter</span><span class="v" lang="es">Escribe tu carta</span></h3>
+      <p><span class="v" lang="en">Tell Kith what you know and what you’re after. It reads like a letter, not a CV.</span><span class="v" lang="es">Cuéntale a Kith qué sabes y qué buscas. Se lee como una carta, no como un CV.</span></p></li>
+          <li class="step" data-i="1"><span class="num" aria-hidden="true">2</span><div class="step-art art-why" aria-hidden="true"><span class="dot a"></span><span class="spark"></span><span class="dot b"></span><span class="why"><span class="v" lang="en">You sell, they design</span><span class="v" lang="es">Tú vendes, ella diseña</span></span></div>
+      <h3><span class="v" lang="en">Get a match with a why</span><span class="v" lang="es">Recibe un match con porqué</span></h3>
+      <p><span class="v" lang="en">Nova Recruiter finds who fits in your community, and Claude tells you why you two should meet. No names yet.</span><span class="v" lang="es">Nova Recruiter encuentra a quién encaja en tu comunidad y Claude te cuenta por qué deberíais conoceros. Aún sin nombres.</span></p></li>
+          <li class="step" data-i="2"><span class="num" aria-hidden="true">3</span><div class="step-art art-coffee" aria-hidden="true"><span class="cup"><i></i></span><span class="names"><span class="v" lang="en">Ana &amp; you</span><span class="v" lang="es">Ana y tú</span></span></div>
+      <h3><span class="v" lang="en">Coffee, then names</span><span class="v" lang="es">Café, y luego nombres</span></h3>
+      <p><span class="v" lang="en">If you both say yes, Kith picks a café and a time. You find each other, tap your iPhones, and only then see names.</span><span class="v" lang="es">Si los dos decís que sí, Kith elige café y hora. Os encontráis, juntáis los iPhone y solo entonces veis los nombres.</span></p></li>
+        </ol>
+      </div>
+    </div>
   </div>
 </section>
-<section id="como" class="wrap section" aria-labelledby="como-titulo">
-  <p class="eyebrow reveal"><span class="v" lang="en">How it works</span><span class="v" lang="es">Cómo funciona</span></p>
-  <h2 id="como-titulo" class="reveal"><span class="v" lang="en">Three steps from stranger to kith.</span><span class="v" lang="es">Tres pasos de desconocido a kith.</span></h2>
-  <ol class="steps">
-    <li class="step reveal" style="--d:0">
-      <div class="step-art art-letter" aria-hidden="true"><span class="mini-env"><i></i></span><span class="mini-note"><b></b><b></b><b></b></span></div>
-      <span class="num">01</span>
-      <h3><span class="v" lang="en">Write your letter</span><span class="v" lang="es">Escribe tu carta</span></h3>
-      <p><span class="v" lang="en">Tell Kith what you know and what you’re after. It reads like a letter, not a CV.</span><span class="v" lang="es">Cuéntale a Kith qué sabes y qué buscas. Se lee como una carta, no como un CV.</span></p>
-    </li>
-    <li class="step reveal" style="--d:1">
-      <div class="step-art art-why" aria-hidden="true"><span class="dot a"></span><span class="spark"></span><span class="dot b"></span><span class="why"><span class="v" lang="en">You sell, they design</span><span class="v" lang="es">Tú vendes, ella diseña</span></span></div>
-      <span class="num">02</span>
-      <h3><span class="v" lang="en">Get a match with a why</span><span class="v" lang="es">Recibe un match con porqué</span></h3>
-      <p><span class="v" lang="en">Nova Recruiter finds who fits in your community, and Claude tells you why you two should meet. No names yet.</span><span class="v" lang="es">Nova Recruiter encuentra a quién encaja en tu comunidad y Claude te cuenta por qué deberíais conoceros. Aún sin nombres.</span></p>
-    </li>
-    <li class="step reveal" style="--d:2">
-      <div class="step-art art-coffee" aria-hidden="true"><span class="cup"><i></i></span><span class="names"><span class="v" lang="en">Ana &amp; you</span><span class="v" lang="es">Ana y tú</span></span></div>
-      <span class="num">03</span>
-      <h3><span class="v" lang="en">Coffee, then names</span><span class="v" lang="es">Café, y luego nombres</span></h3>
-      <p><span class="v" lang="en">If you both say yes, Kith picks a café and a time. You find each other, tap your iPhones, and only then see names.</span><span class="v" lang="es">Si los dos decís que sí, Kith elige café y hora. Os encontráis, juntáis los iPhone y solo entonces veis los nombres.</span></p>
-    </li>
-  </ol>
-</section>
-<section id="mesa" class="wrap" aria-labelledby="paso-titulo">
+<section id="mesa" class="pin pin-map" aria-labelledby="mapa-titulo">
+ <div class="pin-stage">
+ <div class="wrap mesa-in">
   <div class="stage">
     <div class="route">
       <div class="plano"><svg class="mapa" viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -98,39 +95,44 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
 <image href="/kith/cristal.png" x="412" y="152" width="36" height="36"/></g></svg></div>
       <span class="tag"><b class="metros">350 m</b> · <span data-i18n="tag">Nova House · Thursday, 6:30 pm</span></span>
     </div>
-    <div class="finder" hidden>
+    <div class="finder">
       <div class="dial"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27 11Q32 -1 37 11L52 48C55 55 51 58 45 55L36 50Q32 48 28 50L19 55C13 58 9 55 12 48Z"/></svg></div>
-      <strong>3 m</strong>
+      <strong class="cerca">3 m</strong>
     </div>
-    <div class="person" hidden><img src="/kith/verificado.svg" width="46" height="46" alt=""><strong>Ana</strong><span data-i18n="ana">Sales · Madrid</span><p data-i18n="ana-q">“How did you get your first client to say yes?”</p></div>
+    <div class="person"><img src="/kith/verificado.svg" width="46" height="46" alt=""><strong>Ana</strong><span data-i18n="ana">Sales · Madrid</span><p data-i18n="ana-q">“How did you get your first client to say yes?”</p></div>
   </div>
   <div class="story">
-    <p class="eyebrow"><span class="v" lang="en">Try it</span><span class="v" lang="es">Pruébalo</span></p>
-    <div class="progress" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
-    <div aria-live="polite">
-      <h2 id="paso-titulo" tabindex="-1">From envelope to coffee.</h2>
-      <p>If you both tap “I’d like to meet”, Kith suggests a place and a time in Madrid.</p>
-    </div>
-    <button type="button" class="pill blue" id="paso"><span class="t">Find them at the café</span> <span aria-hidden="true">→</span></button>
+    <p class="eyebrow"><span class="v" lang="en">From envelope to coffee</span><span class="v" lang="es">Del sobre al café</span></p>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2 id="mapa-titulo" class="sr"><span class="v" lang="en">A coffee, step by step</span><span class="v" lang="es">Un café, paso a paso</span></h2>
+    <ol class="beats">
+      <li class="beat" data-i="0"><h3><span class="v" lang="en">Kith picks the place.</span><span class="v" lang="es">Kith elige el sitio.</span></h3><p><span class="v" lang="en">You both said yes, so Kith suggests a café and a time in Madrid. Just walk there.</span><span class="v" lang="es">Los dos dijisteis que sí, así que Kith os propone un café y una hora en Madrid. Solo tienes que ir.</span></p></li>
+      <li class="beat" data-i="1"><h3><span class="v" lang="en">Follow the arrow.</span><span class="v" lang="es">Sigue la flecha.</span></h3><p><span class="v" lang="en">At the café, Kith’s compass points you both to the same table. Still no names.</span><span class="v" lang="es">En el café, la brújula de Kith os lleva a la misma mesa. Todavía sin nombres.</span></p></li>
+      <li class="beat" data-i="2"><h3><span class="v" lang="en">Now you’re kith.</span><span class="v" lang="es">Ya sois kith.</span></h3><p><span class="v" lang="en">You meet Ana. Kith suggests an icebreaker and saves the coffee in “Your kith”.</span><span class="v" lang="es">Conoces a Ana. Kith os sugiere cómo romper el hielo y guarda el café en «Tus kith».</span></p></li>
+    </ol>
   </div>
+ </div>
+ </div>
 </section>
-<section id="distinto" class="band" aria-labelledby="distinto-titulo">
-  <div class="wrap">
-    <p class="eyebrow reveal"><span class="v" lang="en">Why it’s different</span><span class="v" lang="es">Por qué es distinto</span></p>
-    <h2 id="distinto-titulo" class="reveal"><span class="v" lang="en">Not another feed.<br>One good coffee.</span><span class="v" lang="es">Nada de feeds.<br>Un buen café.</span></h2>
+<section id="distinto" class="pin pin-band" aria-labelledby="distinto-titulo">
+ <div class="pin-stage band">
+  <div class="wrap band-in">
+    <p class="eyebrow"><span class="v" lang="en">Why it’s different</span><span class="v" lang="es">Por qué es distinto</span></p>
+    <h2 id="distinto-titulo"><span class="v" lang="en">Not another feed.<br>One good coffee.</span><span class="v" lang="es">Nada de feeds.<br>Un buen café.</span></h2>
     <ul class="points">
-      <li class="point reveal" style="--d:0"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><path d="M5 27L27 5"/></svg>
+      <li class="point" data-i="0"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><path d="M5 27L27 5"/></svg>
         <h3><span class="v" lang="en">Blind first</span><span class="v" lang="es">A ciegas primero</span></h3>
         <p><span class="v" lang="en">You meet an idea before a face or a job title. Less judging, more curiosity.</span><span class="v" lang="es">Conoces una idea antes que una cara o un cargo. Menos prejuicios, más curiosidad.</span></p></li>
-      <li class="point reveal" style="--d:1"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="16" r="6"/><circle cx="22" cy="16" r="6"/><path d="M16 5v3M16 24v3"/></svg>
+      <li class="point" data-i="1"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="16" r="6"/><circle cx="22" cy="16" r="6"/><path d="M16 5v3M16 24v3"/></svg>
         <h3><span class="v" lang="en">A reason, not a swipe</span><span class="v" lang="es">Un porqué, no un swipe</span></h3>
         <p><span class="v" lang="en">Nova Recruiter’s matching criteria, plus a short why written by Claude: every match tells you what you can bring each other.</span><span class="v" lang="es">Los criterios de matching de Nova Recruiter y un porqué breve escrito por Claude: cada match te dice qué os podéis aportar.</span></p></li>
-      <li class="point reveal" style="--d:2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z"/><path d="M11.5 16l3 3 6-6"/></svg>
+      <li class="point" data-i="2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z"/><path d="M11.5 16l3 3 6-6"/></svg>
         <h3><span class="v" lang="en">Only your community</span><span class="v" lang="es">Solo tu comunidad</span></h3>
         <p><span class="v" lang="en">You only meet people from communities you belong to, like Nova, Claude Community or Exponential.</span><span class="v" lang="es">Solo conoces a gente de comunidades de las que formas parte, como Nova, Claude Community o Exponential.</span></p></li>
     </ul>
-    <p class="later reveal"><span class="v" lang="en">And 24 hours after your coffee, your new kith can introduce you to someone else.</span><span class="v" lang="es">Y 24 horas después del café, tu nuevo kith puede presentarte a alguien más.</span></p>
+    <p class="later"><span class="v" lang="en">And 24 hours after your coffee, your new kith can introduce you to someone else.</span><span class="v" lang="es">Y 24 horas después del café, tu nuevo kith puede presentarte a alguien más.</span></p>
   </div>
+ </div>
 </section>
 <section id="comunidades" class="wrap section split" aria-labelledby="com-titulo">
   <div class="reveal">
@@ -163,7 +165,7 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
       <noscript><p>Turn on JavaScript to join the waitlist · Activa JavaScript para apuntarte.</p></noscript>
     </div>
     <a href="#inicio" class="wordmark" aria-label="Kith, back to top" data-i18n-attr="aria-label:top">
-      <img src="/kith/kith-cristal.png" alt="" width="1200" height="471" loading="lazy" decoding="async">
+      <img src="/kith/kith-cristal.png?v=2" alt="" width="1200" height="471" loading="lazy" decoding="async">
     </a>
     <div class="credits">
       <p class="made"><span class="v" lang="en">Born at the</span><span class="v" lang="es">Nacido en el hackathon</span> <strong>Claude Community × Nova</strong> <span class="v" lang="en">hackathon · Madrid, 2026</span><span class="v" lang="es">· Madrid, 2026</span></p>
@@ -204,6 +206,6 @@ try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en'
     <button type="button" class="btn done" data-i18n="ok-back">Back to Kith</button>
   </div>
 </dialog>
-<script src="/c.js?v=47"></script>
+<script src="/c.js?v=50"></script>
 </body>
 </html>
