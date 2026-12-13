@@ -1,4 +1,6 @@
-// Página privada para ver la waitlist: /admin/altas (tabla) y /admin/altas.csv (descarga).
+// Acceso privado a la waitlist. Todo vive en /panel (server.ts sirve la página); aquí están la clave y los datos:
+//   GET /api/panel/altas → filas de la tabla (JSON)      GET /panel/altas.csv → descarga para Excel
+//   /admin/altas y /admin/altas.csv → redirigen a /panel/ y /panel/altas.csv (enlaces antiguos)
 // Solo existe si LANDING_ADMIN_CLAVE tiene valor; se entra con usuario cualquiera y esa contraseña (Basic sobre HTTPS).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DatabaseSync } from "node:sqlite";
@@ -15,8 +17,6 @@ const TITULOS = ["Fecha (Madrid)", "Nombre", "Correo", "Tipo", "Comunidad", "Ciu
 type Alta = Record<(typeof COLUMNAS)[number], string | null>;
 
 const huella = (s: string) => createHash("sha256").update(s).digest();
-const escapar = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const fechaMadrid = (utc: string | null) =>
   utc ? new Date(`${utc.replace(" ", "T")}Z`).toLocaleString("es-ES", { timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short" }) : "";
 
@@ -39,33 +39,6 @@ function legible(a: Alta, col: (typeof COLUMNAS)[number]) {
 
 // Excel ejecuta celdas que empiezan por = + - @: se anteponen con ' para que salgan como texto.
 const celdaCSV = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
-
-function pagina(altas: Alta[]) {
-  const cuenta = (col: "rol" | "origen" | "comunidad") => {
-    const m = new Map<string, number>();
-    for (const a of altas) { const k = legible(a, col) || "Sin dato"; m.set(k, (m.get(k) ?? 0) + 1); }
-    return [...m].sort((x, y) => y[1] - x[1]).map(([k, n]) => `<li>${escapar(k)} <b>${n}</b></li>`).join("");
-  };
-  const largo = new Set(["busca", "ofrece"]);
-  const filas = altas.map((a) => `<tr>${COLUMNAS.map((c) => `<td${largo.has(c) ? ' class="largo"' : ""}>${escapar(legible(a, c))}</td>`).join("")}</tr>`).join("");
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Kith · Waitlist (${altas.length})</title><style>
-body{margin:0;font:15px/1.45 -apple-system,system-ui,sans-serif;color:#14161a;background:#f6f6f3}
-main{padding:24px 16px;max-width:1400px;margin:auto}h1{font-size:22px;margin:0 0 4px}
-.total{font-size:44px;font-weight:700;margin:12px 0 4px;font-variant-numeric:tabular-nums}
-.res{display:flex;flex-wrap:wrap;gap:12px 32px;margin:16px 0 20px}.res h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#5b6170;margin:0 0 4px}
-.res ul{list-style:none;margin:0;padding:0}a.csv{display:inline-block;margin-right:8px;padding:10px 14px;border-radius:8px;background:#1b4dff;color:#fff;text-decoration:none;font-weight:600}
-.tabla{overflow-x:auto;background:#fff;border:1px solid #e3e3de;border-radius:10px;margin-top:16px}
-table{border-collapse:collapse;width:100%}th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #eeeee9}
-th{font-size:12px;color:#5b6170;background:#fafaf7;white-space:nowrap}td{white-space:nowrap}td.largo{white-space:normal;min-width:220px;max-width:340px}
-.vacio{padding:24px;color:#5b6170}a.graf{background:#fff;color:#1b4dff;border:1px solid #1b4dff}</style></head><body><main>
-<h1>Waitlist de Kith</h1><div>Altas de kithbynova.com, la más nueva arriba.</div>
-<div class="total">${altas.length}</div><div>personas apuntadas</div>
-<div class="res"><div><h2>Tipo</h2><ul>${cuenta("rol")}</ul></div><div><h2>Origen</h2><ul>${cuenta("origen")}</ul></div><div><h2>Comunidad</h2><ul>${cuenta("comunidad")}</ul></div></div>
-<a class="csv" href="/admin/altas.csv">Descargar CSV (Excel)</a> <a class="csv graf" href="/panel/">Ver gráficas</a>
-<div class="tabla">${altas.length ? `<table><thead><tr>${TITULOS.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table>` : `<p class="vacio">Todavía no hay altas.</p>`}</div>
-</main></body></html>`;
-}
 
 export function crearAdmin(db: DatabaseSync, clave: string) {
   const esperada = clave ? huella(clave) : null;
@@ -108,9 +81,15 @@ export function crearAdmin(db: DatabaseSync, clave: string) {
     return true;
   }
 
-  // Devuelve true si la ruta era suya (aunque responda 401/404/429).
+  // Devuelve true si la ruta era suya (aunque responda 301/401/404/429).
   function admin(req: IncomingMessage, res: ServerResponse, pathname: string): boolean {
-    if (pathname !== "/admin/altas" && pathname !== "/admin/altas.csv") return false;
+    const antiguo = { "/admin/altas": "/panel/", "/admin/altas/": "/panel/", "/admin/altas.csv": "/panel/altas.csv" }[pathname];
+    if (antiguo) {
+      res.writeHead(301, { location: antiguo, "cache-control": "no-store" });
+      res.end();
+      return true;
+    }
+    if (pathname !== "/panel/altas.csv" && pathname !== "/api/panel/altas") return false;
     if (!proteger(req, res)) return true;
     const cabeceras = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
     const altas = todas.all() as Alta[];
@@ -121,15 +100,17 @@ export function crearAdmin(db: DatabaseSync, clave: string) {
         "content-disposition": `attachment; filename="kith-waitlist-${new Date().toISOString().slice(0, 10)}.csv"`,
         ...cabeceras,
       });
-      res.end(`﻿${lineas.join("\r\n")}\r\n`); // BOM: Excel lee bien las tildes
+      res.end(`\ufeff${lineas.join("\r\n")}\r\n`); // BOM: Excel lee bien las tildes
       return true;
     }
-    res.writeHead(200, {
-      "content-type": "text/html; charset=utf-8",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-      ...cabeceras,
-    });
-    res.end(pagina(altas));
+    // Para la tabla del panel: valores crudos (la página los traduce) y la fecha en ISO para ordenar.
+    const filas = altas.map((a) => ({
+      creado: a.creado ? `${a.creado.replace(" ", "T")}Z` : "",
+      nombre: a.nombre ?? "", email: a.email ?? "", rol: a.rol ?? "", comunidad: a.comunidad ?? "",
+      ciudad: a.ciudad ?? "", busca: a.busca ?? "", ofrece: a.ofrece ?? "", pro: a.pro ?? "", origen: a.origen ?? "",
+    }));
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", ...cabeceras });
+    res.end(JSON.stringify({ ok: true, altas: filas }));
     return true;
   }
   return Object.assign(admin, { proteger });

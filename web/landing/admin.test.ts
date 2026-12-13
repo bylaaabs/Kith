@@ -1,4 +1,4 @@
-// Página privada de altas (/admin/altas): arranca la landing de verdad con una base temporal.
+// Página privada de la waitlist (/panel, con /admin/altas redirigiendo): arranca la landing de verdad con una base temporal.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -43,33 +43,42 @@ after(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test("los enlaces antiguos de /admin llevan al panel", async () => {
+  for (const [de, a] of [["/admin/altas", "/panel/"], ["/admin/altas.csv", "/panel/altas.csv"]]) {
+    const r = await fetch(`${base}${de}`, { redirect: "manual" });
+    assert.equal(r.status, 301, de);
+    assert.equal(r.headers.get("location"), a);
+  }
+});
+
 test("sin contraseña pide entrar y no enseña ningún correo", async () => {
-  const r = await fetch(`${base}/admin/altas`);
-  assert.equal(r.status, 401);
-  assert.match(r.headers.get("www-authenticate") ?? "", /^Basic /);
-  assert.doesNotMatch(await r.text(), /ejemplo\.com/);
+  for (const ruta of ["/panel/", "/api/panel/altas", "/panel/altas.csv"]) {
+    const r = await fetch(`${base}${ruta}`);
+    assert.equal(r.status, 401, ruta);
+    assert.match(r.headers.get("www-authenticate") ?? "", /^Basic /);
+    assert.doesNotMatch(await r.text(), /ejemplo\.com/);
+  }
 });
 
 test("con la contraseña mala tampoco", async () => {
-  const r = await fetch(`${base}/admin/altas`, { headers: basic("otra") });
+  const r = await fetch(`${base}/api/panel/altas`, { headers: basic("otra") });
   assert.equal(r.status, 401);
 });
 
-test("con la contraseña buena enseña las altas, la más nueva arriba y sin ejecutar HTML", async () => {
-  const r = await fetch(`${base}/admin/altas`, { headers: basic(CLAVE) });
+test("con la contraseña buena da las altas, la más nueva primero, sin tocar el texto", async () => {
+  const r = await fetch(`${base}/api/panel/altas`, { headers: basic(CLAVE) });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.match(r.headers.get("x-robots-tag") ?? "", /noindex/);
-  const html = await r.text();
-  assert.match(html, /ana@ejemplo\.com/);
-  assert.ok(html.indexOf("bar@ejemplo.com") < html.indexOf("ana@ejemplo.com"), "la última alta va primero");
-  assert.match(html, /&lt;b&gt;Ana&lt;\/b&gt;/);
-  assert.doesNotMatch(html, /<b>Ana<\/b>/);
-  assert.match(html, />2</, "el total sale en la página");
+  const { altas } = await r.json();
+  assert.equal(altas.length, 2);
+  assert.deepEqual(altas.map((a: { email: string }) => a.email), ["bar@ejemplo.com", "ana@ejemplo.com"]);
+  assert.equal(altas[1].nombre, "<b>Ana</b>", "el panel escapa al pintar, la API da el texto tal cual");
+  assert.match(altas[1].creado, /^\d{4}-\d\d-\d\dT/);
 });
 
 test("el CSV se descarga y neutraliza fórmulas de Excel", async () => {
-  const r = await fetch(`${base}/admin/altas.csv`, { headers: basic(CLAVE) });
+  const r = await fetch(`${base}/panel/altas.csv`, { headers: basic(CLAVE) });
   assert.equal(r.status, 200);
   assert.match(r.headers.get("content-type") ?? "", /^text\/csv/);
   assert.match(r.headers.get("content-disposition") ?? "", /attachment/);
@@ -81,15 +90,16 @@ test("el CSV se descarga y neutraliza fórmulas de Excel", async () => {
 test("tras muchos intentos fallidos corta con 429", async () => {
   let ultimo = 0;
   for (let i = 0; i < 12; i++) {
-    ultimo = (await fetch(`${base}/admin/altas`, { headers: { ...basic("mala"), "x-forwarded-for": "203.0.113.9" } })).status;
+    ultimo = (await fetch(`${base}/api/panel/altas`, { headers: { ...basic("mala"), "x-forwarded-for": "203.0.113.9" } })).status;
   }
   assert.equal(ultimo, 429);
 });
 
 test("si no hay contraseña configurada, la página no existe", async () => {
   const otra = await arrancar(18902, { LANDING_DB: path.join(dir, "otra.db"), LANDING_ADMIN_CLAVE: "" });
-  const r = await fetch(`${otra}/admin/altas`, { headers: basic("") });
-  assert.equal(r.status, 404);
+  for (const ruta of ["/panel/", "/api/panel/altas", "/panel/altas.csv"]) {
+    assert.equal((await fetch(`${otra}${ruta}`, { headers: basic("") })).status, 404, ruta);
+  }
 });
 
 test("los enlaces cortos /n, /cc, /ex y /st llevan a la waitlist con su origen", async () => {
