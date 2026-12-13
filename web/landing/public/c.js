@@ -242,7 +242,7 @@ function setOpen(open) {
   syncEnvelopeLabels();
 }
 const trackLength = () => Math.max(1, sky.offsetHeight - innerHeight);
-const PAPER = .415; // --p en el que la carta ya es la página y empieza el contenido
+const PAPER = .47; // --p en el que la carta ya es la página y empieza el contenido
 // Scroll guiado y suave (1,8 s); cualquier gesto de la persona lo corta.
 let glideFrame = 0;
 function glide(target) {

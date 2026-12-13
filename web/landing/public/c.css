@@ -397,4 +397,5 @@ html{scroll-padding-top:calc(var(--safe-top) + 76px)}
  .step,.point,.beat,.later{position:relative;inset:auto;top:auto;opacity:1;transform:none}
  .stage>.finder,.stage>.person{display:none}
  .dots{display:none}
+ .point.under,.step.past{opacity:1;transform:none}
 }
