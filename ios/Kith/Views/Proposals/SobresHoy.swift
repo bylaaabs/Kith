@@ -163,7 +163,7 @@ struct SobresHoy<Carta: View>: View {
             layout {
                 ForEach(Array(baraja.enumerated()), id: \.element.id) { i, p in
                     sobre(p, indice: i, base: base)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .transition(.scale(scale: 0.01))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: control.hayAbierto ? .bottom : .center)

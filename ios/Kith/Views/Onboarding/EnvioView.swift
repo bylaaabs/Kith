@@ -46,7 +46,8 @@ struct EnvioView: View {
                     EmparejandoView(candidatos: r.candidatos,
                                     espera: { await app.intentar(reintentos: 0, silencioso: true) { try await $0.propuestas() } },
                                     onTerminar: { app.paso = .listo })
-                        .transition(.opacity)
+                        // Sin fundido: la carta entra con su propia escala y los textos con su transición.
+                        .transition(reduceMotion ? .opacity : .identity)
                 }
                 titulos(arriba: arriba)
                 if cuentaVisible && !emparejando {

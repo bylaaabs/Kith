@@ -281,6 +281,7 @@ struct PasoCarta: View {
                     ResumenCarta(modelo: modelo)
                         .shadow(color: Theme.noche.opacity(0.2), radius: 20, y: 12)
                         .transition(.asymmetric(insertion: .offset(y: 240).combined(with: .opacity), removal: .opacity))
+                        .zIndex(1)
                 } else {
                     Button(action: abrir) {
                         CartaKith(ancho: 300, fase: faseSobre)
@@ -290,7 +291,8 @@ struct PasoCarta: View {
                     // Hueco para la solapa abierta: sin él tapaba el subtítulo.
                     .padding(.top, 84)
                     .accessibilityLabel("Abrir tu carta")
-                    .transition(.offset(y: 220).combined(with: .opacity))
+                    // Entra desde abajo y se va cayendo, siempre opaco (ver la regla en CartaKith).
+                    .transition(.offset(y: 700))
                 }
             }
         }
