@@ -733,7 +733,7 @@ struct DemoPairSection: View {
             Text("Demo")
         } footer: {
             if app.usuario?.demoEquipo == true {
-                Text("«Empezar la demo otra vez» borra la carta, la quedada y la conexión con el resto del equipo y os pone una carta nueva en Hoy. Se puede repetir las veces que haga falta.")
+                Text("«Empezar la demo otra vez» borra la carta, la quedada y la conexión con el resto del equipo y os pone una carta nueva en Home. Se puede repetir las veces que haga falta.")
             }
             Text(app.puedeSimularEvento
                  ? "«Estoy en el sitio» simula que estás en el evento (sin GPS). Emparejarnos crea la propuesta y la quedada entre los dos para probar Buscar y el tap con dos iPhone. «Isla de demo» enseña tu café confirmado en la Dynamic Island como si fuera dentro de 25 min."
@@ -745,7 +745,7 @@ struct DemoPairSection: View {
         }
     }
 
-    /// Equipo de la demo: todo a cero con el resto del equipo y una carta nueva en Hoy.
+    /// Equipo de la demo: todo a cero con el resto del equipo y una carta nueva en Home.
     private func reiniciarEquipo() async {
         guard !reiniciando else { return }
         reiniciando = true
@@ -757,7 +757,7 @@ struct DemoPairSection: View {
             return
         }
         exito = true
-        result = "Lista: tenéis una carta nueva en Hoy."
+        result = "Lista: tenéis una carta nueva en Home."
         app.recargas += 1
         app.selectedTab = .propuestas
         try? await Task.sleep(for: .milliseconds(450))
