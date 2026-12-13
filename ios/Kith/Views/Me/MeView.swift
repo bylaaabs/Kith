@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Yo: identidad y actividad arriba. El menú reúne la gestión de la cuenta.
+/// Yo: identidad y actividad arriba. La hoja de opciones («…») reúne la gestión de la cuenta.
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
@@ -11,11 +11,21 @@ struct MeView: View {
     @Environment(\.dynamicTypeSize) private var tipo
     @Environment(\.accessibilityReduceMotion) private var reducir
     private enum DestinoAjustes: String, Identifiable {
-        case ajustes, demo
+        case ajustes, demo, servidor, galeria
         var id: String { rawValue }
+        var apartado: AjustesView.Apartado? {
+            switch self {
+            case .ajustes: nil
+            case .demo: .demo
+            case .servidor: .servidor
+            case .galeria: .galeria
+            }
+        }
     }
     @State private var destinoAjustes: DestinoAjustes?
-    @State private var confirmarSalida = false
+    @State private var opciones = false
+    /// Lo elegido en la hoja de opciones: se abre al cerrarse la hoja (una hoja no se abre encima de otra que se va).
+    @State private var opcionPendiente: OpcionPerfil?
     @State private var conexiones: [Conexion] = []
     /// Estado de "Lo que has construido": los números suben desde 0 cuando llegan los datos.
     @State private var cifras: EstadoCifras = .cargando
@@ -27,12 +37,14 @@ struct MeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 16) {
                     if let u = app.usuario {
                         IdentidadPerfil(usuario: u)
+                            .padding(.bottom, 4)
                         actividad
                         accionesRapidas
                         ProfileCard(usuario: u)
+                            .padding(.top, 4)
                         disponibilidad(u)
                     } else {
                         ContentUnavailableView {
@@ -50,20 +62,24 @@ struct MeView: View {
             }
             .refreshable { await recargar() }
             .kithFondo(.datos)
-            .barraKith(alMantener: { mostrarAjustes() }, menuPerfil: { accionesPerfil })
+            .barraYo(alMantener: { mostrarAjustes() }, abrirOpciones: { opciones = true })
             .accessibilityAction(named: "Ajustes") { mostrarAjustes() }
-            .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmarSalida, titleVisibility: .visible) {
-                Button("Cerrar sesión", role: .destructive) {
-                    Haptics.confirmarAhora()
-                    app.cerrarSesion()
-                }
-                Button("Cancelar", role: .cancel) {}
-            } message: {
-                Text("Tus kith, tus quedadas y lo que buscas siguen guardados. Vuelve a entrar cuando quieras.")
+            .accessibilityAction(named: "Opciones del perfil") { opciones = true }
+            .sheet(isPresented: $opciones, onDismiss: abrirPendiente) {
+                OpcionesPerfilSheet { opcionPendiente = $0 }
             }
             .task(id: app.recargas) { await recargar() }
             #if DEBUG
-            .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); destinoAjustes = .ajustes } }
+            .task {
+                guard let abrir = DebugNav.abrir else { return }
+                try? await Task.sleep(for: .seconds(1))
+                switch abrir {
+                case "ajustes": destinoAjustes = .ajustes
+                case "opciones": opciones = true
+                case "galeria": destinoAjustes = .galeria
+                default: break
+                }
+            }
             #endif
             .sensoryFeedback(Haptics.golpeSuave, trigger: cifras) { antes, ahora in antes == .cargando && ahora == .listas }
             .sheet(isPresented: $reviewing) {
@@ -90,7 +106,7 @@ struct MeView: View {
             .sheet(item: $destinoAjustes, onDismiss: {
                 if servidorCambiado { servidorCambiado = false; app.recargas += 1 }
             }) { destino in
-                AjustesView(servidorCambiado: $servidorCambiado, abrirDemo: destino == .demo)
+                AjustesView(servidorCambiado: $servidorCambiado, abrir: destino.apartado)
             }
             .sheet(isPresented: $editandoContacto) {
                 ContactoKithView()
@@ -102,33 +118,20 @@ struct MeView: View {
         }
     }
 
-    private func mostrarAjustes(demo: Bool = false) {
-        destinoAjustes = demo ? .demo : .ajustes
+    private func mostrarAjustes() {
+        destinoAjustes = .ajustes
     }
 
-    @ViewBuilder private var accionesPerfil: some View {
-        if app.usuario != nil {
-            Section {
-                Button { reviewing = true } label: {
-                    Label("Repaso semanal", systemImage: "arrow.triangle.2.circlepath")
-                }
-                Button { eligiendoFranjas = true } label: {
-                    Label("Disponibilidad", systemImage: "calendar")
-                }
-            }
-        }
-        Section {
-            Button { mostrarAjustes() } label: {
-                Label("Ajustes", systemImage: "gearshape")
-            }
-            if app.atajosDemo || app.servidorDemo || app.usuario?.demoEquipo == true {
-                Button { mostrarAjustes(demo: true) } label: {
-                    Label("Demo", systemImage: "play.circle")
-                }
-            }
-        }
-        Button(role: .destructive) { confirmarSalida = true } label: {
-            Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+    private func abrirPendiente() {
+        guard let opcion = opcionPendiente else { return }
+        opcionPendiente = nil
+        switch opcion {
+        case .repaso: reviewing = true
+        case .disponibilidad: eligiendoFranjas = true
+        case .ajustes: destinoAjustes = .ajustes
+        case .servidor: destinoAjustes = .servidor
+        case .demo: destinoAjustes = .demo
+        case .galeria: destinoAjustes = .galeria
         }
     }
 
@@ -282,7 +285,7 @@ struct MeView: View {
 
 // MARK: - Ajustes
 
-/// Cada apartado muestra solo sus propios controles. Demo también se abre desde el menú.
+/// Cada apartado muestra solo sus propios controles. Demo, Servidor y la galería también se abren desde la hoja de opciones.
 struct AjustesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -290,8 +293,8 @@ struct AjustesView: View {
     @State private var preparacion = PreparacionDemo()
     @State private var ruta: [Apartado]
 
-    private enum Apartado: Hashable {
-        case cuenta, permisos, servidor, demo
+    enum Apartado: Hashable {
+        case cuenta, permisos, servidor, demo, galeria
 
         var nombre: LocalizedStringKey {
             switch self {
@@ -299,6 +302,7 @@ struct AjustesView: View {
             case .permisos: "Preparar este iPhone"
             case .servidor: "Servidor"
             case .demo: "Demo"
+            case .galeria: "Ver todas las pantallas"
             }
         }
 
@@ -308,13 +312,14 @@ struct AjustesView: View {
             case .permisos: "checklist"
             case .servidor: "antenna.radiowaves.left.and.right"
             case .demo: "play.circle"
+            case .galeria: "square.grid.2x2"
             }
         }
     }
 
-    init(servidorCambiado: Binding<Bool>, abrirDemo: Bool = false) {
+    init(servidorCambiado: Binding<Bool>, abrir: Apartado? = nil) {
         _servidorCambiado = servidorCambiado
-        _ruta = State(initialValue: abrirDemo ? [.demo] : [])
+        _ruta = State(initialValue: abrir.map { [$0] } ?? [])
     }
 
     var body: some View {
@@ -330,6 +335,14 @@ struct AjustesView: View {
                     acceso(.servidor)
                 } header: {
                     Text("Herramientas")
+                }
+                .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
+                Section {
+                    acceso(.galeria)
+                } header: {
+                    Text("Diseño")
+                } footer: {
+                    Text("Abre cada pantalla de la app con datos de muestra, sin servidor. Solo para mirar: nada de lo que hagas ahí cambia tu cuenta.")
                 }
                 .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
             }
@@ -365,6 +378,7 @@ struct AjustesView: View {
                         case .cuenta: Text(app.usuario?.nombre ?? "")
                         case .permisos: Text("Permisos para el encuentro")
                         case .demo: Text("Emparejar, simular y probar")
+                        case .galeria: Text("Cada pantalla, con datos de muestra")
                         case .servidor: Text(URL(string: app.serverURL)?.host() ?? app.serverURL)
                         }
                     }
@@ -376,7 +390,16 @@ struct AjustesView: View {
         }
     }
 
-    private func detalle(_ apartado: Apartado) -> some View {
+    @ViewBuilder private func detalle(_ apartado: Apartado) -> some View {
+        if apartado == .galeria {
+            GaleriaPantallasView()
+                .toolbar { cerrar }
+        } else {
+            formulario(apartado)
+        }
+    }
+
+    private func formulario(_ apartado: Apartado) -> some View {
         Form {
             Group {
                 switch apartado {
@@ -386,6 +409,7 @@ struct AjustesView: View {
                 case .demo:
                     DemoPairSection(alTerminar: { dismiss() })
                     if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
+                case .galeria: EmptyView()
                 }
             }
             .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
