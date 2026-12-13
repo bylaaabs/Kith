@@ -417,10 +417,13 @@ function syncFloating(){
   const ctaShown = story.classList.contains('open') && ctaBox.height > 0;
   const letterGone = ctaShown ? ctaBox.top <= restTop : scrollY > story.offsetHeight;
   const blocked = inView(el('.reveal .btn')) || el('#lista').getBoundingClientRect().top < innerHeight || signup.open;
-  const skipBox = skip.offsetParent ? textBox(skip) : null;
+  // While the game runs the link is not rendered: the map itself stands in for it.
+  const skipBox = skip.offsetParent ? textBox(skip) : el('#mesa').getBoundingClientRect();
   // A little higher to come back than to leave, so the pill does not flap at the threshold.
   const line = innerHeight - (floatState === 'landed' ? 40 : 70);
-  const skipArrived = skipBox && skipBox.top < line && skipBox.bottom > 0;
+  // Everything from the link down counts as arrived, also once it has scrolled above the screen: coming back up from
+  // the form, the pill must not pop in and out again in the stretch between the form and the map.
+  const skipArrived = skipBox.top < line;
   let next = 'top';
   if(!letterGone || blocked) next = 'hidden';
   else if(skipArrived) next = 'landed';
@@ -431,6 +434,9 @@ function syncFloating(){
   floatPop?.cancel();
   floatPop = null;
   if(next === 'top'){
+    // The pinned pill is the letter's button: while it is up, the letter's own copy stays hidden however we got here
+    // (a pop-in from below too), or both show at once when the letter scrolls back into view.
+    cta.style.visibility = 'hidden';
     if(previous === 'hidden' && ctaShown && ctaBox.bottom > 0 && !blocked){
       // Take over the letter's button where it is, then ease into the pinned size.
       cta.style.visibility = 'hidden';
@@ -463,7 +469,9 @@ function syncFloating(){
   }
   if(next === 'hidden'){
     if(previous === 'top' && ctaShown && !blocked){
-      // Scrolling back: the pill drops back into the letter's button.
+      // Scrolling back: the pill drops back into the letter's button, which stays hidden until it lands
+      // (if the pill popped in from below, the letter's button was never hidden, and both showed at once).
+      cta.style.visibility = 'hidden';
       fly(floating, () => over(floating, cta.getBoundingClientRect()), 350, null, () => {
         cta.style.visibility = '';
         floating.style.transition = 'none';
