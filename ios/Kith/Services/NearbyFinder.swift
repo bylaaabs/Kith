@@ -41,6 +41,10 @@ final class NearbyFinder: NSObject {
     @ObservationIgnored private var mundo = RumboMundo()
     /// Cuándo llegó la última lectura de NearbyInteraction (uptime).
     @ObservationIgnored private var ultimaLectura: TimeInterval = 0
+    /// Cuándo llegó la última dirección real (UWB o cámara): mientras sea reciente manda ella, no el giroscopio.
+    @ObservationIgnored private var ultimaDireccion: TimeInterval = 0
+    /// Último reinicio de la sesión por falta de lecturas (para no reiniciar en bucle).
+    @ObservationIgnored private var ultimoReinicio: TimeInterval = 0
     @ObservationIgnored private let movimiento = CMMotionManager()
     /// Hacia dónde apunta tu iPhone ahora (giroscopio); nil sin CoreMotion.
     @ObservationIgnored private var rumboPropio: Double?
@@ -109,6 +113,9 @@ final class NearbyFinder: NSObject {
         empezarMovimiento()
         session.run(config)
         running = true
+        let ahora = ProcessInfo.processInfo.systemUptime
+        ultimaLectura = ahora
+        ultimoReinicio = ahora
     }
 
     /// Se perdió la conexión Multipeer con el otro: su token puede estar muerto (cerró Kith y tendrá uno nuevo).
@@ -169,14 +176,31 @@ final class NearbyFinder: NSObject {
         }
         let filas = ejesEnFilas ?? true
         rumboPropio = filas ? RumboMundo.rumbo(ejeY: filasY, ejeZ: filasZ) : RumboMundo.rumbo(ejeY: colY, ejeZ: colZ)
-        guard distance != nil, let h = rumboPropio else { return }
         let t = ProcessInfo.processInfo.systemUptime
+        vigilarLecturas(en: t)
+        guard distance != nil, let h = rumboPropio else { return }
+        // Con una dirección real reciente, la flecha es esa (la más exacta); el giroscopio solo cubre los huecos.
+        if t - ultimaDireccion < 0.6 { return }
         guard let a = mundo.flecha(rumbo: h, en: t) else {
             // Sin rumbo en el mundo y sin lecturas recientes: que no se quede congelada la última flecha.
             if t - ultimaLectura > 2 { angle = nil }
             return
         }
         angle = a
+    }
+
+    /// Sin lecturas de NearbyInteraction: a los 3 s fuera los metros y la flecha (sale «Buscando», nada congelado);
+    /// a los 8 s se vuelve a lanzar la sesión con la misma configuración, por si se quedó atascada sin avisar.
+    private func vigilarLecturas(en t: TimeInterval) {
+        guard running else { return }
+        if distance != nil, t - ultimaLectura > 3 {
+            distance = nil
+            angle = nil
+        }
+        if t - ultimaLectura > 8, t - ultimoReinicio > 8, let session, let config = session.configuration {
+            ultimoReinicio = t
+            session.run(config)
+        }
     }
 
     /// Según la documentación de `setARSession(_:)`: seguimiento del mundo con `worldAlignment = .gravity`,
@@ -209,7 +233,9 @@ final class NearbyFinder: NSObject {
             // y la flecha sale de ahí, también cuando no hay dirección.
             mundo.lectura(relativo: crudo, rumbo: h, en: t)
         }
-        angle = rumboPropio.flatMap { mundo.flecha(rumbo: $0, en: t) } ?? directo
+        if crudo != nil { ultimaDireccion = t }
+        // Dirección real ahora: manda ella. Sin dirección (el otro detrás, o fuera del cono): el rumbo guardado en el mundo.
+        angle = crudo != nil ? directo : (rumboPropio.flatMap { mundo.flecha(rumbo: $0, en: t) } ?? directo)
         if angle != nil { needsMovement = false }
         onUpdate?(object.distance)
     }

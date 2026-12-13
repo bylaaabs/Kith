@@ -216,6 +216,32 @@ test("solicitud: si la otra persona ya ha dicho que sí, tu carta lleva te_lo_pi
   } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
 });
 
+test("solicitud: si ya sois kith (tap o evento), la carta pendiente no lleva te_lo_pide", async () => {
+  const { app, L, nuevo } = await arrancar({ atajos: true });
+  try {
+    const an = await nuevo("demo-antonio1", "antonio1");
+    const al = await nuevo("demo-alvaro1", "alvaro1");
+    const p = (await L("GET", "/api/propuestas?eleccion=1", an.t)).j.propuestas[0];
+    assert.equal((await L("POST", `/api/propuestas/${p.id}/responder`, an.t, { acepta: true })).s, 200);
+    app.db.prepare("INSERT INTO conexiones (id, a, b, donde, cuando, origen) VALUES ('Cx1', ?, ?, 'aquí', 0, 'tap')").run(an.id, al.id);
+    const ahora = (await L("GET", "/api/propuestas?eleccion=1", al.t)).j.propuestas[0];
+    assert.equal(ahora.estado, "pendiente");
+    assert.equal(ahora.te_lo_pide, undefined);
+  } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
+});
+
+test("equipo de la demo: el evento cuenta solo a los del equipo, no a la gente precargada", async () => {
+  const { app, L, nuevo } = await arrancar({ atajos: true });
+  try {
+    const al = await nuevo("demo-alvaro1", "alvaro1");
+    const ev = (await L("GET", "/api/eventos", al.t)).j.eventos;
+    for (const e of ev) assert.ok(e.asistentes <= 1, `${e.id}: ${e.asistentes}`);
+    const otro = await nuevo("demo-normal-9", "Marina Prueba", false);
+    const deOtro = (await L("GET", "/api/eventos", otro.t)).j.eventos;
+    assert.ok(deOtro.some((e: { asistentes: number }) => e.asistentes >= 30), "fuera del equipo se ve la sala entera");
+  } finally { await app.cerrar(); delete process.env.ATAJOS_DEMO; }
+});
+
 test("con la semana llena, ?eleccion=1 no llama al motor y eleccion es null", async () => {
   const { app, L, nuevo, llenar } = await arrancar();
   try {

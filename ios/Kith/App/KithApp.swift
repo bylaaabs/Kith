@@ -252,6 +252,7 @@ struct MainTabView: View {
         TabView(selection: $app.selectedTab) {
             ConServidor { ProposalsView() }
                 .tabItem { Label { Text("Home") } icon: { Image("KithPropuestas") } }
+                .badge(app.selectedTab == .propuestas ? 0 : app.solicitudesPendientes)
                 .tag(AppModel.Tab.propuestas)
             ConServidor { MeetupsView() }
                 .tabItem { Label { Text("Quedadas") } icon: { Image("KithQuedadas") } }
@@ -265,6 +266,9 @@ struct MainTabView: View {
                 .tag(AppModel.Tab.yo)
         }
         .sensoryFeedback(.selection, trigger: app.selectedTab)
+        // Una solicitud nueva se nota en cualquier pestaña: vibración y la marca en Home.
+        .sensoryFeedback(.success, trigger: app.solicitudesPendientes) { antes, ahora in ahora > antes }
+        .task { await app.vigilarSolicitudes() }
         .task(id: app.recargas) { await app.contarPorValorar() }
         #if DEBUG
         .onAppear {
