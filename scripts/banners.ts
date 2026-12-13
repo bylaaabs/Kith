@@ -133,7 +133,8 @@ function paleta(archivo: string) {
     for (let i = 0; i < caja.length - 1; i++) { acum += cuenta[caja[i]]; if (acum >= total / 2) { corte = i + 1; break; } }
     cajas.splice(mejor, 1, caja.slice(0, corte), caja.slice(corte));
   }
-  const pal = Buffer.alloc(256 * 3);
+  // entry 255 is the transparent one: white, so a viewer that ignores alpha shows white edges, not black
+  const pal = Buffer.alloc(256 * 3); pal.fill(255, 255 * 3);
   cajas.forEach((caja, i) => {
     let n = 0, r = 0, g = 0, b = 0;
     for (const k of caja) { n += cuenta[k]; r += sr[k]; g += sg[k]; b += sb[k]; }
