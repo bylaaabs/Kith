@@ -11,6 +11,7 @@ struct EmparejandoView: View {
     @State private var final: String?
     @State private var aviso = false
     @State private var latido = false
+    @State private var entra = false
     @State private var salio = false
     /// `nil` mientras no ha vuelto; `.some(nil)` si la espera falló.
     @State private var recibida: PropuestasSemana??
@@ -18,6 +19,7 @@ struct EmparejandoView: View {
     var body: some View {
         VStack(spacing: 36) {
             CartaKith(ancho: 200, fase: .sellada)
+                .scaleEffect(entra || reduceMotion ? 1 : 0.01)
                 .scaleEffect(latido ? 1.035 : 1)
                 .accessibilityHidden(true)
             VStack(spacing: 14) {
@@ -53,6 +55,7 @@ struct EmparejandoView: View {
         .task { await secuencia() }
         .onAppear {
             guard !reduceMotion else { return }
+            withAnimation(.spring(duration: 0.5, bounce: 0.25)) { entra = true }
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { latido = true }
         }
     }

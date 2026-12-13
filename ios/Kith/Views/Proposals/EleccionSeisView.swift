@@ -95,7 +95,9 @@ struct EleccionSeisView: View {
                 .offset(y: marcado && !reducirMovimiento ? -6 : 0)
                 .offset(x: temblando == p.id ? temblor : 0)
                 .animation(reducirMovimiento ? nil : .spring(duration: 0.25, bounce: 0.3), value: marcado)
-                .opacity(sale ? 0 : 1)
+                // Los no elegidos se encogen y caen, siempre opacos; con menos movimiento, fundido.
+                .scaleEffect(sale && !reducirMovimiento ? 0.01 : 1)
+                .opacity(sale && reducirMovimiento ? 0 : 1)
                 .offset(y: sale && !reducirMovimiento ? 24 : 0)
                 .animation(.easeIn(duration: 0.35).delay(retraso), value: sale)
         }

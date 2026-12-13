@@ -139,7 +139,7 @@ struct SobresHoy<Carta: View>: View {
             layout {
                 ForEach(Array(baraja.enumerated()), id: \.element.id) { i, p in
                     sobre(p, indice: i, base: base)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .transition(.scale(scale: 0.01))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: control.hayAbierto ? .bottom : .center)
@@ -149,7 +149,8 @@ struct SobresHoy<Carta: View>: View {
                     .id(p.id)
                     .padding(.horizontal, Theme.margin)
                     .offset(y: control.cartaSube || reducirMovimiento ? 0 : altoCarta)
-                    .opacity(control.cartaSube ? 1 : 0)
+                    // Sube desde detrás de la máscara ya opaca; solo se funde si se reduce el movimiento.
+                    .opacity(control.cartaSube || !reducirMovimiento ? 1 : 0)
                     .frame(maxWidth: .infinity)
                     .frame(height: altoCarta)
                     // Recorta por abajo (de ahí sube la carta) pero deja salir por arriba el vuelo de "Quiero conocerte".

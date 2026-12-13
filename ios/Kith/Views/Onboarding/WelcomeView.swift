@@ -12,6 +12,9 @@ struct WelcomeView: View {
     @State private var pista = false
     // Entrada desde la Dynamic Island: la isla crece, la carta sale de dentro y baja a su sitio.
     @State private var aparecer: CGFloat = 0
+    /// La carta se esconde tras la isla hasta que empieza a salir. Es un interruptor sin animar:
+    /// un fundido de opacidad la dejaba a medias y se veía la carta de dentro a través de la solapa.
+    @State private var cartaFuera = false
     @State private var islaGrande = false
     @State private var golpeIsla = 0
     /// Margen superior real del dispositivo (sin la cabecera del logo): dice si hay isla y dónde está.
@@ -44,7 +47,7 @@ struct WelcomeView: View {
                 .accessibilityIdentifier("bienvenida.abrir")
                 .scaleEffect(tieneIsla ? 0.2 + 0.8 * aparecer : 1, anchor: .top)
                 .offset(y: tieneIsla ? (1 - aparecer) * desdeIsla : 0)
-                .opacity(tieneIsla ? min(1, Double(aparecer) * 4) : 1)
+                .opacity(tieneIsla && !cartaFuera ? 0 : 1)
                 .modifier(VueloCarta(enVuelo: vuelo, centroGlobal: origen + centroY, margen: arribaReal))
                 .offset(y: -geo.size.height * 0.035)
             }
@@ -144,13 +147,14 @@ struct WelcomeView: View {
             medir(Self.margenVentana())
             if arribaReal == 0 { try? await Task.sleep(for: .milliseconds(50)) }
         }
-        guard arribaReal >= 54, !reducir else { aparecer = 1; return }
+        guard arribaReal >= 54, !reducir else { aparecer = 1; cartaFuera = true; return }
         // Espera a que la pantalla esté de verdad a la vista (el arranque tapa los primeros fotogramas).
         try? await Task.sleep(for: .milliseconds(700))
         guard !abriendo, !Task.isCancelled else { return }
         withAnimation(.spring(duration: 0.55, bounce: 0.3)) { islaGrande = true }
         golpeIsla += 1
         try? await Task.sleep(for: .milliseconds(450))
+        cartaFuera = true
         withAnimation(.spring(duration: 1.4, bounce: 0.2)) { aparecer = 1 }
         try? await Task.sleep(for: .milliseconds(1000))
         guard !Task.isCancelled else { return }
@@ -235,7 +239,9 @@ struct VueloCarta: ViewModifier {
 /// La única carta y sobre de Kith: se usa en todas las pantallas (bienvenida, alta, envío, emparejamiento,
 /// sobres de Home y elección). No crear otro sobre: el antiguo `SobreView` se quitó el 13 dic.
 /// Las dos caras de la solapa se encuentran de canto. Solo cambian
-/// transformaciones y opacidad de las piezas, sin reloj de renderizado.
+/// transformaciones de las piezas, sin reloj de renderizado. Regla: el sobre nunca se anima con opacidad
+/// (ni aquí ni donde se use). Si se funde, cada pieza se transparenta por separado y se ve la carta de dentro
+/// a través de la solapa. Para que aparezca o se vaya, escala o desplazamiento.
 struct CartaKith: View {
     enum Fase { case sellada, sinSello, vertical, abierta, conCarta }
     let ancho: CGFloat
@@ -322,8 +328,8 @@ struct CartaKith: View {
         .frame(width: d, height: d)
         .compositingGroup()
         .shadow(color: Theme.noche.opacity(0.24), radius: 5, y: 4)
-        .scaleEffect(fase == .sellada ? 1 : 1.22)
-        .opacity(fase == .sellada ? 1 : 0)
+        // Al romperse se encoge hasta desaparecer, siempre opaco: sin fundidos en ninguna pieza del sobre.
+        .scaleEffect(fase == .sellada ? 1 : 0.001)
     }
 }
 
