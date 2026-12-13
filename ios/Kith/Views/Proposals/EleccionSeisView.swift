@@ -13,6 +13,8 @@ struct EleccionSeisView: View {
     @State private var temblor: CGFloat = 0
     @State private var avisoCupo = false
     @State private var saliendo = false
+    /// Los sobres entran creciendo, uno tras otro y siempre opacos (regla de CartaKith).
+    @State private var entra = false
     @State private var enviando = false
     @State private var confirmacion: Task<Void, Never>?
 
@@ -34,15 +36,20 @@ struct EleccionSeisView: View {
                 .contentTransition(.numericText())
                 .animation(.snappy, value: avisoCupo)
                 .animation(.snappy, value: estado.marcados.count)
+                .opacity(entra || reducirMovimiento ? 1 : 0)
+                .animation(.easeOut(duration: 0.3), value: entra)
             Text(estado.apoyo)
                 .font(.kithTexto(15, .medium))
                 .foregroundStyle(.white.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Theme.margin)
+                .opacity(entra || reducirMovimiento ? 1 : 0)
+                .animation(.easeOut(duration: 0.3), value: entra)
             GeometryReader { geo in rejilla(geo.size).frame(width: geo.size.width, height: geo.size.height) }
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
+        .onAppear { entra = true }
         #if DEBUG
         .task {
             // `-kithAbrir guion`: marca, intenta un cuarto, desmarca y vuelve a marcar, para grabar sin tocar.
@@ -92,6 +99,9 @@ struct EleccionSeisView: View {
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
+                // Entrada: crecen desde el centro de su hueco, 50 ms entre uno y otro.
+                .scaleEffect(entra || reducirMovimiento ? 1 : 0.01)
+                .animation(.spring(duration: 0.5, bounce: 0.25).delay(Double(i) * 0.05), value: entra)
                 .offset(y: marcado && !reducirMovimiento ? -6 : 0)
                 .offset(x: temblando == p.id ? temblor : 0)
                 .animation(reducirMovimiento ? nil : .spring(duration: 0.25, bounce: 0.3), value: marcado)
@@ -101,7 +111,8 @@ struct EleccionSeisView: View {
                 .offset(y: sale && !reducirMovimiento ? 24 : 0)
                 .animation(.easeIn(duration: 0.35).delay(retraso), value: sale)
         }
-        .buttonStyle(.softPlain)
+        // Sin atenuar al desactivarse: mientras se envía, los elegidos siguen opacos.
+        .buttonStyle(SoftPressStyle(base: LabelButtonStyle()))
         .disabled(enviando || saliendo)
         .accessibilityLabel("Sobre \(i + 1) de \(candidatas.count)")
         .accessibilityValue(marcado ? "Elegido" : "Sin elegir")

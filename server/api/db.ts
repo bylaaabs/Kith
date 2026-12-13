@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS locales (
   patrocinado INTEGER NOT NULL DEFAULT 0, puja REAL NOT NULL DEFAULT 0, oferta TEXT, foto_url TEXT
 );
 CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, lugar TEXT NOT NULL, lat REAL, lon REAL, actual INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS inscritos (evento TEXT NOT NULL, usuario TEXT NOT NULL, PRIMARY KEY (evento, usuario));
 CREATE TABLE IF NOT EXISTS checkins (evento TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (evento, usuario));
 CREATE TABLE IF NOT EXISTS registros (
   email TEXT PRIMARY KEY, nombre TEXT NOT NULL, comunidad TEXT NOT NULL, usuario TEXT NOT NULL, en INTEGER NOT NULL
@@ -77,6 +78,10 @@ export function abrirDB(ruta: string): DB {
   for (const c of ["lat", "lon"]) {
     try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c} REAL`); } catch { /* ya existe */ }
   }
+  // BD de antes de la hora de los eventos (ms epoch) y de su comunidad.
+  for (const c of ["empieza INTEGER", "termina INTEGER", "comunidad TEXT"]) {
+    try { db.exec(`ALTER TABLE eventos ADD COLUMN ${c}`); } catch { /* ya existe */ }
+  }
   // BD de antes de la disponibilidad y de las quedadas que propone Kith.
   let comunidadesNueva = false;
   for (const [t, c] of [["usuarios", "disponibilidad TEXT"], ["quedadas", "acepta_a INTEGER NOT NULL DEFAULT 0"], ["quedadas", "acepta_b INTEGER NOT NULL DEFAULT 0"],
@@ -101,10 +106,30 @@ export function abrirDB(ruta: string): DB {
     const insC = db.prepare("INSERT OR IGNORE INTO checkins VALUES ('E001', ?, ?)");
     for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) insC.run(p.id, Date.now());
   }
+  sembrarEventos(db);
   // El evento E001 es de Claude Community Madrid: sus asistentes del kit están también en esa comunidad.
   const enEvento = db.prepare("UPDATE usuarios SET comunidades = ? WHERE id = ? AND kit = 1");
   for (const p of dataset.personas.slice(0, ASISTENTES_KIT)) enEvento.run(JSON.stringify(["nova", "claude-community-madrid"]), p.id);
   return db;
+}
+
+// Eventos con hora (ms epoch) y comunidad. E001 está en curso durante la demo; E002 y E003 son futuros y traen inscritos del kit.
+const EVENTOS = [
+  { id: "E001", empieza: "2026-12-11T18:00:00+01:00", termina: "2026-12-13T20:00:00+01:00", comunidad: "claude-community-madrid" },
+  { id: "E002", nombre: "Claude Community Madrid · Encuentro de enero", empieza: "2027-01-14T19:00:00+01:00", termina: "2027-01-14T21:30:00+01:00", comunidad: "claude-community-madrid", inscritos: [0, 30] },
+  { id: "E003", nombre: "Nova · Noche de talento", empieza: "2027-01-28T19:30:00+01:00", termina: "2027-01-28T22:00:00+01:00", comunidad: "nova", inscritos: [20, 50] },
+] as const;
+
+function sembrarEventos(db: DB) {
+  const lugar = "Nova House, C/ de Aranjuez, Madrid";
+  for (const e of EVENTOS) {
+    if ("nombre" in e) db.prepare("INSERT OR IGNORE INTO eventos (id, nombre, lugar, lat, lon, actual) VALUES (?, ?, ?, ?, ?, 0)").run(e.id, e.nombre, lugar, NOVA_HOUSE.lat, NOVA_HOUSE.lon);
+    db.prepare("UPDATE eventos SET empieza = ?, termina = ?, comunidad = ? WHERE id = ? AND empieza IS NULL").run(Date.parse(e.empieza), Date.parse(e.termina), e.comunidad, e.id);
+    if ("inscritos" in e) {
+      const ins = db.prepare("INSERT OR IGNORE INTO inscritos VALUES (?, ?)");
+      for (const p of dataset.personas.slice(e.inscritos[0], e.inscritos[1])) ins.run(e.id, p.id);
+    }
+  }
 }
 
 function sembrar(db: DB) {

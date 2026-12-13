@@ -144,10 +144,12 @@ private struct EntradaKith: ViewModifier {
         nonmutating set { estado.wrappedValue = newValue }
     }
     let demora: Double
+    /// Para contenido con sobres: solo desplazamiento, sin opacidad (regla de CartaKith).
+    let sinFundido: Bool
 
     func body(content: Content) -> some View {
         content
-            .opacity(visible || reducir ? 1 : 0)
+            .opacity(visible || reducir || sinFundido ? 1 : 0)
             .rotation3DEffect(.degrees(visible || reducir ? 0 : -3), axis: (x: 1, y: 0, z: 0))
             .offset(y: visible || reducir ? 0 : 9)
             .onAppear {
@@ -158,8 +160,8 @@ private struct EntradaKith: ViewModifier {
 }
 
 extension View {
-    func entradaKith(_ demora: Double = 0) -> some View {
-        modifier(EntradaKith(demora: demora))
+    func entradaKith(_ demora: Double = 0, sinFundido: Bool = false) -> some View {
+        modifier(EntradaKith(demora: demora, sinFundido: sinFundido))
     }
 
     func kithFondo(_ fondo: KithFondo) -> some View {

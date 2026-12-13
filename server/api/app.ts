@@ -376,6 +376,10 @@ export async function crearApp(o: Opciones = {}) {
   // Nombre, empresa y correo propios se suman a lo que ya quita limpiarTextoLibre (URL, email, teléfono, edad…).
   const limpiar = (t: string, u: Fila) => limpiarTextoLibre(t, [u.nombre, u.empresa, String(u.email ?? "").split("@")[0]].filter(Boolean));
 
+  // Una propuesta de un evento con hora (no los valores especiales) vive hasta que el evento termina, no hasta fin de semana.
+  const eventoReal = (id: string | null | undefined) => (id ? (q("SELECT * FROM eventos WHERE id = ?").get(id) as Fila | undefined) : undefined);
+  const semanaVigente = (p: Fila) => p.semana === semanaISO(ahora()) || (p.evento ? (eventoReal(p.evento)?.termina ?? 0) >= ahora() : false);
+
   function verPropuesta(p: Fila, yo: string) {
     const soyA = p.a === yo;
     const otro = otroDe(p, yo);
@@ -387,7 +391,7 @@ export async function crearApp(o: Opciones = {}) {
     const fichaOtro = ficha(otro, yo);
     const prohibidos = prohibidosDe(otro, yo);
     const tags = aportes(misEtiquetas, suyas);
-    const estado = p.quedada_id ? "match" : mia === 0 ? "pasada" : p.semana !== semanaISO(ahora()) ? "caducada" : mia === 1 ? "aceptada" : "pendiente";
+    const estado = p.quedada_id ? "match" : mia === 0 ? "pasada" : !semanaVigente(p) ? "caducada" : mia === 1 ? "aceptada" : "pendiente";
     return {
       id: p.id, otro: fichaOtro,
       porque_para_ti: textoVisible(soyA ? p.porque_a : p.porque_b, prohibidos, `Esta persona puede aportarte: ${tags.te_aporta.join(", ")}. Su perfil: ${perfilLc(fichaOtro.rol)}.`),
@@ -804,13 +808,19 @@ export async function crearApp(o: Opciones = {}) {
     const otro = otroDe(p, yo);
     motor.registrarSenal({ de: yo, a: otro, tipo: acepta ? "acepta" : "pasa" });
     const f = q("SELECT * FROM propuestas WHERE id = ?").get(p.id) as Fila;
-    if (f.resp_a === 1 && f.resp_b === 1) crearQuedada(f);
-    else if (acepta && esAuto(otro) && (p.a === otro ? f.resp_a : f.resp_b) === null) programar(() => autoAcepta(p.id, otro, col));
+    if (f.resp_a === 1 && f.resp_b === 1) {
+      const ev = eventoReal(f.evento);
+      if (!ev?.empieza) crearQuedada(f);
+      else { // evento con hora: la quedada es en el sitio del evento, media hora después de empezar
+        const qid = crearQuedada(f, { local: LOCAL_EVENTO.id, estado: "confirmada" });
+        q("UPDATE quedadas SET hora = ? WHERE id = ? AND propuesta_id = ?").run(new Date(ev.empieza + 30 * 60000).toISOString(), qid, f.id);
+      }
+    } else if (acepta && esAuto(otro) && (p.a === otro ? f.resp_a : f.resp_b) === null) programar(() => autoAcepta(p.id, otro, col));
   }
   // Lo que hace una persona del kit tras un tiempo; también se reprograma al arrancar (reconciliar).
   function autoAcepta(propuestaId: string, auto: string, colHumano: string) {
     const g = q("SELECT * FROM propuestas WHERE id = ?").get(propuestaId) as Fila;
-    if (g && g[colHumano] === 1 && g.semana === semanaISO(ahora())) responder(g, auto, true);
+    if (g && g[colHumano] === 1 && semanaVigente(g)) responder(g, auto, true);
   }
   function autoConfirma(quedadaId: string, humano: string) {
     const y = q("SELECT * FROM quedadas WHERE id = ?").get(quedadaId) as Fila;
@@ -958,6 +968,64 @@ export async function crearApp(o: Opciones = {}) {
     if (q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(ev.id, yo)) return;
     comprobarDentro(ev, body);
     q("INSERT OR IGNORE INTO checkins VALUES (?, ?, ?)").run(ev.id, yo, ahora());
+  }
+
+  const DIA_MS = 24 * 3600000;
+  const estadoEvento = (e: Fila): "proximo" | "en_curso" | "terminado" =>
+    e.empieza == null || ahora() >= e.empieza ? (e.termina != null && ahora() > e.termina ? "terminado" : "en_curso") : "proximo";
+  function vistaEvento(e: Fila, yo: string) {
+    const estado = estadoEvento(e);
+    const inscritos = (q("SELECT COUNT(*) AS n FROM inscritos WHERE evento = ?").get(e.id) as Fila).n as number;
+    return {
+      id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: estado === "proximo" ? inscritos : asistentesDe(e.id),
+      lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M,
+      dentro: !!q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(e.id, yo),
+      ...(e.empieza != null ? { empieza: new Date(e.empieza).toISOString() } : {}),
+      ...(e.termina != null ? { termina: new Date(e.termina).toISOString() } : {}),
+      estado,
+    };
+  }
+
+  // ---------- Posibles conexiones antes del evento ----------
+  const MAX_POSIBLES = 4; // memoria de trabajo: no más de 4 por evento y persona
+  const posiblesEnCurso = new Map<string, Promise<void>>();
+  async function generarPosibles(yo: string, ev: Fila) {
+    const todas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ?").all(yo, yo, ev.id) as Fila[];
+    if (todas.length) return; // ya generadas: siempre las mismas
+    const ya = new Set([yo, ...conectadosCon(yo)]);
+    if (soloEquipo(yo)) { // ultra demo: solo compañeros del equipo inscritos
+      const otros = (q("SELECT usuario FROM inscritos WHERE evento = ? AND usuario != ?").all(ev.id, yo) as Fila[])
+        .map((r) => r.usuario as string).filter((id) => !ya.has(id) && soloEquipo(id)).slice(0, MAX_POSIBLES);
+      for (const otro of otros) insertarPropuesta(await contenidoPar(yo, otro), { evento: ev.id });
+      return;
+    }
+    const sala = (q("SELECT usuario FROM inscritos WHERE evento = ?").all(ev.id) as Fila[]).map((r) => r.usuario as string);
+    const validas = ((await gastando(yo, (m) => m.proponerSemana(sala))).get(yo) ?? []).map((x) => desde(x, yo))
+      .filter((pm) => pm.a === yo && pm.b !== yo && !ya.has(pm.b) && compartenComunidad(db, yo, pm.b));
+    let n = 0;
+    for (const pm of validas) {
+      if (n >= MAX_POSIBLES) break;
+      if (ya.has(pm.b)) continue;
+      ya.add(pm.b);
+      insertarPropuesta(pm, { evento: ev.id });
+      n++;
+    }
+  }
+  async function verPosibles(yo: string, ev: Fila) {
+    const estado = estadoEvento(ev);
+    const base = { estado, ...(ev.empieza != null ? { empieza: new Date(ev.empieza).toISOString() } : {}) };
+    if (estado !== "proximo") return { ...base, posibles: [] };
+    q("INSERT OR IGNORE INTO inscritos VALUES (?, ?)").run(ev.id, yo);
+    const clave = `${ev.id}|${yo}`;
+    let tarea = posiblesEnCurso.get(clave);
+    if (!tarea) {
+      tarea = generarPosibles(yo, ev).finally(() => posiblesEnCurso.delete(clave));
+      posiblesEnCurso.set(clave, tarea);
+    }
+    await tarea;
+    const filas = q("SELECT * FROM propuestas WHERE (a = ? OR b = ?) AND evento = ? ORDER BY creada").all(yo, yo, ev.id) as Fila[];
+    const vistas = filas.map((p) => verPropuesta(p, yo)).filter((v) => ["pendiente", "aceptada", "match"].includes(v.estado));
+    return { ...base, posibles: vistas };
   }
 
   // ---------- Sala del evento ----------
@@ -1391,6 +1459,8 @@ export async function crearApp(o: Opciones = {}) {
       if (typeof body.acepta !== "boolean") falla(400, "Falta acepta: true o false.");
       if (p.quedada_id) return verPropuesta(p, yo);
       if (verPropuesta(p, yo).estado === "caducada") falla(409, "Esta propuesta ya ha caducado.");
+      const ev = eventoReal(p.evento);
+      if (body.acepta && ev?.empieza != null && ahora() >= ev.empieza) falla(409, "El evento ya ha empezado: cuando le veas, agitad a la vez para conectar.");
       responder(p, yo, body.acepta);
       return verPropuesta(propuestaDe(p.id, yo), yo);
     }],
@@ -1561,10 +1631,22 @@ export async function crearApp(o: Opciones = {}) {
 
     ["GET", /^\/api\/eventos\/actual$/, ({ yo }) => {
       const e = q("SELECT * FROM eventos WHERE actual = 1 LIMIT 1").get() as Fila | undefined;
-      if (!e) return null;
-      const dentro = !!q("SELECT 1 FROM checkins WHERE evento = ? AND usuario = ?").get(e.id, yo);
-      return { id: e.id, nombre: e.nombre, lugar: e.lugar, asistentes: asistentesDe(e.id), lat: e.lat ?? NOVA_HOUSE.lat, lon: e.lon ?? NOVA_HOUSE.lon, radio_m: RADIO_EVENTO_M, dentro };
+      return e ? vistaEvento(e, yo) : null;
     }],
+
+    // Eventos de tus comunidades: en curso primero, luego próximos por fecha; los terminados hace más de un día no salen.
+    ["GET", /^\/api\/eventos$/, ({ yo }) => {
+      const mias = comunidadesDe(db, yo);
+      const lista = (q("SELECT * FROM eventos").all() as Fila[])
+        .filter((e) => !e.comunidad || mias.includes(e.comunidad))
+        .map((e) => ({ e, estado: estadoEvento(e) }))
+        .filter(({ e, estado }) => estado !== "terminado" || ahora() - e.termina <= DIA_MS);
+      const orden = (x: { e: Fila; estado: string }) => (x.estado === "en_curso" ? 0 : x.estado === "proximo" ? 1 : 2);
+      lista.sort((x, y) => orden(x) - orden(y) || (x.e.empieza ?? 0) - (y.e.empieza ?? 0));
+      return { eventos: lista.map(({ e }) => vistaEvento(e, yo)) };
+    }],
+
+    ["GET", /^\/api\/eventos\/([^/]+)\/posibles$/, ({ yo, params }) => verPosibles(yo, eventoOFalla(params[0]))],
 
     ["POST", /^\/api\/eventos\/([^/]+)\/checkin$/, ({ yo, body, params }) => {
       const ev = eventoOFalla(params[0]);

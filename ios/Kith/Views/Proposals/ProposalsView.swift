@@ -54,8 +54,9 @@ struct ProposalsView: View {
                         .padding(.horizontal, Theme.margin)
                     }
                 }
+                // La elección de los 6 sobres no se funde con la pantalla: sus sobres entran con escala.
                 contenido
-                    .entradaKith(0.12)
+                    .entradaKith(0.12, sinFundido: semana?.requiereEleccion == true)
             }
             .padding(.top, 8)
             .padding(.bottom, 12)
@@ -128,10 +129,10 @@ struct ProposalsView: View {
         } else {
             if let s = semana, s.requiereEleccion, let e = s.eleccion {
                 EleccionSeisView(candidatas: e.candidatas, elegir: e.elegir, semana: s.semana) { ids in await elegir(ids) }
-                    .transition(.opacity)
+                    .transition(reduceMotion ? .opacity : .asymmetric(insertion: .identity, removal: .scale(scale: 0.01)))
             } else {
                 SobresHoy(baraja: baraja, control: sobres) { p in tarjeta(p) }
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.01))
             }
         }
     }
