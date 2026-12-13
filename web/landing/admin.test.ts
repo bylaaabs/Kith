@@ -102,8 +102,8 @@ test("si no hay contraseña configurada, la página no existe", async () => {
   }
 });
 
-test("los enlaces cortos /n, /cc, /ex y /st llevan a la waitlist con su origen", async () => {
-  for (const corto of ["n", "cc", "ex", "st", "ST/"]) {
+test("los enlaces cortos /n, /cc, /ex, /st y /oai llevan a la waitlist con su origen", async () => {
+  for (const corto of ["n", "cc", "ex", "st", "oai", "ST/"]) {
     const r = await fetch(`${base}/${corto}`, { redirect: "manual" });
     assert.equal(r.status, 302, `/${corto}`);
     assert.equal(r.headers.get("location"), `/?src=${corto.replace("/", "").toLowerCase()}`);

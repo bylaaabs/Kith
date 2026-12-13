@@ -31,7 +31,14 @@ const PRO = new Set(["si", "quiza", "no"]);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_CUERPO = 16_384;
 // Enlaces cortos por origen: kithbynova.com/n lleva a la waitlist con ?src=n, que se guarda en altas.origen.
-const ORIGENES = new Set(["n", "cc", "ex", "st"]); // Nova, Claude Community, Exponential, st
+// Comunidad de cada enlace corto: si el alta no trae utm_source, la comunidad sale del origen.
+const COMUNIDAD_DE: Record<string, string> = { n: "Nova", cc: "Claude Community", ex: "Exponential", st: "Start", oai: "OpenAI" };
+const ORIGENES = new Set(Object.keys(COMUNIDAD_DE));
+// Las altas antiguas sin comunidad la toman de su origen, para que el panel la pueda contar.
+{
+  const rellenar = db.prepare("UPDATE altas SET comunidad = ? WHERE comunidad IS NULL AND origen = ?");
+  for (const [origen, comunidad] of Object.entries(COMUNIDAD_DE)) rellenar.run(comunidad, origen);
+}
 
 const TIPOS: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -91,8 +98,9 @@ async function alta(req: IncomingMessage, res: ServerResponse) {
   const comunidad = texto(body.comunidad, 100);
   if (body.comunidad !== undefined && !comunidad) return json(res, { ok: false, error: "Indica tu comunidad" }, 400);
   const nuevo = !existe.get(email);
+  const origen = texto(body.origen, 40);
   insertar.run(email, nombre, rol, texto(body.ciudad, 80), texto(body.busca, 500), texto(body.ofrece, 500),
-    pro || null, texto(body.origen, 40) || null, comunidad || null);
+    pro || null, origen || null, comunidad || COMUNIDAD_DE[origen.toLowerCase()] || null);
   json(res, { ok: true, nuevo });
 }
 
