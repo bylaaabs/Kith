@@ -71,6 +71,8 @@ const insertar = db.prepare(
      comunidad = COALESCE(excluded.comunidad, altas.comunidad), actualizado = datetime('now')`,
 );
 
+const existe = db.prepare("SELECT 1 FROM altas WHERE email = ?");
+
 async function alta(req: IncomingMessage, res: ServerResponse) {
   const body = await leerJSON(req);
   if (!body) return json(res, { ok: false, error: "JSON no válido" }, 400);
@@ -89,9 +91,10 @@ async function alta(req: IncomingMessage, res: ServerResponse) {
 
   const comunidad = texto(body.comunidad, 100);
   if (body.comunidad !== undefined && !comunidad) return json(res, { ok: false, error: "Indica tu comunidad" }, 400);
+  const nuevo = !existe.get(email);
   insertar.run(email, nombre, rol, texto(body.ciudad, 80), texto(body.busca, 500), texto(body.ofrece, 500),
     pro || null, texto(body.origen, 40) || null, comunidad || null);
-  json(res, { ok: true });
+  json(res, { ok: true, nuevo });
 }
 
 const consultaStats = db.prepare(
