@@ -274,7 +274,7 @@ const next = $('#paso');
 function renderStep() {
   const [h, p, b] = t('steps')[step];
   $('.story h2').textContent = h;
-  $('.story p').textContent = p;
+  $('.story [aria-live] p').textContent = p;
   $('.t', next).textContent = b;
   next.lastElementChild.textContent = step === 2 ? '↻' : '→';
 }
@@ -354,6 +354,7 @@ function render() {
   footer.style.setProperty('--float', 48 * (1 - close) + 'px');
   footer.style.setProperty('--size', .9 + close * .1);
   footer.style.setProperty('--blue-y', close * 100 + '%');
+  liquid?.scroll(close);
   // Bordes de Safari: azul mientras el cielo llega arriba o el cierre llega abajo; blanco en medio.
   root.classList.toggle('mid', hero.bottom < 40 && end.top > h - 40);
   syncFloating();
@@ -394,6 +395,156 @@ function syncFloating() {
   }
 }
 landing.addEventListener('animationend', () => landing.classList.remove('landed'));
+
+/* ---------- Entradas al hacer scroll (sin view() en CSS: IntersectionObserver) ---------- */
+const viewTimeline = window.CSS?.supports?.('animation-timeline: view()') ?? false;
+if (!viewTimeline && 'IntersectionObserver' in window) {
+  const seen = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -12% 0px' });
+  for (const node of $$('.reveal')) seen.observe(node);
+} else if (!viewTimeline) {
+  for (const node of $$('.reveal')) node.classList.add('in');
+}
+
+/* ---------- Marca de cristal blanca que se comporta como agua ---------- */
+// La imagen ya es blanca (kith-cristal-blanco.*, sin la gota azul). WebGL: un quad con la imagen como textura. Lente y brillo siguen al puntero, cada toque deja una onda y, en móvil,
+// el brillo se mueve con el scroll (o con la inclinación si el navegador la da). Solo dibuja mientras se ve y algo se mueve.
+const liquid = (() => {
+  const link = $('.wordmark');
+  const img = $('img', link);
+  if (reduce.matches) return null;
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+  if (!gl) return null;
+  const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 m;uniform float s,time,aspect;uniform vec3 d0,d1,d2;
+  vec2 drop(vec3 d,vec2 uv){if(d.z<0.||d.z>2.4)return vec2(0.);vec2 q=(uv-d.xy)*vec2(aspect,1.);float r=length(q);
+   float w=sin(r*34.-d.z*10.)*exp(-r*4.)*exp(-d.z*1.7)*smoothstep(d.z*.75+.05,d.z*.75-.1,r);return q/(r+1e-4)*w*.014;}
+  void main(){vec2 uv=v;vec2 q=(uv-m)*vec2(aspect,1.);float r=length(q);
+   float lens=exp(-r*r*10.)*s;
+   vec2 off=-q/vec2(aspect,1.)*lens*.09;
+   off+=q/(r+1e-4)*sin(r*28.-time*4.)*exp(-r*5.)*.006*s;
+   off+=vec2(sin(uv.y*11.+time*1.3),cos(uv.x*8.+time*1.1))*.0016*s;
+   off+=drop(d0,uv)+drop(d1,uv)+drop(d2,uv);
+   vec4 c=texture2D(t,uv+off);float a=c.a;vec3 rgb=a>.001?c.rgb/a:vec3(0.);
+   float l=dot(rgb,vec3(.299,.587,.114));
+   l+=exp(-r*r*34.)*.42*s+lens*.06-.13*exp(-pow((r-.2)*11.,2.))*s;
+   gl_FragColor=vec4(vec3(min(l,1.))*a,a);}`;
+  const shader = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null; };
+  const vsh = shader(gl.VERTEX_SHADER, vs), fsh = shader(gl.FRAGMENT_SHADER, fs);
+  if (!vsh || !fsh) return null;
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vsh); gl.attachShader(prog, fsh); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = name => gl.getUniformLocation(prog, name);
+  const U = { m: u('m'), s: u('s'), time: u('time'), aspect: u('aspect'), d: [u('d0'), u('d1'), u('d2')] };
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const state = { mx: .5, my: .5, tx: .5, ty: .5, s: 0, ts: 0, visible: false, ready: false, drops: [], raf: 0, last: 0, start: performance.now(), tilt: false };
+  const now = () => (performance.now() - state.start) / 1000;
+  window.__liq = state; // DEBUG
+
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.round(link.clientWidth * dpr), h = Math.round(link.clientWidth * 471 / 1200 * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    gl.uniform1f(U.aspect, w / Math.max(1, h));
+    draw();
+  }
+  function draw() {
+    const time = now();
+    gl.uniform2f(U.m, state.mx, state.my);
+    gl.uniform1f(U.s, state.s);
+    gl.uniform1f(U.time, time);
+    for (let i = 0; i < 3; i++) {
+      const d = state.drops[i];
+      gl.uniform3f(U.d[i], d ? d.x : 0, d ? d.y : 0, d ? time - d.t : -1);
+    }
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function tick(ms) {
+    state.raf = 0;
+    const k = 1 - Math.exp(-(ms - (state.last || ms)) / 90);
+    state.last = ms;
+    state.mx += (state.tx - state.mx) * k;
+    state.my += (state.ty - state.my) * k;
+    state.s += (state.ts - state.s) * k * .8;
+    const time = now();
+    state.drops = state.drops.filter(d => time - d.t < 2.4);
+    draw();
+    const moving = Math.abs(state.tx - state.mx) + Math.abs(state.ty - state.my) > .001 || Math.abs(state.ts - state.s) > .002 || state.s > .01 || state.drops.length;
+    if (state.visible && moving) state.raf = requestAnimationFrame(tick);
+    else state.last = 0;
+  }
+  function wake() { if (state.ready && state.visible && !state.raf) state.raf = requestAnimationFrame(tick); }
+  function point(event) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (event.clientX - r.left) / r.width, y: (event.clientY - r.top) / r.height };
+  }
+  const addDrop = (x, y, delay = 0) => { state.drops = [...state.drops.slice(-2), { x, y, t: now() + delay }]; wake(); };
+  footer.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const p = point(event);
+    state.tx = p.x; state.ty = p.y;
+    // Sobre las letras el efecto es pleno; al alejarse se apaga poco a poco.
+    const dx = Math.max(0, Math.abs(p.x - .5) - .5), dy = Math.max(0, Math.abs(p.y - .5) - .5);
+    state.ts = Math.max(0, 1 - Math.hypot(dx * 2, dy * 3));
+    wake();
+  }, { passive: true });
+  footer.addEventListener('pointerleave', () => { if (!coarse) { state.ts = 0; wake(); } });
+  link.addEventListener('pointerdown', event => { const p = point(event); addDrop(p.x, p.y); }, { passive: true });
+  addEventListener('deviceorientation', event => {
+    if (event.gamma == null || !state.visible) return;
+    state.tilt = true;
+    state.tx = clamp(.5 + event.gamma / 50);
+    state.ty = clamp(.5 + (event.beta - 45) / 60);
+    state.ts = .7;
+    wake();
+  }, { passive: true });
+  new IntersectionObserver(([entry]) => {
+    const was = state.visible;
+    state.visible = entry.isIntersecting;
+    // Al aparecer cae una gota sobre el punto de la i.
+    if (state.visible && !was) addDrop(.455, .2, .2);
+    wake();
+  }).observe(link);
+  new ResizeObserver(() => state.ready && size()).observe(link);
+  const texture = new Image();
+  texture.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texture);
+    for (const [key, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, key, val);
+    link.append(canvas);
+    link.classList.add('gl');
+    state.ready = true;
+    size();
+    wake();
+  };
+  // Se carga cuando el pie se acerca, como la imagen (loading=lazy).
+  new IntersectionObserver(([entry], io) => {
+    if (!entry.isIntersecting) return;
+    io.disconnect();
+    texture.src = img.currentSrc || '/kith/kith-cristal-blanco.webp';
+  }, { rootMargin: '600px 0px' }).observe(link);
+  return {
+    // En táctil sin inclinación, el brillo recorre las letras con el scroll.
+    scroll(progress) {
+      if (!coarse || state.tilt || !state.visible) return;
+      state.tx = .15 + .7 * progress; state.ty = .45; state.ts = .65;
+      wake();
+    },
+  };
+})();
 
 applyLang(lang, false);
 render();
