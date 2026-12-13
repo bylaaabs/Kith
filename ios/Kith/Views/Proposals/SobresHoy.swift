@@ -1,251 +1,319 @@
 import SwiftUI
 
-/// Coreografía de los sobres de Home: qué está abierto y en qué momento de la animación va.
-/// La regla de qué sobre está abierto vive en `FaseSobres`; aquí solo se reparten los tiempos.
+/// La decisión es explícita. Los gestos solo abren, cambian o cierran la carta.
 @MainActor @Observable
 final class SobresControl {
     private(set) var fase: FaseSobres = .cerrados
-    /// Solapa del sobre abierto: 0 cerrada y sellada, 1 abierta.
-    private(set) var abre: Double = 0
-    /// Carta que se está enseñando (puede ir un paso por detrás de `fase` al cambiar).
-    private(set) var cartaId: String?
+    private(set) var solapa: CartaKith.Fase = .sellada
     private(set) var cartaSube = false
     private(set) var animando = false
-    /// "Quiero conocerte" en curso: la carta vuelve al sobre con la curva lenta.
     private(set) var guardando = false
+    private(set) var volando = false
     var reducirMovimiento = false
-    /// Dónde está en pantalla el sobre abierto: de ahí sale el vuelo a la isla al decir que sí.
     var marcoAbierto: CGRect = .zero
+    @ObservationIgnored private var transicion: Task<Void, Never>?
 
     var hayAbierto: Bool { fase != .cerrados }
 
     func toca(_ id: String) {
-        guard !animando else { return }
-        let previo = fase.abiertoId
-        let destino = fase.reducir(.toca(id)).abiertoId
-        Task { await ir(de: previo, a: destino) }
+        ir(a: fase.reducir(.toca(id)).abiertoId)
     }
 
-    /// Abre `id` desde cerrados o desde otro abierto (aceptar pasa al siguiente así).
     func abrir(_ id: String) {
         guard fase.abiertoId != id else { return }
-        let previo = fase.abiertoId
-        Task { await ir(de: previo, a: id) }
+        ir(a: id)
     }
 
-    /// La carta ya se ha ido (aceptada o pasada): se limpia sin animar y, si hay otra, se abre.
-    func relevo(a siguiente: String?) {
-        sinAnimar { cartaSube = false; abre = 0; cartaId = nil }
-        guard let siguiente else {
-            sinAnimar { fase = .cerrados }
+    private func ir(a destino: String?) {
+        guard !animando else { return }
+        animando = true
+        transicion = Task {
+            defer { if !Task.isCancelled { animando = false } }
+            let cambio = hayAbierto && destino != nil
+            if hayAbierto {
+                await cerrar()
+                guard !Task.isCancelled else { return }
+            }
+            guard let destino else {
+                withAnimation(reducirMovimiento ? nil : .snappy(duration: 0.32)) { fase = .cerrados }
+                return
+            }
+            withAnimation(reducirMovimiento ? nil : .snappy(duration: 0.3)) { fase = .abierto(destino) }
+            if !cambio && !reducirMovimiento { try? await Task.sleep(for: .milliseconds(130)) }
+            guard !Task.isCancelled else { return }
+            await desplegar()
+        }
+    }
+
+    private func desplegar() async {
+        if reducirMovimiento {
+            solapa = .abierta
+            cartaSube = true
+        } else {
+            withAnimation(.easeIn(duration: 0.1)) { solapa = .vertical }
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.13)) { solapa = .abierta }
+            // La carta ya está dentro antes de subir. Cambiar solapa y escala en
+            // transacciones distintas evita animar la opacidad junto con el papel.
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(duration: 0.36, bounce: 0.08)) { cartaSube = true }
+            try? await Task.sleep(for: .milliseconds(290))
+        }
+        if !Task.isCancelled { AccessibilityNotification.Announcement("Carta abierta").post() }
+    }
+
+    private func cerrar() async {
+        if reducirMovimiento {
+            cartaSube = false
+            solapa = .sellada
             return
         }
-        Task { await ir(de: nil, a: siguiente, layoutAbierto: true) }
+        let duracion = guardando ? 420 : 150
+        withAnimation(.easeInOut(duration: Double(duracion) / 1000)) { cartaSube = false }
+        try? await Task.sleep(for: .milliseconds(duracion))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeIn(duration: 0.1)) { solapa = .vertical }
+        try? await Task.sleep(for: .milliseconds(100))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.12)) { solapa = .sellada }
+        if guardando { try? await Task.sleep(for: .milliseconds(145)) }
     }
 
-    /// "Quiero conocerte": la carta vuelve despacio al sobre, la solapa se cierra y vuelve el sello.
-    /// El sobre queda en su sitio; el vuelo a la isla lo lanza Home cuando el servidor confirma.
+    /// Mantiene la fila inmóvil hasta que llegue la respuesta del servidor.
     func guardar() async {
-        guard fase.abiertoId != nil else { return }
         animando = true
         guardando = true
-        defer { animando = false; guardando = false }
-        if reducirMovimiento {
-            withAnimation(.easeOut(duration: 0.2)) { cartaSube = false; abre = 0 }
-            try? await Task.sleep(for: .milliseconds(200))
-            return
-        }
-        cartaSube = false // la curva lenta la pone la vista (`curvaCarta`)
-        try? await Task.sleep(for: .milliseconds(700))
-        withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.6)) { abre = 0 }
-        try? await Task.sleep(for: .milliseconds(550))
+        await cerrar()
     }
 
-    func sale(_ id: String) { aplicar(fase.reducir(.sale(id))) }
-    func recarga(_ ids: [String]) { aplicar(fase.reducir(.recarga(ids))) }
-
-    private func aplicar(_ nueva: FaseSobres) {
-        guard nueva != fase else { return }
-        if nueva == .cerrados, !animando {
-            sinAnimar { fase = .cerrados; cartaId = nil; cartaSube = false; abre = 0 }
-        } else {
-            fase = nueva
+    func reabrir(_ id: String) {
+        guardando = false
+        guard fase.abiertoId == id else { animando = false; return }
+        transicion = Task {
+            await desplegar()
+            if !Task.isCancelled { animando = false }
         }
     }
 
-    private func sinAnimar(_ cambio: () -> Void) {
-        var t = Transaction(); t.disablesAnimations = true
-        withTransaction(t, cambio)
-    }
-
-    private func ir(de previo: String?, a destino: String?, layoutAbierto: Bool = false) async {
-        animando = true
-        defer { animando = false }
-        if previo != nil { await cerrarCarta(dejaLayoutAbierto: destino != nil) }
-        if let destino { await abrirCarta(destino, layoutYaAbierto: previo != nil || layoutAbierto) }
-    }
-
-    private func cerrarCarta(dejaLayoutAbierto: Bool) async {
-        if reducirMovimiento {
-            withAnimation(.easeOut(duration: 0.15)) { cartaSube = false }
-            sinAnimar { abre = 0 }
-            try? await Task.sleep(for: .milliseconds(150))
-        } else {
-            cartaSube = false // curva en la vista
-            try? await Task.sleep(for: .milliseconds(280))
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.3)) { abre = 0 }
-            try? await Task.sleep(for: .milliseconds(250))
-        }
-        if !dejaLayoutAbierto {
-            withAnimation(reducirMovimiento ? nil : .spring(duration: 0.5, bounce: 0.1)) {
-                fase = .cerrados
-                cartaId = nil
-            }
-            try? await Task.sleep(for: .milliseconds(reducirMovimiento ? 0 : 300))
+    func volar() async {
+        guard !marcoAbierto.isEmpty else { return }
+        await VueloIslaPresentador.shared.enviarSobre(desde: marcoAbierto) {
+            self.volando = true
         }
     }
 
-    private func abrirCarta(_ id: String, layoutYaAbierto: Bool) async {
-        if layoutYaAbierto {
-            sinAnimar { fase = .abierto(id); cartaId = id }
-        } else {
-            withAnimation(reducirMovimiento ? nil : .spring(duration: 0.5, bounce: 0.1)) {
-                fase = .abierto(id)
-                cartaId = id
-            }
-            try? await Task.sleep(for: .milliseconds(reducirMovimiento ? 0 : 200))
+    func recarga(_ ids: [String]) {
+        guard fase.reducir(.recarga(ids)) == .cerrados, hayAbierto else { return }
+        transicion?.cancel()
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            fase = .cerrados
+            solapa = .sellada
+            cartaSube = false
+            animando = false
+            guardando = false
+            volando = false
+            marcoAbierto = .zero
         }
-        if reducirMovimiento {
-            sinAnimar { abre = 1 }
-            withAnimation(.easeOut(duration: 0.15)) { cartaSube = true }
-        } else {
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5)) { abre = 1 }
-            withAnimation(.spring(duration: 0.6, bounce: 0.12).delay(0.25)) { cartaSube = true }
-        }
-        AccessibilityNotification.Announcement("Carta abierta").post()
-        try? await Task.sleep(for: .milliseconds(reducirMovimiento ? 150 : 600))
     }
 }
 
-/// Los sobres de la semana: cerrados en columna; al tocar uno, su carta sale de él hacia arriba y los sobres
-/// bajan a una fila, todos del mismo tamaño, con sitio para la solapa abierta (nada queda debajo de los botones).
 struct SobresHoy<Carta: View>: View {
     let baraja: [Propuesta]
     let control: SobresControl
+    let ocupado: Bool
     @ViewBuilder let carta: (Propuesta) -> Carta
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    @GestureState private var arrastre: CGFloat = 0
+    @Namespace private var posiciones
 
     private var abierto: String? { control.fase.abiertoId }
-    private var alturaFila: CGFloat { SobresMedidas.altoFila }
-    /// El primer sobre con solicitud pendiente (la otra persona ya ha dicho que sí).
-    private var solicitud: String? { baraja.first { $0.teLoPide == true && $0.estado == .pendiente }?.id }
-    /// Lo que mide la carta abierta sin limitarla, para escalarla si no cabe.
-    @State private var altoNaturalCarta: CGFloat = 0
+    private var solicitud: String? { baraja.first { $0.teLoPide == true }?.id }
+    private var bloqueado: Bool { ocupado || control.animando }
 
     var body: some View {
         VStack(spacing: 8) {
-            if !control.hayAbierto {
+            if let abierto, let indice = baraja.firstIndex(where: { $0.id == abierto }) {
+                cabecera(indice, id: abierto)
+            } else {
                 Text(SobresMedidas.linea(sobres: baraja.count))
-                    .font(.kithTexto(15, .medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .transition(.opacity)
+                    .font(.kithTexto(16, .semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Theme.margin)
+                    .foregroundStyle(.white)
             }
-            GeometryReader { geo in tablero(geo.size) }
-                .padding(.top, 6)
+            GeometryReader { geo in tablero(geo) }
         }
         .onChange(of: reducirMovimiento, initial: true) { _, r in control.reducirMovimiento = r }
-        // Solicitud: si alguien de tus sobres te ha pedido un café, su sobre se abre solo y la carta lo dice.
         .onChange(of: solicitud, initial: true) { _, id in
-            guard let id, control.fase.abiertoId != id else { return }
+            guard let id, !bloqueado, abierto == nil else { return }
             control.abrir(id)
             AccessibilityNotification.Announcement("Te han pedido un café").post()
         }
-        .sensoryFeedback(.success, trigger: solicitud) { _, nuevo in nuevo != nil }
+        .sensoryFeedback(Haptics.elegir, trigger: abierto)
+        .sensoryFeedback(Haptics.sello, trigger: control.solapa) { _, fase in fase == .sellada }
     }
 
-    private func tablero(_ medida: CGSize) -> some View {
-        let base = SobresMedidas.anchoCerrado(pantalla: medida.width, altoLibre: medida.height)
-        // 12 pt de aire por arriba: si la carta no cabe, se escala para no subirse a lo de encima (la tarjeta del evento).
-        let altoCarta = max(0, medida.height - alturaFila - 16 - 12)
-        let ajusteCarta = altoNaturalCarta > altoCarta && altoNaturalCarta > 0 ? max(0.6, altoCarta / altoNaturalCarta) : 1
-        let layout = control.hayAbierto
-            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: SobresMedidas.huecoFila))
-            : AnyLayout(VStackLayout(spacing: SobresMedidas.hueco))
-        return ZStack(alignment: .top) {
-            layout {
-                ForEach(Array(baraja.enumerated()), id: \.element.id) { i, p in
-                    sobre(p, indice: i, base: base)
-                        .transition(.scale(scale: 0.01))
-                }
+    private func cabecera(_ i: Int, id: String) -> some View {
+        HStack(spacing: 4) {
+            Button { if !bloqueado { control.toca(id) } } label: {
+                Image(systemName: "chevron.down")
+                    .frame(width: 44, height: 44)
+                    .kithGlass(in: Circle())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: control.hayAbierto ? .bottom : .center)
-
-            if control.hayAbierto, let id = control.cartaId, let p = baraja.first(where: { $0.id == id }) {
-                let i = baraja.firstIndex(where: { $0.id == id }) ?? 0
-                // La carta sale del sobre abierto y vuelve a él: crece y encoge con el ancla en ese sobre.
-                let ancla = UnitPoint(x: SobresMedidas.centroFila(indice: i, total: baraja.count, pantalla: medida.width) / max(1, medida.width), y: 1)
-                let fuera = control.cartaSube || reducirMovimiento
-                carta(p)
-                    .id(p.id)
-                    .padding(.horizontal, Theme.margin)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoNaturalCarta = $0 }
-                    .scaleEffect(ajusteCarta, anchor: .bottom)
-                    .frame(height: altoCarta, alignment: .bottom)
-                    .scaleEffect(fuera ? 1 : 0.18, anchor: ancla)
-                    .offset(y: fuera ? 0 : alturaFila * 0.45)
-                    // Atado al estado: sale con muelle y vuelve al sobre despacio, venga de donde venga el cambio.
-                    .animation(curvaCarta, value: control.cartaSube)
-                    // Sin fundidos (carta opaca): se ve mientras la solapa está abierta y aparece o se va de golpe,
-                    // ya diminuta dentro del sobre. Solo se funde si se reduce el movimiento.
-                    .opacity(control.cartaSube || (!reducirMovimiento && control.abre >= 0.5) ? 1 : 0)
-                    .animation(reducirMovimiento ? .easeOut(duration: 0.2) : nil, value: control.abre >= 0.5)
+            .accessibilityLabel("Cerrar carta")
+            Spacer()
+            Text("Sobre \(i + 1) de \(baraja.count)")
+                .font(.kithTexto(16, .semibold))
+                .contentTransition(.numericText())
+            if baraja.count > 1 {
+                flecha(i, paso: -1)
+                flecha(i, paso: 1)
             }
         }
-        .frame(width: medida.width, height: medida.height)
+        .buttonStyle(.softPlain)
+        .foregroundStyle(.white)
+        .padding(.horizontal, Theme.margin)
+        .disabled(bloqueado)
     }
 
-    private var curvaCarta: Animation {
-        if reducirMovimiento { return .easeOut(duration: 0.2) }
-        if control.cartaSube { return .spring(duration: 0.6, bounce: 0.12) }
-        // Al aceptar vuelve despacio para que se vea; al cerrar o cambiar de sobre, rápida.
-        return control.guardando ? .timingCurve(0.5, 0, 0.3, 1, duration: 0.8) : .easeIn(duration: 0.3)
+    private func flecha(_ indice: Int, paso: Int) -> some View {
+        Button { cambiar(indice, paso: paso) } label: {
+            Image(systemName: paso > 0 ? "chevron.right" : "chevron.left")
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel(paso > 0 ? "Sobre siguiente" : "Sobre anterior")
+        .disabled(!baraja.indices.contains(indice + paso))
     }
 
-    private func sobre(_ p: Propuesta, indice i: Int, base: CGFloat) -> some View {
-        let esAbierto = abierto == p.id
-        let ancho = control.hayAbierto ? SobresMedidas.anchoFila : base
-        let alto = ancho * SobresMedidas.proporcion
-        let espera = p.estado == .aceptada
-        return Button { control.toca(p.id) } label: {
-            CartaKith(ancho: base, fase: esAbierto && control.abre >= 0.5 ? .abierta : .sellada)
-                .scaleEffect(ancho / base, anchor: .topLeading)
-                .frame(width: ancho, height: alto, alignment: .topLeading)
-                .background {
-                    if esAbierto {
-                        Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { control.marcoAbierto = $0 }
+    private func cambiar(_ indice: Int, paso: Int) {
+        guard !bloqueado, baraja.indices.contains(indice + paso) else { return }
+        control.abrir(baraja[indice + paso].id)
+    }
+
+    private func deslizar(_ i: Int) -> some Gesture {
+        DragGesture(minimumDistance: 16)
+            .updating($arrastre) { valor, x, _ in
+                let d = valor.translation
+                guard !bloqueado, !reducirMovimiento, abs(d.width) > abs(d.height) * 1.5 else { return }
+                let puede = baraja.indices.contains(i + (d.width < 0 ? 1 : -1))
+                x = min(72, max(-72, d.width * (puede ? 0.55 : 0.12)))
+            }
+            .onEnded { v in
+                let paso = SobresMedidas.pasoHorizontal(v.translation, previsto: v.predictedEndTranslation.width)
+                if paso != 0 { cambiar(i, paso: paso) }
+            }
+    }
+
+    private func tablero(_ geo: GeometryProxy) -> some View {
+        let medida = geo.size
+        let n = baraja.count
+        let columnas = n > 3 ? 2 : 1
+        let filas = max(1, (n + columnas - 1) / columnas)
+        let base = max(108, min(medida.width * (columnas == 1 ? 0.62 : 0.41),
+                               (medida.height / CGFloat(filas) - 16) / 0.645))
+        let anchoFila = min(SobresMedidas.anchoFila, max(44, (medida.width - 32) / CGFloat(max(n, 1)) - 8))
+        let altoFila = anchoFila * 1.18 + 4
+        let altoCarta = max(1, medida.height - altoFila - 10)
+        return ZStack(alignment: .top) {
+            if let abierto, let i = baraja.firstIndex(where: { $0.id == abierto }) {
+                let x = control.marcoAbierto.midX - geo.frame(in: .global).minX
+                let centro = control.marcoAbierto.isEmpty ? medida.width / 2 : x
+                let ancla = UnitPoint(x: centro / max(1, medida.width), y: 1)
+                let fuera = control.cartaSube
+                carta(baraja[i])
+                    .id(abierto)
+                    .padding(.horizontal, Theme.margin)
+                    .frame(width: medida.width, height: altoCarta)
+                    .allowsHitTesting(!bloqueado)
+                    .accessibilityHidden(!fuera || bloqueado)
+                    .offset(x: arrastre)
+                    .animation(.snappy(duration: 0.2), value: arrastre == 0)
+                    .scaleEffect(fuera || reducirMovimiento ? 1 : anchoFila * 0.78 / max(1, medida.width), anchor: ancla)
+                    .offset(y: fuera || reducirMovimiento ? 0 : altoFila * 0.81)
+                    .opacity(fuera || (!reducirMovimiento && control.solapa == .abierta) ? 1 : 0)
+                    .animation(nil, value: control.solapa)
+                    .simultaneousGesture(deslizar(i))
+                    .transition(.identity)
+            }
+
+            if control.hayAbierto {
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(baraja.enumerated()), id: \.element.id) { i, p in
+                                sobre(p, indice: i, ancho: anchoFila)
+                                    .id(p.id)
+                            }
+                        }
+                        .frame(minWidth: medida.width, minHeight: altoFila)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollDisabled(bloqueado)
+                    .scrollClipDisabled()
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(height: altoFila)
+                    .offset(y: medida.height - altoFila)
+                    .onChange(of: abierto, initial: true) { _, id in
+                        if let id { reader.scrollTo(id, anchor: .center) }
                     }
                 }
-                .overlay(alignment: .top) {
-                    if espera && ancho > 100 {
-                        Text("Esperando su sí")
-                            .font(.kithTexto(13, .semibold))
-                            .foregroundStyle(Theme.noche)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 5)
-                            .background(Theme.hielo, in: .capsule)
-                            .padding(.top, 10)
-                            .transition(.opacity)
+                .transition(.identity)
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(base), spacing: 16), count: columnas), spacing: 16) {
+                        ForEach(Array(baraja.enumerated()), id: \.element.id) { i, p in
+                            sobre(p, indice: i, ancho: base)
+                        }
+                    }
+                    .frame(minHeight: medida.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+                .transition(.identity)
+            }
+        }
+        .frame(width: medida.width, height: medida.height, alignment: .top)
+    }
+
+    private func sobre(_ p: Propuesta, indice i: Int, ancho: CGFloat) -> some View {
+        let seleccionado = abierto == p.id
+        return Button {
+            guard !bloqueado else { return }
+            control.toca(p.id)
+        } label: {
+            CartaKith(ancho: 210, fase: seleccionado ? control.solapa : .sellada)
+                .scaleEffect(seleccionado && control.volando ? 0 : ancho / 210)
+                .frame(width: ancho, height: ancho * 0.645)
+                .background {
+                    if seleccionado {
+                        Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                            control.marcoAbierto = $0
+                        }
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if p.teLoPide == true && !seleccionado {
+                        Image(systemName: "cup.and.saucer.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Theme.azul700, in: Circle())
                     }
                 }
                 .frame(minWidth: Theme.minTouch, minHeight: Theme.minTouch)
                 .contentShape(.rect)
         }
-        .buttonStyle(.softPlain)
-        .accessibilityLabel("Sobre \(i + 1) de \(baraja.count)" + (espera ? ", esperando su sí" : ""))
-        .accessibilityValue(esAbierto ? "Abierto" : "Cerrado")
-        .accessibilityHint(esAbierto ? "Toca para cerrarlo" : "Toca para abrirlo")
+        .buttonStyle(SoftPressStyle(base: LabelButtonStyle()))
+        .matchedGeometryEffect(id: p.id, in: posiciones)
+        .disabled(bloqueado)
+        .accessibilityLabel("Sobre \(i + 1) de \(baraja.count)" + (p.teLoPide == true ? ", te ha pedido un café" : ""))
+        .accessibilityValue(seleccionado ? "Abierto" : "Cerrado")
+        .accessibilityHint(seleccionado ? "Toca para cerrarlo" : "Toca para abrirlo")
     }
 }

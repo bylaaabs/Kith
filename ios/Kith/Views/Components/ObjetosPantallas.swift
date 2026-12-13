@@ -144,15 +144,22 @@ struct FilaTicket<Dato: View>: View {
     }
 }
 
-/// La aguja de la brújula (`objetos.js`): punta arriba, muesca abajo. Se dibuja en un cuadrado de 64.
+/// La misma silueta para la ruta y el encuentro, centrada sobre el eje de giro.
 nonisolated struct Aguja: Shape {
     func path(in r: CGRect) -> Path {
         let s = min(r.width, r.height) / 64
+        func punto(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: r.midX + (x - 32) * s, y: r.midY + (y - 32) * s)
+        }
         var p = Path()
-        p.move(to: CGPoint(x: r.minX + 32 * s, y: r.minY + 6 * s))
-        p.addLine(to: CGPoint(x: r.minX + 50 * s, y: r.minY + 54 * s))
-        p.addLine(to: CGPoint(x: r.minX + 32 * s, y: r.minY + 44 * s))
-        p.addLine(to: CGPoint(x: r.minX + 14 * s, y: r.minY + 54 * s))
+        p.move(to: punto(27, 11))
+        p.addQuadCurve(to: punto(37, 11), control: punto(32, -1))
+        p.addLine(to: punto(52, 48))
+        p.addCurve(to: punto(45, 55), control1: punto(55, 55), control2: punto(51, 58))
+        p.addLine(to: punto(36, 50))
+        p.addQuadCurve(to: punto(28, 50), control: punto(32, 48))
+        p.addLine(to: punto(19, 55))
+        p.addCurve(to: punto(12, 48), control1: punto(13, 58), control2: punto(9, 55))
         p.closeSubpath()
         return p
     }

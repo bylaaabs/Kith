@@ -61,3 +61,13 @@ enum SobresMedidas {
         n == 1 ? "1 sobre para ti" : "\(n) sobres. Abre el que quieras"
     }
 }
+
+extension SobresMedidas {
+    /// Se permite un gesto corto si tiene impulso, pero leer en vertical nunca cambia de persona.
+    static func pasoHorizontal(_ gesto: CGSize, previsto: CGFloat) -> Int {
+        let distancia = abs(gesto.width)
+        guard distancia > abs(gesto.height) * 1.5, distancia >= 24,
+              distancia >= 62 || (abs(previsto) >= 110 && previsto.sign == gesto.width.sign) else { return 0 }
+        return gesto.width < 0 ? 1 : -1
+    }
+}
