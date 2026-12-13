@@ -74,8 +74,13 @@ struct FondoKith: View {
             // El desenfoque se aplica antes de componer la capa. Solo se animan
             // posición y escala, nunca el filtro ni el contenido de la pantalla.
             let mover = !reducir && contraste != .increased && escena == .active
-            fondoSuave(size: geo.size, animado: mover)
+            // Sin tamaño todavía (primer pase de layout) no se pinta la imagen: si no, nace en 0×0
+            // arriba a la izquierda y, con la animación de la vista padre, crece despacio desde ahí.
+            if geo.size.width > 1, geo.size.height > 1 {
+                fondoSuave(size: geo.size, animado: mover)
+            }
         }
+
         // Azul sólido debajo: mientras carga la imagen, en las transiciones o al tirar del scroll nunca asoma negro.
         .background(Theme.azul700)
         .ignoresSafeArea()
@@ -97,6 +102,9 @@ struct FondoKith: View {
                 }
             }
             .drawingGroup(opaque: true)
+            // La imagen nunca hereda animaciones de quien la contiene (cambio de pestaña, de paso, hojas):
+            // su tamaño y posición cambian al instante. El vaivén lento de abajo va por fuera y sí se anima.
+            .transaction { $0.animation = nil }
 
         if animado {
             // El margen de escala supera el desplazamiento incluso en un iPhone SE.
