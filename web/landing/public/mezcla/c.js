@@ -124,6 +124,18 @@ function renderScroll(){
   setRange('ih', intro.offsetHeight);
   setRange('b0', Math.max(0, barTop - Math.round(height)));
   setRange('b1', barTop);
+  // Holds for the envelope (--a*) and the map (--m*): same as sticky top:0, done by the CSS scroll-driven animations.
+  const artEl = el('.story .art');
+  const artBox = getComputedStyle(artEl.parentElement).display === 'contents' ? story : artEl.parentElement;
+  const artTop = Math.round(artBox.getBoundingClientRect().top + scrollY);
+  const artDistance = Math.max(0, artBox.offsetHeight - artEl.offsetHeight);
+  setRange('a0', artTop);
+  setRange('a1', artTop + Math.max(1, artDistance));
+  setRange('ad', artDistance);
+  const mapDistance = Math.max(0, journey.offsetHeight - mesa.offsetHeight);
+  setRange('m0', barTop);
+  setRange('m1', barTop + Math.max(1, mapDistance));
+  setRange('md', mapDistance);
   const open = story.classList.contains('open') ? position > .06 : position > .15;
   story.classList.toggle('open',open);
   root.classList.toggle('opened',open);
@@ -346,71 +358,134 @@ function edgeColour(){
 addEventListener('scroll', edgeColour, {passive:true});
 edgeColour();
 
-// Once the letter's button has left the screen, a copy waits pinned at the top. When the next waitlist
-// button (under the map) arrives, the copy flies down onto it and stays there as that button.
-// var, not let: renderScroll() calls syncFloating() at load, before this line runs.
-var floatState = 'hidden';
-var landingFrame = 0;
+// The letter's own button scrolls up until it reaches the top and then stays pinned there (the pinned copy takes its
+// place and size at that exact moment). When the waitlist link under the map arrives, the copy flies down onto it and
+// melts into it. Scrolling back reverses both.
+var floatState = 'hidden'; // var, not let: renderScroll() calls syncFloating() at load, before this line runs.
+var floatFrame = 0;
+const easeInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+// Box of the link's text, not of the link: on desktop the link is as wide as its column.
+function textBox(node){
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect();
+}
+// Transform that puts the pinned copy (centred at the top) over a given box.
+function over(floating, box){
+  const restTop = parseFloat(getComputedStyle(floating).top);
+  const dx = box.left + box.width/2 - innerWidth/2;
+  const dy = box.top + box.height/2 - (restTop + floating.offsetHeight/2);
+  return {dx, dy, sx: box.width / floating.offsetWidth, sy: box.height / floating.offsetHeight};
+}
+const place = (floating, {dx, dy, sx, sy}) => `translate(calc(-50% + ${dx}px), ${dy}px) scale(${sx}, ${sy})`;
+function fly(floating, target, ms, onStep, onEnd){
+  cancelAnimationFrame(floatFrame);
+  const start = performance.now();
+  const from = floating.style.transform || 'translate(-50%, 0)';
+  floating.style.transition = 'none';
+  floating.style.animation = 'none';
+  const step = now => {
+    const t = reduce.matches ? 1 : clamp((now - start) / ms);
+    const e = easeInOut(t);
+    const box = target();
+    floating.style.transform = place(floating, {dx: box.dx*e, dy: box.dy*e, sx: 1 + (box.sx-1)*e, sy: 1 + (box.sy-1)*e});
+    onStep?.(t);
+    if(t < 1) { floatFrame = requestAnimationFrame(step); return; }
+    onEnd();
+  };
+  floatFrame = requestAnimationFrame(step);
+}
+function settle(floating, show){
+  floating.classList.toggle('show', show);
+  floating.inert = !show;
+  floating.style.transform = '';
+  floating.style.opacity = '';
+  requestAnimationFrame(() => { floating.style.transition = ''; floating.style.animation = ''; });
+}
 function syncFloating(){
   const floating = el('.float-cta');
+  const cta = el('.letter-cta');
   const skip = el('#mesa .skip');
   const inView = node => {
     if(!node || !node.offsetParent) return false;
     const r = node.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight;
   };
-  const letterGone = story.classList.contains('open') ? el('.letter-cta').getBoundingClientRect().bottom < 0 : scrollY > story.offsetHeight;
+  const restTop = parseFloat(getComputedStyle(floating).top);
+  const ctaBox = cta.getBoundingClientRect();
+  const ctaShown = story.classList.contains('open') && ctaBox.height > 0;
+  const letterGone = ctaShown ? ctaBox.top <= restTop : scrollY > story.offsetHeight;
   const blocked = inView(el('.reveal .btn')) || el('#lista').getBoundingClientRect().top < innerHeight || signup.open;
-  const skipRect = skip.offsetParent ? skip.getBoundingClientRect() : null;
-  const skipArrived = skipRect && skipRect.top < innerHeight - skipRect.height - 24 && skipRect.bottom > 0;
+  const skipBox = skip.offsetParent ? textBox(skip) : null;
+  const skipArrived = skipBox && skipBox.top < innerHeight - 70 && skipBox.bottom > 0;
   let next = 'top';
   if(!letterGone || blocked) next = 'hidden';
   else if(skipArrived) next = floatState === 'top' || floatState === 'landing' ? 'landing' : 'landed';
   if(next === floatState) return;
   const previous = floatState;
   floatState = next;
-  if(next === 'landing') return land(floating, skip);
-  cancelAnimationFrame(landingFrame);
-  skip.style.visibility = '';
-  skip.style.opacity = '';
-  floating.style.transform = '';
-  floating.style.opacity = '';
-  floating.style.animation = '';
-  if(previous !== 'landing') floating.style.transition = '';
-  floating.classList.toggle('show', next === 'top');
-  floating.inert = next !== 'top';
-  // Coming back from a cancelled landing, let the CSS transition carry it home.
-  requestAnimationFrame(() => { floating.style.transition = ''; });
-}
-function land(floating, skip){
-  const rest = floating.getBoundingClientRect();
-  const start = performance.now();
-  skip.style.visibility = 'hidden';
-  floating.style.animation = 'none';
-  floating.style.transition = 'none';
-  const step = now => {
-    const t = reduce.matches ? 1 : clamp((now - start) / 650);
-    const e = 1 - Math.pow(1 - t, 3);
-    const target = skip.getBoundingClientRect();
-    const dx = target.left + target.width/2 - (rest.left + rest.width/2);
-    const dy = target.top + target.height/2 - (rest.top + rest.height/2);
-    floating.style.transform = `translate(calc(-50% + ${dx*e}px), ${dy*e}px)`;
-    // Over the last third of the flight the pill fades into the text link it lands on.
-    const melt = clamp((t - .65) / .35);
-    floating.style.opacity = 1 - melt;
-    skip.style.opacity = melt;
-    skip.style.visibility = melt > 0 ? '' : 'hidden';
-    if(t < 1) { landingFrame = requestAnimationFrame(step); return; }
-    floatState = 'landed';
-    skip.style.visibility = '';
-    floating.classList.remove('show');
-    floating.inert = true;
-    floating.style.transform = '';
-    floating.style.opacity = '';
-    skip.style.opacity = '';
-    requestAnimationFrame(() => { floating.style.transition = ''; floating.style.animation = ''; });
-  };
-  landingFrame = requestAnimationFrame(step);
+  cancelAnimationFrame(floatFrame);
+  if(next === 'top'){
+    skip.style.visibility = skip.style.opacity = '';
+    if(previous === 'hidden' && ctaShown && ctaBox.bottom > 0 && !blocked){
+      // Take over the letter's button where it is, then ease into the pinned size.
+      cta.style.visibility = 'hidden';
+      floating.style.transition = 'none';
+      floating.style.opacity = '1';
+      floating.style.animation = 'none';
+      floating.style.transform = place(floating, over(floating, ctaBox));
+      floating.classList.add('show');
+      floating.inert = false;
+      const from = over(floating, ctaBox);
+      // Ease from the button's box to the resting pill.
+      const start = performance.now();
+      const step = now => {
+        const t = reduce.matches ? 1 : clamp((now - start) / 450);
+        const e = 1 - easeInOut(t);
+        floating.style.transform = place(floating, {dx: from.dx*e, dy: from.dy*e, sx: 1 + (from.sx-1)*e, sy: 1 + (from.sy-1)*e});
+        if(t < 1) { floatFrame = requestAnimationFrame(step); return; }
+        settle(floating, true);
+      };
+      floatFrame = requestAnimationFrame(step);
+      return;
+    }
+    settle(floating, true);
+    return;
+  }
+  if(next === 'hidden'){
+    skip.style.visibility = skip.style.opacity = '';
+    if(previous === 'top' && ctaShown && !blocked){
+      // Scrolling back: the pill drops back into the letter's button.
+      fly(floating, () => over(floating, cta.getBoundingClientRect()), 350, null, () => {
+        cta.style.visibility = '';
+        floating.style.transition = 'none';
+        settle(floating, false);
+      });
+      return;
+    }
+    cta.style.visibility = '';
+    settle(floating, false);
+    return;
+  }
+  if(next === 'landing'){
+    skip.style.visibility = 'hidden';
+    fly(floating, () => over(floating, textBox(skip)), 850, t => {
+      // Over the last third of the flight the pill fades into the text link it lands on.
+      const melt = clamp((t - .65) / .35);
+      floating.style.opacity = 1 - melt;
+      skip.style.opacity = melt;
+      skip.style.visibility = melt > 0 ? '' : 'hidden';
+    }, () => {
+      floatState = 'landed';
+      skip.style.visibility = skip.style.opacity = '';
+      floating.style.transition = 'none';
+      settle(floating, false);
+    });
+    return;
+  }
+  // landed
+  skip.style.visibility = skip.style.opacity = '';
+  settle(floating, false);
 }
 signup.addEventListener('close', syncFloating);
 signup.addEventListener('toggle', syncFloating);

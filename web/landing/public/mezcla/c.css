@@ -446,3 +446,24 @@ html.opened .sky:after{opacity:1}
   @keyframes flip{0%,38%{transform:perspective(1400px) rotateY(-180deg);animation-timing-function:ease-in-out}73%,100%{transform:perspective(1400px) rotateY(0deg)}}
   @keyframes arrive{0%,53%{translate:0 65px;opacity:0;animation-timing-function:ease-in-out}85%,100%{translate:0 0;opacity:1}}
 }
+
+/* Safari on iOS 26 paints a flat, static colour under its bars wherever a fixed or sticky layer touches the screen
+   edge, so the edges did not move with the page. The sky now scrolls with the page as tiles that fade into the same
+   blue at their joins, and the envelope and the map are held in place by scroll-driven animations instead of sticky. */
+.sky{background:linear-gradient(#1193ff,#1193ff00) center top/100% 120px no-repeat,url(../kith/cielo-a-movil-tile.jpg) center top/100% auto no-repeat,url(../kith/cielo-b-movil-tile.jpg) center top/100% auto repeat-y,#1193ff}
+.sky:before,.sky:after{display:none}
+@media(min-aspect-ratio:1/1){
+  .sky{background:linear-gradient(#1193ff,#1193ff00) center top/100% 120px no-repeat,url(../kith/cielo-a-tile.jpg) center top/100% auto no-repeat,url(../kith/cielo-b-tile.jpg) center top/100% auto repeat-y,#1193ff}
+}
+@supports (animation-timeline: scroll()){
+  /* Same as position:sticky; top:0, done as a translate that follows the scroll. --a0/--a1/--ad and --m0/--m1/--md are
+     the start, end and distance of each hold, measured by the JS. */
+  .story .art,#mesa{position:relative;top:auto;animation-duration:auto;animation-fill-mode:both;animation-timing-function:linear;animation-timeline:scroll(root block)}
+  .story .art{animation-name:hold-art;animation-range:var(--a0,0px) var(--a1,1px)}
+  #mesa{animation-name:hold-map;animation-range:var(--m0,0px) var(--m1,1px)}
+  @keyframes hold-art{from{translate:0 0}to{translate:0 var(--ad,0px)}}
+  @keyframes hold-map{from{translate:0 0}to{translate:0 var(--md,0px)}}
+}
+@media(prefers-reduced-motion:reduce){
+  @supports (animation-timeline: scroll()){.story .art,#mesa{position:sticky;top:0}}
+}
