@@ -8,6 +8,10 @@ struct PropuestaKithCard: View {
     var ocupado = false
     let onAceptar: () -> Void
     let onCambiar: () -> Void
+    /// "Por qué os merece la pena": solo si la quedada es a ciegas y hay propuesta detrás.
+    var onPorQue: (() -> Void)? = nil
+
+    @State private var toquesPorQue = 0
 
     private var cuando: String {
         let t = Formato.diaYHora(quedada.hora) ?? Formato.hora(quedada.hora)
@@ -44,6 +48,20 @@ struct PropuestaKithCard: View {
                     }
                     if let oferta = local.oferta, !oferta.isEmpty { ChipVentaja(oferta: oferta).padding(.top, 4) }
                 }
+                if let onPorQue {
+                    Button {
+                        toquesPorQue += 1
+                        onPorQue()
+                    } label: {
+                        Label("Por qué os merece la pena", systemImage: "sparkles")
+                            .font(.kith(.subheadline, .semibold))
+                            .foregroundStyle(Theme.azul700)
+                            .frame(minHeight: Theme.minTouch, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.softPlain)
+                    .sensoryFeedback(Haptics.elegir, trigger: toquesPorQue)
+                }
                 ConTapado().padding(.top, 4)
             }
             .padding(.horizontal, 22)
@@ -52,18 +70,21 @@ struct PropuestaKithCard: View {
             .accessibilityElement(children: .combine)
         } abajo: {
             VStack(alignment: .leading, spacing: 8) {
-                if quedada.yoAcepto == true {
+                if quedada.yaDijeSi {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.seal.fill")
                             .foregroundStyle(Theme.accent)
                             .symbolEffect(.bounce, value: quedada.yoAcepto)
-                        Text("Aceptado · falta que diga que sí")
+                        Text(quedada.propuestaPorKith ? "Aceptado · falta que diga que sí" : "Has propuesto · falta que diga que sí")
                             .font(.kithTexto(16, .semibold))
                             .foregroundStyle(Theme.noche)
                     }
                     .frame(maxWidth: .infinity, minHeight: Theme.minTouch, alignment: .leading)
                     .accessibilityElement(children: .combine)
-                    enlaceCambiar("Cambiar sitio u hora")
+                    Text("Ya dijiste que sí a esto. Si la otra persona cambia algo o cancela, te avisamos.")
+                        .font(.kithTexto(14, .medium))
+                        .foregroundStyle(Theme.pizarra)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     if quedada.otroAcepto == true {
                         Text("Ya ha dicho que sí. Solo faltas tú.")
@@ -75,7 +96,7 @@ struct PropuestaKithCard: View {
                             if ocupado { ProgressView().tint(.white) } else { Text("Me va bien") }
                         }
                         .buttonStyle(SoftPressStyle(base: .kithPrimarySobreClaro))
-                        enlaceCambiar("Prefiero otro sitio u hora")
+                        enlaceCambiar(quedada.propuestaPorKith ? "Prefiero otro sitio u hora" : "Proponer otra cosa")
                     }
                     .disabled(ocupado)
                 }
