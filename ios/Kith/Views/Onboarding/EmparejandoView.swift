@@ -17,7 +17,7 @@ struct EmparejandoView: View {
 
     var body: some View {
         VStack(spacing: 36) {
-            SobreView(ancho: 200, abre: 0) { Color.clear }
+            CartaKith(ancho: 200, fase: .sellada)
                 .scaleEffect(latido ? 1.035 : 1)
                 .accessibilityHidden(true)
             VStack(spacing: 14) {

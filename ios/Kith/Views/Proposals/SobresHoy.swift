@@ -165,7 +165,7 @@ struct SobresHoy<Carta: View>: View {
         let alto = ancho * SobresMedidas.proporcion
         let espera = p.estado == .aceptada
         return Button { control.toca(p.id) } label: {
-            SobreView(ancho: base, abre: esAbierto ? control.abre : 0) { Color.clear }
+            CartaKith(ancho: base, fase: esAbierto && control.abre >= 0.5 ? .abierta : .sellada)
                 .scaleEffect(ancho / base, anchor: .topLeading)
                 .frame(width: ancho, height: alto, alignment: .topLeading)
                 .overlay(alignment: .top) {
