@@ -5,7 +5,7 @@ import { abrirDB, type DB } from "./db.ts";
 import { dataset, type Persona } from "./kit.ts";
 import { crearMotor, type Motor, type MotorConEstado, type PropuestaMotor } from "./motor.ts";
 import { aportes, aPorcentaje, encajeEstimado, etiquetarTexto, etiquetasEnCache, type Etiquetado } from "./aportes.ts";
-import { aLocal, km, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, zona, type LocalFila, type Punto } from "./locales.ts";
+import { aLocal, km, LOCAL_CERCA, LOCAL_EVENTO, NOVA_HOUSE, ordenarLocales, ubicacionDe, zona, type LocalFila, type Punto } from "./locales.ts";
 import { COMUNIDAD_POR_DEFECTO, comunidadEnComun, comunidadPrincipal, comunidadesDe, compartenComunidad, esComunidad, nombreComunidad } from "./comunidades.ts";
 import { montarGrafo } from "./grafo.ts";
 import { EVENTO_PRESENTACION, montarPresentaciones, sembrarRedDemo } from "./presentaciones.ts";
@@ -24,6 +24,7 @@ export type Opciones = {
   ventanaTapMs?: number;     // los dos taps deben llegar en menos de esto
   equipoDemo?: string;       // correos del equipo de la demo, separados por comas (si no, DEMO_EQUIPO)
   ventanaAgitarMs?: number;  // dos agitados emparejan si están a ± esto
+  ventanaAgitarCercaMs?: number; // fuera de un evento, la ventana es algo más ancha (± 5 s)
   esperaAgitarMs?: number;   // cuánto espera un agitado a que llegue otro
   kitAgita?: boolean;        // si nadie más agita, empareja con alguien del kit (por defecto solo en demo)
   esperaPropuestaMs?: number; // cuánto espera un agitado emparejado a que exista la propuesta
@@ -126,6 +127,7 @@ export async function crearApp(o: Opciones = {}) {
     retrasoKit: o.retrasoKitMs ?? Number(process.env.KIT_RETRASO_MS ?? 1500), // corto: en la demo no hay pantallas muertas
     ventanaTap: o.ventanaTapMs ?? 30000,
     ventanaAgitar: o.ventanaAgitarMs ?? 3000,
+    ventanaAgitarCerca: o.ventanaAgitarCercaMs ?? 5000,
     esperaAgitar: o.esperaAgitarMs ?? 6000,
     esperaPropuesta: o.esperaPropuestaMs ?? 6000,
     aceptaCarla: o.aceptaCarlaMs ?? Number(process.env.CARLA_ACEPTA_MS ?? 3000),
@@ -408,7 +410,7 @@ export async function crearApp(o: Opciones = {}) {
   }
 
   const filasLocales = () => (q("SELECT * FROM locales").all() as Fila[]).map((l): LocalFila => ({ ...l, patrocinado: !!l.patrocinado } as LocalFila));
-  const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : filasLocales().find((l) => l.id === id));
+  const localPorId = (id: string | null) => (id === LOCAL_EVENTO.id ? LOCAL_EVENTO : id === LOCAL_CERCA.id ? LOCAL_CERCA : filasLocales().find((l) => l.id === id));
   const sugeridos = (yo: string, otro: string) => ordenarLocales(puntoDe(yo), puntoDe(otro), filasLocales());
 
   // Café de una presentación: no cuenta en las 3 semanales. Es a ciegas como los demás (la otra persona se ve en el tap).
@@ -941,7 +943,7 @@ export async function crearApp(o: Opciones = {}) {
     const kitEnDirecta = !!xq && !!usuario(otro)?.kit && esDirecta(xq);
     // Sin su iPhone, el tap lo confirma quien está allí: fuera de la demo, solo tras marcar «He llegado».
     // En la quedada del agitar (en el evento) el check-in ya cuenta como llegada.
-    const yoLlegue = !!xq && (!!(xq.a === yo ? xq.llegado_a : xq.llegado_b) || xq.local === LOCAL_EVENTO.id);
+    const yoLlegue = !!xq && (!!(xq.a === yo ? xq.llegado_a : xq.llegado_b) || xq.local === LOCAL_EVENTO.id || xq.local === LOCAL_CERCA.id);
     const sinSuMovil = (enQuedada && kitSinNadie(otro)) || kitEnDirecta;
     if (sinSuMovil && !kitSeMueveSolo() && !yoLlegue) falla(409, "Marca «He llegado» antes de conectar.");
     if (sinSuMovil || (suyo && t - suyo.en < cfg.ventanaTap)) return { estado: "conectados", conexion: verConexion(conectar(yo, otro), yo) };
@@ -1095,38 +1097,68 @@ export async function crearApp(o: Opciones = {}) {
 
   // ---------- Agitar ----------
   const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  // Fila de un agitado fuera de un evento: `evento` lleva esta marca y la fila guarda dónde se agitó.
+  const CERCA = "~cerca";
+  const RADIO_AGITAR_M = 200;
   async function emparejarAgitados(evento: string, miFila: number, yo: string, otro: string, suFila?: number) {
     // Primero se reservan los dos (síncrono) para que nadie más se cuele mientras el motor contesta.
     q("UPDATE agitados SET con = ? WHERE id = ?").run(otro, miFila);
     if (suFila) q("UPDATE agitados SET con = ? WHERE id = ?").run(yo, suFila);
-    // Volver a agitar con la misma persona en el mismo evento reutiliza su propuesta y su quedada: sin duplicados.
+    const enEvento = evento !== CERCA ? evento : null;
+    // Volver a agitar con la misma persona en el mismo evento (o fuera) reutiliza su propuesta y su quedada: sin duplicados.
     const ya = q(`SELECT p.id FROM propuestas p JOIN agitados g ON g.propuesta_id = p.id
-                  WHERE p.evento = ? AND ((p.a = ? AND p.b = ?) OR (p.a = ? AND p.b = ?)) AND p.quedada_id IS NOT NULL LIMIT 1`)
-      .get(evento, yo, otro, otro, yo) as Fila | undefined;
+                  WHERE p.evento IS ? AND ((p.a = ? AND p.b = ?) OR (p.a = ? AND p.b = ?)) AND p.quedada_id IS NOT NULL LIMIT 1`)
+      .get(enEvento, yo, otro, otro, yo) as Fila | undefined;
     if (ya) {
       q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(ya.id, miFila, suFila ?? -1);
       return;
     }
     let pid: string;
     try {
-      pid = insertarPropuesta(await contenidoPar(yo, otro), { evento, resp: 1 });
+      pid = insertarPropuesta(await contenidoPar(yo, otro), { ...(enEvento ? { evento: enEvento } : {}), resp: 1 });
     } catch (e) { // sin propuesta no hay par: se cierran las dos filas para que nadie espere ni quede reservado
       q("UPDATE agitados SET con = '-' WHERE id IN (?, ?)").run(miFila, suFila ?? -1);
       console.warn(`[agitar] ${(e as Error).message}`);
       return;
     }
     const p = q("SELECT * FROM propuestas WHERE id = ?").get(pid) as Fila;
-    crearQuedada(p, { local: LOCAL_EVENTO.id, estado: "confirmada" });
+    crearQuedada(p, { local: enEvento ? LOCAL_EVENTO.id : LOCAL_CERCA.id, estado: "confirmada" });
     q("UPDATE agitados SET propuesta_id = ? WHERE id IN (?, ?)").run(pid, miFila, suFila ?? -1);
   }
+
+  /** Mismas reglas que en el evento: el equipo de la demo solo con el equipo; el resto, con quien comparte comunidad. */
+  const puedenAgitar = (yo: string, otro: string) =>
+    soloEquipo(yo) || soloEquipo(otro) ? soloEquipo(yo) && soloEquipo(otro) : compartenComunidad(db, yo, otro);
+
+  /** Posición del agitado fuera de un evento; sin ella no se puede saber quién está cerca. */
+  function posicionAgitar(body: Fila) {
+    const lat = Number(body.lat), lon = Number(body.lon);
+    if (body.lat == null || body.lon == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      falla(400, "Para agitar fuera de un evento necesitamos saber que estáis cerca. Activa la ubicación y vuelve a agitar.");
+    }
+    return { lat, lon, precision: Math.min(Math.max(Number(body.precision) || 0, 0), PRECISION_MAX_M) };
+  }
+
+  /**
+   * Un agitado. En un evento (con check-in) empareja con quien agita en la misma sala a ± 3 s.
+   * Fuera de un evento (`evento` = CERCA) empareja con quien agita a ± 5 s y a menos de 200 m (más la precisión
+   * de los dos, hasta 100 m), que no esté ya en tu red. La posición solo vive mientras se busca.
+   */
   async function agitar(yo: string, evento: string, en: string, body: Fila) {
-    asegurarCheckin(yo, eventoOFalla(evento), body);
+    const cerca = evento === CERCA;
+    const pos = cerca ? posicionAgitar(body) : undefined;
+    if (!cerca) asegurarCheckin(yo, eventoOFalla(evento), body);
     const t = Number.isFinite(Date.parse(en)) ? Date.parse(en) : ahora();
-    const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido) VALUES (?, ?, ?, ?)").run(evento, yo, t, ahora()).lastInsertRowid);
+    const fila = Number(q("INSERT INTO agitados (evento, usuario, en, recibido, lat, lon, precision) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(evento, yo, t, ahora(), pos?.lat ?? null, pos?.lon ?? null, pos?.precision ?? null).lastInsertRowid);
+    const ventana = cerca ? cfg.ventanaAgitarCerca : cfg.ventanaAgitar;
+    const yaEnRed = cerca ? new Set(conectadosCon(yo)) : new Set<string>();
+    const estaCerca = (f: Fila) => !pos || (f.lat != null && f.lon != null &&
+      km(pos, { lat: f.lat as number, lon: f.lon as number }) * 1000 <= RADIO_AGITAR_M + Math.min(pos.precision + Number(f.precision ?? 0), 100));
     const par = (q(`SELECT * FROM agitados WHERE evento = ? AND usuario != ? AND con IS NULL AND ABS(recibido - ?) <= ? AND recibido >= ?
-                   ORDER BY ABS(recibido - ?)`).all(evento, yo, ahora(), cfg.ventanaAgitar, ahora() - 15000, ahora()) as Fila[])
-      .find((f) => (soloEquipo(yo) || soloEquipo(f.usuario) ? soloEquipo(yo) && soloEquipo(f.usuario) : compartenComunidad(db, yo, f.usuario)));
-    if (par) await emparejarAgitados(evento, fila, yo, par.usuario, par.id);
+                   ORDER BY ABS(recibido - ?)`).all(evento, yo, ahora(), ventana, ahora() - 15000, ahora()) as Fila[])
+      .find((f) => puedenAgitar(yo, f.usuario as string) && estaCerca(f) && !yaEnRed.has(f.usuario as string));
+    if (par) await emparejarAgitados(evento, fila, yo, par.usuario as string, par.id as number);
     else {
       const fin = Date.now() + cfg.esperaAgitar;
       while (Date.now() < fin) {
@@ -1136,7 +1168,12 @@ export async function crearApp(o: Opciones = {}) {
       }
       const f = q("SELECT con FROM agitados WHERE id = ?").get(fila) as Fila;
       if (!f.con && cfg.kitAgita && !soloEquipo(yo)) {
-        const kits = (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]).map((r) => r.usuario as string).filter((id) => esAuto(id) && compartenComunidad(db, yo, id) && !conectadosCon(yo).includes(id));
+        // Demo: alguien del kit «agita contigo». En el evento, de los que están dentro; fuera, cualquiera de tu comunidad.
+        const candidatos = cerca
+          ? (q("SELECT id AS usuario FROM usuarios WHERE kit = 1").all() as Fila[])
+          : (q("SELECT usuario FROM checkins WHERE evento = ? AND usuario != ?").all(evento, yo) as Fila[]);
+        const conectados = conectadosCon(yo);
+        const kits = candidatos.map((r) => r.usuario as string).filter((id) => id !== yo && esAuto(id) && compartenComunidad(db, yo, id) && !conectados.includes(id));
         const kit = kits[Math.floor(Math.random() * kits.length)];
         if (kit) await emparejarAgitados(evento, fila, yo, kit);
       }
@@ -1144,13 +1181,18 @@ export async function crearApp(o: Opciones = {}) {
       q("UPDATE agitados SET con = '-' WHERE id = ? AND con IS NULL").run(fila);
     }
     const finPropuesta = Date.now() + cfg.esperaPropuesta;
-    while (Date.now() < finPropuesta) { // espera a que el otro lado termine de crear la propuesta
-      const f = q("SELECT con, propuesta_id FROM agitados WHERE id = ?").get(fila) as Fila;
-      if (!f.con || f.con === "-") return {};
-      if (f.propuesta_id) return { otro: ficha(f.con, yo), propuesta: verPropuesta(propuestaDe(f.propuesta_id, yo), yo) };
-      await dormir(50);
+    try {
+      while (Date.now() < finPropuesta) { // espera a que el otro lado termine de crear la propuesta
+        const f = q("SELECT con, propuesta_id FROM agitados WHERE id = ?").get(fila) as Fila;
+        if (!f.con || f.con === "-") return {};
+        if (f.propuesta_id) return { otro: ficha(f.con as string, yo), propuesta: verPropuesta(propuestaDe(f.propuesta_id as string, yo), yo) };
+        await dormir(50);
+      }
+      return {};
+    } finally {
+      // La posición solo sirve para emparejar: cuando ya no se busca, se borra (la del otro, cuando termine el suyo).
+      if (pos) q("UPDATE agitados SET lat = NULL, lon = NULL, precision = NULL WHERE id = ? AND con IS NOT NULL").run(fila);
     }
-    return {};
   }
 
   const grafo = montarGrafo({ db, personas: fuente.personas, usuario, indiceEquipo });
@@ -1664,6 +1706,8 @@ export async function crearApp(o: Opciones = {}) {
     ["GET", /^\/api\/eventos\/([^/]+)\/sala$/, ({ yo, params }) => verSala(yo, eventoOFalla(params[0]))],
 
     ["POST", /^\/api\/eventos\/([^/]+)\/agitar$/, ({ yo, body, params }) => agitar(yo, params[0], String(body.en ?? ""), body)],
+    // Agitar en cualquier sitio: empareja con quien agita a la vez y cerca (±5 s, ≤ 200 m). Necesita la ubicación.
+    ["POST", /^\/api\/agitar$/, ({ yo, body }) => agitar(yo, CERCA, String(body.en ?? ""), body)],
 
     ...presentaciones.rutas,
     ...gracias.rutas,
@@ -1708,7 +1752,7 @@ export async function crearApp(o: Opciones = {}) {
       pasa(limites.hora(`turnos:${yo}`, c.turnosHora), "turnos de entrevista");
       if (!Array.isArray(body.historial) || body.historial.length === 0) pasa(limites.hora(`entrevista:${yo}`, c.entrevistaHora), "entrevistas");
     } else if (metodo === "GET" && ((ruta === "/api/propuestas" && propuestasDeLaSemana(yo) < POR_SEMANA && !tieneEleccion(yo) && !soloEquipo(yo)) || /^\/api\/eventos\/[^/]+\/sala$/.test(ruta))) pasa(limites.hora(`propuestas:${yo}`, c.propuestasHora), "peticiones de propuestas");
-    else if (metodo === "POST" && /^\/api\/eventos\/[^/]+\/agitar$/.test(ruta)) pasa(limites.hora(`agitar:${yo}`, c.agitarHora), "agitados");
+    else if (metodo === "POST" && (/^\/api\/eventos\/[^/]+\/agitar$/.test(ruta) || ruta === "/api/agitar")) pasa(limites.hora(`agitar:${yo}`, c.agitarHora), "agitados");
     else if (metodo === "POST" && ruta === "/api/demo/pareja") pasa(limites.hora(`pareja:${yo}`, c.parejaHora), "emparejamientos de prueba");
   }
 
