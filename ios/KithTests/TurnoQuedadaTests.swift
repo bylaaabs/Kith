@@ -68,7 +68,7 @@ struct TurnoQuedadaTests {
     }
 
     @Test func cambiarYCancelar() {
-        #expect(quedada(.confirmada).sePuedeCambiar)
+        #expect(!quedada(.confirmada).sePuedeCambiar)
         var llegado = quedada(.llegado)
         llegado.yoLlegado = true
         #expect(!llegado.sePuedeCambiar)
@@ -76,5 +76,43 @@ struct TurnoQuedadaTests {
         #expect(!quedada(.conectados).sePuedeCancelar && !quedada(.cancelada).sePuedeCancelar)
         let c = llegado.cancelando()
         #expect(c.estado == .cancelada && !c.yoLlegado)
+    }
+
+    @Test func yaDijeSiEnKith() {
+        #expect(quedada(.eligiendo).sePuedeCambiar)
+        #expect(!quedada(.propuesta, por: "kith").yaDijeSi)
+        #expect(quedada(.propuesta, por: "kith").sePuedeCambiar)
+        let acepte = quedada(.propuesta, por: "kith", yoAcepto: true)
+        #expect(acepte.yaDijeSi && !acepte.sePuedeCambiar)
+        // Que el otro haya dicho que sí no te bloquea a ti.
+        #expect(quedada(.propuesta, por: "kith", otroAcepto: true).sePuedeCambiar)
+        #expect(quedada(.confirmada).yaDijeSi)
+    }
+
+    @Test func proponenteNoPuedeCambiar() {
+        let mia = quedada(.propuesta, por: "yo", porMi: true)
+        #expect(mia.yaDijeSi && !mia.sePuedeCambiar && !mia.sePuedeAceptar)
+    }
+
+    @Test func contrapropuestaDelOtroReabre() {
+        // Antes: yo había aceptado la de Kith. Ahora el otro propone otra cosa: vuelvo a decidir.
+        let contra = quedada(.propuesta, por: "otro", porMi: false)
+        #expect(!contra.yaDijeSi)
+        #expect(contra.sePuedeCambiar && contra.sePuedeAceptar)
+        #expect(contra.turno.esMio)
+    }
+
+    @Test func confirmadaSoloCancelar() {
+        let q = quedada(.confirmada)
+        #expect(!q.sePuedeCambiar && q.sePuedeCancelar)
+    }
+
+    @Test func pasadaSePuedeReproponer() {
+        var q = quedada(.confirmada)
+        q.pasada = true
+        #expect(q.sePuedeCambiar && q.sePuedeCancelar)
+        var l = quedada(.llegado)
+        l.pasada = true
+        #expect(l.sePuedeCambiar)
     }
 }

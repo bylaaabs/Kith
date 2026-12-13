@@ -1457,10 +1457,10 @@ export async function crearApp(o: Opciones = {}) {
 
     ["POST", /^\/api\/quedadas\/([^/]+)\/proponer$/, ({ yo, body, params }) => {
       const x = quedadaDe(params[0], yo);
-      // También sobre una confirmada mientras nadie haya llegado (vuelve a propuesta y la confirma el otro),
-      // y sobre una que ya pasó sin veros ("Volver a quedar").
-      const confirmadaSinLlegar = x.estado === "confirmada" && !x.llegado_a && !x.llegado_b;
-      if (!["eligiendo", "propuesta"].includes(x.estado) && !confirmadaSinLlegar && !pasada(x)) {
+      // Solo mientras se decide (eligiendo o propuesta) o si ya pasó sin veros ("Volver a quedar").
+      // Confirmada ya no se cambia: si no puedes ir, se cancela.
+      // La confirmada pasa este primer filtro para que proponer lo mismo siga siendo idempotente; el 409 va más abajo.
+      if (!["eligiendo", "propuesta", "confirmada"].includes(x.estado) && !pasada(x)) {
         falla(409, x.estado === "llegado" ? "Ya habéis llegado: ahora toca encontraros." : "Esta quedada ya está cerrada.");
       }
       if (typeof body.local_id !== "string" || typeof body.hora !== "string" || !Number.isFinite(Date.parse(body.hora))) falla(400, "Necesito local_id válido y hora en ISO 8601.");
@@ -1479,6 +1479,10 @@ export async function crearApp(o: Opciones = {}) {
           return verQuedada(quedadaDe(x.id, yo), yo);
         }
       }
+      if (x.estado === "confirmada" && !pasada(x)) falla(409, "Ya está confirmado. Si no puedes ir, cancela el café.");
+      // Quien ya dijo que sí (proponiendo, o aceptando la de Kith) no cambia nada hasta que el otro cambie o cancele.
+      const yaAcepte = x.propuesta_por === yo || (x.propuesta_por === "kith" && x[`acepta_${x.a === yo ? "a" : "b"}`] === 1);
+      if (x.estado === "propuesta" && !pasada(x) && yaAcepte) falla(409, "Ya dijiste que sí a esto. Si la otra persona cambia algo o cancela, te avisamos.");
       q(`UPDATE quedadas SET local = ?, hora = ?, propuesta_por = ?, estado = 'propuesta', acepta_a = 0, acepta_b = 0,
            llegado_a = 0, llegado_b = 0, ni_a = NULL, ni_b = NULL WHERE id = ?`).run(l!.id, iso, yo, x.id);
       if (esAuto(otro)) programar(() => autoConfirma(x.id, yo));

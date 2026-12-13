@@ -3,7 +3,6 @@ import SwiftUI
 /// Quedadas: la próxima como una entrada grande, el resto en filas y los encuentros ya hechos abajo.
 struct MeetupsView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var quedadas: [Quedada]?
     @State private var anteriores: [Conexion] = []
@@ -12,7 +11,7 @@ struct MeetupsView: View {
     @State private var llegarEn: String?
     /// No llegaron las quedadas: se enseña "Reintentar" en vez de un esqueleto eterno.
     @State private var fallo = false
-    @State private var juntas = false
+    @State private var aterrizo = false
     /// Quedada que se está aceptando desde la lista (sin entrar en ella).
     @State private var aceptando: String?
     /// Sube cada vez que el servidor confirma un "Aceptar" desde la lista.
@@ -156,30 +155,29 @@ struct MeetupsView: View {
     }
 
     private var vacio: some View {
-        VStack(spacing: 18) {
-            DosTazas(size: 88, juntas: juntas || reduceMotion)
+        VStack(spacing: 24) {
+            TazaTriste(size: 120).entradaKith(0.05)
             VStack(spacing: 8) {
-                Text("Aún no hay café a la vista")
+                Text("Aún no hay café con nadie")
                     .font(.kithDisplay(24, .heavy, relativeTo: .title2))
                     .multilineTextAlignment(.center)
-                Text("Cuando os elijáis los dos, aparece aquí con sitio y hora.")
+                    .accessibilityAddTraits(.isHeader)
+                Text("Cuando los dos os elijáis, aparece aquí con sitio y hora.")
                     .font(.kithTexto(17, .semibold))
                     .foregroundStyle(Theme.textPrimary.opacity(0.88))
                     .multilineTextAlignment(.center)
             }
-            Button("Ver tu tirada de esta semana") { Haptics.confirmarAhora(); app.selectedTab = .propuestas }
-                .buttonStyle(BotonBlancoKith())
+            .entradaKith(0.15)
+            BotonVerSobres { Haptics.confirmarAhora(); app.selectedTab = .propuestas }
                 .padding(.horizontal, 24)
+                .entradaKith(0.28)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 60)
-        .entradaKith(0.1)
-        .onAppear {
-            guard !reduceMotion, !juntas else { return }
-            Task {
-                try? await Task.sleep(for: .milliseconds(250))
-                withAnimation(.spring(duration: 0.6, bounce: 0.4)) { juntas = true }
-            }
+        .padding(.top, 72)
+        .sensoryFeedback(Haptics.golpeSuave, trigger: aterrizo) { _, ya in ya }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            aterrizo = true
         }
     }
 

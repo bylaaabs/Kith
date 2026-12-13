@@ -17,38 +17,83 @@ struct PresentacionesView: View {
     /// Mensaje del último fallo de una acción (del servidor), para enseñarlo en la ficha.
     var fallo: String?
     var reintentar: () -> Void = {}
+    /// Botón de cerrar arriba a la derecha (la pantalla se abre a pantalla completa: sin tirar hacia abajo,
+    /// que en la parte de arriba choca con el Centro de control).
+    var cerrar: (() -> Void)? = nil
+
     var accion: @MainActor (PresentacionVista.ID, PresentacionAccion) async -> Bool = { _, _ in true }
 
     @State private var intento = 0
     @State private var abierta: PresentacionVista.ID?
+    @State private var enLista = false
+
+    /// Hay mapa que enseñar: si no, solo la lista (cargando, error o vacía).
+    private var conMapa: Bool {
+        guard let grafo, !grafo.vacio, case .datos = carga else { return false }
+        return true
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Presentaciones")
-                        .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
-                        .foregroundStyle(.white)
-                        .accessibilityAddTraits(.isHeader)
-                    if let grafo, !grafo.vacio {
-                        Text(grafo.teTocan == 0 ? "Tus caminos a través de tus kith"
-                             : grafo.teTocan == 1 ? "Tienes 1 camino esperándote" : "Tienes \(grafo.teTocan) caminos esperándote")
-                            .font(.kithTexto(16, .semibold))
-                            .foregroundStyle(Theme.blancoSuave)
-                    }
+        VStack(alignment: .leading, spacing: 16) {
+            cabecera
+                .padding(.horizontal, Red.margin)
+                .padding(.top, 12)
+            if conMapa, !enLista, let grafo {
+                GrafoPresentacionesView(grafo: grafo) { abierta = $0 }
+                    .transition(.opacity)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) { contenido }
+                        .padding(.horizontal, Red.margin)
+                        .padding(.bottom, 24)
                 }
-                if let grafo, !grafo.vacio, case .datos = carga {
-                    GrafoPresentacionesView(grafo: grafo) { abierta = $0 }
-                }
-                contenido
+                .scrollBounceBehavior(.basedOnSize)
+                .transition(.opacity)
             }
-            .padding(.horizontal, Red.margin)
-            .padding(.vertical, 24)
         }
+        .animation(.smooth(duration: 0.3), value: enLista)
         .entradaKith(0.12)
-        .scrollBounceBehavior(.basedOnSize)
         .sheet(item: Binding(get: { vistaAbierta }, set: { abierta = $0?.id })) { vista in
             PresentacionDetalle(vista: vista, fallo: fallo) { await accion(vista.id, $0) }
+        }
+    }
+
+    private var cabecera: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Presentaciones")
+                    .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
+                    .foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if let cerrar {
+                    Button(action: cerrar) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(Color.white.opacity(0.18), in: Circle())
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+                            .contentShape(Circle())
+                    }
+                    .accessibilityLabel("Cerrar")
+                }
+            }
+            if let grafo, !grafo.vacio {
+                Text(grafo.teTocan == 0 ? "Tus caminos a través de tus kith"
+                     : grafo.teTocan == 1 ? "Tienes 1 camino esperándote" : "Tienes \(grafo.teTocan) caminos esperándote")
+                    .font(.kithTexto(16, .semibold))
+                    .foregroundStyle(Theme.blancoSuave)
+            }
+            if conMapa {
+                Picker("Ver", selection: $enLista) {
+                    Text("Mapa").tag(false)
+                    Text("Lista").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 220)
+                .sensoryFeedback(.selection, trigger: enLista)
+            }
         }
     }
 

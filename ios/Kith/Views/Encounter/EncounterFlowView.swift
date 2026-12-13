@@ -546,7 +546,8 @@ private struct Brujula: View {
                     .fill(.white)
                     .scaleEffect(aqui ? 1 : 0.001)
                     .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.3), value: aqui)
-                if let angle {
+                // En la mesa la brújula se llena y dice «Aquí»: la aguja se va para no pisar el texto.
+                if let angle, !aqui {
                     ZStack {
                         Circle()
                             .fill(aqui ? Theme.noche : .white)
