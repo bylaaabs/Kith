@@ -12,6 +12,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { crearAdmin } from "./admin.ts";
 
 const PUERTO = Number(process.env.PORT ?? 8788);
 const PUBLIC = fileURLToPath(new URL("./public/", import.meta.url));
@@ -235,6 +236,8 @@ async function estatico(pathname: string, res: ServerResponse, soloCabeceras: bo
   }
 }
 
+const admin = crearAdmin(db, process.env.LANDING_ADMIN_CLAVE ?? "");
+
 const servidor = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://landing");
@@ -244,6 +247,7 @@ const servidor = createServer(async (req, res) => {
     if (pathname === "/api/evento" && req.method === "POST") return await evento(req, res);
     if (pathname === "/api/panel" && req.method === "GET") return panel(req, res, url);
     if (pathname === "/salud") return json(res, { ok: true });
+    if (admin(req, res, pathname)) return;
     if (pathname.startsWith("/api/")) return json(res, { ok: false, error: "No encontrado" }, 404);
     const corto = pathname.replace(/^\/|\/$/g, "").toLowerCase();
     if (ORIGENES.has(corto)) {
