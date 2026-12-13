@@ -478,3 +478,14 @@ html.opened .sky:after{opacity:1}
 /* Links to the terms page: in the consent line and in the footer. */
 .consent a,footer a[href="legal.html"]{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .consent a{font-weight:650}
+
+/* The pinned pill is centred with translate(-50%), so its hop has to be a full transform too: the scale property alone
+   grows it from the uncentred box and nudges it sideways. */
+.float-cta.show{animation-name:float-hop}
+@keyframes float-hop{
+  0%,52%,100%{transform:translate(-50%,0) scale(1)}
+  10%{transform:translate(-50%,-8px) scale(1.03)}
+  20%{transform:translate(-50%,0) scale(.99)}
+  30%{transform:translate(-50%,-3px) scale(1.01)}
+  40%{transform:translate(-50%,0) scale(1)}
+}
