@@ -14,7 +14,6 @@ const T = {
     h1: 'You won’t<br>know who.<br>You’ll know why.',
     lead: 'A blind coffee with someone from your community. First you find out what you can bring each other. Names come when you meet.',
     open: 'Open the envelope', shut: 'Close the envelope',
-    letter: '<strong>A coffee in Madrid</strong>You know design.<br>Someone knows sales.<br>Swap ideas?',
     hint: 'Scroll to open',
     tag: 'Nova House · Thursday, 6:30 pm', ana: 'Sales · Madrid', 'ana-q': '“How did you get your first client to say yes?”',
     'close-h': 'Shall we save you a seat?', 'close-p': 'We’ll email you when we open in Madrid. No spam, and you can leave anytime.',
@@ -37,7 +36,6 @@ const T = {
     h1: 'No sabrás<br>con quién.<br>Sabrás por qué.',
     lead: 'Un café a ciegas con alguien de tu comunidad. Primero descubres qué podéis aportaros. Los nombres, al conoceros.',
     open: 'Abrir el sobre', shut: 'Cerrar el sobre',
-    letter: '<strong>Un café en Madrid</strong>Tú sabes diseñar.<br>Alguien sabe vender.<br>¿Compartís ideas?',
     hint: 'Desliza para abrir',
     tag: 'Nova House · Jueves, 18:30', ana: 'Ventas · Madrid', 'ana-q': '«¿Cómo conseguiste que tu primer cliente te dijera que sí?»',
     'close-h': '¿Te guardamos sitio?', 'close-p': 'Te escribimos cuando abramos en Madrid. Sin spam, y te borras cuando quieras.',
@@ -327,17 +325,6 @@ function mapStory(q, still) {
   meters.textContent = Math.round((1 - travel) * 35) * 10 + ' m';
   stage.classList.toggle('llegado', travel > .985);
 }
-// Por qué es distinto: las tres cartas se reparten una a una y luego la frase final.
-function bandStory(q, still) {
-  const points = $$('.point', pinBand);
-  const shown = still ? 3 : [.06, .3, .54].filter(at => q > at).length;
-  points.forEach((point, i) => {
-    point.classList.toggle('on', i < shown);
-    point.classList.toggle('under', i < shown - 1);
-  });
-  $('.later', pinBand).classList.toggle('on', still || q > .74);
-}
-const pinBand = $('.pin-band');
 function render() {
   frame = 0;
   const h = Math.max(1, innerHeight);
@@ -355,7 +342,6 @@ function render() {
     const q = still ? 1 : clamp(-r.top / Math.max(1, r.height - h));
     pin.style.setProperty('--q', q.toFixed(4));
     if (pin === mapPin) mapStory(q, still);
-    else bandStory(q, still);
   }
   const close = still ? 1 : clamp((h - end.top) / Math.max(1, end.height));
   footer.style.setProperty('--float', 48 * (1 - close) + 'px');
@@ -384,8 +370,8 @@ if (!viewTimeline && 'IntersectionObserver' in window) {
 }
 
 /* ---------- Marca de cristal blanca que se comporta como agua ---------- */
-// Una sola imagen, /kith/kith-cristal.png (cambiarla es reemplazar ese archivo). WebGL: un quad con la imagen como textura. Lente y brillo siguen al puntero, cada toque deja una onda y, en móvil,
-// el brillo se mueve con el scroll (o con la inclinación si el navegador la da). Solo dibuja mientras se ve y algo se mueve.
+// Una sola imagen, /kith/kith-cristal.png (cambiarla es reemplazar ese archivo). WebGL: un quad con la imagen como textura. Solo agua, sin brillo:
+// la lente y las ondas siguen al puntero, cada toque deja una onda y, en móvil, el agua se mueve con el scroll (o con la inclinación). Solo dibuja mientras se ve y algo se mueve.
 const liquid = (() => {
   const link = $('.wordmark');
   const img = $('img', link);
@@ -405,7 +391,6 @@ const liquid = (() => {
    off+=vec2(sin(uv.y*11.+time*1.3),cos(uv.x*8.+time*1.1))*.0016*s;
    off+=drop(d0,uv)+drop(d1,uv)+drop(d2,uv);
    vec4 c=texture2D(t,uv+off);float a=c.a;vec3 rgb=a>.001?c.rgb/a:vec3(0.);
-   rgb+=exp(-r*r*34.)*.38*s+lens*.05-.1*exp(-pow((r-.2)*11.,2.))*s;
    gl_FragColor=vec4(clamp(rgb,0.,1.)*a,a);}`;
   const shader = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null; };
   const vsh = shader(gl.VERTEX_SHADER, vs), fsh = shader(gl.FRAGMENT_SHADER, fs);
@@ -511,7 +496,7 @@ const liquid = (() => {
     texture.src = img.currentSrc || img.src;
   }, { rootMargin: '600px 0px' }).observe(link);
   return {
-    // En táctil sin inclinación, el brillo recorre las letras con el scroll.
+    // En táctil sin inclinación, el agua recorre las letras con el scroll.
     scroll(progress) {
       if (!coarse || state.tilt || !state.visible) return;
       state.tx = .15 + .7 * progress; state.ty = .45; state.ts = .65;
