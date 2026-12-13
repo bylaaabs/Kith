@@ -11,6 +11,8 @@ Un servidor Node sin dependencias (`server.ts`): sirve `public/` y guarda las al
 | `POST /api/alta` | Crea o actualiza un alta (por email). Campos: `nombre, email, rol, ciudad, busca, ofrece, pro, origen, comunidad, acepto` |
 | `GET /api/stats` | Recuentos agregados (altas, por rol, cuántos pagarían Pro). Sin datos personales |
 
+La marca de cristal del pie es un solo archivo: `public/kith/kith-cristal.png` (1200×471, fondo transparente). Para cambiarla basta con reemplazarlo; el efecto de agua (WebGL) la usa tal cual.
+
 `?src=qr-mesa3` (o `tag`, `pitch`…) en la URL se guarda como origen del alta, para medir de dónde llega la gente.
 Formulario, contador y nombre de marca están en `public/shared/` (`alta.js`, `alta.css`): el nombre se cambia en una línea (`BRAND`).
 
