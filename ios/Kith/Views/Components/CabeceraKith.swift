@@ -9,6 +9,8 @@ private struct BarraKith<Acciones: View>: ViewModifier {
     var menuPerfil: (() -> Acciones)?
     /// Botón «…» que hace algo directamente (en Yo abre la hoja de opciones) en vez de un menú.
     var alPulsarOpciones: (() -> Void)? = nil
+    /// Botón propio a la derecha en vez del avatar (en Kith, la campana de presentaciones). Uno solo por pestaña.
+    var botonPropio: AnyView? = nil
     @State private var abreAjustes = 0
 
     func body(content: Content) -> some View {
@@ -29,7 +31,7 @@ private struct BarraKith<Acciones: View>: ViewModifier {
             .toolbar {
                 if #available(iOS 26, *) {
                     ToolbarItem(placement: .topBarLeading) { logo }.sharedBackgroundVisibility(.hidden)
-                    ToolbarItem(placement: .topBarTrailing) { boton }.sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .topBarTrailing) { boton.environment(\.cristalEnBarra, true) }.sharedBackgroundVisibility(.hidden)
                 } else {
                     ToolbarItem(placement: .topBarLeading) { logo }
                     ToolbarItem(placement: .topBarTrailing) { boton }
@@ -52,7 +54,9 @@ private struct BarraKith<Acciones: View>: ViewModifier {
     }
 
     @ViewBuilder private var boton: some View {
-        if let menuPerfil {
+        if let botonPropio {
+            botonPropio
+        } else if let menuPerfil {
             Menu {
                 menuPerfil()
             } label: {
@@ -114,5 +118,10 @@ extension View {
     /// Con un botón «…» a la derecha que llama a `opciones` (sin menú desplegable).
     func barraKith(alMantener: (() -> Void)? = nil, opciones: @escaping () -> Void) -> some View {
         modifier(BarraKith<EmptyView>(alMantener: alMantener, menuPerfil: nil, alPulsarOpciones: opciones))
+    }
+
+    /// Con un botón propio a la derecha (p. ej. la campana de Kith) en lugar del avatar.
+    func barraKith<Boton: View>(@ViewBuilder boton: () -> Boton) -> some View {
+        modifier(BarraKith<EmptyView>(alMantener: nil, menuPerfil: nil, botonPropio: AnyView(boton())))
     }
 }
