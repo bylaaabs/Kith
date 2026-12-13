@@ -109,7 +109,7 @@ h1{font-size:clamp(32px,min(10.4vw,5.6svh),64px)}
 .person p{margin:12px auto 0;width:85%;max-width:300px}
 
 /* Cierre: waitlist y marca sobre azul, sin costuras con el color de <html>. */
-footer{position:relative;z-index:1;color:white;text-align:center;background:linear-gradient(170deg,#0058c9e6,#0066dbd9 45%,#0a6ee6 92%),url(/kith/cielo-b.jpg) center var(--blue-y,50%)/cover,var(--deep);padding:64px 0 calc(24px + var(--safe-bottom));border-radius:36px 36px 0 0;overflow:hidden}
+footer{position:relative;z-index:1;color:white;text-align:center;background:linear-gradient(170deg,#0058c9e6,#0066dbd9 45%,#0a6ee6 92%),url(/kith/cielo-b.jpg) center var(--blue-y,50%)/cover,var(--deep);padding:clamp(80px,12svh,110px) 0 calc(24px + var(--safe-bottom));border-radius:36px 36px 0 0;overflow:hidden}
 .cta p{margin:16px auto 28px;max-width:420px;color:#eaf4ff}
 .land.landed{animation:landed .7s cubic-bezier(.22,1.22,.37,1)}
 @keyframes landed{0%{transform:scale(.94)}40%{transform:scale(1.06);box-shadow:0 0 0 10px #ffffff40,0 8px 24px #00265f2e}100%{transform:none}}
