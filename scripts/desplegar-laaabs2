@@ -10,6 +10,11 @@ REF="${1:-origin/main}"
 cd "$(git rev-parse --show-toplevel)"
 git fetch -q origin
 SHA="$(git rev-parse --short "$REF")"
+# Nunca desplegar algo que no lleve todo main: una rama vieja devolvería la web o el servidor a una versión antigua.
+if ! git merge-base --is-ancestor origin/main "$REF" && [ "${FORZAR:-}" != "1" ]; then
+  echo "✗ $REF no incluye origin/main ($(git log --oneline "$REF"..origin/main | wc -l | tr -d ' ') commits por detrás). Fusiona main primero (o FORZAR=1 si de verdad quieres volver atrás)."
+  exit 1
+fi
 echo "→ Desplegando $REF ($SHA) en $HOST"
 # Copia limpia del código: se borra lo anterior salvo .env y datos/.
 ssh -o BatchMode=yes "$HOST" 'mkdir -p ~/kith && cd ~/kith && find . -mindepth 1 -maxdepth 1 ! -name .env ! -name datos -exec rm -rf {} +'

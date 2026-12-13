@@ -46,6 +46,9 @@ nonisolated protocol KithService: Sendable {
     func checkin(evento id: String, posicion: PosicionGPS?) async throws -> Int?
     func sala(evento id: String) async throws -> Sala
     func agitar(evento id: String, en: Date, posicion: PosicionGPS?) async throws -> RespuestaAgitar
+    /// Agitar en cualquier sitio: empareja con quien agita a la vez y cerca (±5 s, ≤ 200 m o en el mismo evento).
+    /// Sin posición, el servidor usa la del evento en el que estás (o en la demo, la sede); si no, 400.
+    func agitarCerca(en: Date, posicion: PosicionGPS?) async throws -> RespuestaAgitar
     /// Solo demo: empareja a dos personas (por ejemplo, dos iPhone reales) para probar el flujo.
     func demoPareja(a: String, b: String, match: Bool) async throws -> ParejaDemo
     /// v1.4: presentaciones de tu red (según el papel que tengas en cada una).

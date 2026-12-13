@@ -6,7 +6,7 @@ struct IdentidadPerfil: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            PersonAvatar(nombre: usuario.nombre, fotoUrl: usuario.fotoUrl, size: 92)
+            AvatarYo(usuario: usuario, size: 92)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(4)
                 .overlay {

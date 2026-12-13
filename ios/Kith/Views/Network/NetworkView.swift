@@ -57,7 +57,6 @@ struct NetworkView: View {
                                 .contentTransition(.numericText())
                         }
                     }
-                    .padding(.trailing, Theme.minTouch + 8)
                     if avisoTap {
                         AvisoTap(
                             irAQuedadas: { avisoTap = false; app.selectedTab = .quedadas },
@@ -116,31 +115,25 @@ struct NetworkView: View {
             .animation(.smooth(duration: 0.3), value: carga)
             .foregroundStyle(.white)
             .kithFondo(.red)
-            .barraKith()
-            .overlay(alignment: .topTrailing) {
-                // Campana: lo que está pasando con tus presentaciones (en lista, con su texto).
+            // Un solo botón arriba, en la barra (como el «…» de Yo): la campana con lo que pasa con tus presentaciones.
+            .barraKith {
                 Button { presentacionInicial = nil; verPresentaciones = true } label: {
                     Image(systemName: pendientes > 0 ? "bell.badge.fill" : "bell.fill")
-                        .font(.kith(.headline, .semibold))
-                        .foregroundStyle(.white)
                         .symbolEffect(.bounce, value: pendientes)
-                        .frame(width: Theme.minTouch, height: Theme.minTouch)
-                        .kithGlass(in: Circle())
-                        .overlay(alignment: .topTrailing) {
-                            if pendientes > 0 {
-                                Text("\(pendientes)")
-                                    .font(.kithTexto(12, .heavy))
-                                    .foregroundStyle(Theme.noche)
-                                    .frame(minWidth: 20, minHeight: 20)
-                                    .background(Color.white, in: Capsule())
-                                    .offset(x: 4, y: -4)
-                            }
-                        }
                 }
-                .buttonStyle(.softPlain)
+                .buttonStyle(BotonRedondoKith(tamano: 40))
+                .overlay(alignment: .topTrailing) {
+                    if pendientes > 0 {
+                        Text("\(pendientes)")
+                            .font(.kithTexto(12, .heavy))
+                            .foregroundStyle(Theme.noche)
+                            .frame(minWidth: 20, minHeight: 20)
+                            .background(Color.white, in: Capsule())
+                            .offset(x: 2, y: -2)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .accessibilityLabel(pendientes > 0 ? "Presentaciones, \(pendientes) te esperan" : "Presentaciones")
-                .padding(.trailing, Theme.margin)
-                .padding(.top, 8)
             }
             .refreshable { await cargar() }
             .task(id: app.recargas) { await cargar() }
@@ -179,10 +172,11 @@ struct NetworkView: View {
             .fullScreenCover(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
                 PresentacionesHoja(nombres: nombresPorConexion, red: conexiones ?? [], conMapa: false, abrirAl: presentacionInicial)
                     .background { FondoKith(fondo: .match).ignoresSafeArea() }
+                    .cubiertaKith()
             }
             .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
                 RatingView(conexion: c) { rating = nil }
-                    .presentationDetents([.fraction(0.6), .large])
+                    .detentesKith([.fraction(0.6), .large])
                     .presentationBackground { FondoKith(fondo: .red) }
                     .presentationCornerRadius(Theme.cardRadius)
                     .presentationDragIndicator(.visible)

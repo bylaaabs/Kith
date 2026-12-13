@@ -18,16 +18,13 @@ struct PorQueQuedadaSheet: View {
                 PorQueSheet(propuesta: propuesta, demo: app.usuario?.demo == true)
             } else if fallo {
                 VStack(spacing: 12) {
-                    Text("No hemos podido cargarlo").font(.kithTexto(16, .semibold)).foregroundStyle(Theme.noche)
+                    Text("No hemos podido cargarlo").font(.kithTexto(16, .semibold)).foregroundStyle(.white)
                     Button("Reintentar") { fallo = false }
-                        .font(.kith(.subheadline, .semibold))
-                        .foregroundStyle(Theme.azul700)
-                        .frame(minHeight: Theme.minTouch)
-                        .buttonStyle(.softPlain)
+                        .buttonStyle(.kithCristalCompacto)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .task(id: fallo) {
@@ -38,7 +35,7 @@ struct PorQueQuedadaSheet: View {
                 fallo = true
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .detentesKith([.medium, .large])
+        .kithHoja(.propuestas)
     }
 }

@@ -1,23 +1,16 @@
 import SwiftUI
 
-/// Sello de Kith (antes Poso, la taza): disco blanco con filo noche y el símbolo de las dos gotas del kit (#57).
+/// Sello de Kith (antes Poso, la taza): círculo de cristal blanco con el símbolo de las dos gotas en blanco.
 /// Mantiene la API (`size`, `cafe`): con `cafe` el símbolo crece desde el centro, como antes el café.
+/// `sobreClaro`: sobre blanco o hielo, disco azul con el símbolo blanco.
 struct PosoView: View {
     var size: CGFloat = 120
     var cafe: CGFloat = 1
+    var sobreClaro = false
 
     var body: some View {
-        let k = size / 120
-        ZStack {
-            Circle().fill(Color.white).frame(width: 110 * k, height: 110 * k)
-            Circle().stroke(Theme.noche, lineWidth: 5 * k).frame(width: 110 * k, height: 110 * k)
-            KithArtwork(mark: .symbol)
-                .fill(LinearGradient(colors: [Theme.accent, Theme.noche], startPoint: .topTrailing, endPoint: .bottomLeading))
-                .frame(width: 62 * k, height: 66 * k)
-                .scaleEffect(max(cafe, 0.001))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        SelloCristalKith(size: size * 110 / 120, sobreClaro: sobreClaro, simbolo: cafe)
+            .frame(width: size, height: size)
     }
 }
 

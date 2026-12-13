@@ -236,7 +236,7 @@ test("sala: el filtro de comunidad va antes del tope, así los de fuera no gasta
   }
 });
 
-test("agitar: con el kit activado solo se empareja con alguien del kit de su comunidad", async () => {
+test("agitar: nunca se empareja con alguien del kit que no agita (aunque esté en la sala)", async () => {
   const { app, llamar } = await arrancar({ kitAgita: true });
   try {
     const { token, usuario } = await altaSoloCcm(llamar, "kit");

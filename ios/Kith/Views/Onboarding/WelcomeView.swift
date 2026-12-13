@@ -373,6 +373,18 @@ private nonisolated struct PliegueInferior: Shape {
     }
 }
 
+/// En iOS 26 el blanco lleno también es cristal líquido: responde al dedo como los botones del sistema.
+private struct CristalBlanco: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var solido
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !solido {
+            content.glassEffect(.regular.tint(.white).interactive(), in: .capsule)
+        } else {
+            content
+        }
+    }
+}
+
 /// Botón principal sobre el azul: blanco lleno con texto noche, muelle y háptico al pulsar.
 struct BotonBlancoKith: ButtonStyle {
     @Environment(\.isEnabled) private var activo
@@ -382,6 +394,7 @@ struct BotonBlancoKith: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.noche)
             .background(Color.white.opacity(activo ? 1 : 0.5), in: .capsule)
+            .modifier(CristalBlanco())
             .shadow(color: Theme.noche.opacity(0.18), radius: 14, y: 6)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)

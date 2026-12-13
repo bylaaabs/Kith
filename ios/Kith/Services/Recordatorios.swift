@@ -35,6 +35,8 @@ extension CentroAvisos {
 final class Recordatorios {
     static let shared = Recordatorios(centro: CentroSistema(), memoria: .standard)
     static let prefijo = "kith.recordatorio."
+    /// Con la galería de pantallas abierta (datos de muestra) no se programa, quita ni sincroniza nada, ni la isla.
+    static var enGaleria = false
     private static let claveMemoria = "kith.recordatorios.programados"
 
     static let antelacion: TimeInterval = 60 * 60
@@ -96,6 +98,7 @@ final class Recordatorios {
     func sincronizar(_ q: Quedada, pedirPermiso: Bool = false) async { await sincronizar([q], completa: false, pedirPermiso: pedirPermiso) }
 
     private func sincronizar(_ quedadas: [Quedada], completa: Bool, pedirPermiso: Bool) async {
+        if Self.enGaleria, self === Self.shared { return }
         // La isla primero: va aunque los avisos estén denegados (el return de abajo no la salta).
         if self === Self.shared { await CafeEnVivo.shared.sincronizar(quedadas, completa: completa) }
         let t = ahora()
@@ -133,6 +136,7 @@ final class Recordatorios {
 
     /// Al cerrar sesión o cambiar de cuenta: fuera todos los avisos de Kith de este iPhone.
     func olvidarTodo() async {
+        if Self.enGaleria, self === Self.shared { return }
         centro.quitar(Array(programados.keys))
         programados = [:]
         guardarMemoria()
@@ -162,6 +166,7 @@ final class Recordatorios {
 
     /// Programa el aviso de valorar. No pide permiso: el revelado no se interrumpe con una alerta del sistema.
     func programarValoracion(_ c: Conexion) async {
+        if Self.enGaleria, self === Self.shared { return }
         guard let a = Self.avisoValoracion(para: c, ahora: ahora()) else { return }
         guard await !centro.permisoPendiente() else { return }
         await centro.programar(a)
@@ -173,6 +178,7 @@ final class Recordatorios {
 
     /// Al cerrar sesión: fuera los recordatorios de esa cuenta (pendientes y ya entregados).
     static func olvidarTodos() {
+        guard !enGaleria else { return }
         let centro = UNUserNotificationCenter.current()
         Task {
             let ids = await centro.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("kith.recordatorio.") }

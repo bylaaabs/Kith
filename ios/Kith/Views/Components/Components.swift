@@ -1,13 +1,23 @@
 import SwiftUI
 
-/// Antes del encuentro no se muestra la foto de la persona.
+/// Antes del encuentro no se muestra la foto de la persona: disco azul de la marca con filo blanco
+/// y una silueta blanca. Se lee igual sobre el azul que sobre una tarjeta blanca.
 struct BlindAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image("AvatarCiego").resizable().scaledToFit()
+        Circle()
+            .fill(LinearGradient(colors: [Theme.cielo, Theme.accent, Theme.azul700], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                Image(systemName: "person.fill")
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .offset(y: size * 0.04)
+                    .shadow(color: Theme.noche.opacity(0.2), radius: size * 0.04, y: size * 0.02)
+            }
+            .overlay { Circle().strokeBorder(.white.opacity(0.85), lineWidth: max(1, size * 0.035)) }
             .frame(width: size, height: size)
-            .clipShape(.circle)
+            .accessibilityElement()
             .accessibilityLabel("Perfil a ciegas")
     }
 }

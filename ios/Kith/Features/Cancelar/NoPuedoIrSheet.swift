@@ -33,7 +33,8 @@ struct NoPuedoIrSheet: View {
         .foregroundStyle(.white)
         .tint(.white)
         .background { FondoKith(fondo: .datos).ignoresSafeArea() }
-        .presentationDetents([.medium])
+        .presentationBackground(Theme.azul700)
+        .detentesKith([.medium])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(cancelando)
         .sensoryFeedback(Haptics.golpeMedio, trigger: hecho) { _, nuevo in nuevo }

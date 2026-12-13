@@ -230,7 +230,7 @@ test("cuerpos raros: ninguna ruta da 500 con null, arrays, números, strings eno
       "^\\/api\\/tap$": "/api/tap", "^\\/api\\/tap\\/puedo$": "/api/tap/puedo", "^\\/api\\/red$": "/api/red", "^\\/api\\/grafo$": "/api/grafo",
       "^\\/api\\/conexiones\\/([^/]+)\\/valoracion$": `/api/conexiones/${cid}/valoracion`,
       "^\\/api\\/eventos\\/actual$": "/api/eventos/actual", "^\\/api\\/eventos$": "/api/eventos", "^\\/api\\/eventos\\/([^/]+)\\/posibles$": "/api/eventos/E002/posibles", "^\\/api\\/eventos\\/([^/]+)\\/checkin$": "/api/eventos/E001/checkin",
-      "^\\/api\\/eventos\\/([^/]+)\\/sala$": "/api/eventos/E001/sala", "^\\/api\\/eventos\\/([^/]+)\\/agitar$": "/api/eventos/E001/agitar",
+      "^\\/api\\/eventos\\/([^/]+)\\/sala$": "/api/eventos/E001/sala", "^\\/api\\/eventos\\/([^/]+)\\/agitar$": "/api/eventos/E001/agitar", "^\\/api\\/agitar$": "/api/agitar",
       "^\\/api\\/locales$": "/api/locales",
       "^\\/api\\/registro$": "/api/registro", "^\\/api\\/stats$": "/api/stats",
       "^\\/api\\/presentaciones$": "/api/presentaciones",

@@ -65,53 +65,65 @@ struct FondoKith: View {
     let fondo: KithFondo
     /// Desenfoque de todos los fondos: el texto y las tarjetas van delante, nítidos.
     static let desenfoque: CGFloat = 10
+    /// Un vaivén completo (ida y vuelta) del fondo, en segundos.
+    static let periodo: Double = 30
     @Environment(\.accessibilityReduceMotion) private var reducir
     @Environment(\.scenePhase) private var escena
     @Environment(\.colorSchemeContrast) private var contraste
 
     var body: some View {
-        GeometryReader { geo in
-            // El desenfoque se aplica antes de componer la capa. Solo se animan
-            // posición y escala, nunca el filtro ni el contenido de la pantalla.
-            let mover = !reducir && contraste != .increased && escena == .active
-            fondoSuave(size: geo.size, animado: mover)
+        // El vaivén no es una animación de SwiftUI: cada fotograma calcula escala y desplazamiento a partir del
+        // reloj. Así el fondo está en su sitio desde el primer fotograma, no hay fase inicial que saltar y
+        // ninguna animación (la del vaivén o la de quien lo contiene) puede mover su marco o su recorte.
+        // Antes, con `phaseAnimator`, el recorte exterior heredaba la animación de 15 s del vaivén: si el primer
+        // tamaño no era el definitivo (la pestaña Kith al abrirse), la imagen entraba despacio desde la izquierda
+        // sobre el azul liso.
+        let mover = !reducir && contraste != .increased && escena == .active
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: !mover)) { linea in
+            let t = mover ? Self.fase(linea.date) : 0.5
+            Color.clear
+                .overlay { imagen }
+                .visualEffect { capa, geo in
+                    // El margen de escala supera el desplazamiento incluso en un iPhone SE.
+                    capa.scaleEffect(1.035 + 0.04 * t)
+                        .offset(x: geo.size.width * 0.012 * (2 * t - 1),
+                                y: geo.size.height * 0.009 * (1 - 2 * t))
+                }
+                .clipped()
         }
+        // Azul sólido debajo: en las transiciones o al tirar del scroll nunca asoma negro.
+        .background(Theme.azul700)
         .ignoresSafeArea()
+        // Ninguna animación de fuera (cambio de pestaña, de paso, hojas, `withAnimation`) llega al fondo:
+        // su tamaño, su posición y su recorte cambian siempre al instante.
+        .transaction { $0.animation = nil; $0.disablesAnimations = true }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder
-    private func fondoSuave(size: CGSize, animado: Bool) -> some View {
-        let base = Image(fondo.rawValue)
+    /// 0…1 con entrada y salida suaves, igual en todas las pantallas (depende solo de la hora).
+    nonisolated static func fase(_ fecha: Date) -> Double {
+        let vuelta = fecha.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: periodo) / periodo
+        return (1 - cos(vuelta * 2 * .pi)) / 2
+    }
+
+    /// La imagen, desenfocada una vez y compuesta en una capa opaca; solo su transformación cambia con el vaivén.
+    private var imagen: some View {
+        Image(fondo.rawValue)
             .resizable().scaledToFill()
-            .frame(width: size.width, height: size.height)
-            .clipped()
             .blur(radius: fondo == .bienvenida ? Self.desenfoque : 14, opaque: true)
             .overlay {
                 if fondo != .bienvenida {
                     // Atenúa las zonas de brillo detrás de los textos blancos.
                     Theme.noche.opacity(contraste == .increased ? 0.44 : 0.27)
+                } else if contraste == .increased {
+                    Theme.cielo.opacity(0.35)
                 }
             }
-            .drawingGroup(opaque: true)
-
-        if animado {
-            // El margen de escala supera el desplazamiento incluso en un iPhone SE.
-            base.phaseAnimator([false, true]) { capa, lejos in
-                capa.scaleEffect(lejos ? 1.075 : 1.035)
-                    .offset(x: size.width * (lejos ? 0.012 : -0.012),
-                            y: size.height * (lejos ? -0.009 : 0.009))
-            } animation: { _ in
-                .easeInOut(duration: 15)
-            }
-            .clipped()
-        } else {
-            base.overlay { if fondo == .bienvenida && contraste == .increased { Theme.cielo.opacity(0.35) } }
-        }
+            // Sin `opaque: true`: en el iPhone la capa de Metal puede tardar un fotograma en pintarse al abrir
+            // una pantalla (push, hoja) y una capa opaca vacía sale negra. Así deja ver el azul de debajo.
+            .drawingGroup()
     }
-
-
 }
 
 /// Entrada única con profundidad para las tarjetas. No se repite al editar el contenido.
@@ -145,6 +157,27 @@ extension View {
 
     func kithFondo(_ fondo: KithFondo) -> some View {
         background { FondoKith(fondo: fondo) }
+    }
+
+    /// Pantalla completa (fullScreenCover) sobre el azul de Kith: el fondo de la presentación nunca es el negro
+    /// del sistema, ni en el primer fotograma ni si el contenido aún no está.
+    func cubiertaKith() -> some View {
+        presentationBackground(Theme.azul700)
+    }
+
+    /// Alturas de una hoja. En iOS 26 una hoja más baja que la pantalla flota separada de los bordes y deja ver
+    /// a los lados lo de detrás (franjas azul oscuro): ahí todas van a pantalla completa, de borde a borde.
+    @ViewBuilder
+    func detentesKith(_ alturas: Set<PresentationDetent>) -> some View {
+        if #available(iOS 26, *) { presentationDetents([.large]) } else { presentationDetents(alturas) }
+    }
+
+    /// Hoja con el azul de Kith detrás (nunca el gris o el blanco del sistema), esquinas de la marca y asa visible.
+    func kithHoja(_ fondo: KithFondo = .datos) -> some View {
+        self.scrollContentBackground(.hidden)
+            .presentationBackground { FondoKith(fondo: fondo) }
+            .presentationCornerRadius(Theme.cardRadius)
+            .presentationDragIndicator(.visible)
     }
 }
 
@@ -197,7 +230,8 @@ extension Color {
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
-    /// Sobre fondos azules o claros el botón es noche con texto blanco; sobre noche, azul con texto noche.
+    /// Sobre fondos claros (cartas, tickets) el botón es el azul de la marca con texto blanco (5,5:1);
+    /// sobre noche, azul Nova con texto noche. Nada oscuro sobre lo claro.
     var sobreClaro = false
     @Environment(\.isEnabled) private var isEnabled
 
@@ -206,7 +240,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(sobreClaro ? Color.white : Theme.onAccent)
-            .background((sobreClaro ? Theme.noche : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
+            .background((sobreClaro ? Theme.azul700 : Theme.accent).opacity(isEnabled ? 1 : 0.4), in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: configuration.isPressed) { _, pulsado in pulsado }
@@ -220,8 +254,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(Theme.textPrimary)
-            .kithGlass(in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.line))
+            .kithCristal(in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, pulsado in pulsado }

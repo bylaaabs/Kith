@@ -58,6 +58,7 @@ struct RutaView: View {
             .safeAreaInset(edge: .top, spacing: 0) { cabecera }
             .safeAreaInset(edge: .bottom, spacing: 0) { panel }
             .background(Theme.accent)
+            .presentationBackground(Theme.accent)
             .preferredColorScheme(.light)
             .onAppear { guia.empezar() }
             .onDisappear { guia.parar() }
