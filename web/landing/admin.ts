@@ -21,7 +21,7 @@ const fechaMadrid = (utc: string | null) =>
   utc ? new Date(`${utc.replace(" ", "T")}Z`).toLocaleString("es-ES", { timeZone: "Europe/Madrid", dateStyle: "short", timeStyle: "short" }) : "";
 
 // Detrás de Caddy la IP real es la última de X-Forwarded-For; si llega directo, la del socket.
-function ipDe(req: IncomingMessage) {
+export function ipDe(req: IncomingMessage) {
   const socket = req.socket.remoteAddress ?? "";
   const privada = /^(::ffff:)?(10\.|127\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)|^::1$/.test(socket);
   const xff = String(req.headers["x-forwarded-for"] ?? "").split(",").map((s) => s.trim()).filter(Boolean);

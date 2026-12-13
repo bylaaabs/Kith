@@ -63,6 +63,18 @@ h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em;font-weight:720;color:var
 .list .pct{color:var(--muted);font-size:13px;margin-left:6px;font-weight:600}
 .list .track{height:8px}
 .empty{color:var(--muted);font-size:14px}
+.conv{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){.conv .card{padding:14px}.conv .value{font-size:24px}.conv .label{font-size:12px}}
+.conv .value{font-size:clamp(26px,5vw,40px)}
+h3.mini{margin:14px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.chart.soft .col{fill:#7fb8f7}
+.chart.soft .hit:hover+.col,.chart.soft .hit:focus+.col{fill:var(--bar)}
+table.num td:not(:first-child),table.num th:not(:first-child){text-align:right}
+table.num th span{display:block;padding:12px 14px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+table.num td{font-variant-numeric:tabular-nums}
+table.num td.rate{color:var(--accent);font-weight:700}
+table.num tr.sum td{font-weight:760;background:#f8fbff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .card.table-card{padding:0;overflow:hidden}
 .table-head{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:end;padding:22px 22px 16px}
@@ -128,16 +140,43 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
   </section>
   <div id="panel" hidden>
     <section class="grid kpis" aria-label="Summary">
-      <div class="card kpi"><div class="label" data-t="k-total">Total sign-ups</div><div class="value" id="k-total">–</div><div class="note" id="k-total-note"></div></div>
-      <div class="card kpi"><div class="label" data-t="k-24h">Last 24 hours</div><div class="value" id="k-24h">–</div><div class="note" id="k-24h-note"></div></div>
-      <div class="card kpi"><div class="label" data-t="k-7d">Last 7 days</div><div class="value" id="k-7d">–</div><div class="note" id="k-7d-note"></div></div>
-      <div class="card kpi"><div class="label" data-t="k-conv">Visit → sign-up</div><div class="value" id="k-conv">–</div><div class="note" data-t="k-conv-note">last 30 days</div></div>
+      <div class="card kpi"><div class="label" data-t="k-visits">Visits</div><div class="value" id="k-visitas">–</div><div class="note" id="k-visitas-note"></div></div>
+      <div class="card kpi"><div class="label" data-t="k-unique">Unique visitors</div><div class="value" id="k-unicos">–</div><div class="note" id="k-unicos-note"></div></div>
+      <div class="card kpi"><div class="label" data-t="k-forms">Form opens</div><div class="value" id="k-formularios">–</div><div class="note" id="k-formularios-note"></div></div>
+      <div class="card kpi"><div class="label" data-t="k-total">Sign-ups</div><div class="value" id="k-altas">–</div><div class="note" id="k-altas-note"></div></div>
+    </section>
+    <section class="grid conv" aria-label="Conversion" style="margin-top:16px">
+      <div class="card kpi"><div class="label" data-t="c-vf">Visit → form</div><div class="value" id="c-vf">–</div><div class="note" data-t="c-all">since launch</div></div>
+      <div class="card kpi"><div class="label" data-t="c-fa">Form → sign-up</div><div class="value" id="c-fa">–</div><div class="note" data-t="c-all">since launch</div></div>
+      <div class="card kpi"><div class="label" data-t="c-va">Visit → sign-up</div><div class="value" id="c-va">–</div><div class="note" data-t="c-all">since launch</div></div>
+    </section>
+
+    <section class="card table-card" style="margin-top:16px" aria-labelledby="o-titulo">
+      <div class="table-head"><div><h2 id="o-titulo" data-t="by-source">By source</h2><p class="hint" data-t="by-source-hint">Since launch. Unique visitors are counted per day, without cookies.</p></div></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="o-titulo">
+        <table class="num">
+          <thead><tr>
+            <th scope="col"><span data-t="c-origin">Source</span></th>
+            <th scope="col"><span data-t="k-visits">Visits</span></th>
+            <th scope="col"><span data-t="k-unique">Unique visitors</span></th>
+            <th scope="col"><span data-t="k-forms">Form opens</span></th>
+            <th scope="col"><span data-t="k-total">Sign-ups</span></th>
+            <th scope="col"><span data-t="c-vf">Visit → form</span></th>
+            <th scope="col"><span data-t="c-fa">Form → sign-up</span></th>
+            <th scope="col"><span data-t="c-va">Visit → sign-up</span></th>
+          </tr></thead>
+          <tbody id="origenes"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="grid two" style="margin-top:16px">
       <div class="card">
-        <h2 data-t="daily">Sign-ups per day</h2>
+        <h2 data-t="daily">Visits and sign-ups per day</h2>
         <p class="hint" data-t="daily-hint">Last 30 days (UTC). Hover or tap a bar for the exact number.</p>
+        <h3 class="mini" data-t="k-visits">Visits</h3>
+        <div class="chart soft" id="chart-visitas"></div>
+        <h3 class="mini" data-t="k-total">Sign-ups</h3>
         <div class="chart" id="chart"></div>
       </div>
       <div class="card funnel">
@@ -184,12 +223,14 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
 const T = {
   en: {
     doc: 'Kith · Waitlist panel', title: 'Waitlist', loading: 'Loading…', csv: 'Download CSV', people: 'Sign-ups', search: 'Search', 'search-ph': 'Search name, email, community…',
-    'c-date': 'Date', 'c-name': 'Name', 'c-email': 'Email', 'c-origin': 'Origin', showing: (n, t) => n === t ? `${t} people, newest first by default` : `${n} of ${t} people`, noMatch: 'No one matches that search.',
+    'c-date': 'Date', 'c-name': 'Name', 'c-email': 'Email', 'c-origin': 'Source',
+    'k-visits': 'Visits', 'k-unique': 'Unique visitors', 'k-forms': 'Form opens', 'c-vf': 'Visit → form', 'c-fa': 'Form → sign-up', 'c-va': 'Visit → sign-up', 'c-all': 'since launch',
+    'by-source': 'By source', 'by-source-hint': 'Since launch. Unique visitors are counted per day, without cookies.', all: 'All sources', window: (d1, d7) => `24 h: ${d1} · 7 days: ${d7}`, visitsN: n => n === 1 ? '1 visit' : `${n} visits`, showing: (n, t) => n === t ? `${t} people, newest first by default` : `${n} of ${t} people`, noMatch: 'No one matches that search.',
     'gate-title': 'Sign in again', 'gate-hint': 'Your session expired or the password changed.', enter: 'Sign in',
-    'k-total': 'Total sign-ups', 'k-24h': 'Last 24 hours', 'k-7d': 'Last 7 days', 'k-conv': 'Visit → sign-up', 'k-conv-note': 'last 30 days',
+    'k-total': 'Sign-ups', 'k-24h': 'Last 24 hours', 'k-7d': 'Last 7 days', 'k-conv': 'Visit → sign-up', 'k-conv-note': 'last 30 days',
     updatedN: n => n === 1 ? '1 returning sign-up updated' : `${n} returning sign-ups updated`,
     perDay: n => `${n.toFixed(1)} a day on average`, today: n => `${n} today`,
-    daily: 'Sign-ups per day', 'daily-hint': 'Last 30 days (UTC). Hover or tap a bar for the exact number.',
+    daily: 'Visits and sign-ups per day', 'daily-hint': 'Last 30 days (UTC). Hover or tap a bar for the exact number.',
     funnel: 'Funnel', 'funnel-hint': 'Last 30 days, anonymous counts.',
     visits: 'Visits', opened: 'Form opened', signed: 'Sign-ups', ofPrev: 'of previous step',
     origen: 'Where they come from', 'origen-hint': 'Short link or campaign', busca: 'What they’re looking for', 'busca-hint': 'Answer in the form',
@@ -208,12 +249,14 @@ const T = {
   },
   es: {
     doc: 'Kith · Panel de la waitlist', title: 'Waitlist', loading: 'Cargando…', csv: 'Descargar CSV', people: 'Altas', search: 'Buscar', 'search-ph': 'Busca nombre, correo, comunidad…',
-    'c-date': 'Fecha', 'c-name': 'Nombre', 'c-email': 'Correo', 'c-origin': 'Origen', showing: (n, t) => n === t ? `${t} personas, la más nueva primero` : `${n} de ${t} personas`, noMatch: 'Nadie coincide con esa búsqueda.',
+    'c-date': 'Fecha', 'c-name': 'Nombre', 'c-email': 'Correo', 'c-origin': 'Origen',
+    'k-visits': 'Visitas', 'k-unique': 'Visitantes únicos', 'k-forms': 'Abren el formulario', 'c-vf': 'Visita → formulario', 'c-fa': 'Formulario → alta', 'c-va': 'Visita → alta', 'c-all': 'desde el lanzamiento',
+    'by-source': 'Por origen', 'by-source-hint': 'Desde el lanzamiento. Los visitantes únicos se cuentan por día, sin cookies.', all: 'Todos los orígenes', window: (d1, d7) => `24 h: ${d1} · 7 días: ${d7}`, visitsN: n => n === 1 ? '1 visita' : `${n} visitas`, showing: (n, t) => n === t ? `${t} personas, la más nueva primero` : `${n} de ${t} personas`, noMatch: 'Nadie coincide con esa búsqueda.',
     'gate-title': 'Vuelve a entrar', 'gate-hint': 'La sesión caducó o cambió la contraseña.', enter: 'Entrar',
-    'k-total': 'Altas en total', 'k-24h': 'Últimas 24 horas', 'k-7d': 'Últimos 7 días', 'k-conv': 'Visita → alta', 'k-conv-note': 'últimos 30 días',
+    'k-total': 'Altas', 'k-24h': 'Últimas 24 horas', 'k-7d': 'Últimos 7 días', 'k-conv': 'Visita → alta', 'k-conv-note': 'últimos 30 días',
     updatedN: n => n === 1 ? '1 persona repitió y se actualizó' : `${n} personas repitieron y se actualizaron`,
     perDay: n => `${n.toFixed(1).replace('.', ',')} al día de media`, today: n => `${n} hoy`,
-    daily: 'Altas por día', 'daily-hint': 'Últimos 30 días (UTC). Pasa el ratón o toca una barra para ver el número.',
+    daily: 'Visitas y altas por día', 'daily-hint': 'Últimos 30 días (UTC). Pasa el ratón o toca una barra para ver el número.',
     funnel: 'Embudo', 'funnel-hint': 'Últimos 30 días, recuentos anónimos.',
     visits: 'Visitas', opened: 'Abren el formulario', signed: 'Altas', ofPrev: 'del paso anterior',
     origen: 'De dónde llegan', 'origen-hint': 'Enlace corto o campaña', busca: 'Qué buscan', 'busca-hint': 'Respuesta del formulario',
@@ -289,26 +332,29 @@ async function load() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
+const pct = (a, b) => b ? new Intl.NumberFormat(T[lang].locale, { style: 'percent', maximumFractionDigits: 1 }).format(a / b) : '–';
 function render(d) {
-  $('#k-total').textContent = fmt(d.total);
-  $('#k-total-note').textContent = d.actualizadas ? t('updatedN')(d.actualizadas) : '';
-  $('#k-24h').textContent = fmt(d.ultimas24h);
-  $('#k-24h-note').textContent = t('today')(d.porDia.at(-1)?.altas ?? 0);
-  $('#k-7d').textContent = fmt(d.ultimos7d);
-  $('#k-7d-note').textContent = t('perDay')(d.ultimos7d / 7);
-  const v = d.embudo.visitas;
-  $('#k-conv').textContent = v ? new Intl.NumberFormat(T[lang].locale, { style: 'percent', maximumFractionDigits: 1 }).format(d.embudo.altas / v) : '–';
+  const m = d.metricas;
+  for (const k of ['visitas', 'unicos', 'formularios', 'altas']) {
+    $('#k-' + k).textContent = fmt(m[k].total);
+    $('#k-' + k + '-note').textContent = t('window')(fmt(m[k].d1), fmt(m[k].d7));
+  }
+  $('#c-vf').textContent = pct(m.formularios.total, m.visitas.total);
+  $('#c-fa').textContent = pct(m.altas.total, m.formularios.total);
+  $('#c-va').textContent = pct(m.altas.total, m.visitas.total);
+  sources(d.porOrigen, m);
   $('#actualizado').textContent = t('updated')(new Date(d.generado).toLocaleTimeString(T[lang].locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-  chart(d.porDia);
+  chart(d.porDia, 'visitas', '#chart-visitas', t('visitsN'));
+  chart(d.porDia, 'altas', '#chart', t('signups'));
   funnel(d.embudo);
   for (const k of ['origen', 'busca', 'comunidad']) list(k, d[k]);
   if (people) table();
 }
 
-function chart(days) {
-  const box = $('#chart');
-  const W = Math.max(280, Math.round(box.clientWidth || 640)), H = W < 500 ? 190 : 230, L = 30, B = 24, top = 10;
-  const max = Math.max(4, ...days.map(d => d.altas));
+function chart(days, key, sel, says) {
+  const box = $(sel);
+  const W = Math.max(280, Math.round(box.clientWidth || 640)), H = W < 500 ? 150 : 170, L = 30, B = 24, top = 10;
+  const max = Math.max(4, ...days.map(d => d[key]));
   const nice = Math.ceil(max / 4) * 4;
   const step = (W - L) / days.length;
   const bw = Math.max(4, step - 4);
@@ -320,11 +366,11 @@ function chart(days) {
   }
   days.forEach((d, i) => {
     const x = L + i * step + 2;
-    const h = Math.max(d.altas ? 3 : 2, y(0) - y(d.altas));
+    const h = Math.max(d[key] ? 3 : 2, y(0) - y(d[key]));
     const date = new Date(d.dia + 'T12:00:00Z').toLocaleDateString(T[lang].locale, { day: 'numeric', month: 'short' });
     // Zona de toque más grande que la barra; el tooltip sale de data-*.
-    s += `<rect class="hit" x="${L + i * step}" y="${top}" width="${step}" height="${H - top - B}" tabindex="0" data-i="${i}" aria-label="${esc(date)}: ${esc(t('signups')(d.altas))}"/>`;
-    s += `<path class="col${d.altas ? '' : ' zero'}" d="M${x} ${y(0)}v${-(h - 4)}q0 -4 4 -4h${bw - 8}q4 0 4 4v${h - 4}z"/>`;
+    s += `<rect class="hit" x="${L + i * step}" y="${top}" width="${step}" height="${H - top - B}" tabindex="0" data-i="${i}" aria-label="${esc(date)}: ${esc(says(d[key]))}"/>`;
+    s += `<path class="col${d[key] ? '' : ' zero'}" d="M${x} ${y(0)}v${-(h - 4)}q0 -4 4 -4h${bw - 8}q4 0 4 4v${h - 4}z"/>`;
     if ((i % 7 === 0 && i < days.length - 4) || i === days.length - 1) s += `<text class="axis" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(date)}</text>`;
   });
   s += '</svg><div class="tip" role="presentation"></div>';
@@ -334,7 +380,7 @@ function chart(days) {
     const r = e.target.closest('.hit'); if (!r) return;
     const d = days[r.dataset.i];
     const date = new Date(d.dia + 'T12:00:00Z').toLocaleDateString(T[lang].locale, { weekday: 'short', day: 'numeric', month: 'short' });
-    tip.innerHTML = `${esc(date)} · <b>${esc(t('signups')(d.altas))}</b>`;
+    tip.innerHTML = `${esc(date)} · <b>${esc(says(d[key]))}</b>`;
     const svg = box.querySelector('svg').getBoundingClientRect();
     const rb = r.getBoundingClientRect();
     const bar = r.nextElementSibling.getBoundingClientRect();
@@ -344,6 +390,19 @@ function chart(days) {
   };
   box.onpointerover = show; box.onfocusin = show; box.onpointerdown = show;
   box.onpointerleave = () => tip.classList.remove('on'); box.onfocusout = () => tip.classList.remove('on');
+}
+
+// Por origen: los cinco enlaces siempre (aunque estén a cero), luego el resto y "directo" al final.
+function sources(rows, m) {
+  const known = ['n', 'cc', 'ex', 'st', 'oai'];
+  const by = new Map(rows.map(r => [r.origen, r]));
+  const zero = o => ({ origen: o, visitas: 0, unicos: 0, formularios: 0, altas: 0 });
+  const list = [...known.map(o => by.get(o) ?? zero(o)), ...rows.filter(r => !known.includes(r.origen) && r.origen !== ''), by.get('') ?? zero('')];
+  const line = (name, r, cls = '') => `<tr class="${cls}"><td>${cls ? esc(name) : `<span class="tag">${esc(name)}</span>`}</td>
+    <td>${fmt(r.visitas)}</td><td>${fmt(r.unicos)}</td><td>${fmt(r.formularios)}</td><td>${fmt(r.altas)}</td>
+    <td class="rate">${pct(r.formularios, r.visitas)}</td><td class="rate">${pct(r.altas, r.formularios)}</td><td class="rate">${pct(r.altas, r.visitas)}</td></tr>`;
+  $('#origenes').innerHTML = list.map(r => line(label(r.origen, 'origen'), r)).join('')
+    + line(t('all'), { visitas: m.visitas.total, unicos: m.unicos.total, formularios: m.formularios.total, altas: m.altas.total }, 'sum');
 }
 
 function funnel(f) {
@@ -370,7 +429,7 @@ function table() {
   const shown = people.filter(a => !q || Object.values(a).join(' ').toLowerCase().includes(q) || label(a.origen, 'origen').toLowerCase().includes(q));
   const val = (a, k) => k === 'creado' ? a.creado : (k === 'origen' ? label(a.origen, 'origen') : k === 'busca' || k === 'rol' ? label(a[k]) : a[k] || '').toLowerCase();
   shown.sort((x, y) => val(x, sort.key) < val(y, sort.key) ? -sort.dir : val(x, sort.key) > val(y, sort.key) ? sort.dir : 0);
-  for (const th of document.querySelectorAll('th')) {
+  for (const th of $('#filas').closest('table').querySelectorAll('th')) {
     const k = th.querySelector('button').dataset.sort;
     if (k === sort.key) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
   }
@@ -389,7 +448,7 @@ for (const b of document.querySelectorAll('th button')) b.onclick = () => {
 };
 
 let resizeTimer = 0;
-addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && chart(data.porDia), 150); });
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && render(data), 150); });
 applyLang(lang, false);
 load();
 </script>

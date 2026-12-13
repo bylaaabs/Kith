@@ -2,7 +2,8 @@
 // Sirve public/ y guarda las altas en SQLite. En laaabs-2 corre como el servicio "landing" de compose.yaml.
 //   POST /api/alta  → crea o actualiza un alta (por email)
 //   GET  /api/stats → recuentos agregados (sin datos personales)
-//   POST /api/evento → suma una visita o una apertura del formulario (sin datos personales ni cookies)
+//   POST /api/evento → suma una visita (y si es un visitante nuevo del día) o una apertura del formulario.
+//                     Sin cookies ni datos personales: ver visitanteNuevo().
 //   GET  /panel/ → página privada de la waitlist (gráficas, tabla y CSV) con LANDING_ADMIN_CLAVE; /admin/altas redirige aquí
 // Variables: PORT (8788), LANDING_DB (web/landing/altas.db), LANDING_ADMIN_CLAVE (opcional: sin ella no hay panel ni admin).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -11,7 +12,8 @@ import { readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { crearAdmin } from "./admin.ts";
+import { crearAdmin, ipDe } from "./admin.ts";
+import { createHash, randomBytes } from "node:crypto";
 
 const PUERTO = Number(process.env.PORT ?? 8788);
 const PUBLIC = fileURLToPath(new URL("./public/", import.meta.url));
@@ -124,22 +126,52 @@ const origenLimpio = (v: unknown) => {
 };
 
 const TIPOS_EVENTO = new Set(["visita", "formulario"]);
+// Los contadores van por hora (UTC) para poder dar las últimas 24 h. Las filas antiguas por día pasan una vez a las 12.
+if (!db.prepare("SELECT 1 FROM eventos_hora LIMIT 1").get()) {
+  db.exec("INSERT OR IGNORE INTO eventos_hora (hora, tipo, origen, n) SELECT dia || ' 12', tipo, origen, n FROM eventos");
+}
 const sumarEvento = db.prepare(
-  `INSERT INTO eventos (dia, tipo, origen, n) VALUES (date('now'), ?, ?, 1)
-   ON CONFLICT(dia, tipo, origen) DO UPDATE SET n = n + 1`,
+  `INSERT INTO eventos_hora (hora, tipo, origen, n) VALUES (strftime('%Y-%m-%d %H', 'now'), ?, ?, 1)
+   ON CONFLICT(hora, tipo, origen) DO UPDATE SET n = n + 1`,
 );
-// Freno barato contra bucles o bots: como mucho 120 eventos por IP y hora. La IP solo vive en memoria.
+// Freno barato contra bucles o bots: como mucho 600 eventos por IP y hora (una sala con la misma wifi cabe).
+// La IP solo vive en memoria.
 const porIP = new Map<string, number>();
 setInterval(() => porIP.clear(), 3_600_000).unref();
+
+// Visitantes únicos sin guardar nada personal: huella = sha256(sal del día + IP + navegador). La sal es aleatoria,
+// vive solo en memoria y cambia cada día (UTC), así que las huellas no se pueden cruzar entre días ni rehacer después.
+// Tampoco se guardan: solo se suma 1 al contador la primera vez que se ve una huella ese día (global y por origen).
+// Si el servidor se reinicia a mitad de día, alguien puede contar dos veces ese día.
+let diaSal = "";
+let sal = randomBytes(16);
+const vistosHoy = new Set<string>();
+function visitanteNuevo(req: IncomingMessage, origen: string) {
+  const hoy = new Date().toISOString().slice(0, 10);
+  if (hoy !== diaSal) { diaSal = hoy; sal = randomBytes(16); vistosHoy.clear(); }
+  const huella = createHash("sha256").update(sal).update(ipDe(req)).update(String(req.headers["user-agent"] ?? "")).digest("base64url");
+  const nuevo = { total: !vistosHoy.has(huella), origen: !vistosHoy.has(`${huella}|${origen}`) };
+  vistosHoy.add(huella);
+  vistosHoy.add(`${huella}|${origen}`);
+  return nuevo;
+}
 
 async function evento(req: IncomingMessage, res: ServerResponse) {
   const body = await leerJSON(req);
   const tipo = texto(body?.tipo, 20);
   if (!TIPOS_EVENTO.has(tipo)) return json(res, { ok: false, error: "Evento no válido" }, 400);
-  const ip = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "").split(",")[0].trim();
+  const ip = ipDe(req);
   const vistos = (porIP.get(ip) ?? 0) + 1;
   porIP.set(ip, vistos);
-  if (vistos <= 120) sumarEvento.run(tipo, origenLimpio(body?.origen));
+  if (vistos <= 600) {
+    const origen = origenLimpio(body?.origen);
+    sumarEvento.run(tipo, origen);
+    if (tipo === "visita") {
+      const nuevo = visitanteNuevo(req, origen);
+      if (nuevo.total) sumarEvento.run("unico_total", "");
+      if (nuevo.origen) sumarEvento.run("unico", origen);
+    }
+  }
   res.writeHead(204, { "cache-control": "no-store" });
   res.end();
 }
@@ -162,8 +194,18 @@ const consultas = {
      WHERE creado >= date('now', '-29 days') GROUP BY dia`,
   ),
   eventosPorDia: db.prepare(
-    `SELECT dia, tipo, SUM(n) AS n FROM eventos WHERE dia >= date('now', '-29 days') GROUP BY dia, tipo`,
+    `SELECT substr(hora, 1, 10) AS dia, tipo, SUM(n) AS n FROM eventos_hora
+     WHERE hora >= strftime('%Y-%m-%d', 'now', '-29 days') GROUP BY dia, tipo`,
   ),
+  // Visitas, únicos y formularios: total, últimas 24 h y últimos 7 días.
+  eventosResumen: db.prepare(
+    `SELECT tipo, SUM(n) AS total,
+            SUM(CASE WHEN hora >= strftime('%Y-%m-%d %H', 'now', '-23 hours') THEN n ELSE 0 END) AS d1,
+            SUM(CASE WHEN hora >= strftime('%Y-%m-%d %H', 'now', '-167 hours') THEN n ELSE 0 END) AS d7
+     FROM eventos_hora GROUP BY tipo`,
+  ),
+  eventosPorOrigen: db.prepare(`SELECT origen, tipo, SUM(n) AS n FROM eventos_hora GROUP BY origen, tipo`),
+  altasPorOrigen: db.prepare(`SELECT LOWER(COALESCE(origen, '')) AS origen, COUNT(*) AS n FROM altas GROUP BY 1`),
   origen: agrupado("origen"),
   comunidad: agrupado("comunidad"),
   busca: agrupado("busca"),
@@ -188,7 +230,32 @@ function panel(res: ServerResponse) {
     altas: altas.get(dia) ?? 0,
     visitas: eventos.get(`${dia}|visita`) ?? 0,
     formularios: eventos.get(`${dia}|formulario`) ?? 0,
+    unicos: eventos.get(`${dia}|unico_total`) ?? 0,
   }));
+  const vacio = () => ({ total: 0, d1: 0, d7: 0 });
+  const metricas: Record<string, { total: number; d1: number; d7: number }> = {
+    visitas: vacio(), unicos: vacio(), formularios: vacio(),
+    altas: { total: resumen.total, d1: resumen.ultimas24h, d7: resumen.ultimos7d },
+  };
+  const nombre: Record<string, string> = { visita: "visitas", unico_total: "unicos", formulario: "formularios" };
+  for (const f of consultas.eventosResumen.all() as { tipo: string; total: number; d1: number; d7: number }[]) {
+    if (nombre[f.tipo]) metricas[nombre[f.tipo]] = { total: numero(f.total), d1: numero(f.d1), d7: numero(f.d7) };
+  }
+  // Por origen, desde siempre: visitas, únicos, formularios y altas. "web"/"mezcla"/"" son entradas sin enlace.
+  const fila = () => ({ visitas: 0, unicos: 0, formularios: 0, altas: 0 });
+  const origenes = new Map<string, ReturnType<typeof fila>>();
+  const de = (o: string) => {
+    const clave = ["", "web", "mezcla"].includes(o) ? "" : o;
+    if (!origenes.has(clave)) origenes.set(clave, fila());
+    return origenes.get(clave)!;
+  };
+  const campo: Record<string, keyof ReturnType<typeof fila>> = { visita: "visitas", unico: "unicos", formulario: "formularios" };
+  for (const f of consultas.eventosPorOrigen.all() as { origen: string; tipo: string; n: number }[]) {
+    if (campo[f.tipo]) de(f.origen)[campo[f.tipo]] += numero(f.n);
+  }
+  for (const f of consultas.altasPorOrigen.all() as { origen: string; n: number }[]) de(f.origen).altas += numero(f.n);
+  const porOrigen = [...origenes].map(([origen, v]) => ({ origen, ...v }))
+    .sort((x, y) => y.visitas + y.altas * 10 - (x.visitas + x.altas * 10));
   const suma = (k: "altas" | "visitas" | "formularios") => porDia.reduce((t, d) => t + d[k], 0);
   const lista = (q: keyof typeof consultas) =>
     (consultas[q].all() as { clave: string; n: number }[]).map((f) => ({ clave: f.clave, n: numero(f.n) }));
@@ -197,6 +264,8 @@ function panel(res: ServerResponse) {
     generado: new Date().toISOString(),
     ...resumen,
     porDia,
+    metricas,
+    porOrigen,
     embudo: { visitas: suma("visitas"), formularios: suma("formularios"), altas: suma("altas") },
     origen: lista("origen"),
     comunidad: lista("comunidad"),
