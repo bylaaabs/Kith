@@ -352,6 +352,8 @@ struct QuedadaHero: View {
             // Solo cuando el ticket también deja llegar (hoy, o ya llegado): si el café es otro día, la ruta no marca nada.
             if let local = quedada.local {
                 RutaView(local: local, onLlegado: llegarDesdeRuta ? { llegarAlCerrar = true } : nil)
+            } else {
+                FondoKith(fondo: .faro).cubiertaKith()
             }
         }
         .sensoryFeedback(Haptics.confirmar, trigger: guardados)

@@ -153,6 +153,8 @@ struct MeetupDetailView: View {
         .fullScreenCover(isPresented: $finding, onDismiss: { Task { await cargar() } }) {
             if let q = quedada {
                 EncounterFlowView(mode: .quedada(q), encounter: encounter)
+            } else {
+                FondoKith(fondo: .faro).cubiertaKith()
             }
         }
     }

@@ -172,6 +172,7 @@ struct NetworkView: View {
             .fullScreenCover(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
                 PresentacionesHoja(nombres: nombresPorConexion, red: conexiones ?? [], conMapa: false, abrirAl: presentacionInicial)
                     .background { FondoKith(fondo: .match).ignoresSafeArea() }
+                    .cubiertaKith()
             }
             .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
                 RatingView(conexion: c) { rating = nil }

@@ -88,7 +88,8 @@ struct ProposalsView: View {
                 Task { if let e = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventoActual() }) { eventoServidor = e } }
             }
             .navigationDestination(isPresented: $abrirEvento) {
-                if let evento { EventView(evento: evento) }
+                // Sin evento (se recargaba justo entonces) nunca una pantalla vacía en negro: el fondo de Kith.
+                if let evento { EventView(evento: evento) } else { FondoKith(fondo: .faro) }
             }
             .sheet(item: $porQue) { PorQueSheet(propuesta: $0, demo: app.usuario?.demo == true) }
             .fullScreenCover(item: $matchCon) { p in
@@ -98,7 +99,13 @@ struct ProposalsView: View {
             .background {
                 Color.clear.sheet(isPresented: $avisoEvento) {
                     if let evento, !tarjetaCerrada {
-                        EventoAvisoSheet(evento: evento) { avisoEvento = false; abrirEvento = true }
+                        // Primero se cierra la hoja y luego se abre el evento: las dos transiciones a la vez dejaban ver negro.
+                        EventoAvisoSheet(evento: evento) {
+                            avisoEvento = false
+                            Task { try? await Task.sleep(for: .milliseconds(350)); abrirEvento = true }
+                        }
+                    } else {
+                        FondoKith(fondo: .faro).presentationBackground { FondoKith(fondo: .faro) }
                     }
                 }
             }

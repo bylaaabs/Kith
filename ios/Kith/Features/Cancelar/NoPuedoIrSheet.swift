@@ -33,6 +33,7 @@ struct NoPuedoIrSheet: View {
         .foregroundStyle(.white)
         .tint(.white)
         .background { FondoKith(fondo: .datos).ignoresSafeArea() }
+        .presentationBackground(Theme.azul700)
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(cancelando)

@@ -120,7 +120,9 @@ struct FondoKith: View {
                     Theme.cielo.opacity(0.35)
                 }
             }
-            .drawingGroup(opaque: true)
+            // Sin `opaque: true`: en el iPhone la capa de Metal puede tardar un fotograma en pintarse al abrir
+            // una pantalla (push, hoja) y una capa opaca vacía sale negra. Así deja ver el azul de debajo.
+            .drawingGroup()
     }
 }
 
@@ -155,6 +157,12 @@ extension View {
 
     func kithFondo(_ fondo: KithFondo) -> some View {
         background { FondoKith(fondo: fondo) }
+    }
+
+    /// Pantalla completa (fullScreenCover) sobre el azul de Kith: el fondo de la presentación nunca es el negro
+    /// del sistema, ni en el primer fotograma ni si el contenido aún no está.
+    func cubiertaKith() -> some View {
+        presentationBackground(Theme.azul700)
     }
 
     /// Hoja con el azul de Kith detrás (nunca el gris o el blanco del sistema), esquinas de la marca y asa visible.

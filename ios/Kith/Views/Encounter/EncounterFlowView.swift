@@ -92,6 +92,7 @@ struct EncounterFlowView: View {
                 .padding(.top, 4)
             }
         }
+        .cubiertaKith()
         .onAppear {
             app.mantenerPantalla(true)
             hapticos.arrancar()

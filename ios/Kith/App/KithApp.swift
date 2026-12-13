@@ -46,6 +46,8 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { AvisoSinServidor() }
         .background(Theme.azul.ignoresSafeArea())
+        // La ventana también es azul: lo que asome por debajo en una transición (push, hoja, cubierta) nunca es negro.
+        .background(FondoVentana())
         .animation(.smooth, value: app.paso)
         .animation(.smooth, value: app.sinServidor)
         .task {
@@ -67,6 +69,20 @@ struct RootView: View {
         }
         .onChange(of: app.errorMessage, initial: true) { _, mensaje in
             AlertaKithVentana.shared.mostrar(mensaje) { app.errorMessage = nil }
+        }
+    }
+}
+
+/// Pone el azul de Kith como fondo de la ventana (y de las ventanas propias, como la de agitar).
+struct FondoVentana: UIViewRepresentable {
+    func makeUIView(context: Context) -> Vista { Vista() }
+    func updateUIView(_ uiView: Vista, context: Context) {}
+
+    final class Vista: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, window.windowLevel == .normal else { return }
+            window.backgroundColor = UIColor(Theme.azul700)
         }
     }
 }
