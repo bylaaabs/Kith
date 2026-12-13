@@ -21,6 +21,9 @@ struct ProposalsView: View {
     @State private var pasadaReciente: Propuesta?
     @State private var avisoEvento = false
     @State private var abrirEvento = false
+    /// Sube al cerrar o restaurar la tarjeta: el valor real vive en UserDefaults (EventoCerrado).
+    @State private var cierres = 0
+    @State private var avisoCierre = false
     @State private var aceptadas = 0
     @State private var pasadas = 0
     @State private var fallos = 0
@@ -36,22 +39,22 @@ struct ProposalsView: View {
     /// El evento viene siempre del servidor ("Estoy en el evento" solo simula la ubicación).
     private var evento: Evento? { eventoServidor }
     private var enEvento: Bool { evento.map(app.estaEnEvento) ?? false }
+    private var tarjetaCerrada: Bool { _ = cierres; return evento.map { EventoCerrado.estaCerrado($0.id) } ?? false }
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
                 cabecera.padding(.horizontal, Theme.margin)
-                if let evento {
+                if let evento, !tarjetaCerrada {
                     if enEvento {
-                        EventHeroCard(evento: evento) { abrirEvento = true }
+                        EventHeroCard(evento: evento, onEntrar: { abrirEvento = true }, onCerrar: { cerrarTarjeta(evento) })
                             .padding(.horizontal, Theme.margin)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(salidaTarjeta)
                     } else {
-                        Button { abrirEvento = true } label: {
-                            EventChip(evento: evento, distancia: app.ubicacion.distancia(a: evento))
-                        }
-                        .buttonStyle(.softPlain)
-                        .padding(.horizontal, Theme.margin)
+                        EventChip(evento: evento, distancia: app.ubicacion.distancia(a: evento),
+                                  onAbrir: { abrirEvento = true }, onCerrar: { cerrarTarjeta(evento) })
+                            .padding(.horizontal, Theme.margin)
+                        .transition(salidaTarjeta)
                     }
                 }
                 // La elección de los 6 sobres no se funde con la pantalla: sus sobres entran con escala.
@@ -62,8 +65,17 @@ struct ProposalsView: View {
             .padding(.bottom, 12)
             .foregroundStyle(.white)
             .overlay(alignment: .bottom) { avisoDeshacer }
+            .overlay(alignment: .top) { toastCierre }
             .kithFondo(.propuestas)
             .animation(.smooth, value: enEvento)
+            .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth(duration: 0.45), value: tarjetaCerrada)
+            .animation(.smooth, value: avisoCierre)
+            .task(id: avisoCierre) {
+                guard avisoCierre else { return }
+                try? await Task.sleep(for: .seconds(voiceOver ? 6 : 2.5))
+                if !Task.isCancelled { avisoCierre = false }
+            }
+            .sensoryFeedback(Haptics.pulsar, trigger: cierres)
             .animation(.smooth, value: pasadaReciente?.id)
             .barraKith()
             .onChange(of: abrirEvento) { _, abierto in
@@ -81,7 +93,7 @@ struct ProposalsView: View {
             }
             .background {
                 Color.clear.sheet(isPresented: $avisoEvento) {
-                    if let evento {
+                    if let evento, !tarjetaCerrada {
                         EventoAvisoSheet(evento: evento) { avisoEvento = false; abrirEvento = true }
                     }
                 }
@@ -116,6 +128,39 @@ struct ProposalsView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        // Solo demo: pulsación larga en la cabecera restaura la tarjeta del evento para ensayar.
+        .contentShape(.rect)
+        .onLongPressGesture(minimumDuration: 0.8) {
+            guard app.usuario?.demo == true, let evento else { return }
+            EventoCerrado.restaurar(evento.id)
+            cierres += 1
+        }
+    }
+
+    private var salidaTarjeta: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
+    }
+
+    private func cerrarTarjeta(_ evento: Evento) {
+        EventoCerrado.cerrar(evento.id)
+        cierres += 1
+        avisoCierre = true
+    }
+
+    private var toastCierre: some View {
+        Group {
+            if avisoCierre {
+                Text("Lo tienes en Quedadas › Eventos")
+                    .font(.kithTexto(15, .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: Theme.minTouch)
+                    .kithGlass(in: Capsule())
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
     }
 
     @ViewBuilder
@@ -344,7 +389,7 @@ struct ProposalsView: View {
 
     /// La hoja del evento sale una sola vez por evento.
     private func avisarEvento() {
-        guard let evento else { return }
+        guard let evento, !EventoCerrado.estaCerrado(evento.id) else { return }
         let clave = "kith.eventoAvisado.\(evento.id)"
         guard !UserDefaults.standard.bool(forKey: clave) else { return }
         UserDefaults.standard.set(true, forKey: clave)
