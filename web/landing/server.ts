@@ -2,16 +2,20 @@
 // Sirve public/ y guarda las altas en SQLite. En laaabs-2 corre como el servicio "landing" de compose.yaml.
 //   POST /api/alta  → crea o actualiza un alta (por email)
 //   GET  /api/stats → recuentos agregados (sin datos personales)
-// Variables: PORT (8788), LANDING_DB (web/landing/altas.db).
+//   POST /api/evento → suma una visita o una apertura del formulario (sin datos personales ni cookies)
+//   GET  /api/panel → agregados para /panel/, con el token de PANEL_TOKEN (Bearer o ?t=); sin PANEL_TOKEN no existe
+// Variables: PORT (8788), LANDING_DB (web/landing/altas.db), PANEL_TOKEN (opcional).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const PUERTO = Number(process.env.PORT ?? 8788);
 const PUBLIC = fileURLToPath(new URL("./public/", import.meta.url));
+const PANEL_TOKEN = process.env.PANEL_TOKEN?.trim() ?? "";
 const RUTA_DB = process.env.LANDING_DB ?? fileURLToPath(new URL("./altas.db", import.meta.url));
 
 const db = new DatabaseSync(RUTA_DB);
@@ -103,6 +107,108 @@ function stats(res: ServerResponse) {
   json(res, out);
 }
 
+// Origen normalizado: corto, en minúsculas y sin caracteres raros, para que no entre texto libre en los contadores.
+const origenLimpio = (v: unknown) => {
+  const o = texto(v, 40).toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{0,39}$/.test(o) ? o : "";
+};
+
+const TIPOS_EVENTO = new Set(["visita", "formulario"]);
+const sumarEvento = db.prepare(
+  `INSERT INTO eventos (dia, tipo, origen, n) VALUES (date('now'), ?, ?, 1)
+   ON CONFLICT(dia, tipo, origen) DO UPDATE SET n = n + 1`,
+);
+// Freno barato contra bucles o bots: como mucho 120 eventos por IP y hora. La IP solo vive en memoria.
+const porIP = new Map<string, number>();
+setInterval(() => porIP.clear(), 3_600_000).unref();
+
+async function evento(req: IncomingMessage, res: ServerResponse) {
+  const body = await leerJSON(req);
+  const tipo = texto(body?.tipo, 20);
+  if (!TIPOS_EVENTO.has(tipo)) return json(res, { ok: false, error: "Evento no válido" }, 400);
+  const ip = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "").split(",")[0].trim();
+  const vistos = (porIP.get(ip) ?? 0) + 1;
+  porIP.set(ip, vistos);
+  if (vistos <= 120) sumarEvento.run(tipo, origenLimpio(body?.origen));
+  res.writeHead(204, { "cache-control": "no-store" });
+  res.end();
+}
+
+// Compara hashes para que el tiempo no dependa de cuántos caracteres del token acierta quien prueba.
+const huella = (v: string) => createHash("sha256").update(v).digest();
+function autorizado(req: IncomingMessage, url: URL) {
+  const cabecera = String(req.headers.authorization ?? "");
+  const token = cabecera.startsWith("Bearer ") ? cabecera.slice(7).trim() : (url.searchParams.get("t") ?? "");
+  return token !== "" && timingSafeEqual(huella(token), huella(PANEL_TOKEN));
+}
+
+const agrupado = (columna: string, dias = 0) => db.prepare(
+  `SELECT COALESCE(NULLIF(TRIM(${columna}), ''), '') AS clave, COUNT(*) AS n FROM altas
+   ${dias ? `WHERE creado >= datetime('now', '-${dias} days')` : ""} GROUP BY clave ORDER BY n DESC, clave LIMIT 12`,
+);
+const consultas = {
+  resumen: db.prepare(
+    `SELECT COUNT(*) AS total,
+            SUM(creado >= datetime('now', '-1 day')) AS ultimas24h,
+            SUM(creado >= datetime('now', '-7 days')) AS ultimos7d,
+            SUM(creado >= datetime('now', '-30 days')) AS ultimos30d,
+            SUM(actualizado > creado) AS actualizadas
+     FROM altas`,
+  ),
+  porDia: db.prepare(
+    `SELECT date(creado) AS dia, COUNT(*) AS n FROM altas
+     WHERE creado >= date('now', '-29 days') GROUP BY dia`,
+  ),
+  eventosPorDia: db.prepare(
+    `SELECT dia, tipo, SUM(n) AS n FROM eventos WHERE dia >= date('now', '-29 days') GROUP BY dia, tipo`,
+  ),
+  origen: agrupado("origen"),
+  comunidad: agrupado("comunidad"),
+  busca: agrupado("busca"),
+  rol: agrupado("rol"),
+  pro: agrupado("pro"),
+};
+
+function panel(req: IncomingMessage, res: ServerResponse, url: URL) {
+  if (!PANEL_TOKEN) return json(res, { ok: false, error: "No encontrado" }, 404);
+  if (!autorizado(req, url)) {
+    res.setHeader("www-authenticate", "Bearer");
+    return json(res, { ok: false, error: "Token no válido" }, 401);
+  }
+  const numero = (v: unknown) => Number(v ?? 0);
+  const resumen = Object.fromEntries(
+    Object.entries(consultas.resumen.get() as Record<string, unknown>).map(([k, v]) => [k, numero(v)]),
+  );
+  // Los 30 últimos días, también los que no tienen nada, para que la gráfica no salte huecos.
+  const dias = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10));
+  const altas = new Map((consultas.porDia.all() as { dia: string; n: number }[]).map((f) => [f.dia, numero(f.n)]));
+  const eventos = new Map<string, number>();
+  for (const f of consultas.eventosPorDia.all() as { dia: string; tipo: string; n: number }[]) {
+    eventos.set(`${f.dia}|${f.tipo}`, numero(f.n));
+  }
+  const porDia = dias.map((dia) => ({
+    dia,
+    altas: altas.get(dia) ?? 0,
+    visitas: eventos.get(`${dia}|visita`) ?? 0,
+    formularios: eventos.get(`${dia}|formulario`) ?? 0,
+  }));
+  const suma = (k: "altas" | "visitas" | "formularios") => porDia.reduce((t, d) => t + d[k], 0);
+  const lista = (q: keyof typeof consultas) =>
+    (consultas[q].all() as { clave: string; n: number }[]).map((f) => ({ clave: f.clave, n: numero(f.n) }));
+  json(res, {
+    ok: true,
+    generado: new Date().toISOString(),
+    ...resumen,
+    porDia,
+    embudo: { visitas: suma("visitas"), formularios: suma("formularios"), altas: suma("altas") },
+    origen: lista("origen"),
+    comunidad: lista("comunidad"),
+    busca: lista("busca"),
+    rol: lista("rol"),
+    pro: lista("pro"),
+  });
+}
+
 async function estatico(pathname: string, res: ServerResponse, soloCabeceras: boolean) {
   let ruta = path.join(PUBLIC, decodeURIComponent(pathname));
   if (!ruta.startsWith(PUBLIC)) return json(res, { ok: false, error: "No encontrado" }, 404);
@@ -128,16 +234,25 @@ async function estatico(pathname: string, res: ServerResponse, soloCabeceras: bo
 
 const servidor = createServer(async (req, res) => {
   try {
-    const { pathname } = new URL(req.url ?? "/", "http://landing");
+    const url = new URL(req.url ?? "/", "http://landing");
+    let { pathname } = url;
     if (pathname === "/api/alta" && req.method === "POST") return await alta(req, res);
     if (pathname === "/api/stats" && req.method === "GET") return stats(res);
+    if (pathname === "/api/evento" && req.method === "POST") return await evento(req, res);
+    if (pathname === "/api/panel" && req.method === "GET") return panel(req, res, url);
     if (pathname === "/salud") return json(res, { ok: true });
     if (pathname.startsWith("/api/")) return json(res, { ok: false, error: "No encontrado" }, 404);
     const corto = pathname.replace(/^\/|\/$/g, "").toLowerCase();
     if (ORIGENES.has(corto)) {
-      res.writeHead(302, { location: `/mezcla/?src=${corto}`, "cache-control": "no-store" });
+      res.writeHead(302, { location: `/?src=${corto}`, "cache-control": "no-store" });
       return res.end();
     }
+    // La landing vivía en /mezcla/: los enlaces viejos van a la raíz con su ?src= y utm_*.
+    if (corto === "mezcla" || corto === "mezcla/index.html") {
+      res.writeHead(301, { location: `/${url.search}` });
+      return res.end();
+    }
+    if (corto === "legal") pathname = "/legal.html";
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, { ok: false, error: "Método no permitido" }, 405);
     await estatico(pathname, res, req.method === "HEAD");
   } catch (e) {
