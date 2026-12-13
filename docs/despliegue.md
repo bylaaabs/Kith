@@ -82,3 +82,15 @@ docker compose logs -f tunel          # túnel
 - **Límite de altas por IP**: 200 por hora (en una sala todos salen por la misma wifi). Con `DEMO=1` no se aplica y solo queda el tope global (`KITH_LIMITE_ALTAS_GLOBAL_HORA`, 300 por hora). Para subirlo: `KITH_LIMITE_ALTAS_IP_HORA=500` en el `.env`.
 
 Para empezar de cero: `docker compose down && rm -rf datos` (borra todos los usuarios).
+
+## Desplegar en un comando (laaabs-2, en marcha desde el 13 dic)
+
+`https://kithbynova.com` sirve la landing y la API (`/api/…`) desde laaabs-2, con Caddy y Let's Encrypt.
+
+- **Redesplegar main:** `scripts/desplegar-laaabs2`, desde tu Mac. Con una rama o un SHA: `scripts/desplegar-laaabs2 <ref>`.
+- **Requisitos:**
+  - Tailscale;
+  - la clave de laaabs cargada en el agente: `ssh-add --apple-use-keychain ~/.ssh/laaabs_ed25519`.
+- **Qué hace:** copia el código con `git archive`, sin credenciales en el servidor. Conserva `~/kith/.env` y `~/kith/datos`, hace `docker compose --profile https up -d --build` y comprueba `/api/salud` desde fuera.
+- **Claves:** solo en `~/kith/.env` del servidor. Para cambiarlas: `ssh -t laaabs-2 'nano ~/kith/.env && cd ~/kith && sudo docker compose --profile https up -d'`.
+- **Después del hackathon:** quita `ATAJOS_DEMO=1` del `.env` y aplícalo con el mismo comando.
