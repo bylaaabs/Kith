@@ -5,13 +5,15 @@ import SwiftUI
 @MainActor @Observable
 final class SobresControl {
     private(set) var fase: FaseSobres = .cerrados
-    /// Solapa del sobre abierto: 0 cerrada, 0,5 abierta.
+    /// Solapa del sobre abierto: 0 cerrada y sellada, 1 abierta.
     private(set) var abre: Double = 0
     /// Carta que se está enseñando (puede ir un paso por detrás de `fase` al cambiar).
     private(set) var cartaId: String?
     private(set) var cartaSube = false
     private(set) var animando = false
     var reducirMovimiento = false
+    /// Dónde está en pantalla el sobre abierto: de ahí sale el vuelo a la isla al decir que sí.
+    var marcoAbierto: CGRect = .zero
 
     var hayAbierto: Bool { fase != .cerrados }
 
@@ -37,6 +39,23 @@ final class SobresControl {
             return
         }
         Task { await ir(de: nil, a: siguiente, layoutAbierto: true) }
+    }
+
+    /// "Quiero conocerte": la carta vuelve despacio al sobre, la solapa se cierra y vuelve el sello.
+    /// El sobre queda en su sitio; el vuelo a la isla lo lanza Home cuando el servidor confirma.
+    func guardar() async {
+        guard fase.abiertoId != nil else { return }
+        animando = true
+        defer { animando = false }
+        if reducirMovimiento {
+            withAnimation(.easeOut(duration: 0.2)) { cartaSube = false; abre = 0 }
+            try? await Task.sleep(for: .milliseconds(200))
+            return
+        }
+        cartaSube = false // la curva lenta la pone la vista (`curvaCarta`)
+        try? await Task.sleep(for: .milliseconds(700))
+        withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.6)) { abre = 0 }
+        try? await Task.sleep(for: .milliseconds(550))
     }
 
     func sale(_ id: String) { aplicar(fase.reducir(.sale(id))) }
@@ -93,18 +112,19 @@ final class SobresControl {
             try? await Task.sleep(for: .milliseconds(reducirMovimiento ? 0 : 200))
         }
         if reducirMovimiento {
-            sinAnimar { abre = 0.5 }
+            sinAnimar { abre = 1 }
             withAnimation(.easeOut(duration: 0.15)) { cartaSube = true }
         } else {
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) { abre = 0.5 }
-            withAnimation(.spring(duration: 0.55, bounce: 0.12).delay(0.18)) { cartaSube = true }
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5)) { abre = 1 }
+            withAnimation(.spring(duration: 0.6, bounce: 0.12).delay(0.25)) { cartaSube = true }
         }
         AccessibilityNotification.Announcement("Carta abierta").post()
         try? await Task.sleep(for: .milliseconds(reducirMovimiento ? 150 : 600))
     }
 }
 
-/// Los sobres de la semana: cerrados en columna; al tocar uno, su carta arriba y los sobres en fila abajo.
+/// Los sobres de la semana: cerrados en columna; al tocar uno, su carta sale de él hacia arriba y los sobres
+/// bajan a una fila, todos del mismo tamaño, con sitio para la solapa abierta (nada queda debajo de los botones).
 struct SobresHoy<Carta: View>: View {
     let baraja: [Propuesta]
     let control: SobresControl
@@ -113,7 +133,7 @@ struct SobresHoy<Carta: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     private var abierto: String? { control.fase.abiertoId }
-    private var alturaFila: CGFloat { SobresMedidas.anchoAbierto * SobresMedidas.proporcion }
+    private var alturaFila: CGFloat { SobresMedidas.altoFila }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -131,9 +151,9 @@ struct SobresHoy<Carta: View>: View {
 
     private func tablero(_ medida: CGSize) -> some View {
         let base = SobresMedidas.anchoCerrado(pantalla: medida.width, altoLibre: medida.height)
-        let altoCarta = max(0, medida.height - alturaFila - 12)
+        let altoCarta = max(0, medida.height - alturaFila - 16)
         let layout = control.hayAbierto
-            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
+            ? AnyLayout(HStackLayout(alignment: .bottom, spacing: SobresMedidas.huecoFila))
             : AnyLayout(VStackLayout(spacing: SobresMedidas.hueco))
         return ZStack(alignment: .top) {
             layout {
@@ -145,29 +165,44 @@ struct SobresHoy<Carta: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: control.hayAbierto ? .bottom : .center)
 
             if control.hayAbierto, let id = control.cartaId, let p = baraja.first(where: { $0.id == id }) {
+                let i = baraja.firstIndex(where: { $0.id == id }) ?? 0
+                // La carta sale del sobre abierto y vuelve a él: crece y encoge con el ancla en ese sobre.
+                let ancla = UnitPoint(x: SobresMedidas.centroFila(indice: i, total: baraja.count, pantalla: medida.width) / max(1, medida.width), y: 1)
+                let fuera = control.cartaSube || reducirMovimiento
                 carta(p)
                     .id(p.id)
                     .padding(.horizontal, Theme.margin)
-                    .offset(y: control.cartaSube || reducirMovimiento ? 0 : altoCarta)
-                    .opacity(control.cartaSube ? 1 : 0)
                     .frame(maxWidth: .infinity)
-                    .frame(height: altoCarta)
-                    // Recorta por abajo (de ahí sube la carta) pero deja salir por arriba el vuelo de "Quiero conocerte".
-                    .mask { Rectangle().padding(.top, -1500).padding(.horizontal, -40) }
+                    .frame(height: altoCarta, alignment: .bottom)
+                    .scaleEffect(fuera ? 1 : 0.18, anchor: ancla)
+                    .offset(y: fuera ? 0 : alturaFila * 0.45)
+                    .opacity(control.cartaSube ? 1 : 0)
+                    // Atado al estado: sale con muelle y vuelve al sobre despacio, venga de donde venga el cambio.
+                    .animation(curvaCarta, value: control.cartaSube)
             }
         }
         .frame(width: medida.width, height: medida.height)
     }
 
+    private var curvaCarta: Animation {
+        if reducirMovimiento { return .easeOut(duration: 0.2) }
+        return control.cartaSube ? .spring(duration: 0.6, bounce: 0.12) : .timingCurve(0.5, 0, 0.3, 1, duration: 0.8)
+    }
+
     private func sobre(_ p: Propuesta, indice i: Int, base: CGFloat) -> some View {
         let esAbierto = abierto == p.id
-        let ancho = control.hayAbierto ? (esAbierto ? SobresMedidas.anchoAbierto : SobresMedidas.anchoPequeno) : base
+        let ancho = control.hayAbierto ? SobresMedidas.anchoFila : base
         let alto = ancho * SobresMedidas.proporcion
         let espera = p.estado == .aceptada
         return Button { control.toca(p.id) } label: {
-            SobreView(ancho: base, abre: esAbierto ? control.abre : 0) { Color.clear }
+            SobreKith(ancho: base, abre: esAbierto ? control.abre : 0, inclinacion: i.isMultiple(of: 2) ? -2 : 2)
                 .scaleEffect(ancho / base, anchor: .topLeading)
                 .frame(width: ancho, height: alto, alignment: .topLeading)
+                .background {
+                    if esAbierto {
+                        Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { control.marcoAbierto = $0 }
+                    }
+                }
                 .overlay(alignment: .top) {
                     if espera && ancho > 100 {
                         Text("Esperando su sí")
@@ -182,6 +217,9 @@ struct SobresHoy<Carta: View>: View {
                 }
                 .frame(minWidth: Theme.minTouch, minHeight: Theme.minTouch)
                 .contentShape(.rect)
+                // Aplanado antes de atenuar: si no, se transparenta el wordmark de la carta de dentro.
+                .compositingGroup()
+                .opacity(control.hayAbierto && !esAbierto ? 0.75 : 1)
         }
         .buttonStyle(.softPlain)
         .accessibilityLabel("Sobre \(i + 1) de \(baraja.count)" + (espera ? ", esperando su sí" : ""))

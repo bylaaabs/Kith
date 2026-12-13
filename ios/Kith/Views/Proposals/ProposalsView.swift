@@ -96,8 +96,6 @@ struct ProposalsView: View {
             // Al entrar en el evento la ubicación sigue: EventView hace el check-in solo al cruzar la geocerca.
             .onDisappear { if !abrirEvento { app.ubicacion.parar() } }
             .sensoryFeedback(.impact(weight: .medium), trigger: aceptadas)
-            // Al aceptar, la carta vuela a la isla (sube `aceptadas` antes de la llamada de red).
-            .vueloAIsla(disparo: aceptadas, texto: "Aceptada")
             .sensoryFeedback(.impact(weight: .light), trigger: pasadas)
             .sensoryFeedback(Haptics.aviso, trigger: fallos)
             .sensoryFeedback(Haptics.aterriza, trigger: deshechas)
@@ -357,6 +355,7 @@ struct ProposalsView: View {
         busy = p.id
         defer { busy = nil }
         if acepta { aceptadas += 1 } else { pasadas += 1 }
+        if acepta, sobres.fase.abiertoId == p.id { return await guardarYEnviar(p) }
         withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.15)) {
             salida = (p.id, acepta)
         }
@@ -376,6 +375,28 @@ struct ProposalsView: View {
         actualizar(nueva)
         salida = nil
         if nueva.estado == .pasada { pasadaReciente = nueva }
+    }
+
+    /// "Quiero conocerte" con el sobre abierto: la carta vuelve al sobre, se cierra con su sello y, cuando el
+    /// servidor confirma, sube a la isla despacio. Si falla, el sobre se vuelve a abrir con la carta.
+    private func guardarYEnviar(_ p: Propuesta) async {
+        let peticion = Task { await app.intentar({ try await $0.responder(propuesta: p.id, acepta: true) }) }
+        await sobres.guardar()
+        guard let nueva = await peticion.value else {
+            fallos += 1
+            sobres.relevo(a: p.id)
+            return
+        }
+        VueloIslaPresentador.shared.lanzar(desde: sobres.marcoAbierto, texto: "Aceptada", reducir: reduceMotion, alTerminar: nil, ritmo: 1.7)
+        // Deja ver el sobre subiendo antes de abrir el siguiente.
+        try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 1.4))
+        if nueva.estado == .aceptada {
+            Self.recordar(nueva.id, en: Self.claveAceptadas)
+            actualizar(nueva)
+            sobres.relevo(a: baraja.first { $0.estado == .pendiente && $0.id != p.id }?.id)
+            return
+        }
+        actualizar(nueva)
     }
 
     /// Cambia una propuesta en la semana; si sale de la baraja, pasa a la siguiente; si es match, lo enseña.
