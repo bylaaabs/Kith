@@ -154,10 +154,10 @@ struct PorQueSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.azul700, in: .rect(cornerRadius: Theme.cornerRadius))
+                .kithFila(padding: 0)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Os juntamos porque").font(.kithTexto(14, .medium)).foregroundStyle(Theme.pizarra)
-                    Text(propuesta.otro.rol).font(.kithDisplay(24, .heavy, relativeTo: .title2)).foregroundStyle(Theme.noche)
+                    Text("Os juntamos porque").font(.kithTexto(14, .semibold)).foregroundStyle(Theme.blancoSuave)
+                    Text(propuesta.otro.rol).font(.kithDisplay(24, .heavy, relativeTo: .title2)).foregroundStyle(.white)
                 }
                 if demo, let cita = propuesta.citas.first(where: { $0.delOtro == true && $0.verificada == true }) {
                     CitaVerificadaView(texto: cita.texto)
@@ -173,14 +173,13 @@ struct PorQueSheet: View {
             .padding(.top, 8)
         }
         .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Theme.niebla)
+        .kithHoja(.propuestas)
     }
 
     private func bloque(_ titulo: String, _ texto: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(titulo).font(.kithDisplay(17, .bold, relativeTo: .headline)).foregroundStyle(Theme.noche)
-            Text(texto).font(.kithTexto(16)).foregroundStyle(Theme.noche).fixedSize(horizontal: false, vertical: true)
+            Text(titulo).font(.kithDisplay(17, .bold, relativeTo: .headline)).foregroundStyle(.white)
+            Text(texto).font(.kithTexto(16, .medium)).foregroundStyle(Theme.blancoSuave).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -67,8 +67,7 @@ struct BotonSecundario: ButtonStyle {
             .font(.kith(.headline))
             .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
             .foregroundStyle(.white)
-            .kithGlass(in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 1.5))
+            .kithCristal(in: Capsule())
             .scaleEffect(configuration.isPressed && !reducirMovimiento ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
             .sensoryFeedback(Haptics.pulsar, trigger: configuration.isPressed) { _, pulsado in pulsado }

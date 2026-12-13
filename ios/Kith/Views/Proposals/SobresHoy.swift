@@ -163,7 +163,7 @@ struct SobresHoy<Carta: View>: View {
             Button { if !bloqueado { control.toca(id) } } label: {
                 Image(systemName: "chevron.down")
                     .frame(width: 44, height: 44)
-                    .kithGlass(in: Circle())
+                    .kithCristal(in: Circle())
             }
             .accessibilityLabel("Cerrar carta")
             Spacer()

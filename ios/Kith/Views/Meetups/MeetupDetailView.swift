@@ -258,7 +258,7 @@ struct MeetupDetailView: View {
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 14)
                         .frame(minHeight: Theme.minTouch)
-                        .kithGlass(in: Capsule())
+                        .kithCristal(in: Capsule())
                 }
                 .buttonStyle(.softPlain)
             }
@@ -401,7 +401,7 @@ struct MeetupDetailView: View {
 
     /// El sello de Kith sobre el ticket: la quedada está cerrada.
     private var sello: some View {
-        PosoView(size: 64)
+        PosoView(size: 64, sobreClaro: true)
             .frame(width: 84, height: 84)
             .background(Color.white, in: Circle())
             .shadow(color: Theme.noche.opacity(0.22), radius: 12, y: 6)

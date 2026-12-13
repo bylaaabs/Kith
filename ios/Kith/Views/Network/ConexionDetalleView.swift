@@ -82,7 +82,7 @@ struct ConexionDetalleView: View {
                     .font(.kith(.subheadline, .bold))
                     .foregroundStyle(.white)
                     .frame(width: Theme.minTouch, height: Theme.minTouch)
-                    .kithGlass(in: Circle())
+                    .kithCristal(in: Circle())
             }
             .buttonStyle(.softPlain)
             .accessibilityLabel("Cerrar")
@@ -200,7 +200,7 @@ struct ConexionDetalleView: View {
                 Image(systemName: "doc.on.doc")
                     .font(.kith(.subheadline, .semibold))
                     .frame(width: Theme.minTouch, height: Theme.minTouch)
-                    .kithGlass(in: Circle())
+                    .kithCristal(in: Circle())
             }
             .buttonStyle(.softPlain)
             .accessibilityLabel("Copiar \(texto.lowercased())")

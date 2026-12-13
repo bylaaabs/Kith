@@ -521,7 +521,7 @@ struct QuedadaFila: View {
                 if let local = quedada.local {
                     MapaLocal(local: local, distancia: 900, conNombre: false)
                 } else {
-                    Theme.hielo.overlay { PosoView(size: 40) }
+                    Theme.hielo.overlay { PosoView(size: 44, sobreClaro: true) }
                 }
             }
             .frame(width: 64, height: 64)

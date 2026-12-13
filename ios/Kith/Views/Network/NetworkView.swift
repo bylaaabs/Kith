@@ -125,7 +125,7 @@ struct NetworkView: View {
                         .foregroundStyle(.white)
                         .symbolEffect(.bounce, value: pendientes)
                         .frame(width: Theme.minTouch, height: Theme.minTouch)
-                        .kithGlass(in: Circle())
+                        .kithCristal(in: Circle())
                         .overlay(alignment: .topTrailing) {
                             if pendientes > 0 {
                                 Text("\(pendientes)")
