@@ -60,14 +60,19 @@ form.addEventListener('submit', async event => {
 const envelope = document.querySelector('.envelope');
 const letter = document.querySelector('#carta');
 const hint = document.querySelector('.hint');
-envelope.onclick = () => {
-  const opening = envelope.getAttribute('aria-expanded') !== 'true';
+function showLetter(opening) {
+  if (opening === (envelope.getAttribute('aria-expanded') === 'true')) return;
   envelope.setAttribute('aria-expanded', opening);
   envelope.setAttribute('aria-label', opening ? 'Cerrar el sobre' : 'Abrir el sobre');
   letter.setAttribute('aria-hidden', !opening);
   if (opening) envelope.setAttribute('aria-describedby', 'carta');
   else envelope.removeAttribute('aria-describedby');
   hint.textContent = opening ? 'Toca para cerrar' : 'Toca el sello para abrir';
+}
+let manualLetter = false;
+envelope.onclick = () => {
+  manualLetter = true;
+  showLetter(envelope.getAttribute('aria-expanded') !== 'true');
 };
 hint.onclick = () => envelope.click();
 
@@ -86,6 +91,7 @@ next.onclick = () => {
   panels.forEach((panel, i) => { panel.hidden = i !== step; });
   document.querySelectorAll('.progress i').forEach((dot,i) => dot.classList.toggle('active', i <= step));
   [title.textContent, copy.textContent, next.firstChild.data] = steps[step];
+  scheduleScroll();
   next.lastElementChild.textContent = step === 2 ? '↻' : '→';
 };
 const dial = document.querySelector('.dial');
@@ -101,3 +107,51 @@ dial.onpointerdown = event => {
 };
 dial.onpointermove = aim;
 if (location.hash === '#lista') openSignup();
+
+// Un solo fotograma pendiente. Los gestos manuales tienen prioridad sobre la animación.
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const sky = document.querySelector('.sky');
+const demo = document.querySelector('.stage');
+const footer = document.querySelector('footer');
+const path = document.querySelector('.ruta');
+const walker = document.querySelector('.walker');
+const distance = path.getTotalLength();
+const clamp = x => Math.max(0, Math.min(1, x));
+let frame = 0;
+function renderScroll(){
+  frame = 0;
+  const height = Math.max(1, innerHeight);
+  const hero = sky.getBoundingClientRect();
+  const map = demo.getBoundingClientRect();
+  const bottom = footer.getBoundingClientRect();
+  const still = motion.matches;
+  const progress = still ? 0 : clamp(-hero.top / hero.height);
+  const enter = still ? 1 : clamp((height - map.top) / (height * .45));
+  const travel = still ? 1 : clamp((height - map.top - map.height * .25) / (height * .56));
+  const end = still ? 1 : clamp((height - bottom.top) / bottom.height);
+  if (!manualLetter && !still && hero.bottom > 0) {
+    if (progress > .035) showLetter(true);
+    else if (progress < .01) showLetter(false);
+  }
+  sky.style.setProperty('--sky-y', (50 + progress * 45) + '%');
+  sky.style.setProperty('--lift', -32 * progress + 'px');
+  demo.style.setProperty('--rise', (1 - enter) * 32 + 'px');
+  demo.style.setProperty('--zoom', .94 + .06 * enter);
+  demo.style.setProperty('--remaining', 1 - travel);
+  const point = path.getPointAtLength(distance * travel);
+  walker.setAttribute('cx', point.x);
+  walker.setAttribute('cy', point.y);
+  walker.style.opacity = travel > .98 ? 0 : 1;
+  footer.style.setProperty('--float', 54 * (1 - end) + 'px');
+  footer.style.setProperty('--size', .88 + end * .12);
+  footer.style.setProperty('--blue-y', end * 100 + '%');
+}
+function scheduleScroll(){
+  if (!frame) frame = requestAnimationFrame(renderScroll);
+}
+addEventListener('scroll', scheduleScroll, {passive:true});
+addEventListener('resize', scheduleScroll);
+addEventListener('pageshow', scheduleScroll);
+motion.addEventListener('change', scheduleScroll);
+document.fonts.ready.then(scheduleScroll);
+scheduleScroll();
