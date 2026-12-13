@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a6ee6">
+<title>Kith · Waitlist panel</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/kith/icono-64.png">
+<link rel="preload" href="/kith/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{var l=new URLSearchParams(location.search).get('lang');if(l!=='es'&&l!=='en')l=localStorage.getItem('kith-lang');document.documentElement.lang=l==='es'?'es':'en'}catch(e){}</script>
+<style>
+@font-face{font-family:Allo;src:url(/kith/AlloVariable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--deep:#0a6ee6;--accent:#0062d5;--night:#03192e;--ink:#0d2a4d;--muted:#4a6382;--line:#e1eaf5;--paper:#f4f8fd;--bar:#1a7cf0;--bar-soft:#cfe4ff}
+*{box-sizing:border-box}
+html{background:var(--deep);-webkit-text-size-adjust:100%}
+body{margin:0;font:500 16px/1.45 Allo,system-ui,sans-serif;color:var(--ink);min-height:100svh;background:linear-gradient(var(--deep) 0 280px,var(--paper) 280px)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{width:min(92%,1180px);margin-inline:auto}
+header{color:white;padding:calc(env(safe-area-inset-top) + 22px) 0 0}
+.bar{display:flex;align-items:center;gap:14px}
+.bar img{width:76px;height:auto}
+.bar .space{flex:1}
+.lang{display:flex;padding:3px;border-radius:99px;border:1px solid #ffffff73;background:#ffffff14}
+.lang button{min-width:40px;min-height:34px;padding:0 9px;border:0;border-radius:99px;background:none;color:#ffffffd9;font-size:13px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.lang [aria-pressed=true]{background:white;color:var(--night)}
+.ghost{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid #ffffff8c;background:none;color:white;font-size:14px;font-weight:650;cursor:pointer}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.02;letter-spacing:-.02em;margin:28px 0 6px;font-weight:760}
+.sub{margin:0 0 26px;color:#e3efff;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.live{width:8px;height:8px;border-radius:50%;background:#7dffb0;box-shadow:0 0 0 4px #7dffb033}
+.stale .live{background:#ffd27d;box-shadow:0 0 0 4px #ffd27d33}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+.card{background:white;border-radius:22px;padding:20px;box-shadow:0 10px 30px #0a3d8a14}
+.kpi .label{font-size:14px;color:var(--muted);font-weight:600}
+.kpi .value{font-size:clamp(34px,6vw,48px);font-weight:760;letter-spacing:-.02em;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--night)}
+.kpi .note{font-size:13px;color:var(--muted);margin-top:4px}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em;font-weight:720;color:var(--night)}
+.hint{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .grid-line{stroke:var(--line);stroke-width:1}
+.chart .axis{fill:var(--muted);font-size:11px;font-family:Allo,system-ui,sans-serif}
+.chart .col{fill:var(--bar)}
+.chart .col.zero{fill:var(--bar-soft)}
+.chart .hit{fill:transparent;cursor:default}
+.chart .hit:hover+.col,.chart .hit:focus+.col{fill:var(--accent)}
+.tip{position:absolute;pointer-events:none;background:var(--night);color:white;font-size:13px;padding:7px 10px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip b{font-variant-numeric:tabular-nums}
+.funnel .step{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline;margin-bottom:14px}
+.funnel .step:last-child{margin-bottom:0}
+.funnel .name{font-weight:650}
+.funnel .num{font-weight:760;font-variant-numeric:tabular-nums}
+.funnel .rate{font-size:13px;color:var(--muted);font-weight:600;margin-left:6px}
+.track{grid-column:1/-1;height:12px;border-radius:99px;background:var(--paper);overflow:hidden}
+.fill{display:block;height:100%;border-radius:99px;background:var(--bar);min-width:4px;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.list li{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:baseline}
+.list .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .num{font-weight:720;font-variant-numeric:tabular-nums}
+.list .pct{color:var(--muted);font-size:13px;margin-left:6px;font-weight:600}
+.list .track{height:8px}
+.empty{color:var(--muted);font-size:14px}
+.gate{max-width:420px;margin:12vh auto 0}
+.gate .card{padding:26px}
+.gate label{display:block;font-weight:650;margin:16px 0 6px}
+.gate input{width:100%;min-height:48px;border:1.5px solid #c9d9ec;border-radius:12px;padding:10px 12px;font-size:16px}
+.gate input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px #0062d526}
+.btn{margin-top:14px;width:100%;min-height:50px;border:0;border-radius:99px;background:var(--accent);color:white;font-weight:720;cursor:pointer}
+.err{color:#b3202f;font-weight:600;font-size:14px;margin:10px 0 0}
+.err:empty{display:none}
+footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted);font-size:13px;text-align:center}
+[hidden]{display:none!important}
+@media(min-width:760px){
+ .kpis{grid-template-columns:repeat(4,1fr)}
+ .two{grid-template-columns:1.6fr 1fr}
+ .three{grid-template-columns:repeat(3,1fr)}
+ .card{padding:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <a href="/"><img src="/kith/kith-blanco.svg" alt="Kith" width="92" height="36"></a>
+      <span class="space"></span>
+      <div class="lang" role="group" aria-label="Language · Idioma"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
+      <button type="button" class="ghost" id="salir" hidden data-t="logout">Log out</button>
+    </div>
+    <h1 data-t="title">Waitlist</h1>
+    <p class="sub" id="estado"><span class="live" aria-hidden="true"></span><span id="actualizado" data-t="loading">Loading…</span></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="gate" id="gate" hidden>
+    <form class="card" id="gate-form">
+      <h2 data-t="gate-title">Enter the panel token</h2>
+      <p class="hint" data-t="gate-hint">It’s the PANEL_TOKEN set on the server. We keep it on this device only.</p>
+      <label for="token" data-t="token">Token</label>
+      <input id="token" type="password" autocomplete="current-password" required>
+      <p class="err" id="gate-err" role="alert"></p>
+      <button class="btn" data-t="enter">Open panel</button>
+    </form>
+  </section>
+
+  <div id="panel" hidden>
+    <section class="grid kpis" aria-label="Summary">
+      <div class="card kpi"><div class="label" data-t="k-total">Total sign-ups</div><div class="value" id="k-total">–</div><div class="note" id="k-total-note"></div></div>
+      <div class="card kpi"><div class="label" data-t="k-24h">Last 24 hours</div><div class="value" id="k-24h">–</div><div class="note" id="k-24h-note"></div></div>
+      <div class="card kpi"><div class="label" data-t="k-7d">Last 7 days</div><div class="value" id="k-7d">–</div><div class="note" id="k-7d-note"></div></div>
+      <div class="card kpi"><div class="label" data-t="k-conv">Visit → sign-up</div><div class="value" id="k-conv">–</div><div class="note" data-t="k-conv-note">last 30 days</div></div>
+    </section>
+
+    <section class="grid two" style="margin-top:16px">
+      <div class="card">
+        <h2 data-t="daily">Sign-ups per day</h2>
+        <p class="hint" data-t="daily-hint">Last 30 days (UTC). Hover or tap a bar for the exact number.</p>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div class="card funnel">
+        <h2 data-t="funnel">Funnel</h2>
+        <p class="hint" data-t="funnel-hint">Last 30 days, anonymous counts.</p>
+        <div id="funnel"></div>
+      </div>
+    </section>
+
+    <section class="grid three" style="margin-top:16px">
+      <div class="card"><h2 data-t="origen">Where they come from</h2><p class="hint" data-t="origen-hint">Short link or campaign</p><ul class="list" id="l-origen"></ul></div>
+      <div class="card"><h2 data-t="busca">What they’re looking for</h2><p class="hint" data-t="busca-hint">Answer in the form</p><ul class="list" id="l-busca"></ul></div>
+      <div class="card"><h2 data-t="comunidad">Community</h2><p class="hint" data-t="comunidad-hint">From utm_source</p><ul class="list" id="l-comunidad"></ul></div>
+      <div class="card"><h2 data-t="rol">Role</h2><p class="hint" data-t="rol-hint">Who signs up</p><ul class="list" id="l-rol"></ul></div>
+      <div class="card"><h2 data-t="pro">Would pay for Pro</h2><p class="hint" data-t="pro-hint">Only older forms asked this</p><ul class="list" id="l-pro"></ul></div>
+    </section>
+  </div>
+</main>
+<footer><span data-t="foot">Aggregates only: no names or emails leave the server.</span></footer>
+
+<script>
+const T = {
+  en: {
+    doc: 'Kith · Waitlist panel', title: 'Waitlist', loading: 'Loading…', logout: 'Log out',
+    'gate-title': 'Enter the panel token', 'gate-hint': 'It’s the PANEL_TOKEN set on the server. We keep it on this device only.',
+    token: 'Token', enter: 'Open panel', bad: 'That token didn’t work.', off: 'The panel is off: set PANEL_TOKEN on the server.',
+    'k-total': 'Total sign-ups', 'k-24h': 'Last 24 hours', 'k-7d': 'Last 7 days', 'k-conv': 'Visit → sign-up', 'k-conv-note': 'last 30 days',
+    updatedN: n => n === 1 ? '1 returning sign-up updated' : `${n} returning sign-ups updated`,
+    perDay: n => `${n.toFixed(1)} a day on average`, today: n => `${n} today`,
+    daily: 'Sign-ups per day', 'daily-hint': 'Last 30 days (UTC). Hover or tap a bar for the exact number.',
+    funnel: 'Funnel', 'funnel-hint': 'Last 30 days, anonymous counts.',
+    visits: 'Visits', opened: 'Form opened', signed: 'Sign-ups', ofPrev: 'of previous step',
+    origen: 'Where they come from', 'origen-hint': 'Short link or campaign', busca: 'What they’re looking for', 'busca-hint': 'Answer in the form',
+    comunidad: 'Community', 'comunidad-hint': 'From utm_source', rol: 'Role', 'rol-hint': 'Who signs up', pro: 'Would pay for Pro', 'pro-hint': 'Only older forms asked this',
+    none: 'Nothing yet.', unknown: 'Not set', direct: 'Direct (no link)',
+    updated: t => `Updated at ${t} · refreshes every 30 s`, stale: 'Couldn’t refresh, retrying…',
+    signups: n => n === 1 ? '1 sign-up' : `${n} sign-ups`,
+    foot: 'Aggregates only: no names or emails leave the server.',
+    labels: {
+      n: 'Nova', cc: 'Claude Community', ex: 'Exponential',
+      'Conocer gente de mi comunidad': 'Meet people', 'Encontrar con quién colaborar': 'Find someone to build with',
+      'Aprender de alguien con experiencia': 'Learn from others', 'Compartir lo que sé': 'Share what I know', 'Explorar sin un objetivo concreto': 'Just exploring',
+      profesional: 'Professional', local: 'Venue', eventos: 'Events', si: 'Yes', quiza: 'Maybe', no: 'No',
+    },
+    locale: 'en-GB',
+  },
+  es: {
+    doc: 'Kith · Panel de la waitlist', title: 'Waitlist', loading: 'Cargando…', logout: 'Salir',
+    'gate-title': 'Escribe el token del panel', 'gate-hint': 'Es el PANEL_TOKEN del servidor. Solo se guarda en este dispositivo.',
+    token: 'Token', enter: 'Abrir el panel', bad: 'Ese token no vale.', off: 'El panel está apagado: falta PANEL_TOKEN en el servidor.',
+    'k-total': 'Altas en total', 'k-24h': 'Últimas 24 horas', 'k-7d': 'Últimos 7 días', 'k-conv': 'Visita → alta', 'k-conv-note': 'últimos 30 días',
+    updatedN: n => n === 1 ? '1 persona repitió y se actualizó' : `${n} personas repitieron y se actualizaron`,
+    perDay: n => `${n.toFixed(1).replace('.', ',')} al día de media`, today: n => `${n} hoy`,
+    daily: 'Altas por día', 'daily-hint': 'Últimos 30 días (UTC). Pasa el ratón o toca una barra para ver el número.',
+    funnel: 'Embudo', 'funnel-hint': 'Últimos 30 días, recuentos anónimos.',
+    visits: 'Visitas', opened: 'Abren el formulario', signed: 'Altas', ofPrev: 'del paso anterior',
+    origen: 'De dónde llegan', 'origen-hint': 'Enlace corto o campaña', busca: 'Qué buscan', 'busca-hint': 'Respuesta del formulario',
+    comunidad: 'Comunidad', 'comunidad-hint': 'Según utm_source', rol: 'Rol', 'rol-hint': 'Quién se apunta', pro: 'Pagaría Pro', 'pro-hint': 'Solo lo preguntaban formularios antiguos',
+    none: 'Aún nada.', unknown: 'Sin dato', direct: 'Directo (sin enlace)',
+    updated: t => `Actualizado a las ${t} · se refresca cada 30 s`, stale: 'No se pudo refrescar, reintentando…',
+    signups: n => n === 1 ? '1 alta' : `${n} altas`,
+    foot: 'Solo agregados: ningún nombre ni correo sale del servidor.',
+    labels: {
+      n: 'Nova', cc: 'Claude Community', ex: 'Exponential',
+      'Conocer gente de mi comunidad': 'Conocer gente', 'Encontrar con quién colaborar': 'Buscar con quién colaborar',
+      'Aprender de alguien con experiencia': 'Aprender de otros', 'Compartir lo que sé': 'Compartir lo que sé', 'Explorar sin un objetivo concreto': 'Explorar sin más',
+      profesional: 'Profesional', local: 'Local', eventos: 'Eventos', si: 'Sí', quiza: 'Quizá', no: 'No',
+    },
+    locale: 'es-ES',
+  },
+};
+const $ = s => document.querySelector(s);
+let lang = document.documentElement.lang === 'es' ? 'es' : 'en';
+const t = k => T[lang][k];
+const KEY = 'kith-panel-token';
+let token = '';
+try { token = localStorage.getItem(KEY) || ''; } catch {}
+// ?t= entra una vez, se guarda y se quita de la barra para que no quede en el historial.
+const url = new URL(location.href);
+if (url.searchParams.get('t')) {
+  token = url.searchParams.get('t');
+  try { localStorage.setItem(KEY, token); } catch {}
+  url.searchParams.delete('t');
+  history.replaceState(null, '', url);
+}
+let data = null;
+let timer = 0;
+
+function applyLang(next, remember) {
+  lang = next === 'es' ? 'es' : 'en';
+  document.documentElement.lang = lang;
+  if (remember) try { localStorage.setItem('kith-lang', lang); } catch {}
+  document.title = t('doc');
+  for (const n of document.querySelectorAll('[data-t]')) { const v = t(n.dataset.t); if (typeof v === 'string') n.textContent = v; }
+  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  if (data) render(data);
+}
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => applyLang(b.dataset.lang, true);
+
+const fmt = n => new Intl.NumberFormat(T[lang].locale).format(n);
+const label = (key, kind) => {
+  if (!key) return kind === 'origen' ? t('direct') : t('unknown');
+  if (kind === 'origen' && (key === 'web' || key === 'mezcla')) return t('direct');
+  return T[lang].labels[key] ?? key;
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function showGate(message) {
+  clearTimeout(timer);
+  $('#panel').hidden = true;
+  $('#salir').hidden = true;
+  $('#gate').hidden = false;
+  $('#gate-err').textContent = message || '';
+  $('#estado').hidden = true;
+  $('#token').focus();
+}
+$('#gate-form').onsubmit = e => {
+  e.preventDefault();
+  token = $('#token').value.trim();
+  try { localStorage.setItem(KEY, token); } catch {}
+  load();
+};
+$('#salir').onclick = () => { try { localStorage.removeItem(KEY); } catch {} token = ''; data = null; $('#token').value = ''; showGate(''); };
+
+async function load() {
+  clearTimeout(timer);
+  if (!token) return showGate('');
+  try {
+    const r = await fetch('/api/panel', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+    if (r.status === 401) return showGate(t('bad'));
+    if (r.status === 404) return showGate(t('off'));
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+    $('#gate').hidden = true;
+    $('#panel').hidden = false;
+    $('#salir').hidden = false;
+    $('#estado').hidden = false;
+    $('#estado').classList.remove('stale');
+    render(data);
+  } catch {
+    $('#estado').classList.add('stale');
+    $('#actualizado').textContent = t('stale');
+  }
+  timer = setTimeout(load, 30_000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) load(); });
+
+function render(d) {
+  $('#k-total').textContent = fmt(d.total);
+  $('#k-total-note').textContent = d.actualizadas ? t('updatedN')(d.actualizadas) : '';
+  $('#k-24h').textContent = fmt(d.ultimas24h);
+  $('#k-24h-note').textContent = t('today')(d.porDia.at(-1)?.altas ?? 0);
+  $('#k-7d').textContent = fmt(d.ultimos7d);
+  $('#k-7d-note').textContent = t('perDay')(d.ultimos7d / 7);
+  const v = d.embudo.visitas;
+  $('#k-conv').textContent = v ? new Intl.NumberFormat(T[lang].locale, { style: 'percent', maximumFractionDigits: 1 }).format(d.embudo.altas / v) : '–';
+  $('#actualizado').textContent = t('updated')(new Date(d.generado).toLocaleTimeString(T[lang].locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  chart(d.porDia);
+  funnel(d.embudo);
+  for (const k of ['origen', 'busca', 'comunidad', 'rol', 'pro']) list(k, d[k]);
+}
+
+function chart(days) {
+  const box = $('#chart');
+  const W = Math.max(280, Math.round(box.clientWidth || 640)), H = W < 500 ? 190 : 230, L = 30, B = 24, top = 10;
+  const max = Math.max(4, ...days.map(d => d.altas));
+  const nice = Math.ceil(max / 4) * 4;
+  const step = (W - L) / days.length;
+  const bw = Math.max(4, step - 4);
+  const y = n => top + (H - top - B) * (1 - n / nice);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('daily'))}">`;
+  for (let i = 0; i <= 4; i++) {
+    const val = nice / 4 * i;
+    s += `<line class="grid-line" x1="${L}" x2="${W}" y1="${y(val)}" y2="${y(val)}"/><text class="axis" x="${L - 8}" y="${y(val) + 4}" text-anchor="end">${fmt(val)}</text>`;
+  }
+  days.forEach((d, i) => {
+    const x = L + i * step + 2;
+    const h = Math.max(d.altas ? 3 : 2, y(0) - y(d.altas));
+    const date = new Date(d.dia + 'T12:00:00Z').toLocaleDateString(T[lang].locale, { day: 'numeric', month: 'short' });
+    // Zona de toque más grande que la barra; el tooltip sale de data-*.
+    s += `<rect class="hit" x="${L + i * step}" y="${top}" width="${step}" height="${H - top - B}" tabindex="0" data-i="${i}" aria-label="${esc(date)}: ${esc(t('signups')(d.altas))}"/>`;
+    s += `<path class="col${d.altas ? '' : ' zero'}" d="M${x} ${y(0)}v${-(h - 4)}q0 -4 4 -4h${bw - 8}q4 0 4 4v${h - 4}z"/>`;
+    if ((i % 7 === 0 && i < days.length - 4) || i === days.length - 1) s += `<text class="axis" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(date)}</text>`;
+  });
+  s += '</svg><div class="tip" role="presentation"></div>';
+  box.innerHTML = s;
+  const tip = box.querySelector('.tip');
+  const show = e => {
+    const r = e.target.closest('.hit'); if (!r) return;
+    const d = days[r.dataset.i];
+    const date = new Date(d.dia + 'T12:00:00Z').toLocaleDateString(T[lang].locale, { weekday: 'short', day: 'numeric', month: 'short' });
+    tip.innerHTML = `${esc(date)} · <b>${esc(t('signups')(d.altas))}</b>`;
+    const svg = box.querySelector('svg').getBoundingClientRect();
+    const rb = r.getBoundingClientRect();
+    const bar = r.nextElementSibling.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(rb.left - svg.left + rb.width / 2, 60), svg.width - 60) + 'px';
+    tip.style.top = (bar.top - svg.top) + 'px';
+    tip.classList.add('on');
+  };
+  box.onpointerover = show; box.onfocusin = show; box.onpointerdown = show;
+  box.onpointerleave = () => tip.classList.remove('on'); box.onfocusout = () => tip.classList.remove('on');
+}
+
+function funnel(f) {
+  const rows = [[t('visits'), f.visitas], [t('opened'), f.formularios], [t('signed'), f.altas]];
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  $('#funnel').innerHTML = rows.map(([name, n], i) => {
+    const prev = i ? rows[i - 1][1] : 0;
+    const rate = i && prev ? `<span class="rate">${Math.round(n / prev * 100)}% ${esc(t('ofPrev'))}</span>` : '';
+    return `<div class="step"><span class="name">${esc(name)}</span><span><span class="num">${fmt(n)}</span>${rate}</span><span class="track"><span class="fill" style="width:${n / max * 100}%"></span></span></div>`;
+  }).join('');
+}
+
+function list(kind, rows) {
+  const el = $('#l-' + kind);
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  if (!total) { el.innerHTML = `<li class="empty">${esc(t('none'))}</li>`; return; }
+  const max = Math.max(...rows.map(r => r.n));
+  el.innerHTML = rows.map(r => `<li><span class="name" title="${esc(r.clave)}">${esc(label(r.clave, kind))}</span><span><span class="num">${fmt(r.n)}</span><span class="pct">${Math.round(r.n / total * 100)}%</span></span><span class="track"><span class="fill" style="width:${r.n / max * 100}%"></span></span></li>`).join('');
+}
+
+let resizeTimer = 0;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && chart(data.porDia), 150); });
+applyLang(lang, false);
+load();
+</script>
+</body>
+</html>
