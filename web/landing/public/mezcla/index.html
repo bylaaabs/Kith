@@ -11,94 +11,93 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kith">
 <meta property="og:locale" content="es_ES">
-<meta property="og:url" content="https://kith.alvarocarpintero.com/">
+<meta property="og:url" content="https://kithbynova.com/">
 <meta property="og:title" content="Kith · Un café a ciegas en Madrid">
 <meta property="og:description" content="No sabrás con quién. Sabrás por qué. Apúntate a la waitlist.">
-<meta property="og:image" content="https://kith.alvarocarpintero.com/kith/og.jpg">
+<meta property="og:image" content="https://kithbynova.com/kith/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Kith: No sabrás con quién. Sabrás por qué.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="../kith/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../kith/ui.css?v=117">
-<link rel="stylesheet" href="../kith/kith.css?v=117">
-<link rel="stylesheet" href="c.css?v=19b">
-<script defer src="c.js?v=18"></script>
+<link rel="stylesheet" href="c.css?v=25">
+<script defer src="c.js?v=24"></script>
 </head>
-<body>
-<div class="sky" aria-hidden="true"></div>
-<header><a href="#inicio"><img alt="Kith" src="../kith/kith.svg" width="94"></a><a class="btn" href="#lista" data-signup>Apuntarme</a></header>
-<a class="float-cta" href="#lista" data-signup inert>Apúntate a la waitlist</a>
-<main id="inicio">
-<div class="story">
-  <div class="rail"><div class="art">
-    <svg class="trail" viewBox="0 0 600 520" fill="none" aria-hidden="true">
-<path d="M-50 415 C130 602 237 331 378 218 S615 135 556 63 C518 19 467 109 566 98 S665 -8 770 34" stroke="white" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 12"/>
-<g transform="translate(-49 415) rotate(-31)" stroke="white" stroke-width="4"><circle r="30"/><circle r="20" fill="#ffffff38"/><path d="M30 0h9" stroke-linecap="round"/></g></svg>
-<div class="envelope">
-      <div class="flap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 50 100 100 0" fill="none" stroke="#aad8ff" stroke-width="4" vector-effect="non-scaling-stroke"/></svg></div>
-      <div class="letter"><div class="note"><div><strong>Tu invitación a Kith</strong><span>Madrid · Un café a ciegas</span>Dos personas de tu comunidad.<br>Una hora para ayudaros.</div>
-        <button type="button" class="letter-cta" data-signup>Apúntate a la waitlist</button>
-      </div></div>
-      <div class="front"><img alt="" src="../kith/kith.svg" width="116"></div>
-      <a class="open-letter" href="#carta" aria-label="Abrir el sobre"></a>
-      <div class="seal"><img alt="" src="../kith/cristal.png" width="45"></div>
-    </div>
-  </div></div>
-
-<section class="intro">
-<h1>No sabrás<br> con quién.<br><em>Sabrás por qué.</em></h1>
-<p>Un café a ciegas con alguien de tu comunidad.</p>
-<a class="btn" href="#carta">Abrir el sobre <span aria-hidden="true">↓</span></a>
+<body id="inicio">
+<main>
+<section class="sky">
+<header class="wrap">
+  <a href="#inicio"><img alt="Kith" src="../kith/kith-blanco.svg" width="92" height="36"></a>
+  <a class="how" href="#mesa">Cómo funciona</a>
+  <button class="pill glass" data-signup>Apuntarme <span aria-hidden="true">↗</span></button>
+</header>
+<div class="hero wrap">
+  <div class="intro">
+    <div class="location"><i></i> Próximamente en Madrid</div>
+    <h1>No sabrás<br>con quién.<br>Sabrás por qué.</h1>
+    <p>Un café a ciegas con alguien de tu comunidad. Primero descubres qué podéis aportaros. Los nombres, al conoceros.</p>
+    <button class="pill" data-signup>Apuntarme a la waitlist <span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="art">
+    <button class="envelope" aria-expanded="false" aria-label="Abrir el sobre" aria-controls="carta">
+      <span class="back"></span>
+      <span class="flap"></span>
+      <span id="carta" aria-hidden="true"><strong>Un café en Madrid</strong>Tú sabes diseñar.<br>Alguien sabe vender.<br>¿Compartís ideas?</span>
+      <span class="pocket"></span>
+      <span class="seal"><img alt="" src="../kith/kith-blanco.svg"></span>
+    </button>
+    <button class="hint" tabindex="-1" aria-hidden="true">Toca el sello para abrir</button>
+  </div>
+</div>
 </section>
-  <section id="carta" tabindex="-1" aria-label="Tu invitación a Kith">
-    <a class="explore" href="#mesa" id="confirmar">Ver cómo funciona <span aria-hidden="true">↓</span></a>
-  </section>
-</div>
-
-<div class="journey"><section id="mesa" tabindex="-1">
-<div class="game">
-<div aria-live="polite">
-<h2>De camino.</h2>
-<p hidden></p>
-</div>
-<button class="btn" id="paso">Buscar en el bar</button>
-<a class="skip" href="#lista" data-signup><span>Apúntate a la waitlist</span></a>
-</div>
-<div class="route-view"><div class="plano">
-<div class="reserva" aria-hidden="true"><img src="../kith/kith.svg" width="72" alt=""><strong>Nova House</strong><span>Jueves · 18:30</span></div>
-<svg class="mapa" viewBox="0 0 600 700" role="img" data-i-attr="aria-label:mapa" aria-label="Mapa: de tu sitio a Nova House, en Calle Aranjuez 2" focusable="false">
+<section id="mesa" class="wrap" aria-label="Cómo funciona">
+  <div class="stage">
+    <div class="route"><svg class="mapa" viewBox="0 0 600 700" role="img" data-i-attr="aria-label:mapa" aria-label="Mapa: de tu sitio a Nova House, en Calle Aranjuez 2" focusable="false">
                       <rect class="mapa__calle" width="600" height="700"/>
                       <g class="mapa__manzanas"><rect x="108" y="-40" width="174" height="97" rx="18"/><rect x="448" y="93" width="192" height="59" rx="18"/><rect x="108" y="268" width="69" height="184" rx="18"/><rect x="448" y="378" width="192" height="74" rx="18"/><rect x="213" y="488" width="199" height="54" rx="18"/><rect x="448" y="578" width="192" height="44" rx="18"/><rect x="318" y="578" width="94" height="162" rx="18"/><rect x="-40" y="-40" width="112" height="97" rx="18"/><rect x="-40" y="93" width="112" height="59" rx="18"/><rect x="-40" y="188" width="112" height="44" rx="18"/><rect x="-40" y="268" width="112" height="74" rx="18"/><rect x="-40" y="378" width="112" height="74" rx="18"/><rect x="-40" y="488" width="112" height="54" rx="18"/><rect x="-40" y="578" width="112" height="44" rx="18"/><rect x="-40" y="658" width="112" height="82" rx="18"/><rect x="108" y="93" width="69" height="59" rx="18"/><rect x="108" y="188" width="69" height="44" rx="18"/><rect x="108" y="488" width="69" height="54" rx="18"/><rect x="108" y="578" width="69" height="44" rx="18"/><rect x="108" y="658" width="69" height="82" rx="18"/><rect x="213" y="93" width="69" height="59" rx="18"/><rect x="213" y="188" width="69" height="44" rx="18"/><rect x="213" y="268" width="69" height="74" rx="18"/><rect x="213" y="378" width="69" height="74" rx="18"/><rect x="213" y="578" width="69" height="44" rx="18"/><rect x="213" y="658" width="69" height="82" rx="18"/><rect x="318" y="-40" width="94" height="97" rx="18"/><rect x="318" y="93" width="94" height="59" rx="18"/><rect x="318" y="188" width="94" height="44" rx="18"/><rect x="318" y="268" width="94" height="74" rx="18"/><rect x="318" y="378" width="94" height="74" rx="18"/><rect x="448" y="-40" width="79" height="97" rx="18"/><rect x="448" y="188" width="79" height="44" rx="18"/><rect x="448" y="268" width="79" height="74" rx="18"/><rect x="448" y="488" width="79" height="54" rx="18"/><rect x="448" y="658" width="79" height="82" rx="18"/><rect x="563" y="-40" width="77" height="97" rx="18"/><rect x="563" y="188" width="77" height="44" rx="18"/><rect x="563" y="268" width="77" height="74" rx="18"/><rect x="563" y="488" width="77" height="54" rx="18"/><rect x="563" y="658" width="77" height="82" rx="18"/></g>
                       <text class="mapa__rotulo" transform="translate(437 360) rotate(-90)" text-anchor="middle">Calle Aranjuez</text>
                       <text class="mapa__destino" x="371" y="182" text-anchor="end">Nova House</text>
-                    <path class="ruta" d="M90 640 V470 H300 V250 H430 V170" pathLength="1"/>
-<g class="pasos"></g><circle class="walker" cx="90" cy="615" r="16" fill="#03192e" stroke="white" stroke-width="7"/>
-<g class="destino"><circle cx="430" cy="170" r="29" fill="white" stroke="#03192e" stroke-width="6"/>
-<image href="../kith/cristal.png" x="412" y="152" width="36" height="36"/></g></svg></div>
-<div class="distance"><span>350</span> m</div></div>
-<button class="phones" hidden aria-label="Juntar los dos teléfonos">
-<i></i><i></i><span></span></button>
-  <div class="reveal" hidden>
-    <h2 tabindex="-1">Ya sois kith.</h2><p>El encuentro se guarda en «Tus kith».</p>
-    <a class="btn" href="#lista" data-signup>Apuntarme a la waitlist</a>
-    <button class="skip" type="button" id="otra">Repetir el encuentro</button>
-  </div>
-  <div class="person" hidden><img src="../kith/verificado.svg" width="58" alt=""><strong>Ana</strong><span>Ventas · Madrid</span><p><b>Empieza por aquí</b>¿Cómo conseguiste que tu primer cliente te dijera que sí?</p></div>
-  <div class="finder" hidden>
-    <div class="dial" aria-hidden="true">
-      <svg class="ticks" viewBox="0 0 200 200">
-        <circle cx="100" cy="100" r="68.6" fill="none" stroke="#ffffff55" stroke-width="1.5"/>
-      </svg>
-      <div class="bearing"><svg viewBox="0 0 100 100"><path d="M47 8Q50 1 53 8L90 87Q93 95 85 91L50 74 15 91Q7 95 10 87Z"/></svg></div>
-      <strong>Aquí</strong>
+                    <path class="ruta" d="M90 570 V500 Q90 470 120 470 H270 Q300 470 300 440 V280 Q300 250 330 250 H400 Q430 250 430 220 V170" pathLength="1"/>
+<g class="pasos"></g><circle class="walker" cx="90" cy="570" r="16" fill="#0066d6" stroke="white" stroke-width="7"/>
+<g class="destino"><circle cx="430" cy="170" r="29" fill="white" stroke="#0066d6" stroke-width="6"/>
+<image href="../kith/cristal.png" x="412" y="152" width="36" height="36"/></g></svg><span class="tag">Nova House · Jueves, 18:30</span></div>
+    <div class="finder" hidden>
+      <div class="dial"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M27 11Q32 -1 37 11L52 48C55 55 51 58 45 55L36 50Q32 48 28 50L19 55C13 58 9 55 12 48Z"/></svg></div>
+      <strong>3 m</strong>
     </div>
-    <span>6 m</span>
+    <div class="person" hidden><img src="../kith/verificado.svg" width="46" alt=""><strong>Ana</strong>Ventas · Madrid<p>¿Cómo conseguiste que tu primer cliente te dijera que sí?</p></div>
   </div>
-</section></div>
-<section id="lista" tabindex="-1">
-  <div><h2>Tu primer café<br>en Madrid.</h2><p>Te avisamos cuando abramos.</p></div>
-  <div class="signup-home"><form method="post" action="/api/alta">
+  <div class="story">
+    <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div aria-live="polite">
+      <h2>Del sobre al café.</h2>
+      <p>Si los dos pulsáis «Quiero conocerte», Kith os propone un lugar y una hora en Madrid.</p>
+    </div>
+    <button class="pill blue" id="paso">Buscar en el café <span aria-hidden="true">→</span></button>
+  </div>
+</section>
+<section id="lista">
+  <h2>¿Te guardamos sitio?</h2>
+  <p>Te avisamos por correo cuando abramos en Madrid.</p>
+  <button class="pill blue" data-signup>Apuntarme a la waitlist <span aria-hidden="true">↗</span></button>
+  <noscript>Activa JavaScript para apuntarte a la lista.</noscript>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="credits">Claude Community × Nova <a href="legal.html">Términos y privacidad</a></div>
+    <a href="#inicio" class="wordmark" aria-label="Kith, volver arriba">
+      <img src="../kith/kith-cristal.png" alt="" width="1200" height="471" loading="lazy">
+    </a>
+  </div>
+</footer>
+<dialog id="signup" aria-labelledby="signup-title" aria-describedby="signup-info">
+  <button type="button" class="close" aria-label="Cerrar formulario">×</button>
+  <div class="signup-banner"><img src="../kith/kith-blanco.svg" width="64" alt="Kith">
+  <h2 id="signup-title">Apúntate a la waitlist</h2>
+  <p id="signup-info">Te avisaremos cuando abramos en Madrid.</p></div>
+  <form method="post" action="/api/alta">
     <label>Nombre<input placeholder="Tu nombre" name="nombre" autocomplete="given-name" required maxlength="80" pattern=".*\S.*"></label>
     <label>Correo electrónico<input placeholder="tu@correo.com" name="email" autocomplete="email" type="email" required maxlength="200"></label>
     <label>¿Qué buscas en Kith?
@@ -115,16 +114,7 @@
     <button class="btn" disabled>Apuntarme a la waitlist</button>
     <noscript>Activa JavaScript para apuntarte.</noscript>
     <div role="status" aria-live="polite"></div>
-  </form></div>
-</section>
-</main>
-<dialog id="signup" aria-labelledby="signup-title" aria-describedby="signup-info">
-  <button type="button" class="close" aria-label="Cerrar formulario">×</button>
-  <div class="signup-banner"><img src="../kith/kith.svg" width="64" alt="Kith">
-  <h2 id="signup-title">Apúntate a la waitlist</h2>
-  <p id="signup-info">Te avisaremos cuando abramos en Madrid.</p></div>
-  <div class="signup-slot"></div>
-  <button type="button" class="btn done" hidden>Volver a la demo</button>
+  </form>
+  <button type="button" class="btn done" hidden>Volver a Kith</button>
 </dialog>
-<footer><a href="#inicio"><img alt="Kith, volver al inicio" width="71" src="../kith/kith.svg"></a>Claude Community × Nova · Madrid · <a href="legal.html">Términos y privacidad</a></footer>
 </body></html>
