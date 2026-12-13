@@ -5,6 +5,22 @@ import SwiftUI
 final class EventosNav {
     static let shared = EventosNav()
     var abrir: Evento?
+    /// Agitado que abrió el evento (desde cualquier pestaña): la pantalla del evento lo usa al llegar.
+    private var agitado: (evento: String, instante: Date)?
+
+    /// Abre la pantalla del evento («Agita para descubrir») y le pasa el agitado que la abrió.
+    func abrirAgitando(_ e: Evento, en instante: Date) {
+        agitado = (e.id, instante)
+        abrir = e
+    }
+
+    /// El agitado pendiente para ese evento, una sola vez y solo si es reciente: el servidor empareja
+    /// agitados con ±3 s de diferencia, así que uno viejo se cambia por ahora.
+    func tomarAgitado(evento id: String, ahora: Date = .now) -> Date? {
+        guard let a = agitado, a.evento == id else { return nil }
+        agitado = nil
+        return ahora.timeIntervalSince(a.instante) < 2 ? a.instante : ahora
+    }
 }
 
 /// Pestaña Eventos: el de ahora arriba (con check-in y quién hay dentro, en EventView) y los próximos

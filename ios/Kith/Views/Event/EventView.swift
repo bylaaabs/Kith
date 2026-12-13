@@ -123,11 +123,15 @@ struct EventView: View {
         .task {
             vigilarUbicacion()
             await sincronizarEvento()
+            // Abierta desde un agitado en otra pantalla: ese agitado ya cuenta, sin tener que volver a agitar.
+            let agitado = EventosNav.shared.tomarAgitado(evento: evento.id)
             if checkedIn {
                 shake.start()
+                if let agitado { await agitar(en: agitado) }
                 await cargarSala()
             } else if app.estaEnEvento(evento) {
                 await checkin()
+                if checkedIn, agitado != nil { await agitar() }
             }
         }
         // Dentro de la geocerca entras solo: no hace falta tocar "Estoy aquí".
@@ -496,13 +500,13 @@ struct EventView: View {
         }
     }
 
-    private func agitar() async {
+    private func agitar(en instante: Date = .now) async {
         guard !shaking else { return }
         shaking = true
         shakeCount += 1
         defer { shaking = false }
         let id = evento.id
-        let now = Date.now
+        let now = instante
         let posicion = app.ubicacion.posicion
         guard let r = await app.intentar({ try await $0.agitar(evento: id, en: now, posicion: posicion) }) else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.45, bounce: 0.25)) {

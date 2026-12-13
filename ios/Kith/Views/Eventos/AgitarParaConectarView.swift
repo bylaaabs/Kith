@@ -41,6 +41,34 @@ final class AgitarVentana {
         }
     }
 
+    /// Agitado desde cualquier pantalla: con un evento en curso en el que ya estás (o en cuya zona estás),
+    /// va directo a su pantalla «Agita para descubrir» y el agitado cuenta. Sin evento o sin check-in,
+    /// la hoja corta que lo explica con una sola acción. Con otra hoja abierta encima, también la hoja:
+    /// cambiar de pestaña por debajo no se vería.
+    func agitado(_ app: AppModel, en instante: Date) async {
+        #if DEBUG
+        if AgitarEjemplo.estado() != nil { mostrar(app, en: instante); return }
+        #endif
+        if Self.hayHojaAbierta() { mostrar(app, en: instante); return }
+        let lista = await app.intentar(reintentos: 0, silencioso: true, { try await $0.eventos() }) ?? []
+        guard let e = lista.first(where: \.enCurso),
+              e.dentro == true || UserDefaults.standard.bool(forKey: "kith.checkin.\(e.id)") || app.estaEnEvento(e),
+              !Self.hayHojaAbierta() else {
+            mostrar(app, en: instante)
+            return
+        }
+        app.selectedTab = .eventos
+        EventosNav.shared.abrirAgitando(e, en: instante)
+    }
+
+    /// Hay una hoja de la app abierta (ficha, valoración…) en la ventana principal.
+    private static func hayHojaAbierta() -> Bool {
+        let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return escenas.flatMap(\.windows).contains { v in
+            !v.isHidden && v.windowLevel == .normal && v.rootViewController?.presentedViewController.map { !$0.isBeingDismissed } == true
+        }
+    }
+
     private func esconder() {
         AgitarGlobal.shared.enHoja = nil
         ventana?.isHidden = true
@@ -65,8 +93,8 @@ private struct RaizAgitar: View {
     }
 }
 
-/// "Agitar para conectar": busca el evento de ahora, pide el check-in si el servidor lo necesita y agita.
-/// Sin evento, lo explica y lleva a Eventos. Cada agitado con la hoja abierta vuelve a buscar.
+/// "Agitar para conectar": la explicación corta cuando agitar no puede ir directo a la pantalla del evento
+/// (sin evento: «Ver eventos»; sin check-in: «Estoy aquí», que entra y lleva a la sala). Cada agitado con la hoja abierta vuelve a buscar.
 struct AgitarParaConectarView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -138,6 +166,7 @@ struct AgitarParaConectarView: View {
     private var botonCerrar: some View {
         Button { dismiss() } label: { Image(systemName: "xmark") }
             .buttonStyle(.kithRedondo)
+            .environment(\.cristalEnBarra, true)
             .accessibilityLabel("Cerrar")
     }
 
@@ -172,7 +201,7 @@ struct AgitarParaConectarView: View {
                 .buttonStyle(BotonBlancoKith())
         case .fuera(let e):
             texto("Primero, entra en \(e.nombre)",
-                  detalle: "Para agitar tienes que estar en \(e.lugar). Di que estás aquí y vuelve a agitar.")
+                  detalle: "Para agitar tienes que estar en \(e.lugar). Di que estás aquí y te llevamos a la sala.")
             Button { Task { await entrar(e) } } label: {
                 if entrando { ProgressView().tint(Theme.noche).accessibilityLabel("Entrando en el evento") } else {
                     Label("Estoy aquí", systemImage: "mappin.circle")
@@ -180,7 +209,6 @@ struct AgitarParaConectarView: View {
             }
             .buttonStyle(BotonBlancoKith())
             .disabled(entrando)
-            botonVerEvento(e)
         case .buscando(let e):
             texto("Buscando a quien agitó contigo…", detalle: "\(e.nombre) · \(e.asistentes) aquí")
             ProgressView().tint(.white)
@@ -320,7 +348,8 @@ struct AgitarParaConectarView: View {
         var nuevo = e
         if let n { nuevo.asistentes = n }
         nuevo.dentro = true
-        await agitar(nuevo, en: .now)
+        // Ya dentro: a la pantalla del evento, donde se agita y se ve quién hay.
+        irAEventos(nuevo)
     }
 
     private func agitar(_ e: Evento, en instante: Date) async {

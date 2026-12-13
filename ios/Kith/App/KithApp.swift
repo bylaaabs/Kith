@@ -275,7 +275,7 @@ struct MainTabView: View {
         .task(id: app.recargas) { await app.contarPorValorar() }
         // Agitar desde cualquier pantalla, solo con la sesión hecha (el alta no monta esta vista).
         .onAppear {
-            AgitarGlobal.shared.abrir = { [app] instante in AgitarVentana.shared.mostrar(app, en: instante) }
+            AgitarGlobal.shared.abrir = { [app] instante in Task { await AgitarVentana.shared.agitado(app, en: instante) } }
             AgitarGlobal.shared.activo = true
         }
         .onDisappear { AgitarGlobal.shared.activo = false }

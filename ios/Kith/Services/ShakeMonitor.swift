@@ -60,7 +60,7 @@ final class AgitarGlobal {
 
     /// Solo con la sesión hecha (lo pone `MainTabView`): nunca en el alta.
     var activo = false
-    /// Abre la hoja "Agitar para conectar" (lo pone `MainTabView`).
+    /// Abre la pantalla del evento para agitar o, sin evento o sin check-in, la hoja que lo explica (lo pone `MainTabView`).
     var abrir: ((Date) -> Void)?
     /// La hoja está abierta: otro agitado vuelve a buscar.
     var enHoja: ((Date) -> Void)?
