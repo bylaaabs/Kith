@@ -191,7 +191,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
  .story-on .flap{transform:perspective(900px) rotateX(calc(var(--eb) * 180deg));z-index:calc(3 - 6 * var(--b))}
  .story-on .flap:after{opacity:clamp(0,calc((var(--b) - .45) * 8),1)}
  .story-on #carta{z-index:calc(var(--d) * 100);transform:translateY(calc((var(--ec) - var(--ed)) * -61% + var(--ed) * 8%)) scale(calc(1 + var(--ed) * var(--fill,6)));border-radius:calc(3cqw * (1 - var(--ed)))}
- .story-on .carta-texto{opacity:calc(1 - var(--d) * 6)}
+ .story-on .carta-texto{opacity:calc(1 - (var(--d) - .55) * 4)}
  .story-on :is(.back,.pocket,.flap){opacity:calc(1 - var(--d) * 3)}
  .story-on .envelope{transform:translateY(calc(var(--ec) * 14%))}
  @supports (animation-timeline:scroll()){
