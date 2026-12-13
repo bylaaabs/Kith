@@ -443,7 +443,7 @@ struct ProposalsView: View {
         let firma = { (ps: [Propuesta]) in ps.map { "\($0.id)|\($0.estado.rawValue)|\($0.teLoPide == true)|\($0.quedadaId ?? "")" } }
         guard firma(s.propuestas) != firma(actual.propuestas) else { return }
         let nuevoMatch = s.propuestas.first { p in
-            p.estado == .match && actual.propuestas.contains { $0.id == p.id && $0.estado == .aceptada }
+            p.estado == .match && actual.propuestas.contains { $0.id == p.id && $0.estado != .match }
         }
         aplicar(s)
         guard let nuevoMatch, app.selectedTab == .propuestas else { return }
