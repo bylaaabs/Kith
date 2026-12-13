@@ -25,7 +25,7 @@ header{color:white;padding:calc(env(safe-area-inset-top) + 22px) 0 0}
 .lang{display:flex;padding:3px;border-radius:99px;border:1px solid #ffffff73;background:#ffffff14}
 .lang button{min-width:40px;min-height:34px;padding:0 9px;border:0;border-radius:99px;background:none;color:#ffffffd9;font-size:13px;font-weight:700;letter-spacing:.04em;cursor:pointer}
 .lang [aria-pressed=true]{background:white;color:var(--night)}
-.ghost{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid #ffffff8c;background:none;color:white;font-size:14px;font-weight:650;cursor:pointer}
+.ghost{display:inline-flex;align-items:center;text-decoration:none;min-height:38px;padding:0 14px;border-radius:99px;border:1px solid #ffffff8c;background:none;color:white;font-size:14px;font-weight:650;cursor:pointer}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.02;letter-spacing:-.02em;margin:28px 0 6px;font-weight:760}
 .sub{margin:0 0 26px;color:#e3efff;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .live{width:8px;height:8px;border-radius:50%;background:#7dffb0;box-shadow:0 0 0 4px #7dffb033}
@@ -68,7 +68,7 @@ h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em;font-weight:720;color:var
 .gate label{display:block;font-weight:650;margin:16px 0 6px}
 .gate input{width:100%;min-height:48px;border:1.5px solid #c9d9ec;border-radius:12px;padding:10px 12px;font-size:16px}
 .gate input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px #0062d526}
-.btn{margin-top:14px;width:100%;min-height:50px;border:0;border-radius:99px;background:var(--accent);color:white;font-weight:720;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px;width:100%;min-height:50px;border:0;border-radius:99px;background:var(--accent);color:white;font-weight:720;cursor:pointer}
 .err{color:#b3202f;font-weight:600;font-size:14px;margin:10px 0 0}
 .err:empty{display:none}
 footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted);font-size:13px;text-align:center}
@@ -89,7 +89,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
       <a href="/"><img src="/kith/kith-blanco.svg" alt="Kith" width="92" height="36"></a>
       <span class="space"></span>
       <div class="lang" role="group" aria-label="Language · Idioma"><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
-      <button type="button" class="ghost" id="salir" hidden data-t="logout">Log out</button>
+      <a class="ghost" href="/admin/altas" data-t="table">Table &amp; CSV</a>
     </div>
     <h1 data-t="title">Waitlist</h1>
     <p class="sub" id="estado"><span class="live" aria-hidden="true"></span><span id="actualizado" data-t="loading">Loading…</span></p>
@@ -98,16 +98,12 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
 
 <main class="wrap">
   <section class="gate" id="gate" hidden>
-    <form class="card" id="gate-form">
-      <h2 data-t="gate-title">Enter the panel token</h2>
-      <p class="hint" data-t="gate-hint">It’s the PANEL_TOKEN set on the server. We keep it on this device only.</p>
-      <label for="token" data-t="token">Token</label>
-      <input id="token" type="password" autocomplete="current-password" required>
-      <p class="err" id="gate-err" role="alert"></p>
-      <button class="btn" data-t="enter">Open panel</button>
-    </form>
+    <div class="card">
+      <h2 data-t="gate-title">Sign in again</h2>
+      <p class="hint" data-t="gate-hint">Your session expired or the password changed.</p>
+      <a class="btn" href="/panel/" data-t="enter">Sign in</a>
+    </div>
   </section>
-
   <div id="panel" hidden>
     <section class="grid kpis" aria-label="Summary">
       <div class="card kpi"><div class="label" data-t="k-total">Total sign-ups</div><div class="value" id="k-total">–</div><div class="note" id="k-total-note"></div></div>
@@ -143,9 +139,8 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--muted
 <script>
 const T = {
   en: {
-    doc: 'Kith · Waitlist panel', title: 'Waitlist', loading: 'Loading…', logout: 'Log out',
-    'gate-title': 'Enter the panel token', 'gate-hint': 'It’s the PANEL_TOKEN set on the server. We keep it on this device only.',
-    token: 'Token', enter: 'Open panel', bad: 'That token didn’t work.', off: 'The panel is off: set PANEL_TOKEN on the server.',
+    doc: 'Kith · Waitlist panel', title: 'Waitlist', loading: 'Loading…', table: 'Table & CSV',
+    'gate-title': 'Sign in again', 'gate-hint': 'Your session expired or the password changed.', enter: 'Sign in',
     'k-total': 'Total sign-ups', 'k-24h': 'Last 24 hours', 'k-7d': 'Last 7 days', 'k-conv': 'Visit → sign-up', 'k-conv-note': 'last 30 days',
     updatedN: n => n === 1 ? '1 returning sign-up updated' : `${n} returning sign-ups updated`,
     perDay: n => `${n.toFixed(1)} a day on average`, today: n => `${n} today`,
@@ -167,9 +162,8 @@ const T = {
     locale: 'en-GB',
   },
   es: {
-    doc: 'Kith · Panel de la waitlist', title: 'Waitlist', loading: 'Cargando…', logout: 'Salir',
-    'gate-title': 'Escribe el token del panel', 'gate-hint': 'Es el PANEL_TOKEN del servidor. Solo se guarda en este dispositivo.',
-    token: 'Token', enter: 'Abrir el panel', bad: 'Ese token no vale.', off: 'El panel está apagado: falta PANEL_TOKEN en el servidor.',
+    doc: 'Kith · Panel de la waitlist', title: 'Waitlist', loading: 'Cargando…', table: 'Tabla y CSV',
+    'gate-title': 'Vuelve a entrar', 'gate-hint': 'La sesión caducó o cambió la contraseña.', enter: 'Entrar',
     'k-total': 'Altas en total', 'k-24h': 'Últimas 24 horas', 'k-7d': 'Últimos 7 días', 'k-conv': 'Visita → alta', 'k-conv-note': 'últimos 30 días',
     updatedN: n => n === 1 ? '1 persona repitió y se actualizó' : `${n} personas repitieron y se actualizaron`,
     perDay: n => `${n.toFixed(1).replace('.', ',')} al día de media`, today: n => `${n} hoy`,
@@ -194,17 +188,6 @@ const T = {
 const $ = s => document.querySelector(s);
 let lang = document.documentElement.lang === 'es' ? 'es' : 'en';
 const t = k => T[lang][k];
-const KEY = 'kith-panel-token';
-let token = '';
-try { token = localStorage.getItem(KEY) || ''; } catch {}
-// ?t= entra una vez, se guarda y se quita de la barra para que no quede en el historial.
-const url = new URL(location.href);
-if (url.searchParams.get('t')) {
-  token = url.searchParams.get('t');
-  try { localStorage.setItem(KEY, token); } catch {}
-  url.searchParams.delete('t');
-  history.replaceState(null, '', url);
-}
 let data = null;
 let timer = 0;
 
@@ -227,35 +210,22 @@ const label = (key, kind) => {
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function showGate(message) {
+function showGate() {
   clearTimeout(timer);
   $('#panel').hidden = true;
-  $('#salir').hidden = true;
-  $('#gate').hidden = false;
-  $('#gate-err').textContent = message || '';
   $('#estado').hidden = true;
-  $('#token').focus();
+  $('#gate').hidden = false;
 }
-$('#gate-form').onsubmit = e => {
-  e.preventDefault();
-  token = $('#token').value.trim();
-  try { localStorage.setItem(KEY, token); } catch {}
-  load();
-};
-$('#salir').onclick = () => { try { localStorage.removeItem(KEY); } catch {} token = ''; data = null; $('#token').value = ''; showGate(''); };
-
 async function load() {
   clearTimeout(timer);
-  if (!token) return showGate('');
   try {
-    const r = await fetch('/api/panel', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
-    if (r.status === 401) return showGate(t('bad'));
-    if (r.status === 404) return showGate(t('off'));
+    // Misma clave que /admin/altas (Basic): el navegador ya la manda porque /panel/ la pidió.
+    const r = await fetch('/api/panel', { cache: 'no-store', credentials: 'same-origin' });
+    if (r.status === 401 || r.status === 429) return showGate();
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
     $('#gate').hidden = true;
     $('#panel').hidden = false;
-    $('#salir').hidden = false;
     $('#estado').hidden = false;
     $('#estado').classList.remove('stale');
     render(data);
@@ -265,7 +235,7 @@ async function load() {
   }
   timer = setTimeout(load, 30_000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && token) load(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
 function render(d) {
   $('#k-total').textContent = fmt(d.total);

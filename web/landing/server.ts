@@ -3,12 +3,11 @@
 //   POST /api/alta  → crea o actualiza un alta (por email)
 //   GET  /api/stats → recuentos agregados (sin datos personales)
 //   POST /api/evento → suma una visita o una apertura del formulario (sin datos personales ni cookies)
-//   GET  /api/panel → agregados para /panel/, con el token de PANEL_TOKEN (Bearer o ?t=); sin PANEL_TOKEN no existe
-// Variables: PORT (8788), LANDING_DB (web/landing/altas.db), PANEL_TOKEN (opcional).
+//   GET  /panel/ y /api/panel → gráficas y agregados de la waitlist, con la misma clave que /admin/altas
+// Variables: PORT (8788), LANDING_DB (web/landing/altas.db), LANDING_ADMIN_CLAVE (opcional: sin ella no hay panel ni admin).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -16,7 +15,6 @@ import { crearAdmin } from "./admin.ts";
 
 const PUERTO = Number(process.env.PORT ?? 8788);
 const PUBLIC = fileURLToPath(new URL("./public/", import.meta.url));
-const PANEL_TOKEN = process.env.PANEL_TOKEN?.trim() ?? "";
 const RUTA_DB = process.env.LANDING_DB ?? fileURLToPath(new URL("./altas.db", import.meta.url));
 
 const db = new DatabaseSync(RUTA_DB);
@@ -138,14 +136,6 @@ async function evento(req: IncomingMessage, res: ServerResponse) {
   res.end();
 }
 
-// Compara hashes para que el tiempo no dependa de cuántos caracteres del token acierta quien prueba.
-const huella = (v: string) => createHash("sha256").update(v).digest();
-function autorizado(req: IncomingMessage, url: URL) {
-  const cabecera = String(req.headers.authorization ?? "");
-  const token = cabecera.startsWith("Bearer ") ? cabecera.slice(7).trim() : (url.searchParams.get("t") ?? "");
-  return token !== "" && timingSafeEqual(huella(token), huella(PANEL_TOKEN));
-}
-
 const agrupado = (columna: string, dias = 0) => db.prepare(
   `SELECT COALESCE(NULLIF(TRIM(${columna}), ''), '') AS clave, COUNT(*) AS n FROM altas
    ${dias ? `WHERE creado >= datetime('now', '-${dias} days')` : ""} GROUP BY clave ORDER BY n DESC, clave LIMIT 12`,
@@ -173,12 +163,7 @@ const consultas = {
   pro: agrupado("pro"),
 };
 
-function panel(req: IncomingMessage, res: ServerResponse, url: URL) {
-  if (!PANEL_TOKEN) return json(res, { ok: false, error: "No encontrado" }, 404);
-  if (!autorizado(req, url)) {
-    res.setHeader("www-authenticate", "Bearer");
-    return json(res, { ok: false, error: "Token no válido" }, 401);
-  }
+function panel(res: ServerResponse) {
   const numero = (v: unknown) => Number(v ?? 0);
   const resumen = Object.fromEntries(
     Object.entries(consultas.resumen.get() as Record<string, unknown>).map(([k, v]) => [k, numero(v)]),
@@ -245,7 +230,14 @@ const servidor = createServer(async (req, res) => {
     if (pathname === "/api/alta" && req.method === "POST") return await alta(req, res);
     if (pathname === "/api/stats" && req.method === "GET") return stats(res);
     if (pathname === "/api/evento" && req.method === "POST") return await evento(req, res);
-    if (pathname === "/api/panel" && req.method === "GET") return panel(req, res, url);
+    if (pathname === "/api/panel") return admin.proteger(req, res) && panel(res);
+    if (/^\/panel(\/|\/index\.html)?$/.test(pathname)) {
+      if (!admin.proteger(req, res)) return;
+      if (pathname === "/panel") { res.writeHead(301, { location: "/panel/" }); return res.end(); }
+      // Fuera de public/: así ninguna ruta estática puede servirlo sin la clave.
+      res.writeHead(200, { "content-type": TIPOS[".html"], "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" });
+      return res.end(await readFile(new URL("./panel.html", import.meta.url)));
+    }
     if (pathname === "/salud") return json(res, { ok: true });
     if (admin(req, res, pathname)) return;
     if (pathname.startsWith("/api/")) return json(res, { ok: false, error: "No encontrado" }, 404);

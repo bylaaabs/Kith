@@ -1,0 +1,94 @@
+// Landing en la raíz, redirecciones, contadores anónimos y panel de gráficas (/panel, /api/panel).
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SERVIDOR = fileURLToPath(new URL("./server.ts", import.meta.url));
+const CLAVE = "clave-del-panel-larga";
+const dir = mkdtempSync(path.join(tmpdir(), "kith-landing-"));
+const procesos: ChildProcess[] = [];
+let base = "";
+
+async function arrancar(puerto: number, env: Record<string, string>) {
+  const p = spawn(process.execPath, [SERVIDOR], {
+    env: { ...process.env, PORT: String(puerto), LANDING_HOST: "127.0.0.1", ...env },
+    stdio: "ignore",
+  });
+  procesos.push(p);
+  for (let i = 0; i < 50; i++) {
+    try {
+      if ((await fetch(`http://127.0.0.1:${puerto}/salud`)).ok) return `http://127.0.0.1:${puerto}`;
+    } catch { /* aún arrancando */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("La landing no arrancó");
+}
+const basic = (clave: string) => ({ authorization: `Basic ${Buffer.from(`x:${clave}`).toString("base64")}` });
+const alta = (cuerpo: Record<string, unknown>) =>
+  fetch(`${base}/api/alta`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+
+before(async () => {
+  base = await arrancar(18911, { LANDING_DB: path.join(dir, "altas.db"), LANDING_ADMIN_CLAVE: CLAVE });
+});
+after(() => {
+  for (const p of procesos) p.kill();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("la landing vive en la raíz y /mezcla redirige conservando la query", async () => {
+  const raiz = await fetch(`${base}/`);
+  assert.equal(raiz.status, 200);
+  assert.match(await raiz.text(), /data-signup/);
+  const viejo = await fetch(`${base}/mezcla/?src=n&utm_source=nova`, { redirect: "manual" });
+  assert.equal(viejo.status, 301);
+  assert.equal(viejo.headers.get("location"), "/?src=n&utm_source=nova");
+  const corto = await fetch(`${base}/cc`, { redirect: "manual" });
+  assert.equal(corto.headers.get("location"), "/?src=cc");
+  assert.equal((await fetch(`${base}/legal`)).status, 200);
+});
+
+test("un alta repetida actualiza en vez de fallar y lo dice", async () => {
+  const datos = { email: "Rep@Ejemplo.com", nombre: "Rep", busca: "Compartir lo que sé", origen: "ex", acepto: true };
+  assert.deepEqual(await (await alta(datos)).json(), { ok: true, nuevo: true });
+  assert.deepEqual(await (await alta({ ...datos, nombre: "Rep 2" })).json(), { ok: true, nuevo: false });
+  assert.equal((await alta({ ...datos, acepto: false })).status, 400);
+});
+
+test("los eventos solo aceptan tipos conocidos", async () => {
+  const ev = (tipo: string) => fetch(`${base}/api/evento`, { method: "POST", body: JSON.stringify({ tipo, origen: "n" }) });
+  assert.equal((await ev("visita")).status, 204);
+  assert.equal((await ev("formulario")).status, 204);
+  assert.equal((await ev("otra-cosa")).status, 400);
+});
+
+test("el panel pide la misma clave que /admin/altas", async () => {
+  assert.equal((await fetch(`${base}/api/panel`)).status, 401);
+  assert.equal((await fetch(`${base}/panel/`)).status, 401);
+  assert.equal((await fetch(`${base}/panel/`, { headers: basic("mala") })).status, 401);
+  const pagina = await fetch(`${base}/panel/`, { headers: basic(CLAVE) });
+  assert.equal(pagina.status, 200);
+  assert.match(await pagina.text(), /\/api\/panel/);
+});
+
+test("el panel da agregados sin correos ni nombres", async () => {
+  const r = await fetch(`${base}/api/panel`, { headers: basic(CLAVE) });
+  assert.equal(r.status, 200);
+  const texto = await r.text();
+  assert.doesNotMatch(texto, /ejemplo\.com|Rep 2/);
+  const d = JSON.parse(texto);
+  assert.equal(d.total, 1);
+  assert.equal(d.porDia.length, 30);
+  assert.equal(d.porDia.at(-1).altas, 1);
+  assert.deepEqual(d.embudo, { visitas: 1, formularios: 1, altas: 1 });
+  assert.deepEqual(d.origen, [{ clave: "ex", n: 1 }]);
+});
+
+test("sin clave configurada no hay panel", async () => {
+  const otra = await arrancar(18912, { LANDING_DB: path.join(dir, "otra.db"), LANDING_ADMIN_CLAVE: "" });
+  assert.equal((await fetch(`${otra}/api/panel`, { headers: basic("") })).status, 404);
+  assert.equal((await fetch(`${otra}/panel/`)).status, 404);
+});
