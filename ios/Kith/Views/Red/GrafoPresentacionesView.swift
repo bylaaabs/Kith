@@ -7,6 +7,10 @@ import SwiftUI
 /// Caben todos tus kith (sin tope): el mundo crece con ellos. Sin contadores ni «+N».
 struct GrafoPresentacionesView: View {
     let grafo: GrafoPresentaciones
+    /// Sin bocadillos: solo nodos (la pantalla de Kith). El texto va en la campana.
+    var compacto = false
+    /// Tocar un kith (por id de conexión). nil: los kith no se tocan.
+    var abrirKith: ((String) -> Void)? = nil
     let abrir: (String) -> Void
     @State private var visto = false
     @State private var zoom: CGFloat = 1
@@ -59,7 +63,7 @@ struct GrafoPresentacionesView: View {
                     .font(.kithTexto(13, .semibold))
                     .foregroundStyle(Theme.blancoSuave)
                     .padding(.bottom, 28)
-                    .opacity(zoom == 1 && desplazado == .zero ? 1 : 0)
+                    .opacity(zoom == 1 && desplazado == .zero && !compacto ? 1 : 0)
                     .animation(.smooth(duration: 0.25), value: zoom == 1 && desplazado == .zero)
                     .allowsHitTesting(false)
             }
@@ -85,6 +89,12 @@ struct GrafoPresentacionesView: View {
             .onEnded { _ in zoomBase = zoom }
     }
 
+    /// Los caminos de ejemplo de la demo no abren nada.
+    private func tocar(_ id: String) {
+        guard !GrafoPresentaciones.esEjemplo(id) else { return }
+        abrir(id)
+    }
+
     private func centrar() {
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.15)) {
             zoom = 1; zoomBase = 1; desplazado = .zero; desplazadoBase = .zero
@@ -97,21 +107,29 @@ struct GrafoPresentacionesView: View {
         ZStack {
             lineas(l)
             ForEach(l.puentes) { r in
-                Bocadillo(texto: r.bocadillo, tono: r.tono, cafe: r.cafe)
+                Group {
+                    if compacto || r.bocadillo.isEmpty {
+                        NodoPuente(tono: r.tono)
+                    } else {
+                        Bocadillo(texto: r.bocadillo, tono: r.tono, cafe: r.cafe)
+                    }
+                }
                     .position(l.medioPuente(r))
-                    .onTapGesture { abrir(r.id) }
-                    .modifier(Entrada(visto: visto, retraso: 0.45, reduceMotion: reduceMotion))
+                    .onTapGesture { tocar(r.id) }
+                    .modifier(Entrada(visto: visto || compacto, retraso: 0.45, reduceMotion: reduceMotion))
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { abrir(r.id) }
             }
             ForEach(Array(l.colgadas.enumerated()), id: \.element.id) { n, r in
                 VStack(spacing: 6) {
-                    NodoRama(nombre: r.nombre, cafe: r.cafe, tono: r.tono)
-                    Bocadillo(texto: r.bocadillo, tono: r.tono, cafe: false)
+                    NodoRama(nombre: r.nombre, cafe: r.cafe, tono: r.tono, aviso: compacto && r.tono == .teToca)
+                    if !compacto, !r.bocadillo.isEmpty {
+                        Bocadillo(texto: r.bocadillo, tono: r.tono, cafe: false)
+                    }
                 }
                 .position(l.rama(r))
-                .onTapGesture { abrir(r.id) }
-                .modifier(Entrada(visto: visto, retraso: 0.35 + 0.04 * Double(min(n, 10)), reduceMotion: reduceMotion))
+                .onTapGesture { tocar(r.id) }
+                .modifier(Entrada(visto: visto || compacto, retraso: 0.35 + 0.04 * Double(min(n, 10)), reduceMotion: reduceMotion))
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { abrir(r.id) }
@@ -126,8 +144,13 @@ struct GrafoPresentacionesView: View {
                         .fixedSize()
                 }
                 .position(l.posKith(i))
-                .modifier(Entrada(visto: visto, retraso: 0.12 + 0.03 * Double(min(i, 10)), reduceMotion: reduceMotion))
+                .onTapGesture {
+                    guard let abrirKith, !GrafoPresentaciones.esEjemplo(k.id) else { return }
+                    abrirKith(k.conexionId)
+                }
+                .modifier(Entrada(visto: visto || compacto, retraso: 0.12 + 0.03 * Double(min(i, 10)), reduceMotion: reduceMotion))
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(abrirKith != nil && !GrafoPresentaciones.esEjemplo(k.id) ? .isButton : [])
             }
             Text("Tú")
                 .font(.kithDisplay(16, .heavy))
@@ -159,7 +182,7 @@ struct GrafoPresentacionesView: View {
                 ctx.stroke(p, with: .color(.white.opacity(0.6)), style: StrokeStyle(lineWidth: 1.5, dash: r.tono == .hecho ? [] : [5, 4]))
             }
         }
-        .opacity(visto ? 1 : 0)
+        .opacity(visto || compacto ? 1 : 0)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.5), value: visto)
         .accessibilityHidden(true)
     }
@@ -291,6 +314,10 @@ private struct NodoRama: View {
     let nombre: String?
     let cafe: Bool
     let tono: GrafoPresentaciones.Tono
+    /// Te toca: un anillo que late alrededor (sin texto, en la pantalla de Kith).
+    var aviso = false
+    @State private var latido = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         Group {
             if let nombre {
@@ -305,7 +332,32 @@ private struct NodoRama: View {
             }
         }
         .frame(width: 44, height: 44)
+        .background {
+            if aviso {
+                Circle()
+                    .fill(Color.white.opacity(0.35))
+                    .scaleEffect(latido && !reduceMotion ? 1.5 : 1.1)
+                    .opacity(latido && !reduceMotion ? 0 : 1)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 1.6).repeatForever(autoreverses: false), value: latido)
+                    .onAppear { latido = true }
+            }
+        }
         .contentShape(Circle())
+    }
+}
+
+/// Puente entre dos kith sin texto: un nodo pequeño con las dos flechas.
+private struct NodoPuente: View {
+    let tono: GrafoPresentaciones.Tono
+    var body: some View {
+        Image(systemName: "arrow.left.arrow.right")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(tono == .teToca ? Theme.noche : .white)
+            .frame(width: 30, height: 30)
+            .background(tono == .teToca ? Color.white : Color.white.opacity(0.2), in: Circle())
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
     }
 }
 

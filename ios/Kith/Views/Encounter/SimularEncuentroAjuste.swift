@@ -10,6 +10,9 @@ struct SimularEncuentroAjuste: View {
 
     var body: some View {
         @Bindable var app = app
+        Toggle("Rellenar con ejemplos", isOn: $app.rellenarDemo)
+            .sensoryFeedback(Haptics.elegir, trigger: app.rellenarDemo)
+            .accessibilityHint("Completa el grafo de Kith con kith de ejemplo")
         Toggle("Simular el encuentro", isOn: $app.simularEncuentro)
             .sensoryFeedback(Haptics.elegir, trigger: app.simularEncuentro)
         if app.simularEncuentro {

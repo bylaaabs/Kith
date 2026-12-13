@@ -21,6 +21,9 @@ struct PresentacionesView: View {
     /// que en la parte de arriba choca con el Centro de control).
     var cerrar: (() -> Void)? = nil
 
+    /// Abre esta presentación al entrar (desde un nodo del grafo de Kith).
+    var abrirAl: PresentacionVista.ID? = nil
+
     var accion: @MainActor (PresentacionVista.ID, PresentacionAccion) async -> Bool = { _, _ in true }
 
     @State private var intento = 0
@@ -53,6 +56,11 @@ struct PresentacionesView: View {
         }
         .animation(.smooth(duration: 0.3), value: enLista)
         .entradaKith(0.12)
+        .task {
+            guard let abrirAl else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            abierta = abrirAl
+        }
         .sheet(item: Binding(get: { vistaAbierta }, set: { abierta = $0?.id })) { vista in
             PresentacionDetalle(vista: vista, fallo: fallo) { await accion(vista.id, $0) }
         }

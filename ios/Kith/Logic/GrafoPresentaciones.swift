@@ -95,3 +95,31 @@ nonisolated struct GrafoPresentaciones: Equatable, Sendable {
         return GrafoPresentaciones(kith: kith, ramas: ramas)
     }
 }
+
+extension GrafoPresentaciones {
+    /// Prefijo de los kith y ramas de ejemplo de la demo: no abren nada al tocarlos.
+    static let prefijoEjemplo = "demo-"
+
+    static func esEjemplo(_ id: String) -> Bool { id.hasPrefix(prefijoEjemplo) }
+
+    /// Solo en la demo (servidor con atajos): completa el grafo con kith de ejemplo y sus caminos para enseñar
+    /// cómo se ve una red de unos meses. Los tuyos de verdad van primero; los de ejemplo, detrás y sin acciones.
+    func conEjemplos() -> GrafoPresentaciones {
+        let nombres = ["Lucía Romero", "Marcos Gil", "Sara Núñez", "Diego Calvo", "Elena Prieto", "Javier Soler", "Irene Vidal"]
+        // Caminos por kith de ejemplo: candados (alguien en su red) y alguno ya hecho, sin texto.
+        let caminos: [[Tono]] = [[.espera, .espera], [.hecho], [.espera], [], [.espera, .hecho, .espera], [.espera], []]
+        var g = self
+        for (i, nombre) in nombres.enumerated() {
+            let id = "\(Self.prefijoEjemplo)k\(i)"
+            g.kith.append(Kith(id: id, conexionId: id, nombre: nombre, fotoUrl: nil))
+            for (j, tono) in caminos[i].enumerated() {
+                g.ramas.append(Rama(id: "\(Self.prefijoEjemplo)r\(i)-\(j)", kith: id, nombre: nil, bocadillo: "",
+                                    tono: tono, cafe: false))
+            }
+        }
+        // Un puente entre dos de ejemplo: «les podrías presentar».
+        g.ramas.append(Rama(id: "\(Self.prefijoEjemplo)p", kith: "\(Self.prefijoEjemplo)k0", puente: "\(Self.prefijoEjemplo)k2",
+                            nombre: nil, bocadillo: "", tono: .espera, cafe: false))
+        return g
+    }
+}

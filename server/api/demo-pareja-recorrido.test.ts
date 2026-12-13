@@ -66,23 +66,21 @@ test("angel1, antonio1 y alvaro1: a cada uno le salen los otros dos como primera
     return { id: alta.usuario.id as string, t: alta.token as string };
   };
   try {
-    const gente = [await persona("angel1"), await persona("antonio1"), await persona("alvaro1")];
-    const otro = await persona("Otra Persona 1");
+    // Sandbox de la demo: cualquier nombre acabado en 1 es del equipo (también «Otra Persona 1»).
+    const gente = [await persona("angel1"), await persona("antonio1"), await persona("alvaro1"), await persona("Otra Persona 1")];
     const parecido = await persona("alvaro2");
     const pares = new Map<string, string>(); // propuesta → par
     for (const yo of gente) {
       const ps = (await L("GET", "/api/propuestas", yo.t)).j.propuestas as any[];
-      const primeras = ps.slice(0, 2).map((p) => p.id);
+      const primeras = ps.slice(0, 3).map((p) => p.id);
       for (const id of primeras) pares.set(id, (pares.get(id) ?? "") + yo.id);
-      assert.equal(new Set(primeras).size, 2, "dos cartas distintas al principio");
+      assert.equal(new Set(primeras).size, 3, "tres cartas distintas: el resto del equipo");
     }
-    // Tres pares (Ángel-Antonio, Ángel-Álvaro, Antonio-Álvaro), cada uno visto por sus dos personas.
-    assert.equal(pares.size, 3);
+    // Seis pares entre los cuatro, cada uno visto por sus dos personas.
+    assert.equal(pares.size, 6);
     for (const v of pares.values()) assert.equal(v.length, gente[0].id.length * 2);
-    const deOtro = (await L("GET", "/api/propuestas", otro.t)).j.propuestas as any[];
-    assert.ok(!deOtro.some((p) => pares.has(p.id)), "un nombre acabado en « 1» ya no entra en el equipo");
     const deParecido = (await L("GET", "/api/propuestas", parecido.t)).j.propuestas as any[];
-    assert.ok(!deParecido.some((p) => pares.has(p.id)), "ni otro nombre parecido");
+    assert.ok(!deParecido.some((p) => pares.has(p.id)), "un nombre acabado en 2 no entra en el equipo");
   } finally { await app.cerrar(); }
 });
 

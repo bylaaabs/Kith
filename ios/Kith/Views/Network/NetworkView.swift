@@ -14,6 +14,10 @@ struct NetworkView: View {
     @State private var detalle: Conexion?
     @State private var encounter = Encounter()
     @State private var verPresentaciones = false
+    /// La presentación tocada en el grafo, para abrirla directamente.
+    @State private var presentacionInicial: String?
+    /// Sobres de esta semana, para el grafo cuando aún no tienes kith.
+    @State private var sobresSemana: [Propuesta] = []
     /// Si ahora un tap puede conectar (quedada confirmada o check-in en el evento). Sin ello, "+" explica cómo.
     @State private var puedoTap: PuedoTap?
     @State private var avisoTap = false
@@ -30,23 +34,30 @@ struct NetworkView: View {
 
     enum Carga: Equatable { case cargando, listo, error(String), sinRed }
 
+    /// El grafo de la pantalla: tus kith y sus caminos; en la demo, con kith de ejemplo para que se vea una red.
+    private var grafo: GrafoPresentaciones {
+        let g = GrafoPresentaciones.desde(red: conexiones ?? [], presentaciones: app.presentaciones)
+        // Los de ejemplo solo acompañan a una red de verdad: sin kith, la pantalla enseña tus sobres.
+        // Solo con «Rellenar con ejemplos» (Yo › Demo): la demo en directo enseña solo lo real.
+        return app.atajosDemo && app.rellenarDemo && carga != .sinRed && !(conexiones ?? []).isEmpty ? g.conEjemplos() : g
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Tus kith")
                             .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
                             .accessibilityAddTraits(.isHeader)
                         if let n = conexiones?.count, n > 0 {
-                            Text(n == 1 ? "1 persona con la que ya has tomado café" : "\(n) personas con las que ya has tomado café")
+                            Text(n == 1 ? "1 café" : "\(n) cafés")
                                 .font(.kithTexto(15, .semibold))
                                 .foregroundStyle(Theme.blancoSuave)
                                 .contentTransition(.numericText())
                         }
                     }
                     .padding(.trailing, Theme.minTouch + 8)
-                    .padding(.bottom, 4)
                     if avisoTap {
                         AvisoTap(
                             irAQuedadas: { avisoTap = false; app.selectedTab = .quedadas },
@@ -72,48 +83,62 @@ struct NetworkView: View {
                             .id(pendiente.id)
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
-                    if carga != .sinRed {
-                        PresentacionesEntrada(pendientes: pendientes) { verPresentaciones = true }
-                            .padding(.bottom, 8)
-                    }
                     if let aviso = avisoCarga {
                         aviso.transition(.opacity)
-                    }
-                    if let conexiones {
-                        if conexiones.isEmpty {
-                            if carga == .listo { vacio }
-                        } else {
-                            ForEach(Array(conexiones.enumerated()), id: \.element.id) { indice, c in
-                                ConnectionRow(conexion: c, resaltada: resaltado == c.id,
-                                              enviada: gracias?.enviada(conexion: c.id), recibida: gracias?.recibida(conexion: c.id),
-                                              onGracias: { graciasPara = c }, abrir: { detalle = c }, valorar: { rating = c })
-                                    .entradaKith(min(0.06 * Double(indice), 0.3))
-                            }
-                        }
-                    } else if carga == .cargando {
-                        ForEach(0..<2, id: \.self) { _ in FilaFantasma() }
                     }
                 }
                 .padding(.horizontal, Theme.margin)
                 .padding(.top, 8)
-                .padding(.bottom, 24)
-                .animation(.smooth(duration: 0.3), value: carga)
+                // Solo el grafo: tus kith alrededor de ti y, colgando, los caminos para presentar o que te presenten.
+                // Tocar un kith abre su ficha; tocar un camino, la presentación. El texto va en la campana.
+                if !grafo.vacio {
+                    GrafoPresentacionesView(grafo: grafo, compacto: true,
+                                            abrirKith: { id in detalle = conexiones?.first { $0.id == id } }) { id in
+                        presentacionInicial = id
+                        verPresentaciones = true
+                    }
+                    .transition(.opacity)
+                } else if let conexiones, conexiones.isEmpty, carga == .listo {
+                    // Sin kith: tú en el centro con tus sobres de esta semana (nunca una pantalla vacía).
+                    SobresEnGrafo(sobres: Array(sobresSemana.prefix(3))) { app.selectedTab = .propuestas }
+                        .transition(.opacity)
+                        .task { await cargarSobres() }
+                } else if carga == .cargando {
+                    VStack(spacing: 12) { ForEach(0..<2, id: \.self) { _ in FilaFantasma() } }
+                        .padding(.horizontal, Theme.margin)
+                    Spacer()
+                } else {
+                    Spacer()
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.bottom, 12)
+            .animation(.smooth(duration: 0.3), value: carga)
             .foregroundStyle(.white)
             .kithFondo(.red)
             .barraKith()
             .overlay(alignment: .topTrailing) {
-                Button { Task { await abrirEncuentro() } } label: {
-                    Image(systemName: "plus")
+                // Campana: lo que está pasando con tus presentaciones (en lista, con su texto).
+                Button { presentacionInicial = nil; verPresentaciones = true } label: {
+                    Image(systemName: pendientes > 0 ? "bell.badge.fill" : "bell.fill")
                         .font(.kith(.headline, .semibold))
                         .foregroundStyle(.white)
+                        .symbolEffect(.bounce, value: pendientes)
                         .frame(width: Theme.minTouch, height: Theme.minTouch)
                         .kithGlass(in: Circle())
+                        .overlay(alignment: .topTrailing) {
+                            if pendientes > 0 {
+                                Text("\(pendientes)")
+                                    .font(.kithTexto(12, .heavy))
+                                    .foregroundStyle(Theme.noche)
+                                    .frame(minWidth: 20, minHeight: 20)
+                                    .background(Color.white, in: Capsule())
+                                    .offset(x: 4, y: -4)
+                            }
+                        }
                 }
                 .buttonStyle(.softPlain)
-                .disabled(carga == .sinRed)
-                .accessibilityLabel("He conocido a alguien")
-                .accessibilityHint(puedoTap?.puede == true ? "Junta los iPhone para conectar" : "Te explica cómo añadir a alguien")
+                .accessibilityLabel(pendientes > 0 ? "Presentaciones, \(pendientes) te esperan" : "Presentaciones")
                 .padding(.trailing, Theme.margin)
                 .padding(.top, 8)
             }
@@ -152,7 +177,7 @@ struct NetworkView: View {
             }
             // A pantalla completa con su botón de cerrar: el mapa se arrastra y una hoja tiraba hacia abajo sin querer.
             .fullScreenCover(isPresented: $verPresentaciones, onDismiss: { Task { await app.cargarPresentaciones(); revisarHitos() } }) {
-                PresentacionesHoja(nombres: nombresPorConexion, red: conexiones ?? [])
+                PresentacionesHoja(nombres: nombresPorConexion, red: conexiones ?? [], conMapa: false, abrirAl: presentacionInicial)
                     .background { FondoKith(fondo: .match).ignoresSafeArea() }
             }
             .sheet(item: $rating, onDismiss: { Task { await cargar(); await recargarGraciasLuego() } }) { c in
@@ -230,6 +255,13 @@ struct NetworkView: View {
         .frame(maxWidth: .infinity)
         .entradaKith(0.08)
         .padding(.top, 48)
+    }
+
+    private func cargarSobres() async {
+        guard let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { return }
+        // Con elección pendiente, los candidatos aún no están en `propuestas`: se dibujan tres sobres igualmente.
+        let vivas = s.propuestas.filter { $0.estado == .pendiente || $0.estado == .aceptada }
+        sobresSemana = vivas.isEmpty && s.requiereEleccion ? (s.eleccion?.candidatas ?? []) : vivas
     }
 
     private func cargar() async {
