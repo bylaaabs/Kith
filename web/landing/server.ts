@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { crearAdmin } from "./admin.ts";
 
 const PUERTO = Number(process.env.PORT ?? 8788);
 const PUBLIC = fileURLToPath(new URL("./public/", import.meta.url));
@@ -126,12 +127,15 @@ async function estatico(pathname: string, res: ServerResponse, soloCabeceras: bo
   }
 }
 
+const admin = crearAdmin(db, process.env.LANDING_ADMIN_CLAVE ?? "");
+
 const servidor = createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url ?? "/", "http://landing");
     if (pathname === "/api/alta" && req.method === "POST") return await alta(req, res);
     if (pathname === "/api/stats" && req.method === "GET") return stats(res);
     if (pathname === "/salud") return json(res, { ok: true });
+    if (admin(req, res, pathname)) return;
     if (pathname.startsWith("/api/")) return json(res, { ok: false, error: "No encontrado" }, 404);
     const corto = pathname.replace(/^\/|\/$/g, "").toLowerCase();
     if (ORIGENES.has(corto)) {

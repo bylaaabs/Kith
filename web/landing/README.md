@@ -19,8 +19,11 @@ Formulario, contador y nombre de marca están en `public/shared/` (`alta.js`, `a
 node web/landing/server.ts     # http://localhost:8788 (altas en web/landing/altas.db)
 ```
 
-## Ver las altas (en laaabs-2)
-No hay endpoint público con datos personales. Desde el servidor:
+## Ver las altas
+
+`https://kithbynova.com/admin/altas`: tabla con todas las altas (la más nueva arriba), recuentos por tipo, origen y comunidad, y botón para descargar el CSV (`/admin/altas.csv`, se abre en Excel con tildes). El navegador pide usuario y contraseña: usuario cualquiera, contraseña la de `LANDING_ADMIN_CLAVE` en `~/kith/.env` de laaabs-2. Si esa variable está vacía, la página no existe (404). Tras 10 intentos fallidos desde la misma IP corta 15 minutos. Código en `admin.ts`, pruebas con `npm run test:landing`.
+
+Desde el servidor, sin la página:
 ```bash
 docker compose exec landing node -e "const {DatabaseSync}=require('node:sqlite');console.table(new DatabaseSync('/datos/altas.db').prepare('SELECT nombre,email,comunidad,busca,origen,creado FROM altas ORDER BY id DESC').all())"
 ```
