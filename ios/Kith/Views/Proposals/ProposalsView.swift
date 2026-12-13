@@ -13,9 +13,8 @@ struct ProposalsView: View {
     @State private var eventoServidor: Evento?
     @State private var busy: String?
     @State private var sobres = SobresControl()
-    @State private var salida: (id: String, arriba: Bool)?
-    @State private var arrastre: CGFloat = 0
-    @State private var altoTarjeta: CGFloat = 0
+    /// Cambia en cada decisión para descartar lecturas que salieron antes de responder.
+    @State private var revision = 0
     @State private var porQue: Propuesta?
     @State private var matchCon: Propuesta?
     @State private var pasadaReciente: Propuesta?
@@ -28,13 +27,14 @@ struct ProposalsView: View {
     @State private var pasadas = 0
     @State private var fallos = 0
     @State private var deshechas = 0
-    @State private var huboMatch = false
 
     private var baraja: [Propuesta] {
-        (semana?.propuestas ?? []).filter { $0.estado == .pendiente || $0.estado == .aceptada }
+        (semana?.propuestas ?? []).filter { $0.estado == .pendiente }
     }
-    /// Las que has aceptado y esperan el sí de la otra persona: se vigilan mientras miras la pestaña.
-    private var esperando: [String] { baraja.filter { $0.estado == .aceptada }.map(\.id) }
+
+    private func sincronizarEspera() {
+        app.cafesEnEspera = semana?.propuestas.filter { $0.estado == .aceptada } ?? []
+    }
 
     /// El evento viene siempre del servidor ("Estoy en el evento" solo simula la ubicación).
     private var evento: Evento? { eventoServidor }
@@ -44,8 +44,10 @@ struct ProposalsView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
-                cabecera.padding(.horizontal, Theme.margin)
-                if let evento, !tarjetaCerrada {
+                if !sobres.hayAbierto {
+                    cabecera.padding(.horizontal, Theme.margin)
+                }
+                if let evento, !tarjetaCerrada, !sobres.hayAbierto {
                     if enEvento {
                         EventHeroCard(evento: evento, onEntrar: { abrirEvento = true }, onCerrar: { cerrarTarjeta(evento) })
                             .padding(.horizontal, Theme.margin)
@@ -59,7 +61,7 @@ struct ProposalsView: View {
                 }
                 // La elección de los 6 sobres no se funde con la pantalla: sus sobres entran con escala.
                 contenido
-                    .entradaKith(0.12, sinFundido: semana?.requiereEleccion == true)
+                    .entradaKith(0.12, sinFundido: true)
             }
             .padding(.top, 8)
             .padding(.bottom, 12)
@@ -98,14 +100,20 @@ struct ProposalsView: View {
                     }
                 }
             }
-            .task(id: app.recargas) { await cargar() }
-            .task(id: esperando) { await vigilarAceptadas() }
+            .task(id: app.recargas) {
+                if app.selectedTab == .propuestas { await cargar() }
+            }
             .task(id: pasadaReciente?.id) { await caducarDeshacer() }
             .task { await vigilarCartasNuevas() }
             .task(id: evento?.id) { vigilarUbicacion() }
             .onChange(of: enEvento) { _, dentro in if dentro { avisarEvento() } }
-            .onChange(of: app.selectedTab) { _, t in if t != .propuestas { abrirEvento = false } }
-            .onChange(of: scenePhase) { _, fase in if fase == .active { Task { await cargar() } } }
+            .onChange(of: app.selectedTab) { _, t in
+                if t == .propuestas { Task { await cargar() } }
+                else { abrirEvento = false }
+            }
+            .onChange(of: scenePhase) { _, fase in
+                if fase == .active, app.selectedTab == .propuestas { Task { await cargar() } }
+            }
             // Al entrar en el evento la ubicación sigue: EventView hace el check-in solo al cruzar la geocerca.
             .onDisappear { if !abrirEvento { app.ubicacion.parar() } }
             .sensoryFeedback(.impact(weight: .medium), trigger: aceptadas)
@@ -123,7 +131,7 @@ struct ProposalsView: View {
                 .minimumScaleFactor(0.8)
             Text(Tirada.textoCuentaAtras())
                 .font(.kithTexto(15, .medium))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.white)
                 .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
@@ -176,7 +184,7 @@ struct ProposalsView: View {
                 EleccionSeisView(candidatas: e.candidatas, elegir: e.elegir, semana: s.semana) { ids in await elegir(ids) }
                     .transition(reduceMotion ? .opacity : .asymmetric(insertion: .identity, removal: .scale(scale: 0.01)))
             } else {
-                SobresHoy(baraja: baraja, control: sobres) { p in tarjeta(p) }
+                SobresHoy(baraja: baraja, control: sobres, ocupado: busy != nil) { p in tarjeta(p) }
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.01))
             }
         }
@@ -192,59 +200,28 @@ struct ProposalsView: View {
     }
 
     private func tarjeta(_ p: Propuesta) -> some View {
-        let saliendo = salida?.id == p.id
-        let arriba = salida?.arriba ?? true
-        let dy = sobres.fase.abiertoId == p.id ? min(0, arrastre) : 0
-        return ProposalCard(
+        ProposalCard(
             propuesta: p,
             busy: busy == p.id,
             onPorQue: { porQue = p },
             onAnswer: { acepta in Task { await responder(p, acepta: acepta) } })
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoTarjeta = $0 }
-            .offset(y: saliendo ? (arriba ? -1000 : 0) : dy)
-            .scaleEffect(saliendo && !arriba ? 0.85 : 1)
-            .rotationEffect(.degrees(saliendo && arriba && !reduceMotion ? -4 : 0))
-            .opacity(saliendo ? 0 : 1)
-            .simultaneousGesture(deslizarArriba(p))
-    }
-
-    /// Deslizar hacia arriba = "Quiero conocerte". Solo desde la fila de botones, bajo la carta:
-    /// la carta tiene su propio scroll y leerla no puede aceptar el café por accidente.
-    private func deslizarArriba(_ p: Propuesta) -> some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onChanged { v in
-                guard p.estado == .pendiente, busy == nil, desdeLosBotones(v.startLocation),
-                      abs(v.translation.height) > abs(v.translation.width) * 1.5 else { return }
-                arrastre = v.translation.height
-            }
-            .onEnded { v in
-                let acepta = p.estado == .pendiente && busy == nil && desdeLosBotones(v.startLocation)
-                    && v.translation.height < -140 && abs(v.translation.height) > abs(v.translation.width) * 1.5
-                withAnimation(.spring(duration: 0.35)) { arrastre = 0 }
-                if acepta { Task { await responder(p, acepta: true) } }
-            }
-    }
-
-    /// La fila de "Ahora no" y "Quiero conocerte" (56 pt de alto) más el hueco de 16 pt que la separa de la carta.
-    private func desdeLosBotones(_ punto: CGPoint) -> Bool {
-        guard altoTarjeta > 0 else { return false }
-        return punto.y > altoTarjeta - 72
     }
 
     /// Fin de la tirada: empuja fuera de la app, no a seguir mirando.
     private var final: some View {
         VStack(spacing: 16) {
             DosTazas(size: 96)
-            Text(huboMatch || tieneMatch ? "Café en marcha. Nos vemos en el bar." : "Ya está por esta semana.")
+            Text(tieneMatch ? "Os habéis dicho que sí" : hayEspera ? "Tu carta está en camino" : "Ya está por esta semana.")
                 .font(.kithDisplay(24, .heavy, relativeTo: .title2))
                 .multilineTextAlignment(.center)
-            Text(semana?.nadieEncaja == true && !(huboMatch || tieneMatch)
-                 ? "Esta semana no hay nadie que encaje. Te escribimos cuando lo haya."
+            Text(tieneMatch ? "Consulta los detalles de tu café en Quedadas."
+                 : hayEspera ? "Verás su respuesta en Quedadas."
+                 : semana?.nadieEncaja == true ? "Esta semana no hay nadie que encaje. Te escribimos cuando lo haya."
                  : "Nuevas el lunes. Mientras, deja el móvil: lo bueno pasa en persona.")
                 .font(.kithTexto(16))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
-            if huboMatch || tieneMatch {
+            if tieneMatch || hayEspera {
                 Button("Ver mis quedadas") { app.selectedTab = .quedadas }
                     .buttonStyle(BotonBlancoKith())
                     .frame(maxWidth: 260)
@@ -307,10 +284,11 @@ struct ProposalsView: View {
         }
     }
 
+    private var hayEspera: Bool { semana?.propuestas.contains { $0.estado == .aceptada } ?? false }
     private var tieneMatch: Bool { semana?.propuestas.contains { $0.estado == .match } ?? false }
 
     private func cargar() async {
-        guard !cargando else { return }
+        guard !cargando, busy == nil else { return }
         cargando = true
         defer { cargando = false }
         async let e = app.intentar(silencioso: true) { try await $0.eventoActual() }
@@ -352,9 +330,12 @@ struct ProposalsView: View {
     /// GET /api/propuestas con un reintento. Sin red y sin nada que enseñar: SinServidorView.
     /// Otro error (429, 500...): bloque con "Reintentar" si aún no hay semana; si la hay, se queda la que había.
     private func traerSemana() async {
+        guard busy == nil else { return }
+        let origen = revision
         for intento in 0..<2 {
             do {
                 let s = try await app.service.propuestas()
+                guard !Task.isCancelled, origen == revision, busy == nil, app.selectedTab == .propuestas else { return }
                 if app.sinServidor { app.sinServidor = false }
                 error = nil
                 aplicar(s)
@@ -371,15 +352,11 @@ struct ProposalsView: View {
         }
     }
 
-    /// Pone la semana nueva, mantiene la página y, si alguna aceptada ya es match, lo enseña.
+    /// Los cafés ya enviados pertenecen a Quedadas incluso tras reiniciar la app.
     private func aplicar(_ s: PropuestasSemana) {
-        withAnimation(.snappy) { semana = s }
+        withAnimation(reduceMotion ? nil : .snappy) { semana = s }
+        sincronizarEspera()
         sobres.recarga(baraja.map(\.id))
-        // Solo las que aceptaste tú (en este iPhone o en otro) y aún no has visto: nunca una cita antigua.
-        for p in s.propuestas where p.estado == .aceptada { Self.recordar(p.id, en: Self.claveAceptadas) }
-        if let m = s.propuestas.first(where: { $0.estado == .match && Self.recordado($0.id, en: Self.claveAceptadas) && !Self.recordado($0.id, en: Self.claveMatches) }) {
-            mostrarMatch(m)
-        }
     }
 
     private func vigilarUbicacion() {
@@ -397,63 +374,60 @@ struct ProposalsView: View {
     }
 
     private func responder(_ p: Propuesta, acepta: Bool) async {
-        guard busy == nil else { return }
+        guard busy == nil, !sobres.animando, sobres.fase.abiertoId == p.id,
+              baraja.contains(where: { $0.id == p.id }) else { return }
         busy = p.id
+        pasadaReciente = nil
+        revision += 1
         defer { busy = nil }
-        if acepta { aceptadas += 1 } else { pasadas += 1 }
-        if acepta, sobres.fase.abiertoId == p.id { return await guardarYEnviar(p) }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.15)) {
-            salida = (p.id, acepta)
-        }
-        guard let nueva = await app.intentar({ try await $0.responder(propuesta: p.id, acepta: acepta) }) else {
-            fallos += 1
-            withAnimation(.spring) { salida = nil }
-            return
-        }
-        if nueva.estado == .aceptada {
-            Self.recordar(nueva.id, en: Self.claveAceptadas)
-            // Se queda en la baraja esperando el sí; la tirada pasa a la siguiente que falte por decidir.
+        if acepta {
+            await guardarYEnviar(p)
+        } else {
+            guard let nueva = await app.intentar({ try await $0.responder(propuesta: p.id, acepta: false) }) else {
+                fallos += 1
+                return
+            }
+            pasadas += 1
             actualizar(nueva)
-            withAnimation(.spring(duration: 0.5, bounce: 0.2)) { salida = nil }
-            sobres.relevo(a: baraja.first { $0.estado == .pendiente && $0.id != p.id }?.id)
-            return
+            if nueva.estado == .pasada { pasadaReciente = nueva }
         }
-        actualizar(nueva)
-        salida = nil
-        if nueva.estado == .pasada { pasadaReciente = nueva }
     }
 
-    /// "Quiero conocerte" con el sobre abierto: la carta vuelve al sobre, se cierra con su sello y, cuando el
-    /// servidor confirma, sube a la isla despacio. Si falla, el sobre se vuelve a abrir con la carta.
+    /// Al confirmar el servidor, llevar el mismo sobre a la isla y de ahí a Quedadas.
+    /// Un error deja la carta abierta y conserva tanto la página como las acciones.
     private func guardarYEnviar(_ p: Propuesta) async {
         let peticion = Task { await app.intentar({ try await $0.responder(propuesta: p.id, acepta: true) }) }
         await sobres.guardar()
         guard let nueva = await peticion.value else {
             fallos += 1
-            sobres.relevo(a: p.id)
+            sobres.reabrir(p.id)
             return
         }
-        VueloIslaPresentador.shared.lanzar(desde: sobres.marcoAbierto, texto: "Aceptada", reducir: reduceMotion, alTerminar: nil, ritmo: 1.7)
-        // Deja ver el sobre subiendo antes de abrir el siguiente.
-        try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 1.4))
-        if nueva.estado == .aceptada {
-            Self.recordar(nueva.id, en: Self.claveAceptadas)
+        guard nueva.estado == .aceptada || nueva.estado == .match else {
             actualizar(nueva)
-            sobres.relevo(a: baraja.first { $0.estado == .pendiente && $0.id != p.id }?.id)
+            if nueva.estado == .pendiente { sobres.reabrir(p.id) }
             return
+        }
+        aceptadas += 1
+        if app.selectedTab == .propuestas && scenePhase == .active && !reduceMotion {
+            await sobres.volar()
         }
         actualizar(nueva)
+        guard app.selectedTab == .propuestas else { return }
+        app.quedadaAbierta = nueva.quedadaId
+        app.selectedTab = .quedadas
+        AccessibilityNotification.Announcement(nueva.estado == .match ? "Tenéis un café" : "Carta enviada. Esperando respuesta en Quedadas.").post()
     }
 
-    /// Cambia una propuesta en la semana; si sale de la baraja, pasa a la siguiente; si es match, lo enseña.
     private func actualizar(_ nueva: Propuesta) {
         guard let i = semana?.propuestas.firstIndex(where: { $0.id == nueva.id }) else { return }
-        withAnimation(.snappy) { semana?.propuestas[i] = nueva }
-        sobres.recarga(baraja.map(\.id))
-        if nueva.estado == .match {
-            huboMatch = true
-            mostrarMatch(nueva)
+        revision += 1
+        // Al despegar desaparece el original; no dejar que una transición lo vuelva a pintar.
+        withAnimation(reduceMotion || sobres.volando ? nil : .snappy) {
+            semana?.propuestas[i] = nueva
         }
+        sincronizarEspera()
+        sobres.recarga(baraja.map(\.id))
     }
 
     /// Demo con dos iPhone (atajos activos): la carta de la otra persona llega cuando termina su alta.
@@ -461,11 +435,12 @@ struct ProposalsView: View {
     private func vigilarCartasNuevas() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(4))
-            guard app.atajosDemo, busy == nil, semana?.requiereEleccion != true, salida == nil, matchCon == nil, let actual = semana,
+            let origen = revision
+            guard app.selectedTab == .propuestas, app.atajosDemo, busy == nil, !sobres.animando, semana?.requiereEleccion != true, matchCon == nil, let actual = semana,
                   let s = await app.intentar(reintentos: 0, silencioso: true, { try await $0.propuestas() }) else { continue }
             // Cartas nuevas (alguien del equipo se ha dado de alta) o una solicitud nueva (la otra persona ha dicho que sí).
             let firma = { (ps: [Propuesta]) in ps.map { "\($0.id)|\($0.estado.rawValue)|\($0.teLoPide == true)" } }
-            guard firma(s.propuestas) != firma(actual.propuestas) else { continue }
+            guard !Task.isCancelled, app.selectedTab == .propuestas, busy == nil, !sobres.animando, origen == revision, firma(s.propuestas) != firma(actual.propuestas) else { continue }
             aplicar(s)
         }
     }
@@ -477,8 +452,8 @@ struct ProposalsView: View {
             await traerSemana()
             return
         }
-        withAnimation(.spring(duration: 0.45)) { semana = nueva }
-        sobres.recarga(baraja.map(\.id))
+        revision += 1
+        aplicar(nueva)
     }
 
     private func deshacer(_ p: Propuesta) async {
@@ -492,43 +467,6 @@ struct ProposalsView: View {
         guard pasadaReciente != nil else { return }
         try? await Task.sleep(for: .seconds(voiceOver ? 12 : 5))
         if !Task.isCancelled { pasadaReciente = nil }
-    }
-
-    /// Aceptaste y falta la otra persona: mientras miras la pestaña se pregunta por cada una
-    /// (GET /api/propuestas/:id, sin motor ni tope) cada vez más espaciado, hasta 15 s.
-    /// Al volver a la app o a la pestaña se recarga todo, así que nada se pierde al salir.
-    private func vigilarAceptadas() async {
-        let ids = esperando
-        guard !ids.isEmpty else { return }
-        var espera = 2.0
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(espera))
-            if Task.isCancelled { return }
-            espera = min(espera * 1.5, 15)
-            for id in ids {
-                guard let p = try? await app.service.propuesta(id: id), !Task.isCancelled else { continue }
-                if p.estado != .aceptada { actualizar(p); return }
-            }
-        }
-    }
-
-    /// El momento del match: una vez por propuesta, encima de la tirada. "Ahora no" vuelve a las que quedan.
-    private func mostrarMatch(_ p: Propuesta) {
-        guard matchCon == nil, !Self.recordado(p.id, en: Self.claveMatches), p.quedadaId != nil else { return }
-        Self.recordar(p.id, en: Self.claveMatches)
-        huboMatch = true
-        matchCon = p
-    }
-
-    private static let claveMatches = "kith.matchesVistos"
-    private static let claveAceptadas = "kith.propuestasAceptadas"
-    private static func recordado(_ id: String, en clave: String) -> Bool {
-        UserDefaults.standard.stringArray(forKey: clave)?.contains(id) ?? false
-    }
-    private static func recordar(_ id: String, en clave: String) {
-        guard !recordado(id, en: clave) else { return }
-        let lista = (UserDefaults.standard.stringArray(forKey: clave) ?? []) + [id]
-        UserDefaults.standard.set(Array(lista.suffix(100)), forKey: clave)
     }
 
     private func abrir(_ p: Propuesta) {

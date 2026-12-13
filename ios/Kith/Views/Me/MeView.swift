@@ -1,15 +1,20 @@
 import SwiftUI
 import UIKit
 
-/// Yo: tu ficha (editable), cuándo te va bien, lo que has construido, el repaso semanal, Ajustes y cerrar sesión.
-/// Ajustes (servidor, cuenta, preparar el iPhone, demo) se abre con la fila de abajo o manteniendo el logo.
+/// Yo: identidad y actividad arriba. El menú reúne la gestión de la cuenta.
 struct MeView: View {
     @Environment(AppModel.self) private var app
     @State private var reviewing = false
     @State private var editando = false
     @State private var eligiendoFranjas = false
     @State private var editandoContacto = false
-    @State private var ajustes = false
+    @Environment(\.dynamicTypeSize) private var tipo
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    private enum DestinoAjustes: String, Identifiable {
+        case ajustes, demo
+        var id: String { rawValue }
+    }
+    @State private var destinoAjustes: DestinoAjustes?
     @State private var confirmarSalida = false
     @State private var conexiones: [Conexion] = []
     /// Estado de "Lo que has construido": los números suben desde 0 cuando llegan los datos.
@@ -22,67 +27,20 @@ struct MeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("Hola, \(nombrePila)")
-                        .font(.kithDisplay(34, .heavy, relativeTo: .largeTitle))
-                        .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 20) {
                     if let u = app.usuario {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Text("Tu carta").font(.kith(.headline)).accessibilityAddTraits(.isHeader)
-                                Spacer()
-                                Button { editando = true } label: {
-                                    Label("Editar", systemImage: "pencil")
-                                        .font(.kith(.subheadline, .semibold))
-                                        .padding(.horizontal, 14)
-                                        .frame(minHeight: Theme.minTouch)
-                                        .kithGlass(in: Capsule())
-                                        .contentShape(.capsule)
-                                }
-                                .buttonStyle(.softPlain)
-                                .accessibilityLabel("Editar tu carta")
-                            }
-                            ProfileCard(usuario: u)
+                        IdentidadPerfil(usuario: u)
+                        actividad
+                        accionesRapidas
+                        ProfileCard(usuario: u)
+                        disponibilidad(u)
+                    } else {
+                        ContentUnavailableView {
+                            Label("Perfil no disponible", systemImage: "person.crop.circle")
+                        } actions: {
+                            Button("Reintentar") { Task { await recargar() } }
+                                .buttonStyle(BotonBlancoKith())
                         }
-                        .entradaKith(0.05)
-                        fila(titulo: "Cuándo te va bien", detalle: Franjas.resumen(u.disponibilidad ?? []), icono: "calendar") {
-                            eligiendoFranjas = true
-                        }
-                        .entradaKith(0.08)
-                    }
-                    construido.entradaKith(0.12)
-                    fila(titulo: "Repaso semanal", detalle: "30 s. ¿Sigue valiendo lo que buscas?", icono: "arrow.triangle.2.circlepath") {
-                        reviewing = true
-                    }
-                    .entradaKith(0.18)
-                    fila(titulo: "Tu contacto para tus kith", detalle: resumenContacto, icono: "person.crop.circle.badge.checkmark") {
-                        editandoContacto = true
-                    }
-                    .entradaKith(0.2)
-                    fila(titulo: "Ajustes", detalle: "Servidor, tu cuenta y preparar este iPhone", icono: "gearshape") {
-                        ajustes = true
-                    }
-                    .entradaKith(0.22)
-                    Button { confirmarSalida = true } label: {
-                        Text("Cerrar sesión")
-                            .font(.kith(.headline))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 20)
-                            .frame(minHeight: Theme.minTouch)
-                            .kithGlass(in: Capsule())
-                            .contentShape(.capsule)
-                    }
-                    .buttonStyle(.softPlain)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 12)
-                    .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmarSalida, titleVisibility: .visible) {
-                        Button("Cerrar sesión", role: .destructive) {
-                            Haptics.confirmarAhora()
-                            app.cerrarSesion()
-                        }
-                        Button("Cancelar", role: .cancel) {}
-                    } message: {
-                        Text("Tus kith, tus quedadas y lo que buscas siguen guardados. Vuelve a entrar cuando quieras.")
                     }
                 }
                 .foregroundStyle(.white)
@@ -92,15 +50,25 @@ struct MeView: View {
             }
             .refreshable { await recargar() }
             .kithFondo(.datos)
-            .barraKith(alMantener: { ajustes = true }, ajustes: { ajustes = true })
-            .accessibilityAction(named: "Ajustes") { ajustes = true }
+            .barraKith(alMantener: { mostrarAjustes() }, menuPerfil: { accionesPerfil })
+            .accessibilityAction(named: "Ajustes") { mostrarAjustes() }
+            .confirmationDialog("¿Cerrar sesión?", isPresented: $confirmarSalida, titleVisibility: .visible) {
+                Button("Cerrar sesión", role: .destructive) {
+                    Haptics.confirmarAhora()
+                    app.cerrarSesion()
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Tus kith, tus quedadas y lo que buscas siguen guardados. Vuelve a entrar cuando quieras.")
+            }
             .task(id: app.recargas) { await recargar() }
             #if DEBUG
-            .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); ajustes = true } }
+            .task { if DebugNav.abrir == "ajustes" { try? await Task.sleep(for: .seconds(1)); destinoAjustes = .ajustes } }
             #endif
             .sensoryFeedback(Haptics.golpeSuave, trigger: cifras) { antes, ahora in antes == .cargando && ahora == .listas }
             .sheet(isPresented: $reviewing) {
                 WeeklyReviewView()
+                    .presentationDragIndicator(.visible)
                     .presentationDetents([.medium, .large])
                     .presentationBackground { FondoKith(fondo: .faro) }
                     .presentationCornerRadius(Theme.cardRadius)
@@ -119,10 +87,10 @@ struct MeView: View {
                     .presentationBackground { FondoKith(fondo: .faro) }
                     .presentationCornerRadius(Theme.cardRadius)
             }
-            .sheet(isPresented: $ajustes, onDismiss: {
+            .sheet(item: $destinoAjustes, onDismiss: {
                 if servidorCambiado { servidorCambiado = false; app.recargas += 1 }
-            }) {
-                AjustesView(servidorCambiado: $servidorCambiado)
+            }) { destino in
+                AjustesView(servidorCambiado: $servidorCambiado, abrirDemo: destino == .demo)
             }
             .sheet(isPresented: $editandoContacto) {
                 ContactoKithView()
@@ -134,23 +102,72 @@ struct MeView: View {
         }
     }
 
-    private var nombrePila: String {
-        let nombre = app.usuario?.nombre ?? ""
-        return nombre.split(separator: " ").first.map(String.init) ?? "de nuevo"
+    private func mostrarAjustes(demo: Bool = false) {
+        destinoAjustes = demo ? .demo : .ajustes
     }
 
-    /// Fila de la lista sobre el azul: título, detalle y chevron. Todo el ancho es pulsable.
-    private func fila(titulo: String, detalle: String, icono: String, accion: @escaping () -> Void) -> some View {
-        Button(action: accion) {
+    @ViewBuilder private var accionesPerfil: some View {
+        if app.usuario != nil {
+            Section {
+                Button { reviewing = true } label: {
+                    Label("Repaso semanal", systemImage: "arrow.triangle.2.circlepath")
+                }
+                Button { eligiendoFranjas = true } label: {
+                    Label("Disponibilidad", systemImage: "calendar")
+                }
+            }
+        }
+        Section {
+            Button { mostrarAjustes() } label: {
+                Label("Ajustes", systemImage: "gearshape")
+            }
+            if app.atajosDemo || app.servidorDemo || app.usuario?.demoEquipo == true {
+                Button { mostrarAjustes(demo: true) } label: {
+                    Label("Demo", systemImage: "play.circle")
+                }
+            }
+        }
+        Button(role: .destructive) { confirmarSalida = true } label: {
+            Label("Cerrar sesión", systemImage: "rectangle.portrait.and.arrow.right")
+        }
+    }
+
+    private var accionesRapidas: some View {
+        let layout = tipo.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Button { editando = true } label: {
+                Label("Editar perfil", systemImage: "pencil")
+                    .foregroundStyle(Theme.noche)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                    .background(.white, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            Button { editandoContacto = true } label: {
+                Label("Contacto", systemImage: "person.crop.rectangle")
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: Theme.minTouch)
+                    .kithGlass(in: Capsule())
+                    .contentShape(.capsule)
+            }
+            .accessibilityHint(resumenContacto)
+        }
+        .font(.kith(.subheadline, .semibold))
+        .buttonStyle(.softPlain)
+    }
+
+    private func disponibilidad(_ u: Usuario) -> some View {
+        Button { eligiendoFranjas = true } label: {
             HStack(spacing: 14) {
-                Image(systemName: icono)
+                Image(systemName: "calendar")
                     .font(.kith(.title3, .semibold))
-                    .frame(width: 28)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo).font(.kith(.headline))
-                    Text(detalle)
-                        .font(.kithTexto(15, .semibold))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Cuándo te va bien").font(.kith(.headline))
+                    Text(Franjas.resumen(u.disponibilidad ?? []))
+                        .font(.kithTexto(15, .medium))
                         .foregroundStyle(Theme.blancoSuave)
                         .multilineTextAlignment(.leading)
                 }
@@ -159,7 +176,7 @@ struct MeView: View {
                     .font(.kith(.subheadline, .semibold))
                     .accessibilityHidden(true)
             }
-            .kithFila(padding: 16)
+            .kithFila(padding: 18)
             .contentShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.softPlain)
@@ -182,60 +199,59 @@ struct MeView: View {
         app.presentaciones.filter { $0.papel == .presentas && $0.estado == .aceptada }.count
     }
 
-    @ViewBuilder private var construido: some View {
-        let listas = cifras == .listas
-        let a = listas ? cuantosKith : 0
-        let b = listas ? cafesUtiles : 0
-        let c = listas ? presentados : 0
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Lo que has construido")
-                .font(.kith(.headline))
-            HStack(alignment: .top, spacing: 8) {
-                cifra(a, "kith")
-                cifra(b, b == 1 ? "café útil" : "cafés útiles")
-                cifra(c, c == 1 ? "presentado" : "presentados")
-            }
-            .redacted(reason: cifras == .cargando ? .placeholder : [])
-            switch cifras {
-            case .listas where cuantosKith + cafesUtiles + presentados == 0:
-                Text("Tu primer café empieza aquí.")
-                    .font(.kithTexto(15, .semibold))
-                    .foregroundStyle(Theme.blancoSuave)
-            case .fallo:
-                Button { Task { await cargarCifras() } } label: {
-                    HStack(spacing: 6) {
-                        Text("No se han podido cargar")
-                        Text("·").accessibilityHidden(true)
-                        Text("Reintentar").underline()
-                    }
-                    .font(.kithTexto(15, .semibold))
-                    .foregroundStyle(Theme.blancoSuave)
+    @ViewBuilder private var actividad: some View {
+        if cifras == .fallo {
+            Button { Task { await cargarCifras() } } label: {
+                Label("Recargar actividad", systemImage: "arrow.clockwise")
+                    .font(.kith(.subheadline, .semibold))
                     .frame(minHeight: Theme.minTouch)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.softPlain)
-                .accessibilityLabel("No se han podido cargar. Reintentar")
-            default:
-                EmptyView()
             }
+            .buttonStyle(.softPlain)
+        } else {
+            Button { app.selectedTab = .red } label: {
+                let layout = tipo.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 6))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 6))
+                layout {
+                    cifra(cuantosKith, "kith")
+                    if !tipo.isAccessibilitySize { separador }
+                    cifra(cafesUtiles, cafesUtiles == 1 ? "café útil" : "cafés útiles")
+                    if !tipo.isAccessibilitySize { separador }
+                    cifra(presentados, presentados == 1 ? "presentado" : "presentados")
+                }
+                .redacted(reason: cifras == .cargando ? .placeholder : [])
+                .contentShape(.rect)
+            }
+            .buttonStyle(.softPlain)
+            .disabled(cifras == .cargando)
+            .accessibilityLabel(cifras == .listas
+                ? "\(cuantosKith) kith, \(cafesUtiles) cafés útiles, \(presentados) presentados"
+                : "Cargando actividad")
+            .accessibilityHint("Abre tu red de kith")
         }
-        .kithFila(padding: 16)
-        .accessibilityElement(children: cifras == .fallo ? .contain : .ignore)
-        .accessibilityLabel(cifras == .listas
-            ? "Lo que has construido: \(cuantosKith) kith, \(cafesUtiles) cafés útiles, \(presentados) presentados"
-            : cifras == .cargando ? "Lo que has construido: cargando" : "Lo que has construido")
     }
 
-    private func cifra(_ valor: Int, _ etiqueta: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private var separador: some View {
+        Rectangle().fill(Color.white.opacity(0.35))
+            .frame(width: 1, height: 32)
+            .padding(.top, 8)
+            .accessibilityHidden(true)
+    }
+
+    private func cifra(_ valor: Int, _ etiqueta: LocalizedStringKey) -> some View {
+        let layout = tipo.isAccessibilitySize
+            ? AnyLayout(HStackLayout(spacing: 10))
+            : AnyLayout(VStackLayout(spacing: 2))
+        return layout {
             Text("\(valor)")
-                .font(.kithDato(28, .heavy, relativeTo: .title))
+                .font(.kithDato(26, .heavy, relativeTo: .title2))
                 .contentTransition(.numericText(value: Double(valor)))
             Text(etiqueta)
-                .font(.kithTexto(13, .semibold, relativeTo: .caption))
+                .font(.kithTexto(14, .semibold, relativeTo: .caption))
                 .foregroundStyle(Theme.blancoSuave)
+                .multilineTextAlignment(tipo.isAccessibilitySize ? .leading : .center)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Theme.minTouch, alignment: tipo.isAccessibilitySize ? .leading : .center)
     }
 
     /// Ficha y cifras en silencio: si el servidor no responde, lo dice el aviso de arriba, no una alerta.
@@ -257,49 +273,135 @@ struct MeView: View {
             if cifras != .listas { cifras = .fallo }
             return
         }
-        conexiones = red
-        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { cifras = .listas }
+        withAnimation(reducir ? nil : .smooth(duration: 0.35)) {
+            conexiones = red
+            cifras = .listas
+        }
     }
 }
 
 // MARK: - Ajustes
 
-/// Ajustes: servidor, tu cuenta, preparar el iPhone y la demo. Se cierra con Listo.
+/// Cada apartado muestra solo sus propios controles. Demo también se abre desde el menú.
 struct AjustesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Binding var servidorCambiado: Bool
     @State private var preparacion = PreparacionDemo()
+    @State private var ruta: [Apartado]
+
+    private enum Apartado: Hashable {
+        case cuenta, permisos, servidor, demo
+
+        var nombre: LocalizedStringKey {
+            switch self {
+            case .cuenta: "Tu cuenta"
+            case .permisos: "Preparar este iPhone"
+            case .servidor: "Servidor"
+            case .demo: "Demo"
+            }
+        }
+
+        var simbolo: String {
+            switch self {
+            case .cuenta: "person.crop.circle"
+            case .permisos: "checklist"
+            case .servidor: "antenna.radiowaves.left.and.right"
+            case .demo: "play.circle"
+            }
+        }
+    }
+
+    init(servidorCambiado: Binding<Bool>, abrirDemo: Bool = false) {
+        _servidorCambiado = servidorCambiado
+        _ruta = State(initialValue: abrirDemo ? [.demo] : [])
+    }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $ruta) {
             Form {
-                Group {
-                    ServidorSection(alCambiar: { servidorCambiado = true })
-                    CuentaSection()
-                    prepararSection
-                    if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
-                    DemoPairSection(alTerminar: { dismiss() })
+                Section {
+                    acceso(.cuenta)
+                    acceso(.permisos)
+                }
+                .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
+                Section {
+                    acceso(.demo)
+                    acceso(.servidor)
+                } header: {
+                    Text("Herramientas")
                 }
                 .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
             }
-            .tint(.white)
             .foregroundStyle(.white)
             .scrollContentBackground(.hidden)
             .background { FondoKith(fondo: .datos) }
             .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Listo") { dismiss() }
-                        .font(.kith(.headline))
-                }
+            .toolbar { cerrar }
+            .navigationDestination(for: Apartado.self) { apartado in
+                detalle(apartado)
             }
-            .sensoryFeedback(.success, trigger: preparacion.preparando) { antes, ahora in antes && !ahora }
         }
+        .tint(.white)
         .presentationDetents([.large])
         .presentationBackground { FondoKith(fondo: .datos) }
         .presentationCornerRadius(Theme.cardRadius)
+        .sensoryFeedback(Haptics.elegir, trigger: ruta)
+        .sensoryFeedback(.success, trigger: preparacion.preparando) { antes, ahora in antes && !ahora }
+    }
+
+    private func acceso(_ apartado: Apartado) -> some View {
+        NavigationLink(value: apartado) {
+            HStack(spacing: 14) {
+                Image(systemName: apartado.simbolo)
+                    .font(.kith(.title3, .semibold))
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(apartado.nombre).font(.kith(.headline))
+                    Group {
+                        switch apartado {
+                        case .cuenta: Text(app.usuario?.nombre ?? "")
+                        case .permisos: Text("Permisos para el encuentro")
+                        case .demo: Text("Emparejar, simular y probar")
+                        case .servidor: Text(URL(string: app.serverURL)?.host() ?? app.serverURL)
+                        }
+                    }
+                    .font(.kith(.footnote, .medium))
+                    .foregroundStyle(Theme.blancoSuave)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+    }
+
+    private func detalle(_ apartado: Apartado) -> some View {
+        Form {
+            Group {
+                switch apartado {
+                case .cuenta: CuentaSection()
+                case .permisos: prepararSection
+                case .servidor: ServidorSection(alCambiar: { servidorCambiado = true })
+                case .demo:
+                    DemoPairSection(alTerminar: { dismiss() })
+                    if app.atajosDemo || app.servidorDemo { DemoPresentacionesSection() }
+                }
+            }
+            .listRowBackground(Color.clear.kithGlass(in: Rectangle()))
+        }
+        .foregroundStyle(.white)
+        .scrollContentBackground(.hidden)
+        .background { FondoKith(fondo: .datos) }
+        .navigationTitle(apartado.nombre)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { cerrar }
+    }
+
+    @ToolbarContentBuilder private var cerrar: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Listo") { dismiss() }.font(.kith(.headline))
+        }
     }
 
     private var prepararSection: some View {
@@ -531,11 +633,16 @@ struct WeeklyReviewView: View {
     private var limpio: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        Group {
-            if let hecho { resultado(hecho) } else { formulario }
+        ScrollView {
+            Group {
+                if let hecho { resultado(hecho) } else { formulario }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, Theme.margin)
+            .padding(.bottom, 24)
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, Theme.margin)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
         .onChange(of: voice.transcript) {
             guard voice.isListening else { return }
             text = [base, voice.transcript].filter { !$0.isEmpty }.joined(separator: base.isEmpty ? "" : " ")

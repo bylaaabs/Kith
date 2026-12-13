@@ -33,6 +33,8 @@ struct EleccionSeisView: View {
         VStack(spacing: 6) {
             Text(avisoCupo ? estado.avisoCupo : estado.contador)
                 .font(.kithDisplay(24, .heavy, relativeTo: .title2))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Theme.margin)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: avisoCupo)
                 .animation(.snappy, value: estado.marcados.count)
@@ -40,7 +42,7 @@ struct EleccionSeisView: View {
                 .animation(.easeOut(duration: 0.3), value: entra)
             Text(estado.apoyo)
                 .font(.kithTexto(15, .medium))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Theme.margin)
                 .opacity(entra || reducirMovimiento ? 1 : 0)
@@ -72,14 +74,21 @@ struct EleccionSeisView: View {
     }
 
     private func rejilla(_ medida: CGSize) -> some View {
-        let ancho = max(60, min((medida.width - 2 * Theme.margin - 16) / 2, (medida.height - 32) / 3 / SobresMedidas.proporcion))
-        let columnas = [GridItem(.fixed(ancho), spacing: 16), GridItem(.fixed(ancho), spacing: 16)]
-        return LazyVGrid(columns: columnas, spacing: 16) {
-            ForEach(Array(candidatas.enumerated()), id: \.element.id) { i, p in
-                sobre(p, indice: i, ancho: ancho)
+        let filas = CGFloat(max(1, (candidatas.count + 1) / 2))
+        let disponible = (medida.height - 28 - (filas - 1) * 16) / filas
+        let ancho = min(max(1, (medida.width - 2 * Theme.margin - 16) / 2),
+                        max(108, disponible / SobresMedidas.proporcion))
+        let columnas = Array(repeating: GridItem(.fixed(ancho), spacing: 16), count: 2)
+        return ScrollView {
+            LazyVGrid(columns: columnas, spacing: 16) {
+                ForEach(Array(candidatas.enumerated()), id: \.element.id) { i, p in
+                    sobre(p, indice: i, ancho: ancho)
+                }
             }
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: medida.height)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func sobre(_ p: Propuesta, indice i: Int, ancho: CGFloat) -> some View {

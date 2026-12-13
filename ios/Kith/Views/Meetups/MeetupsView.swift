@@ -28,6 +28,12 @@ struct MeetupsView: View {
             .sorted { orden($0) < orden($1) }
     }
 
+    /// El servidor puede devolver el match antes de que Hoy actualice su copia.
+    private var esperandoRespuesta: [Propuesta] {
+        let resueltas = Set((quedadas ?? []).map(\.propuestaId))
+        return app.cafesEnEspera.filter { $0.estado == .aceptada && !resueltas.contains($0.id) }
+    }
+
     /// Canceladas en la última semana (o con la hora aún por llegar): se dice qué pasó, no desaparecen sin más.
     private var canceladas: [Quedada] {
         let desde = Date.now.addingTimeInterval(-7 * 86_400)
@@ -65,12 +71,15 @@ struct MeetupsView: View {
                             .entradaKith()
                     }
                     cabecera
+                    if !esperandoRespuesta.isEmpty {
+                        solicitudes
+                    }
                     if fallo && (quedadas ?? []).isEmpty {
                         FalloQuedadas { Task { await cargar() } }
                             .padding(.top, 20)
                     } else if quedadas == nil {
                         TicketFantasma().padding(.top, 8)
-                    } else if enCurso.isEmpty && anteriores.isEmpty {
+                    } else if enCurso.isEmpty && anteriores.isEmpty && esperandoRespuesta.isEmpty {
                         vacio
                         proximosEventos
                         filasCanceladas(desde: 0)
@@ -121,10 +130,17 @@ struct MeetupsView: View {
             .navigationDestination(item: $eventoAbierto) { e in
                 if e.esProximo { EventoPrevioView(evento: e) } else { EventView(evento: e) }
             }
-            .refreshable { await cargar() }
+            .refreshable {
+                await cargar()
+                if !app.esperaCargada { await recuperarSolicitudes() }
+            }
             .task(id: app.recargas) { await cargar() }
             // Minutos andando de verdad: si Kith ya tiene permiso de ubicación, manda tu zona (~200 m) y recarga.
             .task { if await ZonaKith.shared.actualizar(app) { await cargar() } }
+            .task(id: esperaActiva ? app.esperaCargada : nil) {
+                guard esperaActiva else { return }
+                await seguirSolicitudes()
+            }
             .task(id: hayEspera && path.isEmpty) {
                 while hayEspera, path.isEmpty, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(2))
@@ -145,6 +161,74 @@ struct MeetupsView: View {
     private var proximosEventos: some View {
         if !eventos.proximos.isEmpty {
             EventosProximos(eventos: eventos.proximos) { eventoAbierto = $0 }
+        }
+    }
+
+    private var esperaActiva: Bool {
+        app.selectedTab == .quedadas && scenePhase == .active && path.isEmpty && eventoAbierto == nil
+            && (!app.esperaCargada || !esperandoRespuesta.isEmpty)
+    }
+
+    private var solicitudes: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Esperando respuesta", systemImage: "clock")
+                .font(.kithTexto(15, .bold))
+                .accessibilityAddTraits(.isHeader)
+            ForEach(esperandoRespuesta) { propuesta in
+                HStack(spacing: 14) {
+                    Image(systemName: "paperplane.fill")
+                        .font(.title3)
+                        .frame(width: 42, height: 42)
+                        .background(.white.opacity(0.14), in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(propuesta.otro.rol.isEmpty ? "Café a ciegas" : propuesta.otro.rol)
+                            .font(.kithTexto(18, .bold))
+                        Text(propuesta.porqueParaTi)
+                            .font(.kithTexto(15, .medium))
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(16)
+                .background(Theme.noche.opacity(0.20), in: .rect(cornerRadius: 22))
+                .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.24)) }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("cafe-espera-\(propuesta.id)")
+            }
+        }
+        .foregroundStyle(.white)
+    }
+
+    /// Si Quedadas se abre antes que Hoy, recupera los envíos del servidor.
+    /// Después solo consulta las cartas pendientes mientras esta pantalla esté visible.
+    private func recuperarSolicitudes() async {
+        let usuario = app.usuario?.id
+        let semana = await app.intentar(reintentos: 0, silencioso: true) { try await $0.propuestas() }
+        guard !Task.isCancelled, usuario == app.usuario?.id, !app.esperaCargada, let semana else { return }
+        app.cafesEnEspera = semana.propuestas.filter { $0.estado == .aceptada }
+    }
+
+    private func seguirSolicitudes() async {
+        let usuario = app.usuario?.id
+        if !app.esperaCargada { await recuperarSolicitudes() }
+        var segundos = 2
+        while !Task.isCancelled, esperaActiva, !esperandoRespuesta.isEmpty {
+            do { try await Task.sleep(for: .seconds(segundos)) } catch { return }
+            segundos = min(12, segundos + 2)
+            for id in esperandoRespuesta.map(\.id) {
+                guard !Task.isCancelled, usuario == app.usuario?.id else { return }
+                guard let actual = await app.intentar(reintentos: 0, silencioso: true, {
+                    try await $0.propuesta(id: id)
+                }), actual.estado != .aceptada else { continue }
+                guard !Task.isCancelled, usuario == app.usuario?.id else { return }
+                if actual.estado == .match {
+                    await refrescar()
+                    guard quedadas?.contains(where: { $0.propuestaId == id }) == true else { continue }
+                }
+                guard usuario == app.usuario?.id else { return }
+                withAnimation(Movimiento.cambio) { app.cafesEnEspera.removeAll { $0.id == id } }
+            }
         }
     }
 
